@@ -243,6 +243,7 @@ Releases werden außerhalb des Servers gebaut, versioniert über GHCR ausgeliefe
 | [Support und Staff](docs/SUPPORT.md)        | Portal, Rollen, Tickets und Moderation                 |
 | [Deployment](docs/DEPLOYMENT.md)            | Releases, VPS, Kapazität, TMDB-Budget und E-Mail       |
 | [Betrieb](docs/OPERATIONS.md)               | Backup, Restore, Rollen und Beobachtbarkeit            |
+| [Mail mit Resend](docs/RESEND.md)           | Produktiven Mailversand einrichten, testen und warten  |
 | [Repository](docs/REPOSITORY.md)            | Branch-Regeln, Checks und Sicherheitseinstellungen     |
 | [Versionshinweise](docs/releases)           | Änderungen je Version                                  |
 
