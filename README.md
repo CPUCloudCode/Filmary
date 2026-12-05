@@ -67,60 +67,47 @@ flowchart LR
   B([Browser])
 
   subgraph app [App-Origin]
-    G[Caddy Gateway]
-    W[Web<br/>Next.js]
-    A[API / BFF<br/>NestJS]
+    G[Caddy Gateway] --> W[Web<br/>Next.js]
+    G --> A[API / BFF<br/>NestJS]
   end
 
   subgraph support [Support-Origin]
-    SG[Caddy Gateway]
-    SP[Support<br/>Next.js]
-    ST[Staff<br/>Next.js]
-    SA[Support-API<br/>NestJS]
-  end
-
-  subgraph background [Hintergrund]
-    J[Worker<br/>BullMQ]
-    M[Migrate<br/>Prisma]
-  end
-
-  subgraph data [Daten]
-    P[(PostgreSQL)]
-    R[(Redis<br/>Sitzungen, Limits, Queues)]
-    RC[(Redis Cache<br/>TMDB, LRU)]
+    SG[Caddy Gateway] --> SP[Support<br/>Next.js]
+    SG --> ST[Staff<br/>Next.js]
+    SG --> SA[Support-API<br/>NestJS]
   end
 
   subgraph identity [Identity]
-    K[Keycloak<br/>OIDC]
-    KP[(Identity-PostgreSQL)]
+    K[Keycloak<br/>OIDC] --> KP[(Identity-<br/>PostgreSQL)]
   end
 
-  X[[TMDB · Open Library · DNB<br/>Hardcover · Google Books · NYT]]
+  subgraph background [Hintergrund]
+    M[Migrate<br/>Prisma]
+    J[Worker<br/>BullMQ]
+  end
+
+  subgraph data [App-Daten]
+    P[(PostgreSQL)]
+    R[(Redis<br/>Sitzungen, Queues)]
+    RC[(Redis Cache<br/>TMDB)]
+  end
+
+  X[[Metadaten-Anbieter<br/>TMDB, Open Library, DNB,<br/>Hardcover, Google Books, NYT]]
   S[[SMTP]]
 
   B --> G
   B --> SG
   B --> K
-  G --> W
-  G --> A
-  SG --> SP
-  SG --> ST
-  SG --> SA
-  A --> P
-  A --> R
-  A --> RC
-  A --> K
+  A --> data
+  SA --> data
+  J --> data
+  M --> P
+  A -. OIDC .-> K
+  SA -. OIDC .-> K
   A --> X
-  SA --> P
-  SA --> R
-  SA --> K
-  J --> P
-  J --> R
   J --> X
   J --> S
-  K --> KP
   K --> S
-  M --> P
 ```
 
 ### Dienste
