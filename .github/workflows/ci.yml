@@ -29,6 +29,13 @@ jobs:
           (cd "$scan_dir" && echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check)
           tar -xzf "$scan_dir/gitleaks.tar.gz" -C "$scan_dir" gitleaks
           "$scan_dir/gitleaks" git --redact=100 --no-banner .
+      - name: Free runner disk space
+        # The images, the checks image and the running stack exceed the free space of a standard runner.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          docker image prune --all --force
+          df -h /
       - name: Generate isolated local configuration
         run: node scripts/setup.mjs
       - name: Build application images
