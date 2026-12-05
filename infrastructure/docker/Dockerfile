@@ -5,7 +5,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 SCARF_ANALYTICS=false
 FROM system AS migration-runtime
 # Package managers are build tools, and must not ship with the public services.
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn* && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cb87acc574abe719b6e5c547384defa2f7b1f24af9605d3f618cf852495d8be2 AS runtime
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2 AS runtime
 COPY --from=system /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 ENV PATH=/usr/local/bin:/usr/bin:/bin NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 SCARF_ANALYTICS=false
