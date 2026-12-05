@@ -22,6 +22,30 @@ Für den Betrieb nach der Ersteinrichtung kann der Prozess ein kurzlebiges Token
 
 Vor öffentlichem Betrieb TMDB-Lizenz und genehmigtes Logo im Credits-Bereich vervollständigen, Anbieter-/Datenschutzhinweise ergänzen, alle Container-/Dependency-Scans prüfen und einen echten Restore durchführen. Diese Lieferung ist ein geprüftes lokales Fundament, keine pauschale Sicherheitszertifizierung.
 
+## Google-Login
+
+Google ist ein Identity Provider in Keycloak. Filmary selbst sieht nur das Keycloak-Konto, `(issuer, subject)` bleibt gleich. Lokal und in Produktion je einen eigenen OAuth-Client verwenden.
+
+**Google Cloud (einmalig):** In der Google Cloud Console ein Projekt anlegen und unter „Google Auth Platform“ die Branding-Angaben (App-Name, Support-Mail; für Produktion Startseite, Datenschutz-URL `https://<app>/privacy` und die autorisierte Domain) und die Zielgruppe „External“ setzen. Scopes: nur `openid`, `email`, `profile`. Diese gelten als nicht sensibel und brauchen keine Google-Prüfung. Solange die App im Status „Testing“ ist, können sich nur eingetragene Testnutzer anmelden.
+
+**Lokal:**
+
+1. Unter „Clients“ einen Client vom Typ „Web application“ anlegen, Redirect-URI `http://localhost:4181/realms/filmary/broker/google/endpoint`. Client-ID und Secret sofort kopieren; das Secret wird nur einmal angezeigt.
+2. Unter „Audience“ das eigene Google-Konto als Testnutzer eintragen.
+3. `GOOGLE_OIDC_CLIENT_ID` und `GOOGLE_OIDC_CLIENT_SECRET` in die lokale `.env` eintragen.
+4. `node --env-file=.env scripts/configure-identity.mjs --google` ausführen. Das Skript gibt die Callback-URL aus; sie muss exakt der Redirect-URI entsprechen.
+5. Prüfen: abmelden, auf der Login-Seite „Google“ wählen, beim ersten Login einen Benutzernamen festlegen. Zusätzlich mit einem bestehenden Passwortkonto derselben E-Mail anmelden: Keycloak verknüpft erst nach Bestätigung per Passwort oder Mail.
+
+**Produktion:**
+
+1. Einen zweiten Client anlegen, Redirect-URI `https://<identity-host>/realms/filmary/broker/google/endpoint`.
+2. Vor der Aktivierung den Abschnitt zu Google-Anmeldung in der Datenschutzerklärung ergänzen (Google Ireland Ltd. als Anbieter, übermittelt werden Name, E-Mail und Google-Kennung).
+3. Werte in die private `.env.production` eintragen. Keycloak ist nicht veröffentlicht; deshalb über SSH tunneln: auf dem Server `docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' filmary-production-identity-1` für die interne Adresse, lokal `ssh -N -L 14181:<adresse>:8080 <server>`.
+4. Im Repository mit der Release-Version: `IDENTITY_ADMIN_ORIGIN=http://localhost:14181 node --env-file=<private .env.production> scripts/configure-identity.mjs --google`. Ist der Bootstrap-Admin schon gelöscht, ein kurzlebiges Token über `KEYCLOAK_ADMIN_ACCESS_TOKEN` übergeben.
+5. In „Google Auth Platform → Audience“ auf „In production“ veröffentlichen, sonst bleibt der Login auf Testnutzer beschränkt. Danach Erstanmeldung und Verknüpfung eines bestehenden Kontos mit einem echten Konto prüfen.
+
+Entfernen: in Keycloak unter „Identity Providers“ den Anbieter `google` löschen. Bereits verknüpfte Konten behalten ihr Passwort, sofern sie eines gesetzt haben.
+
 ## Persistenz, Migrationen und Rollen
 
 App-Postgres, Identity-Postgres und Redis haben eigene Volumes. Der Migrationsdienst läuft mit DDL-Rolle; die API mit einer Rolle ohne CREATE/SUPERUSER. Der Worker erhält Metadatenrechte, Aggregatansichten und eng begrenzte Funktionen für Transfers, Kalender und Mail; keinen direkten Zugriff auf Nutzertabellen. Initialisierungsrollen werden nur beim ersten Start einer leeren App-DB angelegt. Eine spätere Passwortänderung in der Env ändert keine bestehenden PostgreSQL-Rollen.

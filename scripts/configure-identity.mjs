@@ -8,7 +8,8 @@ const profile = JSON.parse(
 const origin = new URL(
   process.env.IDENTITY_ADMIN_ORIGIN ?? process.env.IDENTITY_ORIGIN ?? 'http://localhost:4181',
 );
-if (origin.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname))
+const localHosts = ['localhost', '127.0.0.1', '[::1]'];
+if (origin.protocol !== 'https:' && !localHosts.includes(origin.hostname))
   throw new Error('Use HTTPS or a local tunnel for identity administration.');
 const username = process.env.KEYCLOAK_ADMIN;
 const password = process.env.KEYCLOAK_ADMIN_PASSWORD;
@@ -55,8 +56,13 @@ const google = process.argv.includes('--google')
     }
   : null;
 const publicIdentityOrigin = google ? new URL(required('IDENTITY_ORIGIN')) : null;
-if (publicIdentityOrigin && publicIdentityOrigin.protocol !== 'https:')
-  throw new Error('Google login requires the public HTTPS identity origin.');
+// Google accepts plain HTTP redirect URIs only for localhost development.
+if (
+  publicIdentityOrigin &&
+  publicIdentityOrigin.protocol !== 'https:' &&
+  !localHosts.includes(publicIdentityOrigin.hostname)
+)
+  throw new Error('Google login requires HTTPS for the public identity origin.');
 
 async function authenticateAdmin() {
   const response = await fetch(new URL('/realms/master/protocol/openid-connect/token', origin), {

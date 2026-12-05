@@ -8,7 +8,7 @@ const de = {
   'policy.title': 'Datenschutzerklärung',
   'policy.lead':
     'Welche Daten Filmary verarbeitet, wofür, wie lange und welche Rechte du hast. Ohne Juristendeutsch, so genau wie möglich.',
-  'policy.updated': 'Stand: November 2026',
+  'policy.updated': 'Stand: Dezember 2026',
   'policy.languageNote': 'Die deutsche Fassung ist maßgeblich.',
   'policy.toc': 'Inhalt',
   'policy.contact': 'Kontakt',
@@ -48,7 +48,7 @@ const de = {
     'The Movie Database (TMDB)::Poster, Bilder und Logos kommen von image.tmdb.org.\nYouTube::Trailer werden erst nach deinem Klick über youtube-nocookie.com geladen (Google Ireland Limited). Vorher wird nichts übertragen.\nEingebundene Medien::Bilder, GIFs und Videos, die Mitglieder per Link in Bios oder Beiträge einbinden, kommen vom jeweiligen Anbieter. Filmary lädt sie ohne Referrer.\nSchriften::Liefert Filmary selbst aus, es gibt keine Verbindung zu Google Fonts.\nBuchquellen::Buchdaten fragt der Filmary-Server bei Open Library, der Deutschen Nationalbibliothek, Hardcover, Google Books und der New York Times ab – nur Suchbegriffe, ISBNs und Buch-IDs, nie Daten über dich. Cover lädt dein Browser direkt von covers.openlibrary.org, assets.hardcover.app, books.google.com bzw. static01.nyt.com.\nHardcover-Konto::Nur wenn du es in den Einstellungen verbindest (OAuth): Filmary liest dein Hardcover-Profil (ID, Name, Bild, Rollen, Supporter-Status), deine Bibliothek mit Lesestand, Rezensionen, Listen, Leseziele und Follows und schreibt bei „In beide Richtungen“ deine Änderungen dorthin zurück. Private Notizen bleiben in Filmary. Die Zugangsdaten speichert Filmary verschlüsselt; Trennen löscht sie und widerruft den Zugriff bei Hardcover (hardcover.app, USA).',
   'policy.emails.title': 'E-Mails',
   'policy.emails.text':
-    'Benachrichtigungs-E-Mails, etwa zu Freundschaftsanfragen oder Antworten, erhältst du nur, wenn du sie in den Einstellungen einschaltest (Art. 6 Abs. 1 lit. a DSGVO), und du kannst sie dort jederzeit wieder abschalten. E-Mails zur Bestätigung deiner Adresse oder zum Zurücksetzen des Passworts verschickt der Identitätsdienst. Für den Versand nutzt der Betreiber einen E-Mail-Dienst. Versandaufträge mit deiner Adresse werden nach erfolgreichem Versand sofort gelöscht, nach endgültigem Fehlschlag nach sieben Tagen.',
+    'Benachrichtigungs-E-Mails, etwa zu Freundschaftsanfragen oder Antworten, erhältst du nur, wenn du sie in den Einstellungen einschaltest (Art. 6 Abs. 1 lit. a DSGVO), und du kannst sie dort jederzeit wieder abschalten. E-Mails zur Bestätigung deiner Adresse oder zum Zurücksetzen des Passworts verschickt der Identitätsdienst. Für den Versand nutzt der Betreiber Resend (resend.com, USA) als Auftragsverarbeiter. Resend speichert Versanddaten wie Empfängeradresse, Inhalt und Zustellstatus in den USA; die Übermittlung stützt sich auf das EU-US Data Privacy Framework und die Standardvertragsklauseln im Auftragsverarbeitungsvertrag (Art. 45 und 46 DSGVO). Versandaufträge mit deiner Adresse werden nach erfolgreichem Versand sofort gelöscht, nach endgültigem Fehlschlag nach sieben Tagen.',
   'policy.logs.title': 'Protokolle und Sicherheit',
   'policy.logs.text':
     'Der Webserver von Filmary schreibt keine Zugriffsprotokolle. Die Anwendung protokolliert nur fehlgeschlagene Anfragen mit Methode, Pfad und Fehlerart, ohne IP-Adresse und ohne Inhalte. Zum Schutz vor Missbrauch begrenzt Filmary, wie oft bestimmte Aktionen ausgeführt werden können, und der Identitätsdienst sperrt nach wiederholten Fehlversuchen vorübergehend (Art. 6 Abs. 1 lit. f DSGVO).',
@@ -72,7 +72,7 @@ const en: Messages = {
   'policy.title': 'Privacy policy',
   'policy.lead':
     'What data Filmary processes, why, for how long and what rights you have. In plain words, as precisely as possible.',
-  'policy.updated': 'Last updated: November 2026',
+  'policy.updated': 'Last updated: December 2026',
   'policy.languageNote':
     'This translation is provided for convenience. If in doubt, the German version applies.',
   'policy.toc': 'Contents',
@@ -112,7 +112,7 @@ const en: Messages = {
     'The Movie Database (TMDB)::posters, images and logos come from image.tmdb.org.\nYouTube::trailers are only loaded after your click via youtube-nocookie.com (Google Ireland Limited). Nothing is sent before that.\nEmbedded media::images, GIFs and videos that members link in bios or posts come from the respective provider. Filmary loads them without a referrer.\nFonts::served by Filmary itself, there is no connection to Google Fonts.\nBook sources::The Filmary server asks Open Library, the German National Library, Hardcover, Google Books and The New York Times for book data – only search terms, ISBNs and book IDs, never data about you. Your browser loads covers directly from covers.openlibrary.org, assets.hardcover.app, books.google.com or static01.nyt.com.\nHardcover account::Only if you connect it in the settings (OAuth): Filmary reads your Hardcover profile (ID, name, picture, roles, supporter status), your library with reading progress, reviews, lists, reading goals and follows, and with “both ways” writes your changes back. Private notes stay in Filmary. Filmary stores the tokens encrypted; disconnecting deletes them and revokes access at Hardcover (hardcover.app, USA).',
   'policy.emails.title': 'E-mails',
   'policy.emails.text':
-    'You only receive notification e-mails, for example about friend requests or replies, if you switch them on in the settings (Art. 6(1)(a) GDPR), and you can switch them off there at any time. E-mails to confirm your address or reset your password are sent by the identity service. The operator uses an e-mail service for delivery. Delivery jobs containing your address are deleted immediately after sending, or after seven days if delivery finally fails.',
+    'You only receive notification e-mails, for example about friend requests or replies, if you switch them on in the settings (Art. 6(1)(a) GDPR), and you can switch them off there at any time. E-mails to confirm your address or reset your password are sent by the identity service. For delivery, the operator uses Resend (resend.com, USA) as a processor. Resend stores delivery data such as the recipient address, content and delivery status in the USA; the transfer relies on the EU-US Data Privacy Framework and the standard contractual clauses in the data processing agreement (Art. 45 and 46 GDPR). Delivery jobs containing your address are deleted immediately after sending, or after seven days if delivery finally fails.',
   'policy.logs.title': 'Logs and security',
   'policy.logs.text':
     'Filmary’s web server writes no access logs. The application only logs failed requests with method, path and error type, without IP address and without content. To prevent abuse, Filmary limits how often certain actions can be performed, and the identity service locks sign-in temporarily after repeated failed attempts (Art. 6(1)(f) GDPR).',
@@ -135,7 +135,7 @@ const fr: Messages = {
   'policy.title': 'Politique de confidentialité',
   'policy.lead':
     'Quelles données Filmary traite, pourquoi, combien de temps et quels sont tes droits. Sans jargon, aussi précis que possible.',
-  'policy.updated': 'Mise à jour : novembre 2026',
+  'policy.updated': 'Mise à jour : décembre 2026',
   'policy.languageNote':
     'Cette traduction est fournie pour faciliter la lecture. En cas de doute, la version allemande fait foi.',
   'policy.toc': 'Sommaire',
@@ -176,7 +176,7 @@ const fr: Messages = {
     'The Movie Database (TMDB)::affiches, images et logos proviennent de image.tmdb.org.\nYouTube::les bandes-annonces ne sont chargées qu’après ton clic via youtube-nocookie.com (Google Ireland Limited). Rien n’est transmis avant.\nMédias intégrés::images, GIF et vidéos que les membres lient dans leur bio ou leurs publications proviennent du fournisseur concerné. Filmary les charge sans référent.\nPolices::fournies par Filmary lui-même, sans connexion à Google Fonts.\nSources de livres::Le serveur Filmary interroge Open Library, la Bibliothèque nationale allemande, Hardcover, Google Books et le New York Times – uniquement des termes de recherche, ISBN et identifiants, jamais des données te concernant. Ton navigateur charge les couvertures directement depuis covers.openlibrary.org, assets.hardcover.app, books.google.com ou static01.nyt.com.\nCompte Hardcover::Seulement si tu le connectes dans les réglages (OAuth) : Filmary lit ton profil Hardcover (ID, nom, image, rôles, statut de soutien), ta bibliothèque avec progression, critiques, listes, objectifs et abonnements, et en mode « dans les deux sens » y renvoie tes changements. Les notes privées restent dans Filmary. Les jetons sont chiffrés ; la déconnexion les supprime et révoque l’accès chez Hardcover (hardcover.app, États-Unis).',
   'policy.emails.title': 'E-mails',
   'policy.emails.text':
-    'Tu ne reçois des e-mails de notification, par exemple pour des demandes d’ami ou des réponses, que si tu les actives dans les paramètres (art. 6, par. 1, point a, RGPD), et tu peux les désactiver à tout moment. Les e-mails de confirmation d’adresse ou de réinitialisation du mot de passe sont envoyés par le service d’identité. L’exploitant utilise un service d’e-mail pour l’envoi. Les tâches d’envoi contenant ton adresse sont supprimées immédiatement après l’envoi, ou après sept jours en cas d’échec définitif.',
+    'Tu ne reçois des e-mails de notification, par exemple pour des demandes d’ami ou des réponses, que si tu les actives dans les paramètres (art. 6, par. 1, point a, RGPD), et tu peux les désactiver à tout moment. Les e-mails de confirmation d’adresse ou de réinitialisation du mot de passe sont envoyés par le service d’identité. Pour l’envoi, l’exploitant fait appel à Resend (resend.com, États-Unis) en tant que sous-traitant. Resend conserve aux États-Unis les données d’envoi telles que l’adresse du destinataire, le contenu et le statut de distribution ; le transfert repose sur le EU-US Data Privacy Framework et les clauses contractuelles types de l’accord de traitement des données (art. 45 et 46 RGPD). Les tâches d’envoi contenant ton adresse sont supprimées immédiatement après l’envoi, ou après sept jours en cas d’échec définitif.',
   'policy.logs.title': 'Journaux et sécurité',
   'policy.logs.text':
     'Le serveur web de Filmary n’écrit aucun journal d’accès. L’application ne journalise que les requêtes en échec avec méthode, chemin et type d’erreur, sans adresse IP ni contenu. Pour éviter les abus, Filmary limite la fréquence de certaines actions et le service d’identité bloque temporairement la connexion après des échecs répétés (art. 6, par. 1, point f, RGPD).',
@@ -199,7 +199,7 @@ const es: Messages = {
   'policy.title': 'Política de privacidad',
   'policy.lead':
     'Qué datos trata Filmary, para qué, durante cuánto tiempo y qué derechos tienes. Sin jerga y lo más preciso posible.',
-  'policy.updated': 'Actualizado: noviembre de 2026',
+  'policy.updated': 'Actualizado: diciembre de 2026',
   'policy.languageNote':
     'Esta traducción se ofrece por comodidad. En caso de duda, prevalece la versión alemana.',
   'policy.toc': 'Contenido',
@@ -240,7 +240,7 @@ const es: Messages = {
     'The Movie Database (TMDB)::pósters, imágenes y logotipos vienen de image.tmdb.org.\nYouTube::los tráileres solo se cargan tras tu clic a través de youtube-nocookie.com (Google Ireland Limited). Antes no se transmite nada.\nMedios incrustados::las imágenes, GIF y vídeos que los miembros enlazan en biografías o publicaciones vienen del proveedor correspondiente. Filmary los carga sin referente.\nFuentes::las sirve el propio Filmary, sin conexión con Google Fonts.\nFuentes de libros::El servidor de Filmary consulta Open Library, la Biblioteca Nacional de Alemania, Hardcover, Google Books y The New York Times: solo términos de búsqueda, ISBN e identificadores, nunca datos sobre ti. Tu navegador carga las portadas directamente desde covers.openlibrary.org, assets.hardcover.app, books.google.com o static01.nyt.com.\nCuenta de Hardcover::Solo si la conectas en los ajustes (OAuth): Filmary lee tu perfil de Hardcover (ID, nombre, imagen, roles, estado de supporter), tu biblioteca con progreso, reseñas, listas, objetivos y seguimientos y, en «ambos sentidos», escribe allí tus cambios. Las notas privadas se quedan en Filmary. Los tokens se guardan cifrados; al desconectar se borran y se revoca el acceso en Hardcover (hardcover.app, EE. UU.).',
   'policy.emails.title': 'Correos electrónicos',
   'policy.emails.text':
-    'Solo recibes correos de notificación, por ejemplo sobre solicitudes de amistad o respuestas, si los activas en los ajustes (art. 6.1.a RGPD), y puedes desactivarlos allí en cualquier momento. Los correos para confirmar tu dirección o restablecer la contraseña los envía el servicio de identidad. El operador usa un servicio de correo para el envío. Los envíos con tu dirección se eliminan nada más enviarse, o a los siete días si el envío falla definitivamente.',
+    'Solo recibes correos de notificación, por ejemplo sobre solicitudes de amistad o respuestas, si los activas en los ajustes (art. 6.1.a RGPD), y puedes desactivarlos allí en cualquier momento. Los correos para confirmar tu dirección o restablecer la contraseña los envía el servicio de identidad. Para el envío, el operador utiliza Resend (resend.com, EE. UU.) como encargado del tratamiento. Resend guarda en EE. UU. datos de envío como la dirección del destinatario, el contenido y el estado de entrega; la transferencia se basa en el EU-US Data Privacy Framework y en las cláusulas contractuales tipo del acuerdo de tratamiento de datos (arts. 45 y 46 RGPD). Los envíos con tu dirección se eliminan nada más enviarse, o a los siete días si el envío falla definitivamente.',
   'policy.logs.title': 'Registros y seguridad',
   'policy.logs.text':
     'El servidor web de Filmary no escribe registros de acceso. La aplicación solo registra las solicitudes fallidas con método, ruta y tipo de error, sin dirección IP ni contenido. Para evitar abusos, Filmary limita la frecuencia de ciertas acciones y el servicio de identidad bloquea temporalmente el acceso tras varios intentos fallidos (art. 6.1.f RGPD).',
@@ -263,7 +263,7 @@ const it: Messages = {
   'policy.title': 'Informativa sulla privacy',
   'policy.lead':
     'Quali dati tratta Filmary, perché, per quanto tempo e quali diritti hai. Senza gergo, nel modo più preciso possibile.',
-  'policy.updated': 'Aggiornata a novembre 2026',
+  'policy.updated': 'Aggiornata a dicembre 2026',
   'policy.languageNote':
     'Questa traduzione è fornita per comodità. In caso di dubbio prevale la versione tedesca.',
   'policy.toc': 'Indice',
@@ -303,7 +303,7 @@ const it: Messages = {
     'The Movie Database (TMDB)::locandine, immagini e loghi arrivano da image.tmdb.org.\nYouTube::i trailer vengono caricati solo dopo il tuo clic tramite youtube-nocookie.com (Google Ireland Limited). Prima non viene trasmesso nulla.\nMedia incorporati::immagini, GIF e video che i membri collegano in bio o post arrivano dal rispettivo fornitore. Filmary li carica senza referrer.\nCaratteri::forniti da Filmary stesso, senza collegamento a Google Fonts.\nFonti dei libri::Il server Filmary interroga Open Library, la Biblioteca nazionale tedesca, Hardcover, Google Books e il New York Times – solo termini di ricerca, ISBN e ID, mai dati su di te. Il browser carica le copertine direttamente da covers.openlibrary.org, assets.hardcover.app, books.google.com o static01.nyt.com.\nAccount Hardcover::Solo se lo colleghi nelle impostazioni (OAuth): Filmary legge il tuo profilo Hardcover (ID, nome, immagine, ruoli, stato supporter), la libreria con progressi, recensioni, liste, obiettivi e follow e, «in entrambe le direzioni», vi riscrive le tue modifiche. Le note private restano su Filmary. I token sono cifrati; scollegando vengono eliminati e l’accesso revocato su Hardcover (hardcover.app, USA).',
   'policy.emails.title': 'E-mail',
   'policy.emails.text':
-    'Ricevi e-mail di notifica, ad esempio per richieste di amicizia o risposte, solo se le attivi nelle impostazioni (art. 6, par. 1, lett. a, GDPR), e puoi disattivarle lì in qualsiasi momento. Le e-mail per confermare l’indirizzo o reimpostare la password sono inviate dal servizio di identità. Il gestore usa un servizio e-mail per l’invio. Gli invii con il tuo indirizzo vengono eliminati subito dopo la consegna, o dopo sette giorni se l’invio fallisce definitivamente.',
+    'Ricevi e-mail di notifica, ad esempio per richieste di amicizia o risposte, solo se le attivi nelle impostazioni (art. 6, par. 1, lett. a, GDPR), e puoi disattivarle lì in qualsiasi momento. Le e-mail per confermare l’indirizzo o reimpostare la password sono inviate dal servizio di identità. Per l’invio il gestore si avvale di Resend (resend.com, USA) come responsabile del trattamento. Resend conserva negli USA dati di invio come l’indirizzo del destinatario, il contenuto e lo stato di consegna; il trasferimento si basa sull’EU-US Data Privacy Framework e sulle clausole contrattuali tipo dell’accordo sul trattamento dei dati (artt. 45 e 46 GDPR). Gli invii con il tuo indirizzo vengono eliminati subito dopo la consegna, o dopo sette giorni se l’invio fallisce definitivamente.',
   'policy.logs.title': 'Log e sicurezza',
   'policy.logs.text':
     'Il server web di Filmary non scrive log di accesso. L’applicazione registra solo le richieste non riuscite con metodo, percorso e tipo di errore, senza indirizzo IP e senza contenuti. Per prevenire abusi, Filmary limita la frequenza di alcune azioni e il servizio di identità blocca temporaneamente l’accesso dopo tentativi falliti ripetuti (art. 6, par. 1, lett. f, GDPR).',
