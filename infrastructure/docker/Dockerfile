@@ -1,12 +1,15 @@
-FROM node:24.22.3-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0 AS system
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS system
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 SCARF_ANALYTICS=false
+# Node.js 26 links libatomic, which the distroless runtime does not ship. Keep its multiarch path.
+RUN mkdir -p /runtime-lib && cp -L --parents /usr/lib/*-linux-gnu/libatomic.so.1 /runtime-lib/
 FROM system AS migration-runtime
 # Package managers are build tools, and must not ship with the public services.
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn* && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2 AS runtime
 COPY --from=system /usr/local/bin/node /usr/local/bin/node
+COPY --from=system /runtime-lib/ /
 WORKDIR /app
 ENV PATH=/usr/local/bin:/usr/bin:/bin NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 SCARF_ANALYTICS=false
 FROM system AS base
