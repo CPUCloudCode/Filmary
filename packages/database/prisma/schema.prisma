@@ -45,6 +45,11 @@ enum Visibility {
   FOLLOWERS
   PUBLIC
 }
+/// Launch phase in which an account joined; set once at creation and kept for good.
+enum EarlyAccess {
+  ALPHA
+  BETA
+}
 model User {
   id String @id @default(uuid()) @db.Uuid
   issuer String
@@ -53,6 +58,8 @@ model User {
   displayName String @db.VarChar(60)
   bio String @default("") @db.VarChar(5000)
   visibility Visibility @default(PRIVATE)
+  /// ALPHA: joined during the closed, password-protected test; BETA: during the open beta.
+  earlyAccess EarlyAccess?
   privacy Json @default("{\"library\":\"PRIVATE\",\"stats\":\"PRIVATE\",\"activity\":\"PRIVATE\",\"favorites\":\"PRIVATE\",\"lists\":\"PRIVATE\",\"social\":\"PRIVATE\"}")
   quickAdd Boolean @default(false)
   blindRatings Boolean @default(false)

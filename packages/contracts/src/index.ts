@@ -506,6 +506,8 @@ export interface PublicProfile extends UserRef {
   hardcoverBadge: 'TEAM' | 'LIBRARIAN' | 'SUPPORTER' | 'READER' | null;
   /** Verified connection, shown only when its owner explicitly enables the badge. */
   tmdbBadge: boolean;
+  /** Joined during the closed alpha test or the open beta; kept for good. */
+  earlyAccess: 'ALPHA' | 'BETA' | null;
   followers: number;
   following: number;
   /** Accepted friendships; like followers only counted when the social section is shared. */

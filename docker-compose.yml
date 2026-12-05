@@ -31,6 +31,9 @@ x-app-env: &app-env
   LEGAL_NAME: ${LEGAL_NAME:-}
   LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
   LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+  # Launch phase for new accounts (alpha while the password gate is on, then beta).
+  BETA_GATE: ${BETA_GATE:-off}
+  OPEN_BETA: ${OPEN_BETA:-off}
   # Notification e-mails; locally caught by Mailpit (http://localhost:4182). Empty host = off.
   SMTP_HOST: ${SMTP_HOST-mailpit}
   SMTP_FROM: ${SMTP_FROM:-Filmary <hello@filmary.local>}

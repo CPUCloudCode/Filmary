@@ -508,6 +508,8 @@
   font-size: 13px;
 }
 .upload {
+  /* Anchors the visually hidden file input, so it cannot widen the page on small screens. */
+  position: relative;
   display: grid;
   gap: 8px;
 }

@@ -753,7 +753,8 @@
     display: inline-flex;
   }
   .settings-layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a wide setting must not stretch the page beyond the screen. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .settings-nav {

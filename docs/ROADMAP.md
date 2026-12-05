@@ -191,6 +191,8 @@ Später (Todo, noch nicht umgesetzt):
 - Mittelwert/Median und Verteilung basieren auf einer aktuellen persönlichen Gesamtbewertung pro Titel, nicht auf mehrfachen Sichtungen.
 - Tages-/Monatsstatistik verwendet UTC-Speicherung und die Profil-Zeitzone zur Gruppierung.
 
+**Abzeichen für frühe Konten:** Konten, die während der geschlossenen Alpha (Passwortsperre aktiv) oder der offenen Beta (`OPEN_BETA=on`) entstehen, tragen dauerhaft „Alpha“ bzw. „Beta“ neben dem Profilnamen, mit Erklärung bei Hover, Fokus oder Antippen. Migration `202612080001_early_access_badge`; bestehende Konten bekommen kein Abzeichen.
+
 **Private Standards für neue Konten:** Profile, ihre Bereichsfreigaben und neue Film-/Serieneinträge starten mit PRIVATE. Bestehende Konten und Einträge behalten ihre jeweilige Wahl.
 
 ## Release-Gates

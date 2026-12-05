@@ -85,7 +85,8 @@ Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity-
 - Ausnahmen nur auf dem App-Host: Watch-Abend-Einladungen (`/invite/<token>` samt `/api/invites/<token>`) und iCal-Abos (`/api/calendar/ical/<token>.ics`) funktionieren ohne Beta-Passwort, weil der 43-stellige Token selbst der Schlüssel ist. Dazu kommen die Dateien, die die Einladungsseite braucht (statische Next-Dateien, Fonts, Icon, Sitzungsabfrage, Avatare nach Profilsichtbarkeit). Hintergrund-Prefetches ohne Beta-Zugang landen auf einem leeren Pfad, damit Gäste keinen Passwortdialog sehen. `scripts/test-beta-gate.mjs` prüft Freigaben und Umgehungsversuche.
 - Passwort und Hash stehen lokal in `.local/beta-access.txt` (git-ignoriert, nie committen). Auf dem Server nur den Hash in `.env.production` setzen: `BETA_PASSWORD_HASH='…'` mit einfachen Anführungszeichen, weil der Hash `$` enthält.
 - Passwort wechseln: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (verdeckte Eingabe; kein Passwort als CLI-Argument), Hash eintragen, `fc up -d --no-build gateway`.
-- Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway`.
+- Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway api support-api`.
+- **Abzeichen für frühe Konten:** Wer sich anmeldet, solange `BETA_GATE=on` gilt, bekommt dauerhaft das Abzeichen „Alpha“. Mit `BETA_GATE=off` und `OPEN_BETA=on` gibt es „Beta“, mit `OPEN_BETA=off` keines mehr. Das Abzeichen wird bei der Kontoerstellung gespeichert und bleibt bei späteren Phasenwechseln erhalten. API und Support-API müssen nach jeder Änderung neu starten (`fc up -d --no-build api support-api`), sonst vergeben sie noch die alte Phase.
 
 ## Update und Rollback
 

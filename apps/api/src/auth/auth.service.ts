@@ -1,4 +1,5 @@
 import { initialProfileIdentity, verifiedEmail } from './profile-identity.js';
+import { earlyAccessFor } from './early-access.js';
 import { requestLocale } from '../i18n.js';
 import {
   Injectable,
@@ -390,6 +391,8 @@ export class AuthService {
             id: randomUUID(),
             username,
             displayName: initial.displayName,
+            // Set once: the launch phase stays with the account even after the phase ends.
+            earlyAccess: earlyAccessFor(this.env),
             audit: { create: { action: 'identity.provisioned' } },
           },
         });

@@ -1,3 +1,4 @@
+import { earlyAccessMessages } from './early-access';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -56,6 +57,7 @@ import { privacyPolicyMessages } from './privacy-policy';
 /** German source dictionary. Every other language must provide exactly these keys. */
 export const de = {
   ...tmdbMessages.de,
+  ...earlyAccessMessages.de,
   ...watchToolMessages.de,
   ...comebackMessages.de,
   ...calendarFeedMessages.de,

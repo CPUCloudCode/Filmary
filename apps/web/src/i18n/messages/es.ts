@@ -1,3 +1,4 @@
+import { earlyAccessMessages } from './early-access';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -57,6 +58,7 @@ import type { Messages } from './de';
 
 export const es: Messages = {
   ...tmdbMessages.es,
+  ...earlyAccessMessages.es,
   ...watchToolMessages.es,
   ...comebackMessages.es,
   ...calendarFeedMessages.es,

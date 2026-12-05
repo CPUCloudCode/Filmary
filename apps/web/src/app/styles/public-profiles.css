@@ -748,3 +748,79 @@
 .activity-empty .button-row {
   margin-top: 10px;
 }
+
+/* Alpha/Beta mark next to the profile name; explanation on hover, focus and tap. */
+.early-badge {
+  --early: #c9922b;
+  position: relative;
+  display: inline-flex;
+  margin-top: 2px;
+}
+.early-badge.is-beta {
+  --early: #2f9e95;
+}
+.early-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border: 1px solid color-mix(in srgb, var(--early) 45%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--early) 12%, var(--surface));
+  color: color-mix(in srgb, var(--early) 72%, var(--text));
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  cursor: help;
+}
+.early-badge-mark {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.early-badge-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.early-badge-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 32px));
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(var(--tip-x, 0px), -2px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 0s linear 120ms;
+  pointer-events: none;
+}
+.early-badge-tip span {
+  color: var(--text-2);
+}
+.early-badge:hover .early-badge-tip,
+.early-badge:focus-within .early-badge-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(var(--tip-x, 0px), 0);
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .early-badge-tip {
+    transition: none;
+  }
+}

@@ -79,6 +79,12 @@ const schema = z.object({
    * openly as missing. Address lines are separated by "|".
    */
   LEGAL_NAME: z.string().trim().max(200).default(''),
+  /**
+   * Launch phase for new accounts. BETA_GATE mirrors the gateway's password gate: while it is
+   * on, new accounts join as alpha testers. With the gate off, OPEN_BETA marks beta testers.
+   */
+  BETA_GATE: z.enum(['on', 'off']).default('off'),
+  OPEN_BETA: z.enum(['on', 'off']).default('off'),
   LEGAL_ADDRESS: z.string().trim().max(500).default(''),
   LEGAL_EMAIL: z.preprocess(
     (value) => (typeof value === 'string' ? value.trim() : value),
