@@ -19,7 +19,7 @@
     "next": "16.4.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-hook-form": "7.91.0",
+    "react-hook-form": "7.92.0",
     "zod": "4.6.7",
     "@filmary/portal": "workspace:*"
   },
