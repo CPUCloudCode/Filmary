@@ -1,0 +1,401 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import { Redis } from 'ioredis';
+import { z } from 'zod';
+import type { Prisma } from '@filmary/database';
+import {
+  tmdbSyncSummarySchema,
+  tmdbSettingsInput,
+  type TmdbConnectionInfo,
+  type TmdbSettings,
+} from '@filmary/contracts';
+import { TmdbAccountClient, tmdbGate } from '@filmary/metadata';
+import { decrypt, encrypt } from '../auth/auth.service.js';
+import {
+  CACHE,
+  DB,
+  ENV,
+  LOG,
+  type Environment,
+  type Logger,
+  type PrismaClient,
+} from '../platform.js';
+import { ACTIVE_RUNS, BUSY_RUNS, previewLifetime, TmdbSyncEngine } from './sync-engine.js';
+
+type Connection = Prisma.TmdbConnectionGetPayload<object>;
+const INTERVAL = 6 * 60 * 60 * 1000;
+const pendingSchema = z.object({ userId: z.uuid(), sessionHash: z.string(), token: z.string() });
+const fingerprint = (value: string) => createHash('sha256').update(value).digest('hex');
+export const settingsOf = (row: Connection): TmdbSettings => tmdbSettingsInput.strip().parse(row);
+const ruleKey = (settings: TmdbSettings) =>
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(settings).filter(([key]) => key !== 'showBadge' && key !== 'schedule'),
+    ),
+  );
+
+@Injectable()
+export class TmdbService implements OnModuleInit, OnModuleDestroy {
+  private timer?: ReturnType<typeof setInterval>;
+  constructor(
+    @Inject(DB) private readonly db: PrismaClient,
+    @Inject(CACHE) private readonly redis: Redis,
+    @Inject(ENV) private readonly env: Environment,
+    @Inject(LOG) private readonly log: Logger,
+    @Inject(TmdbSyncEngine) private readonly engine: TmdbSyncEngine,
+  ) {}
+  get configured() {
+    return !!this.env.TMDB_ACCESS_TOKEN;
+  }
+  private client(bulk = false) {
+    return new TmdbAccountClient(this.env.TMDB_ACCESS_TOKEN, this.gate(bulk));
+  }
+  private async revokeStored(sessionToken: string) {
+    try {
+      await this.client().revoke(decrypt(sessionToken, this.env.SESSION_ENCRYPTION_KEY));
+    } catch {
+      /* Revocation is best effort, including after encryption-key rotation. */
+    }
+  }
+  private gate(bulk = false) {
+    return tmdbGate(this.redis, {
+      bulk,
+      perSecond: this.env.TMDB_REQUESTS_PER_SECOND,
+      concurrent: this.env.TMDB_MAX_CONCURRENT,
+      maxWait: 15000,
+    });
+  }
+  onModuleInit() {
+    if (!this.configured) return;
+    this.timer = setInterval(
+      () => void this.scheduled().catch(() => this.log.warn('TMDB sync round deferred')),
+      600000,
+    );
+    this.timer.unref();
+    void this.scheduled().catch(() => this.log.warn('TMDB scheduler deferred'));
+  }
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
+  async info(userId: string): Promise<TmdbConnectionInfo> {
+    const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
+    const run = row ? await this.engine.info(userId) : null;
+    const summary = tmdbSyncSummarySchema.safeParse(row?.lastSyncSummary);
+    return {
+      available: this.configured,
+      connected: !!row,
+      username: row?.username ?? null,
+      settings: row ? settingsOf(row) : null,
+      syncing: !!run && BUSY_RUNS.includes(run.status),
+      lastSyncAt: row?.lastSyncAt?.toISOString() ?? null,
+      lastSyncStatus: row?.lastSyncStatus ?? null,
+      lastSyncSummary: summary.success ? summary.data : null,
+      lastError: row?.lastError ?? null,
+      needsReauth: row?.needsReauth ?? false,
+      run,
+    };
+  }
+  /** A single-use state bound to the precise Filmary session, valid for ten minutes. */
+  async start(userId: string, sessionId: string) {
+    if (!this.configured)
+      throw new ServiceUnavailableException('Die TMDB-Verbindung ist nicht eingerichtet.');
+    const token = await this.client().createToken();
+    const state = randomBytes(32).toString('base64url');
+    await this.redis.set(
+      'tmdb:auth:' + state,
+      JSON.stringify({ userId, sessionHash: fingerprint(sessionId), token }),
+      'EX',
+      600,
+    );
+    const callback = this.env.APP_ORIGIN + '/api/tmdb/callback?' + new URLSearchParams({ state });
+    return (
+      'https://www.themoviedb.org/authenticate/' +
+      encodeURIComponent(token) +
+      '?' +
+      new URLSearchParams({ redirect_to: callback })
+    );
+  }
+  async callback(userId: string | null, sessionId: string | null, query: Record<string, unknown>) {
+    const back = (result: string) => '/settings?section=connections&tmdb=' + result;
+    const state =
+      typeof query.state === 'string' && /^[A-Za-z0-9_-]{43}$/.test(query.state)
+        ? query.state
+        : null;
+    const stored = state ? await this.redis.getdel('tmdb:auth:' + state) : null;
+    if (!stored || !userId || !sessionId) return back('expired');
+    const parsed = pendingSchema.safeParse(JSON.parse(stored));
+    if (
+      !parsed.success ||
+      parsed.data.userId !== userId ||
+      parsed.data.sessionHash !== fingerprint(sessionId)
+    )
+      return back('expired');
+    if (query.denied === 'true' || query.approved === 'false') return back('denied');
+    if (query.approved !== 'true' || query.request_token !== parsed.data.token)
+      return back('failed');
+    const lock = await this.lock(userId);
+    if (!lock) return back('busy');
+    const client = this.client();
+    let session: string | null = null;
+    try {
+      if (await this.db.tmdbSyncRun.count({ where: { userId, status: { in: BUSY_RUNS } } }))
+        return back('busy');
+      session = await client.createSession(parsed.data.token);
+      const me = await client.me(session);
+      const taken = await this.db.tmdbConnection.findUnique({ where: { tmdbUserId: me.id } });
+      if (taken && taken.userId !== userId) return back('taken');
+      const old = await this.db.tmdbConnection.findUnique({ where: { userId } });
+      const data = {
+        tmdbUserId: me.id,
+        username: me.username,
+        sessionToken: encrypt(session, this.env.SESSION_ENCRYPTION_KEY),
+        lastError: null,
+        needsReauth: false,
+      };
+      await this.db.$transaction(async (tx) => {
+        if (old && old.tmdbUserId !== me.id) {
+          await tx.tmdbConnection.delete({ where: { userId } });
+        }
+        await tx.tmdbConnection.upsert({
+          where: { userId },
+          create: { userId, ...data },
+          update: data,
+        });
+      });
+      session = null; // Ownership transferred to the encrypted database row.
+      if (old) await this.revokeStored(old.sessionToken);
+      return back('connected');
+    } catch (error) {
+      this.log.warn('TMDB account connection failed');
+      return back(
+        error && typeof error === 'object' && 'code' in error && error.code === 'P2002'
+          ? 'taken'
+          : 'failed',
+      );
+    } finally {
+      if (session) await client.revoke(session).catch(() => undefined);
+      await this.unlock(userId, lock);
+    }
+  }
+  private async lock(userId: string) {
+    const token = randomBytes(24).toString('hex');
+    return (await this.redis.set('tmdb:sync:' + userId, token, 'EX', 60, 'NX')) === 'OK'
+      ? token
+      : null;
+  }
+  private async unlock(userId: string, token: string) {
+    await this.redis.eval(
+      "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",
+      1,
+      'tmdb:sync:' + userId,
+      token,
+    );
+  }
+  async settings(userId: string, input: TmdbSettings) {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Bitte warte, bis der TMDB-Abgleich beendet ist.');
+    try {
+      const current = await this.db.tmdbConnection.findUnique({ where: { userId } });
+      if (!current) throw new NotFoundException('Kein TMDB-Konto verbunden.');
+      if (await this.db.tmdbSyncRun.count({ where: { userId, status: { in: BUSY_RUNS } } }))
+        throw new ConflictException('Bitte warte, bis der TMDB-Abgleich beendet ist.');
+      const changed = await this.db.tmdbConnection.updateMany({ where: { userId }, data: input });
+      if (!changed.count) throw new NotFoundException('Kein TMDB-Konto verbunden.');
+      if (ruleKey(settingsOf(current)) !== ruleKey(input))
+        await this.db.tmdbSyncRun.updateMany({
+          where: { userId, status: 'PREVIEW' },
+          data: { status: 'CANCELLED' },
+        });
+    } finally {
+      await this.unlock(userId, lock);
+    }
+    return this.info(userId);
+  }
+  async badge(userId: string, showBadge: boolean) {
+    const result = await this.db.tmdbConnection.updateMany({
+      where: { userId },
+      data: { showBadge },
+    });
+    if (!result.count) throw new NotFoundException('Kein TMDB-Konto verbunden.');
+    return this.info(userId);
+  }
+  async disconnect(userId: string) {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Bitte warte, bis der TMDB-Abgleich beendet ist.');
+    try {
+      if (await this.db.tmdbSyncRun.count({ where: { userId, status: { in: BUSY_RUNS } } }))
+        throw new ConflictException('Bitte zuerst den laufenden TMDB-Abgleich beenden.');
+      const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
+      if (!row) return;
+      await this.revokeStored(row.sessionToken);
+      await this.db.tmdbConnection.delete({ where: { userId } });
+    } finally {
+      await this.unlock(userId, lock);
+    }
+  }
+  /** Hold the sync lock through account deletion, revoke only after that deletion succeeds. */
+  async withAccountDeletion<T>(userId: string, remove: () => Promise<T>): Promise<T> {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Bitte warte, bis der TMDB-Abgleich beendet ist.');
+    try {
+      const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
+      const result = await remove();
+      if (row) await this.revokeStored(row.sessionToken);
+      return result;
+    } finally {
+      await this.unlock(userId, lock);
+    }
+  }
+  private async connection(userId: string) {
+    if (!this.configured)
+      throw new ServiceUnavailableException('Die TMDB-Verbindung ist nicht eingerichtet.');
+    const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
+    if (!row) throw new NotFoundException('Kein TMDB-Konto verbunden.');
+    if (row.needsReauth) throw new ConflictException('Bitte TMDB erneut verbinden.');
+    if (row.mode === 'OFF') throw new BadRequestException('Der Abgleich ist ausgeschaltet.');
+    return row;
+  }
+  async preview(userId: string, automatic = false) {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Der TMDB-Abgleich ist beschäftigt.');
+    try {
+      const row = await this.connection(userId);
+      if (await this.db.tmdbSyncRun.count({ where: { userId, status: { in: BUSY_RUNS } } }))
+        throw new ConflictException('Der TMDB-Abgleich läuft bereits.');
+      if (
+        !automatic &&
+        (await this.redis.set('tmdb:preview:' + userId, '1', 'EX', 15, 'NX')) !== 'OK'
+      )
+        throw new ConflictException('Bitte warte kurz vor einer neuen Vorschau.');
+      await this.db.$transaction(async (tx) => {
+        await tx.tmdbSyncRun.updateMany({
+          where: { userId, status: 'PREVIEW' },
+          data: { status: 'CANCELLED' },
+        });
+        await tx.tmdbSyncRun.create({
+          data: { userId, tmdbUserId: row.tmdbUserId, settings: settingsOf(row), automatic },
+        });
+      });
+    } finally {
+      await this.unlock(userId, lock);
+    }
+    void this.engine.pump();
+    return this.info(userId);
+  }
+  async requestSync(userId: string, runId: string) {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Der TMDB-Abgleich ist beschäftigt.');
+    try {
+      const row = await this.connection(userId);
+      const run = await this.db.tmdbSyncRun.findFirst({
+        where: { id: runId, userId, status: 'PREVIEW' },
+      });
+      if (
+        !run ||
+        !run.preparedAt ||
+        Date.now() - run.preparedAt.getTime() > previewLifetime ||
+        run.tmdbUserId !== row.tmdbUserId ||
+        ruleKey(tmdbSettingsInput.parse(run.settings)) !== ruleKey(settingsOf(row))
+      )
+        throw new ConflictException(
+          'Die Vorschau ist veraltet. Bitte eine neue Vorschau erstellen.',
+        );
+      await this.db.tmdbSyncRun.updateMany({
+        where: { id: runId, userId, status: 'PREVIEW' },
+        data: { status: 'RUNNING' },
+      });
+    } finally {
+      await this.unlock(userId, lock);
+    }
+    void this.engine.pump();
+    return this.info(userId);
+  }
+  async cancel(userId: string, runId: string) {
+    const result = await this.db.tmdbSyncRun.updateMany({
+      where: { id: runId, userId, status: { in: ACTIVE_RUNS } },
+      data: { status: 'CANCELLED' },
+    });
+    if (!result.count) throw new ConflictException('Dieser Abgleich ist bereits beendet.');
+    return this.info(userId);
+  }
+  async retry(userId: string, runId: string) {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Der TMDB-Abgleich ist beschäftigt.');
+    try {
+      const row = await this.connection(userId);
+      const run = await this.db.tmdbSyncRun.findFirst({
+        where: { id: runId, userId, status: { in: ['FAILED', 'PARTIAL'] } },
+      });
+      if (
+        !run ||
+        Date.now() - run.createdAt.getTime() > 24 * 60 * 60000 ||
+        run.tmdbUserId !== row.tmdbUserId ||
+        ruleKey(tmdbSettingsInput.parse(run.settings)) !== ruleKey(settingsOf(row))
+      )
+        throw new ConflictException(
+          'Bitte mit den aktuellen Einstellungen eine neue Vorschau erstellen.',
+        );
+      if (await this.db.tmdbSyncRun.count({ where: { userId, status: { in: ACTIVE_RUNS } } }))
+        throw new ConflictException('Ein neuerer Abgleich ist bereits aktiv.');
+      await this.db.$transaction(async (tx) => {
+        if (run.preparedAt) {
+          const result = await tx.tmdbSyncTask.updateMany({
+            where: { runId, status: 'FAILED' },
+            data: { status: 'PENDING', attempts: 0, error: null },
+          });
+          if (
+            !result.count &&
+            !(await tx.tmdbSyncTask.count({ where: { runId, status: 'PENDING' } }))
+          )
+            throw new ConflictException(
+              'Konflikte und geänderte Titel brauchen eine neue Vorschau.',
+            );
+        }
+        await tx.tmdbSyncRun.update({
+          where: { id: runId },
+          data: { status: run.preparedAt ? 'RUNNING' : 'PREPARING', error: null },
+        });
+      });
+    } finally {
+      await this.unlock(userId, lock);
+    }
+    void this.engine.pump();
+    return this.info(userId);
+  }
+  private async scheduled() {
+    if ((await this.redis.set('tmdb:scheduler', '1', 'EX', 540, 'NX')) !== 'OK') return;
+    await this.db.tmdbSyncRun.updateMany({
+      where: { status: 'PREVIEW', preparedAt: { lt: new Date(Date.now() - previewLifetime) } },
+      data: { status: 'CANCELLED' },
+    });
+    await this.db.tmdbSyncRun.deleteMany({
+      where: {
+        status: { notIn: ACTIVE_RUNS },
+        createdAt: { lt: new Date(Date.now() - 7 * 24 * 60 * 60000) },
+      },
+    });
+    const rows = await this.db.tmdbConnection.findMany({
+      where: {
+        schedule: 'AUTO',
+        mode: { not: 'OFF' },
+        needsReauth: false,
+        lastCompletedAt: { not: null },
+        lastSyncAt: { lt: new Date(Date.now() - INTERVAL) },
+        runs: { none: { status: { in: ACTIVE_RUNS } } },
+      },
+      take: 5,
+      orderBy: { lastSyncAt: 'asc' },
+      select: { userId: true },
+    });
+    for (const row of rows) await this.preview(row.userId, true).catch(() => undefined);
+  }
+}

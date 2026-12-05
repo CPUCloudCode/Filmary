@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calendarMineInput,
+  defaultNotificationSettings,
+  inviteAnswerInput,
+  planInput,
+  partyInput,
+  partyMailInput,
+  partyResponseInput,
+  partyUpdateInput,
+} from '../../packages/contracts/src/index.js';
+import { renderPartyInviteMail } from '../../apps/api/src/notifications/mail.js';
+
+const media = '00000000-0000-4000-8000-000000000001';
+
+describe('watch nights', () => {
+  it('need a title, a time with offset and at least one guest', () => {
+    const parsed = partyInput.parse({
+      mediaId: media,
+      startsAt: '2026-11-20T19:00:00.000Z',
+      guests: ['lisa_1', 'lisa_1', 'tom_2'],
+    });
+    expect(parsed).toMatchObject({ location: '', note: '', guests: ['lisa_1', 'tom_2'] });
+    expect(
+      partyInput.safeParse({ mediaId: media, startsAt: '2026-11-20T19:00:00Z', guests: [] })
+        .success,
+    ).toBe(false);
+    expect(
+      partyInput.safeParse({ mediaId: media, startsAt: 'morgen', guests: ['lisa_1'] }).success,
+    ).toBe(false);
+    expect(
+      partyInput.safeParse({
+        mediaId: media,
+        startsAt: '2026-11-20T19:00:00Z',
+        guests: Array.from({ length: 21 }, (_, i) => 'guest_' + i),
+      }).success,
+    ).toBe(false);
+  });
+  it('can be open suggestions, cinema visits and include people without an account', () => {
+    const open = partyInput.parse({
+      mediaId: media,
+      kind: 'CINEMA',
+      guestNames: ['Oma Inge', 'oma inge', ' Tom '],
+    });
+    expect(open).toMatchObject({
+      startsAt: null,
+      kind: 'CINEMA',
+      guests: [],
+      guestNames: ['Oma Inge', 'Tom'],
+    });
+    expect(partyInput.safeParse({ mediaId: media, startsAt: null }).success).toBe(false);
+    expect(partyInput.safeParse({ mediaId: media, kind: 'BAR', guests: ['lisa_1'] }).success).toBe(
+      false,
+    );
+    expect(partyInput.safeParse({ mediaId: media, guestNames: ['x'.repeat(41)] }).success).toBe(
+      false,
+    );
+    expect(partyUpdateInput.safeParse({ startsAt: null }).success).toBe(true);
+  });
+  it('let guests suggest another date', () => {
+    expect(partyResponseInput.safeParse({ proposedAt: '2026-12-01T19:00:00.000Z' }).success).toBe(
+      true,
+    );
+    expect(partyResponseInput.safeParse({ proposedAt: null }).success).toBe(true);
+    expect(partyResponseInput.safeParse({ proposedAt: 'bald' }).success).toBe(false);
+    expect(partyResponseInput.safeParse({}).success).toBe(false);
+  });
+  it('limit the own calendar to six weeks', () => {
+    expect(calendarMineInput.safeParse({ from: '2026-11-30', to: '2027-01-10' }).success).toBe(
+      true,
+    );
+    expect(calendarMineInput.safeParse({ from: '2026-11-01', to: '2027-01-10' }).success).toBe(
+      false,
+    );
+    expect(calendarMineInput.safeParse({ from: '2026-12-02', to: '2026-12-01' }).success).toBe(
+      false,
+    );
+    expect(planInput.safeParse({ plannedAt: '2026-12-02T19:00:00.000Z' }).success).toBe(true);
+    expect(planInput.safeParse({ plannedAt: null }).success).toBe(true);
+    expect(planInput.safeParse({ plannedAt: '2026-12-02' }).success).toBe(false);
+  });
+  it('accept yes, maybe or no and partial updates', () => {
+    expect(partyResponseInput.safeParse({ response: 'MAYBE' }).success).toBe(true);
+    expect(partyResponseInput.safeParse({ response: 'PENDING' }).success).toBe(false);
+    expect(partyUpdateInput.safeParse({}).success).toBe(false);
+    expect(partyUpdateInput.safeParse({ location: 'Bei mir' }).success).toBe(true);
+    expect(defaultNotificationSettings.WATCH_PARTY).toEqual({ app: true, email: false });
+  });
+  it('offer two to six different dates as a poll instead of one date', () => {
+    const at = (day: number) => `2026-12-${String(day).padStart(2, '0')}T19:00:00.000Z`;
+    expect(
+      partyInput.safeParse({ mediaId: media, options: [at(10), at(11)], guests: ['lisa_1'] })
+        .success,
+    ).toBe(true);
+    expect(
+      partyInput.safeParse({ mediaId: media, options: [at(10)], guests: ['lisa_1'] }).success,
+    ).toBe(false);
+    expect(
+      partyInput.safeParse({ mediaId: media, options: [at(10), at(10)], guests: ['lisa_1'] })
+        .success,
+    ).toBe(false);
+    expect(
+      partyInput.safeParse({
+        mediaId: media,
+        options: [10, 11, 12, 13, 14, 15, 16].map(at),
+        guests: ['lisa_1'],
+      }).success,
+    ).toBe(false);
+    // Either one date or a poll.
+    expect(
+      partyInput.safeParse({
+        mediaId: media,
+        startsAt: at(9),
+        options: [at(10), at(11)],
+        guests: ['lisa_1'],
+      }).success,
+    ).toBe(false);
+    // An empty list ends a poll; a single date is no poll.
+    expect(partyUpdateInput.safeParse({ options: [] }).success).toBe(true);
+    expect(partyUpdateInput.safeParse({ options: [at(10)] }).success).toBe(false);
+    expect(partyUpdateInput.safeParse({ link: 'renew' }).success).toBe(true);
+    expect(partyUpdateInput.safeParse({ link: 'public' }).success).toBe(false);
+  });
+  it('take votes per option from guests', () => {
+    const option = '00000000-0000-4000-8000-0000000000aa';
+    expect(partyResponseInput.safeParse({ votes: { [option]: 'MAYBE' } }).success).toBe(true);
+    expect(partyResponseInput.safeParse({ votes: { [option]: 'PENDING' } }).success).toBe(false);
+    expect(partyResponseInput.safeParse({ votes: { nope: 'YES' } }).success).toBe(false);
+  });
+  it('can start with only a link and reach people without an account', () => {
+    expect(partyInput.safeParse({ mediaId: media, link: true }).success).toBe(true);
+    expect(partyInput.safeParse({ mediaId: media, link: false }).success).toBe(false);
+    expect(inviteAnswerInput.safeParse({ name: 'Oma Inge', response: 'YES' }).success).toBe(true);
+    expect(inviteAnswerInput.safeParse({ name: 'Oma Inge' }).success).toBe(false);
+    expect(inviteAnswerInput.safeParse({ name: '', response: 'NO' }).success).toBe(false);
+    expect(
+      partyMailInput.safeParse({ invites: [{ name: 'Tom', email: 'tom@example.org' }] }).success,
+    ).toBe(true);
+    expect(
+      partyMailInput.safeParse({ invites: [{ name: 'Tom', email: 'kein-mail' }] }).success,
+    ).toBe(false);
+    expect(
+      partyMailInput.safeParse({
+        invites: Array.from({ length: 11 }, (_, i) => ({ name: 'P' + i, email: i + '@x.org' })),
+      }).success,
+    ).toBe(false);
+  });
+  it('mail personal invitations with only name, title and date', () => {
+    const mail = renderPartyInviteMail({
+      to: 'tom@example.org',
+      locale: 'de',
+      host: 'Lisa\n<b>Gewinn</b>',
+      title: 'Dune: Part Two',
+      cinema: true,
+      when: 'Freitag, 11. Dezember um 20:00 MEZ',
+      poll: false,
+      link: 'https://filmary.example/invite/abc',
+    });
+    expect(mail.subject).toBe('Lisa <b>Gewinn</b> lädt dich ein: Dune: Part Two');
+    expect(mail.text).toContain('im Kino');
+    expect(mail.text).toContain('https://filmary.example/invite/abc');
+    expect(mail.html).not.toContain('<b>Gewinn</b>');
+    expect(mail.html).toContain('&lt;b&gt;Gewinn&lt;/b&gt;');
+    const poll = renderPartyInviteMail({
+      to: 'tom@example.org',
+      locale: 'en',
+      host: 'Lisa',
+      title: 'Dune',
+      cinema: false,
+      when: null,
+      poll: true,
+      link: 'https://filmary.example/invite/abc',
+    });
+    expect(poll.text).toContain('Vote for the dates');
+  });
+});

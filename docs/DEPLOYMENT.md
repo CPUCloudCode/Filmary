@@ -1,0 +1,127 @@
+# Deployment auf einen VPS
+
+Verbindlicher Ablauf für Releases und den Produktionsbetrieb von Filmary. Agenten und Menschen folgen diesem Dokument; Abweichungen hier nachtragen. Ergänzend: [OPERATIONS.md](OPERATIONS.md) (Backup/Restore, Rollen, Beobachtbarkeit).
+
+## Grundsätze
+
+- **Nie auf dem Server bauen.** Images werden auf einem Entwicklungsrechner (später GitHub Actions) gebaut, nach GHCR gepusht und auf dem VPS nur gezogen. Der Next.js-Build braucht mehrere GB RAM und würde den laufenden Betrieb gefährden.
+- **Jedes Release hat eine Version** (`0.14.0`, `0.14.0-beta.1`) und entspricht genau einem Commit mit Git-Tag `v<version>`. Kein `latest`.
+- **Images enthalten keine Secrets und keine Serveradressen.** Alles kommt zur Laufzeit aus `.env.production` (nur auf dem Server, `chmod 600`, nie committen). `.dockerignore` schließt `.env*` aus.
+- **Keine Datenbank-/Volume-Resets.** Migrationen laufen vorwärts über den `migrate`-Dienst.
+- **Laufzeit:** Öffentliche Node-Dienste laufen als UID 65532 in einer minimalen Distroless-Basis ohne Shell/Paketmanager. Diagnose über Node oder separate Tooling-Container. Das gemeinsame `database`-Release-Image für App und Identity enthält PostgreSQL 18.7 mit Paketupdates und läuft direkt als `postgres`, ohne `gosu`. Migration/DB-Tools bleiben getrennte Images. Bei Updates bestehende PostgreSQL-18-Volumes weiterverwenden; Hinweise der Minor-Releases zu Indizes beachten.
+- **Dependency-Fixes:** Das `gateway`-Release-Image baut Caddy 2.11.9 mit `x/net` 0.62.0. Das Identity-Image ersetzt Guava durch das SHA-256-geprüfte 33.7.2-jre und führt danach Keycloaks Build aus. Der ursprüngliche JAR-Dateiname bleibt wegen des Upstream-Classpaths erhalten; die interne Maven-Version ist aktualisiert. Beim nächsten Keycloak-Update diese Übergangskorrektur erneut prüfen und entfernen, sobald der Hersteller den Fix mitliefert. Alle Images ausschließlich mit dem Release-Skript außerhalb des VPS bauen.
+
+## Kapazität (Stand Beta)
+
+Gemessen im Leerlauf (lokaler Stack): Keycloak ≈ 520 MB, API ≈ 245 MB, Worker ≈ 175 MB, Web/Support/Support-API/Staff je 45–85 MB, Postgres/Redis/Identity-DB/Caddy je 20–85 MB, zusammen ≈ 1,4 GB. Unter Last 2–2,5 GB einplanen.
+
+- **Empfehlung:** x86-VPS (`linux/amd64`, passend zu den Images) mit 4 GB RAM, 2 vCPU, 2 GB Swap, Standort Deutschland/EU. ARM-Server brauchen `FILMARY_PLATFORM=linux/arm64` beim Release.
+- **Redis:** Sitzungen, Rate Limits und Queues verwenden `redis` mit `REDIS_MAXMEMORY` (Standard 512 MB) und `noeviction`. Der TMDB-Antwortcache verwendet getrennt `redis-cache` mit `REDIS_CACHE_MAXMEMORY` (Standard 256 MB), `allkeys-lru` und ohne Persistenz. In Produktion ist diese Trennung verpflichtend. Die Readiness prüft Schreibbarkeit und verweigert ab 90 % Kern-Redis-Belegung die Bereitschaft. Auf dem Host `vm.overcommit_memory=1` setzen, damit Redis' Hintergrundspeicherung nicht an `fork` scheitert.
+- **Grenzen:** Das Produktions-Overlay setzt pro Dienst RAM-, CPU- und PID-Grenzen sowie rotierende Containerlogs. Die Speichergrenzen dürfen zusammen über dem Host-RAM liegen; sie ersetzen keine Messung von Spitzenlast, Swap, Disk und OOM-Neustarts auf dem konkreten VPS. Überschreibungen stehen in `.env.production.example`.
+- **Bilder** (Avatare, Banner, Community-Bilder) liegen bewusst in Postgres (Limits 1–3 MB, im Browser zugeschnitten). Sie respektieren die Profil-Sichtbarkeit und sind automatisch im Datenbank-Backup. Ein Objektspeicher (S3-kompatibel, EU-Region, privat mit signierten URLs) lohnt erst ab mehreren GB oder bei neuen Bildfunktionen.
+
+## TMDB-Budget
+
+TMDB nennt als Obergrenze „somewhere in the 40 requests per second range“ ([Rate Limiting](https://developer.themoviedb.org/docs/rate-limiting)); sie gilt für den Server (eine IP, ein Key), nicht pro Nutzer. Poster und Bilder laden Browser direkt von `image.tmdb.org`.
+
+- Gemeinsamer Limiter über Redis für API und Worker (`packages/metadata/src/rate-limit.ts`): `TMDB_REQUESTS_PER_SECOND=35`, `TMDB_MAX_CONCURRENT=20` (Obergrenze 40). Importe zusätzlich höchstens 4/s. Ein `429` setzt eine gemeinsame Pause gemäß `Retry-After`.
+- Interaktive Anfragen warten höchstens 6 s auf einen Slot, danach greift der Cache.
+- Cache (`apps/api/src/catalog/swr-cache.ts`): stale-while-revalidate. Abgelaufene Einträge werden sofort geliefert und im Hintergrund erneuert, bleiben bis zu 7 Tage Rückfall bei TMDB-Störungen; gleichzeitige Fehlschläge desselben Schlüssels teilen sich eine Anfrage.
+- Nicht-kommerzielle Nutzung ist kostenlos; Werbung oder Bezahlfunktionen brauchen eine kommerzielle TMDB-Lizenz. Attribution/Logo im Credits-Bereich vor dem öffentlichen Start prüfen.
+
+## Buchquellen
+
+Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die App zeigt das offen an (Details und Lizenzregeln: [Bücher](BOOKS.md#quellen-architektur-014)).
+
+- `OPEN_LIBRARY_ENABLED` / `OPEN_LIBRARY_CONTACT` wie bisher; `DNB_ENABLED=true` (Deutsche Nationalbibliothek, ohne Schlüssel, CC0).
+- `HARDCOVER_API_TOKEN`: persönliches Token eines Betreiberkontos unter hardcover.app → Settings → API (nur Server, nie im Browser; läuft nach der gewählten Frist ab und kann in der Beta ohne Ankündigung zurückgesetzt werden). Gratisplan 60/min, 5.000/Tag; Filmary nutzt höchstens 4.500/Tag und nur Katalogdaten. Hardcover verlangt für öffentlich gezeigte Bilder eine DMCA-/Takedown-Seite: `/copyright` (Footer „Urheberrecht (DMCA)“) beschreibt Meldung, Entfernung, Gegendarstellung und Wiederholungsfälle; die Kontaktadresse kommt aus `LEGAL_NAME`/`LEGAL_ADDRESS`/`LEGAL_EMAIL`. Vor dem öffentlichen Start müssen diese Werte gesetzt sein, sonst zeigt die Seite offen, dass der Kontakt fehlt. Für US-Safe-Harbor zusätzlich einen DMCA-Agenten beim U.S. Copyright Office registrieren (optional, kostenpflichtig).
+- `GOOGLE_BOOKS_API_KEY`: Google-Cloud-Projekt → „Books API“ aktivieren → API-Schlüssel, auf die Books API und die Server-IP beschränken. 1.000 Anfragen/Tag frei, Filmary nutzt höchstens 900. Google-Werte werden nur 30 Tage gehalten.
+- `HARDCOVER_OAUTH_CLIENT_ID` / `HARDCOVER_OAUTH_CLIENT_SECRET`: Developer-App vom Typ „Web app (server-side)“ für die Kontoverbindung. Als Redirect-URI `https://<APP_HOST>/api/books/hardcover/callback` eintragen (lokal `http://localhost:4180/api/books/hardcover/callback`); abweichende öffentliche Adressen über `HARDCOVER_OAUTH_REDIRECT_URI`. Das Secret zeigt Hardcover nur einmal; es gehört nur in `.env.production`.
+- `NYT_BOOKS_API_KEY`: developer.nytimes.com → App mit „Books API“ (nur der API-Key wird gebraucht, das Secret nicht). 500/Tag, 5/min; die Übersicht wird höchstens alle 12 Stunden abgerufen. Pflichtnennung „Data provided by The New York Times“ steht unter der Liste.
+- Kostenpflichtige Quellen (ISBNdb ab 14,99 $/Monat, API.market) sind nicht angebunden; der Adapter-Pfad ist in BOOKS.md beschrieben.
+
+## Release bauen und pushen (lokal)
+
+Einmalig: GitHub Personal Access Token (classic) mit `write:packages` anlegen und `docker login ghcr.io -u CPUCloudCode` (Token als Passwort). Pakete bleiben privat.
+
+```sh
+pnpm format:check && pnpm check            # bzw. Docker-Toolchain laut README
+git commit …                               # Arbeitsbaum muss sauber sein
+sh scripts/release-images.sh 0.14.0-beta.1 # baut database, migrate, api, worker, web, support-api, support, staff, identity, gateway nacheinander und pusht
+git tag -a v0.14.0-beta.1 -m "Filmary 0.14.0-beta.1" && git push origin v0.14.0-beta.1
+```
+
+Ergebnis: `ghcr.io/cpucloudcode/filmary-<dienst>:<version>` mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
+
+**Später GitHub Actions:** derselbe Ablauf als Workflow bei Tag `v*`. Kosten: öffentliche Repos kostenlos; private Repos auf GitHub Free mit 12 $ Rechenguthaben pro Monat (≈ 2.000 Linux-Minuten, ein vollständiger Build ≈ 10–15 min, die CI verbraucht mit). Ohne Zahlungsmittel wird bei erschöpftem Guthaben blockiert statt berechnet. GHCR-Speicher und -Bandbreite für Container sind laut GitHub derzeit kostenlos ([Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Packages](https://docs.github.com/en/billing/concepts/product-billing/github-packages)).
+
+## VPS einrichten (einmalig)
+
+1. **System:** Ubuntu 24.04 LTS. Deploy-Benutzer mit SSH-Schlüssel anlegen; in `/etc/ssh/sshd_config` `PasswordAuthentication no` und `PermitRootLogin no`. `unattended-upgrades` aktivieren. 2 GB Swap anlegen, `vm.overcommit_memory=1` in `/etc/sysctl.d/` setzen.
+2. **Firewall:** `ufw` nur 22, 80, 443. Docker umgeht `ufw` für veröffentlichte Ports; deshalb veröffentlicht in Produktion nur das Gateway (Caddy) 80/443, alle anderen Dienste sind intern (`docker ps` nach dem Start prüfen).
+3. **Docker:** Docker Engine + Compose-Plugin aus dem offiziellen Docker-Repository. Die Gruppe `docker` ist root-gleich: nur der Deploy-Benutzer.
+4. **DNS:** A/AAAA-Records für `APP_HOST`, `IDENTITY_HOST` (z. B. `auth.`) und `SUPPORT_HOST` auf den VPS. Caddy holt TLS-Zertifikate automatisch (`ACME_EMAIL`).
+5. **Konfiguration:** Repository auf dem Server klonen (es liefert Compose-Dateien, Caddyfile, Realm-Import und DB-Init), Release-Tag auschecken. `.env.production` aus `.env.production.example` anlegen, `chmod 600`. Jedes Secret einzeln mit `openssl rand -hex 32` erzeugen (`SESSION_ENCRYPTION_KEY` exakt 64 Hexzeichen), keine Werte aus der Entwicklung übernehmen. `FILMARY_VERSION`, Hosts, SMTP, TMDB, `BETA_PASSWORD_HASH` (siehe Geschlossene Beta) und Betreiberangaben (`LEGAL_*`) ausfüllen.
+6. **Registry:** `docker login ghcr.io` mit einem Token, das nur `read:packages` darf.
+7. **Erststart:**
+
+```sh
+alias fc='docker compose -p filmary-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml'
+fc config --quiet
+fc pull
+fc up -d --no-build --wait
+```
+
+8. **Keycloak:** Bootstrap-Admin (`KEYCLOAK_ADMIN`) nur für die Ersteinrichtung. Admin-, Metrics- und Health-Pfade sind am öffentlichen Identity-Host gesperrt; Verwaltung über `fc exec identity /opt/keycloak/bin/kcadm.sh …` auf dem Server. Danach persönliche Admin-Konten mit MFA anlegen und den Bootstrap-Admin löschen. SMTP im Realm per Test-Mail prüfen.
+9. **Prüfen:** `node scripts/check-production.mjs` kontrolliert die gerenderte Konfiguration ohne Secrets auszugeben. Passwortsperre auf allen drei Hosts, Startseite, Registrierung mit Bestätigungsmail, Login/Logout, Profilbild-Upload, Titelseite mit TMDB-Daten, Support-Portal und vollständige Kontolöschung prüfen. Bestehende Realms gemäß `OPERATIONS.md` um die Löschaktion ergänzen.
+10. **Owner:** Vor Freigabe der Registrierung das kontrollierte Staff-Konto mit MFA einrichten und seine Owner-Rechte prüfen. Betreiberangaben `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` müssen echt und vollständig sein. Die API verweigert den Produktionsstart bei fehlenden Angaben. [Staff-Owner einrichten](OPERATIONS.md#staff-owner-einrichten)
+
+## Geschlossene Beta (Passwortsperre)
+
+Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity- und Support-Host ein gemeinsames Passwort (HTTP Basic Auth, Benutzer `BETA_USER`, Standard `beta`). Damit sind auch API, Registrierung und Login nur für Eingeladene erreichbar; Suchmaschinen erhalten `X-Robots-Tag: noindex`. Server-zu-Server-Verkehr (Token-Austausch, Back-Channel-Logout) läuft intern und ist nicht betroffen. Ausschließlich die Keycloak-Konto-API auf dem Identity-Host darf stattdessen Bearer-Credentials erhalten; Keycloak prüft den Token selbst. Ein beliebiger Bearer-Header darf keine anderen Pfade oder Hosts freischalten; Punkt-/kodierte Ausweichpfade sind von der Ausnahme ausgeschlossen. `node scripts/test-beta-gate.mjs` prüft diese Grenze gegen den lokalen Stack. Das Beta-Passwort wird vor der Weitergabe an die Dienste entfernt (`infrastructure/deployment/Caddyfile`, Snippet `beta_gate`).
+
+- Passwort und Hash stehen lokal in `.local/beta-access.txt` (git-ignoriert, nie committen). Auf dem Server nur den Hash in `.env.production` setzen: `BETA_PASSWORD_HASH='…'` mit einfachen Anführungszeichen, weil der Hash `$` enthält.
+- Passwort wechseln: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (verdeckte Eingabe; kein Passwort als CLI-Argument), Hash eintragen, `fc up -d --no-build gateway`.
+- Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway`.
+
+## Update und Rollback
+
+```sh
+git fetch --tags && git checkout v<version>   # Compose-/Caddy-/Realm-Dateien passend zum Release
+# FILMARY_VERSION=<version> in .env.production setzen
+fc pull && fc up -d --no-build --wait          # migrate läuft vor API und Worker
+fc ps && fc logs --since 10m api worker migrate
+```
+
+Vor jedem Update ein Backup (unten). Rollback = vorherige Version eintragen und erneut `pull`/`up`, aber nur, wenn das alte Release das neue Schema lesen kann; Migrationen werden nicht zurückgedreht. Destruktive Migrationen separat planen.
+
+## Backups und Überwachung
+
+- Nächtlich `pg_dump -Fc` von App-DB (`filmary`, inkl. Bilder) und Identity-DB (`keycloak`) per Cron, verschlüsselt außerhalb des Servers ablegen (z. B. Storage Box/Objektspeicher in der EU), Aufbewahrung rotieren. Restore regelmäßig in einer isolierten Kopie testen ([OPERATIONS.md](OPERATIONS.md)).
+- Kern-Redis enthält Sitzungen und Warteschlangen. Verlust meldet Nutzer ab und kann wartende Benachrichtigungen verlieren; deshalb Redis-AOF und Wiederanlauf mitprüfen. Die Import-Outbox liegt in PostgreSQL. Nur `redis-cache` ist vollständig entbehrlich. App- und Identity-DB müssen zum gleichen Wiederherstellungspunkt passen.
+- Externer Uptime-Check auf App und Identity; Plattenplatz, RAM (`docker stats`) und `fc logs` beobachten.
+
+## E-Mail (Login, Registrierung, Benachrichtigungen)
+
+Keycloak (Bestätigung, Passwort-Reset) und Worker (Benachrichtigungen, Digest) nutzen dieselben `SMTP_*`-Werte, in Produktion immer authentifiziert über Port 587 mit STARTTLS. Viele Hoster (z. B. Hetzner Cloud) sperren ausgehend 25 und 465; 587 zu einem Relay funktioniert.
+
+- **Gewählt für die Beta: Brevo** (Frankreich, 300 Mails/Tag frei, geteilt mit Marketing). SMTP: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` = SMTP-Login aus „SMTP & API“, `SMTP_PASSWORD` = dort erzeugter SMTP-Schlüssel (nicht das Kontopasswort). Absenderdomain unter „Senders, Domains“ authentifizieren. Bei Anmeldung als Privatperson den eigenen Namen und die echte Anschrift angeben (dieselben Angaben wie `LEGAL_*`), keine erfundene Firma. Wächst der Digest-Versand über 300/Tag: kostenpflichtigen Brevo-Tarif oder Scaleway Transactional Email (Frankreich, nutzungsbasiert). Alternative mit bester Zustellbarkeit: Postmark (USA). Preise vor Abschluss prüfen.
+- **Domain:** Eigene Absenderdomain verifizieren: SPF, DKIM (vom Anbieter vorgegeben) und DMARC (Start: `v=DMARC1; p=none; rua=mailto:…`, später `quarantine`). `SMTP_FROM` z. B. `Filmary <hello@filmary.net>`.
+- **Datenschutz:** Anbieter als Auftragsverarbeiter in der Datenschutzerklärung nennen und den AVV abschließen.
+- Mailpit ist nur für die Entwicklung (`profiles: [development]`).
+
+## Für Agenten
+
+- Releases nur mit `scripts/release-images.sh` und sauberem Arbeitsbaum; nie Images ohne Version pushen, nie auf dem VPS bauen oder `--build` in Produktion verwenden.
+- Neue Laufzeitkonfiguration immer in `.env.production.example` und hier dokumentieren; Secrets nie in Git, Logs oder Images.
+- Neue Dienste: Image-Zeile im Muster `${FILMARY_IMAGE_PREFIX:-filmary}-<dienst>:${FILMARY_VERSION:-local}`, Ziel im Release-Skript ergänzen, nur das Gateway darf Ports öffentlich veröffentlichen.
+- TMDB-Zugriffe über `TmdbProvider` beziehungsweise `TmdbAccountClient` mit `tmdbGate`; teure Metadaten-Lesepfade über den SWR-Cache. Persönliche TMDB-Antworten nicht cachen.
+
+## TMDB-Kontoverbindung
+
+Die Kontoverbindung nutzt das bestehende serverseitige `TMDB_ACCESS_TOKEN`; keine zusätzliche
+Client-ID erforderlich. `APP_ORIGIN` bestimmt den Rücksprung nach der TMDB-Freigabe.
+Die additive Migration `202611280004_tmdb_connections` muss vor dem API-Update angewendet werden.
+Die Härtung ergänzt `202611280005_tmdb_sync_hardening` für Prioritäten, Profil-Badge und dauerhafte
+Vorschauen/Läufe. Verarbeitung verbleibt in der API; der Worker benötigt keine erweiterten Rechte.
+Nur API und Web müssen dafür neu gebaut werden. Einrichtung und Abgleich: [TMDB-Konten](TMDB_ACCOUNTS.md).

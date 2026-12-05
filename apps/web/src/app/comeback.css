@@ -1,0 +1,283 @@
+/* "Where was I?": slim prompt while a series runs, full card after a pause. */
+.comeback-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 12px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.comeback-prompt > svg {
+  flex: none;
+  color: var(--accent);
+}
+.comeback-prompt p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.comeback-prompt strong {
+  color: var(--text);
+  margin-right: 4px;
+}
+.comeback-card {
+  margin-bottom: 28px;
+  background:
+    radial-gradient(
+      ellipse 50% 100% at 100% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+}
+.comeback-card .watch-tool-heading {
+  margin-bottom: 16px;
+}
+.comeback-card .button-row {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.comeback-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+.comeback-facts > div {
+  min-width: 150px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.comeback-facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 4px;
+}
+.comeback-facts dd {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.comeback-facts dd strong {
+  white-space: nowrap;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.comeback-facts .comeback-paused {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-color: color-mix(in srgb, var(--st-paused) 40%, var(--line));
+  background: color-mix(in srgb, var(--st-paused) 10%, var(--surface-2));
+}
+.comeback-facts .comeback-paused dd {
+  color: var(--text);
+  font-weight: 600;
+}
+.comeback-next {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.comeback-next span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent);
+  font-size: 12px;
+}
+.comeback-next:hover span,
+.comeback-next:focus-visible span {
+  text-decoration: underline;
+}
+.comeback-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.comeback-note {
+  position: relative;
+  padding: 14px 16px 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.comeback-note::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--accent);
+}
+.comeback-note.is-curious::before {
+  background: var(--st-paused);
+}
+.comeback-note.is-reason::before {
+  background: var(--st-completed);
+}
+.comeback-note h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.comeback-note p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comeback-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.comeback-card .notice {
+  margin-top: 10px;
+}
+
+/* Home panel */
+.comeback-panel .caption {
+  margin: -6px 0 12px;
+}
+.comeback-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.comeback-list a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  margin: 0 -6px;
+  border-radius: var(--r);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.comeback-list a:hover,
+.comeback-list a:focus-visible {
+  background: var(--surface-2);
+}
+.comeback-poster {
+  flex: none;
+  width: 36px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.comeback-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.comeback-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.comeback-text strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comeback-text span {
+  font-size: 12px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comeback-flag {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* iCal subscription dialog */
+.calendar-feed .feed-url {
+  display: flex;
+  gap: 8px;
+}
+.calendar-feed .feed-url input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.calendar-feed .notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.calendar-feed .notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.feed-status {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r);
+  background: var(--accent-soft);
+}
+.feed-status dt {
+  font-weight: 600;
+}
+.feed-status dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+@media (max-width: 600px) {
+  .comeback-prompt {
+    flex-wrap: wrap;
+  }
+  .comeback-prompt p {
+    flex-basis: calc(100% - 40px);
+  }
+  .comeback-card .watch-tool-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .comeback-facts > div {
+    flex: 1 1 140px;
+  }
+  .calendar-feed .feed-url {
+    flex-direction: column;
+  }
+}

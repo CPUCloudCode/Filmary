@@ -1,0 +1,23 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalEnv": [
+    "NODE_ENV",
+    "DATABASE_URL",
+    "REDIS_URL",
+    "APP_ORIGIN",
+    "API_INTERNAL_URL",
+    "OIDC_ISSUER",
+    "OIDC_INTERNAL_ORIGIN",
+    "OIDC_CLIENT_ID",
+    "OIDC_CLIENT_SECRET",
+    "SESSION_ENCRYPTION_KEY",
+    "TMDB_ACCESS_TOKEN",
+    "TMDB_LANGUAGE",
+    "TMDB_REGION"
+  ],
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
+    "typecheck": { "dependsOn": ["^build"], "outputs": [] },
+    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
+  }
+}

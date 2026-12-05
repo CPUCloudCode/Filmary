@@ -1,0 +1,413 @@
+/* Profile duel: playful head-to-head between the viewer and another profile. */
+
+/* Same validated categorical pair as the person timeline (both themes): you violet, them orange. */
+.vs {
+  --vs-mine: #8577f0;
+  --vs-theirs: #d95926;
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+:root[data-theme='light'] .vs {
+  --vs-mine: #6250d6;
+  --vs-theirs: #eb6834;
+}
+
+.vs-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 26px 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(
+      circle at 12% 50%,
+      color-mix(in srgb, var(--vs-mine) 22%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at 88% 50%,
+      color-mix(in srgb, var(--vs-theirs) 22%, transparent),
+      transparent 55%
+    ),
+    var(--surface);
+}
+.vs-player {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: center;
+}
+.vs-player strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vs-player .avatar {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 6px var(--vs-mine);
+}
+.vs-player.is-theirs .avatar {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 6px var(--vs-theirs);
+}
+.vs-center {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.vs-badge {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  animation: vs-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.vs-scoreboard {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 2px 0 0;
+  color: var(--text-3);
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.vs-scoreboard .is-leading {
+  color: var(--text);
+}
+.vs-verdict {
+  margin: 0;
+  color: var(--text-2);
+  font-weight: 650;
+}
+.vs-match {
+  padding: 2px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.vs-rounds {
+  display: grid;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.vs-round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, auto) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 11px 0;
+}
+.vs-round + .vs-round {
+  border-top: 1px solid var(--line);
+}
+.vs-label {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+.vs-label svg {
+  color: var(--text-3);
+}
+.vs-label small {
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.vs-label[title] {
+  cursor: help;
+}
+.vs-side {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.vs-value {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vs-side.is-mine .vs-value {
+  justify-content: flex-end;
+}
+.vs-side.is-winner .vs-value {
+  color: var(--text);
+  font-weight: 850;
+}
+.vs-side.is-winner .vs-value svg {
+  color: var(--score-mid);
+}
+.vs-locked {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.vs-track {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.vs-side.is-mine .vs-track {
+  justify-content: flex-end;
+}
+.vs-bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  opacity: 0.55;
+  animation: vs-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 150ms);
+}
+.vs-side.is-mine .vs-bar {
+  background: var(--vs-mine);
+  transform-origin: right;
+}
+.vs-side.is-theirs .vs-bar {
+  background: var(--vs-theirs);
+  transform-origin: left;
+}
+.vs-side.is-winner .vs-bar,
+.vs-round.is-tie .vs-bar {
+  opacity: 1;
+}
+
+.vs-together,
+.vs-people {
+  display: grid;
+  gap: 12px;
+}
+.vs-together h3,
+.vs-people h3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+.vs-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px 24px;
+}
+.vs-block {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.vs-venn {
+  position: relative;
+  width: min(100%, 420px);
+  margin: 0 auto;
+}
+.vs-venn svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.vs-venn circle {
+  stroke-width: 2;
+}
+.vs-venn-mine {
+  fill: color-mix(in srgb, var(--vs-mine) 20%, transparent);
+  stroke: var(--vs-mine);
+}
+.vs-venn-theirs {
+  fill: color-mix(in srgb, var(--vs-theirs) 20%, transparent);
+  stroke: var(--vs-theirs);
+}
+.vs-venn-count {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  width: 28%;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.vs-venn-count strong {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.vs-venn-count.is-mine {
+  left: 24%;
+}
+.vs-venn-count.is-shared {
+  left: 50%;
+}
+.vs-venn-count.is-theirs {
+  left: 76%;
+}
+.vs-posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vs-posters a {
+  display: grid;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.vs-poster {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r);
+  aspect-ratio: 2 / 3;
+  background: var(--surface-2);
+}
+.vs-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+.vs-posters a:hover .vs-poster img {
+  transform: scale(1.04);
+}
+.vs-poster-score {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.vs-poster-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.vs-entities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vs-entities a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.vs-entities a:hover {
+  border-color: var(--accent-line);
+}
+.vs-entities .entity-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+@keyframes vs-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes vs-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-bar,
+  .vs-badge {
+    animation: none;
+  }
+  .vs-posters a:hover .vs-poster img {
+    transform: none;
+  }
+}
+@media (max-width: 640px) {
+  .vs-hero {
+    padding: 20px 12px;
+  }
+  .vs-scoreboard {
+    font-size: 36px;
+  }
+  .vs-round {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'label label'
+      'mine theirs';
+    row-gap: 6px;
+  }
+  .vs-label {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: label;
+    gap: 2px 6px;
+    align-items: center;
+    justify-content: center;
+  }
+  .vs-side.is-mine {
+    grid-area: mine;
+  }
+  .vs-side.is-theirs {
+    grid-area: theirs;
+  }
+}

@@ -1,0 +1,7 @@
+packages:
+  - apps/web
+  - apps/staff
+  - apps/support
+  - apps/api
+  - apps/worker
+  - packages/*

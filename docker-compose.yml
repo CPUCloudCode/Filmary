@@ -1,0 +1,421 @@
+name: filmary
+x-app-env: &app-env
+  NODE_ENV: development
+  APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
+  SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+  OIDC_ISSUER: ${IDENTITY_ORIGIN:-http://localhost:4181}/realms/filmary
+  OIDC_INTERNAL_ORIGIN: http://identity:8080
+  OIDC_CLIENT_ID: filmary-web
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Run pnpm env:init}
+  SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?Run pnpm env:init}
+  DATABASE_URL: postgresql://filmary_app:${APP_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Run pnpm env:init}@redis:6379
+  CACHE_REDIS_URL: redis://:${REDIS_PASSWORD:?Run pnpm env:init}@redis-cache:6379
+  TMDB_ACCESS_TOKEN: ${TMDB_ACCESS_TOKEN:-}
+  TMDB_LANGUAGE: ${TMDB_LANGUAGE:-de-DE}
+  TMDB_REGION: ${TMDB_REGION:-DE}
+  TMDB_REQUESTS_PER_SECOND: ${TMDB_REQUESTS_PER_SECOND:-35}
+  TMDB_MAX_CONCURRENT: ${TMDB_MAX_CONCURRENT:-20}
+  OPEN_LIBRARY_ENABLED: ${OPEN_LIBRARY_ENABLED:-true}
+  OPEN_LIBRARY_CONTACT: ${OPEN_LIBRARY_CONTACT:-}
+  # Further free book sources; empty keys switch a source off (see docs/BOOKS.md).
+  DNB_ENABLED: ${DNB_ENABLED:-true}
+  GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+  HARDCOVER_API_TOKEN: ${HARDCOVER_API_TOKEN:-}
+  NYT_BOOKS_API_KEY: ${NYT_BOOKS_API_KEY:-}
+  # Hardcover account connection (OAuth); empty = off. Redirect defaults to APP_ORIGIN.
+  HARDCOVER_OAUTH_CLIENT_ID: ${HARDCOVER_OAUTH_CLIENT_ID:-}
+  HARDCOVER_OAUTH_CLIENT_SECRET: ${HARDCOVER_OAUTH_CLIENT_SECRET:-}
+  HARDCOVER_OAUTH_REDIRECT_URI: ${HARDCOVER_OAUTH_REDIRECT_URI:-}
+  # Operator details for the privacy policy; empty values are shown as missing on /privacy.
+  LEGAL_NAME: ${LEGAL_NAME:-}
+  LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+  LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+  # Notification e-mails; locally caught by Mailpit (http://localhost:4182). Empty host = off.
+  SMTP_HOST: ${SMTP_HOST-mailpit}
+  SMTP_FROM: ${SMTP_FROM:-Filmary <hello@filmary.local>}
+x-app: &app
+  build:
+    context: .
+    dockerfile: infrastructure/docker/Dockerfile
+    target: api
+  image: ${FILMARY_IMAGE_PREFIX:-filmary}-api:${FILMARY_VERSION:-local}
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: [/tmp]
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Gateway.Dockerfile
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-gateway:${FILMARY_VERSION:-local}
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/api/health/ready]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    cap_add: [NET_BIND_SERVICE]
+    ports: ['127.0.0.1:${APP_PORT:-4180}:8080']
+    volumes: ['./infrastructure/docker/Caddyfile:/etc/caddy/Caddyfile:ro']
+    read_only: true
+    tmpfs: [/config, /data]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+  support-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Gateway.Dockerfile
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-gateway:${FILMARY_VERSION:-local}
+    cap_add: [NET_BIND_SERVICE]
+    ports: ['127.0.0.1:${SUPPORT_PORT:-4185}:8080']
+    volumes: ['./infrastructure/docker/SupportCaddyfile:/etc/caddy/Caddyfile:ro']
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/config, /data]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      support-api: { condition: service_healthy }
+      support: { condition: service_healthy }
+      staff: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/api/health/ready]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  support-api:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: support-api
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-support-api:${FILMARY_VERSION:-local}
+    environment:
+      <<: *app-env
+      PORT: 4001
+      APP_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+      AUTH_COOKIE_NAMESPACE: support
+      OIDC_CLIENT_ID: filmary-support
+      OIDC_CLIENT_SECRET: ${SUPPORT_OIDC_CLIENT_SECRET:?Run pnpm env:init}
+      SESSION_ENCRYPTION_KEY: ${SUPPORT_SESSION_ENCRYPTION_KEY:?Run pnpm env:init}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4001/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  support:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: support
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-support:${FILMARY_VERSION:-local}
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
+      SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3002').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  staff:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: staff
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-staff:${FILMARY_VERSION:-local}
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
+      SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3001/staff').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: web
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-web:${FILMARY_VERSION:-local}
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
+      SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+  api:
+    <<: *app
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+  worker:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: worker
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-worker:${FILMARY_VERSION:-local}
+    command: [node, dist/main.js]
+    environment:
+      NODE_ENV: development
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Run pnpm env:init}@redis:6379
+      TMDB_ACCESS_TOKEN: ${TMDB_ACCESS_TOKEN:-}
+      TMDB_LANGUAGE: ${TMDB_LANGUAGE:-de-DE}
+      TMDB_REGION: ${TMDB_REGION:-DE}
+      TMDB_REQUESTS_PER_SECOND: ${TMDB_REQUESTS_PER_SECOND:-35}
+      TMDB_MAX_CONCURRENT: ${TMDB_MAX_CONCURRENT:-20}
+      SMTP_HOST: ${SMTP_HOST-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_TLS: ${SMTP_TLS:-none}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-Filmary <hello@filmary.local>}
+      TVMAZE_ENABLED: ${TVMAZE_ENABLED:-true}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
+      DATABASE_URL: postgresql://filmary_worker:${WORKER_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "const fs=require('fs');process.exit(Date.now()-Number(fs.readFileSync('/tmp/filmary-worker-heartbeat','utf8'))<45000?0:1)",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  migrate:
+    <<: *app
+    restart: 'no'
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: migrate
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-migrate:${FILMARY_VERSION:-local}
+    command: [node, node_modules/prisma/build/index.js, migrate, deploy, --config, prisma.config.ts]
+    environment:
+      DATABASE_URL: postgresql://filmary_migrator:${MIGRATOR_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
+    depends_on:
+      postgres: { condition: service_healthy }
+  # On demand only (profile "tools"): database integrity checks and e2e fixture cleanup, e.g.
+  # docker compose run --rm --no-deps dbtools scripts/test-database.mjs
+  dbtools:
+    <<: *app
+    profiles: [tools]
+    restart: 'no'
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: build
+    image: filmary-dbtools:local
+    user: node
+    entrypoint: [node]
+    command: [scripts/test-database.mjs]
+    environment:
+      DATABASE_URL: postgresql://filmary_migrator:${MIGRATOR_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
+    depends_on:
+      postgres: { condition: service_healthy }
+  postgres:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: database
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-database:${FILMARY_VERSION:-local}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: filmary
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run pnpm env:init}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?Run pnpm env:init}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run pnpm env:init}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?Run pnpm env:init}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infrastructure/docker/init-db.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d filmary']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  redis:
+    image: redis:8.2.11-alpine@sha256:da23c2478319ceb4903857d77a2fd7aa5137d9e9d4c8165dafbacedac6403e95
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run pnpm env:init}
+    command:
+      [
+        sh,
+        -c,
+        'exec redis-server --appendonly yes --appendfsync everysec --maxmemory ${REDIS_MAXMEMORY:-512mb} --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"',
+      ]
+    volumes: [redis-data:/data]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  # Disposable TMDB responses cannot consume the session/job store's capacity.
+  redis-cache:
+    image: redis:8.2.11-alpine@sha256:da23c2478319ceb4903857d77a2fd7aa5137d9e9d4c8165dafbacedac6403e95
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run pnpm env:init}
+    command:
+      [
+        sh,
+        -c,
+        'exec redis-server --maxmemory ${REDIS_CACHE_MAXMEMORY:-256mb} --maxmemory-policy allkeys-lru --save "" --appendonly no --requirepass "$$REDIS_PASSWORD"',
+      ]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  identity-db:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      target: database
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-database:${FILMARY_VERSION:-local}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?Run pnpm env:init}
+    volumes: [identity-data:/var/lib/postgresql]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U keycloak -d keycloak]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  identity:
+    build:
+      context: .
+      dockerfile: apps/identity/Dockerfile
+    image: ${FILMARY_IMAGE_PREFIX:-filmary}-identity:${FILMARY_VERSION:-local}
+    command: [start-dev, --import-realm]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Run pnpm env:init}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-filmary-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run pnpm env:init}
+      KC_HOSTNAME: ${IDENTITY_ORIGIN:-http://localhost:4181}
+      FILMARY_SMTP_HOST: mailpit
+      FILMARY_SMTP_PORT: '1025'
+      FILMARY_SMTP_FROM: hello@filmary.local
+      FILMARY_SMTP_AUTH: 'false'
+      FILMARY_SMTP_USER: ''
+      FILMARY_SMTP_PASSWORD: ''
+      FILMARY_SMTP_STARTTLS: 'false'
+      FILMARY_SMTP_SSL: 'false'
+      KC_HEALTH_ENABLED: 'true'
+      FILMARY_APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
+      FILMARY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Run pnpm env:init}
+      FILMARY_SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+      FILMARY_SUPPORT_CLIENT_SECRET: ${SUPPORT_OIDC_CLIENT_SECRET:?Run pnpm env:init}
+    ports: ['127.0.0.1:${IDENTITY_PORT:-4181}:8080']
+    volumes:
+      - ./apps/identity/realm.json:/opt/keycloak/data/import/filmary-realm.json:ro
+      - ./apps/identity/themes:/opt/keycloak/themes:ro
+    depends_on:
+      identity-db: { condition: service_healthy }
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/9000; printf \"GET /health/ready HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q \"200 OK\" <&3'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+  mailpit:
+    image: axllent/mailpit:v1.27.10
+    ports: ['127.0.0.1:${MAIL_PORT:-4182}:8025']
+    restart: unless-stopped
+volumes:
+  postgres-data:
+  identity-data:
+  redis-data:

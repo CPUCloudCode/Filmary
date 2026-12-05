@@ -1,0 +1,220 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { z } from 'zod';
+import type {
+  BookReviewItem,
+  bookReviewInput,
+  bookReviewModerationInput,
+} from '@filmary/contracts';
+import type { Prisma } from '@filmary/database';
+import { DB, type PrismaClient } from '../platform.js';
+import { privacyOf, refSelect, restrictVisibility, toRef, visibleTo } from '../users/access.js';
+import { assertCanPublish } from '../users/sanctions.js';
+import { bookConflict, bookId } from './catalog.js';
+
+const include = { author: { select: refSelect } } as const;
+type Review = Prisma.BookReviewGetPayload<{ include: typeof include }>;
+@Injectable()
+export class BookReviewsService {
+  constructor(@Inject(DB) private readonly db: PrismaClient) {}
+  private async items(rows: Review[], viewerId: string | null): Promise<BookReviewItem[]> {
+    const entries = await this.db.bookEntry.findMany({
+      where: { OR: rows.map((row) => ({ userId: row.authorId, workId: row.workId })) },
+      select: { userId: true, workId: true, visibility: true, rating: true },
+    });
+    const entryFor = (row: Review) =>
+      entries.find((entry) => entry.userId === row.authorId && entry.workId === row.workId);
+    const candidates = rows
+      .filter((row) => row.authorId === viewerId || (row.published && !row.hiddenAt))
+      .map((row) => ({
+        id: row.authorId,
+        reviewId: row.id,
+        visibility: restrictVisibility(
+          row.author.visibility,
+          privacyOf(row.author.privacy).library,
+          row.visibility,
+          entryFor(row)?.visibility ?? 'PRIVATE',
+        ),
+      }));
+    const allowed = new Set(
+      (await visibleTo(this.db, viewerId, candidates)).map((row) => row.reviewId),
+    );
+    return rows
+      .filter((row) => allowed.has(row.id))
+      .map((row) => ({
+        id: row.id,
+        bookId: row.workId,
+        author: toRef(row.author),
+        title: row.title,
+        body: row.body,
+        spoiler: row.spoiler,
+        published: row.published,
+        hidden: row.hiddenAt !== null,
+        visibility: row.visibility,
+        revision: row.revision,
+        rating: entryFor(row)?.rating ?? null,
+        publishedAt: row.publishedAt?.toISOString() ?? null,
+        updatedAt: row.updatedAt.toISOString(),
+      }));
+  }
+  async list(workId: string, viewerId: string | null, page: number) {
+    if (
+      !(await this.db.bookWork.findUnique({ where: { id: bookId(workId) }, select: { id: true } }))
+    )
+      throw new NotFoundException();
+    const rows = await this.db.bookReview.findMany({
+      where: { workId, published: true, hiddenAt: null },
+      include,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      skip: (page - 1) * 20,
+      take: 21,
+    });
+    return {
+      items: await this.items(rows.slice(0, 20), viewerId),
+      nextPage: rows.length > 20 ? page + 1 : null,
+    };
+  }
+  async detail(id: string, viewerId: string | null) {
+    const row = await this.db.bookReview.findUnique({ where: { id: bookId(id) }, include });
+    const result = row ? (await this.items([row], viewerId))[0] : null;
+    if (!result) throw new NotFoundException('Rezension nicht gefunden.');
+    return result;
+  }
+  async own(userId: string, workId: string) {
+    const row = await this.db.bookReview.findUnique({
+      where: { authorId_workId: { authorId: userId, workId: bookId(workId) } },
+      include,
+    });
+    if (!row) throw new NotFoundException('Rezension nicht gefunden.');
+    return (await this.items([row], userId))[0]!;
+  }
+  async save(userId: string, workId: string, input: z.infer<typeof bookReviewInput>) {
+    bookId(workId);
+    if (input.published || input.visibility !== 'PRIVATE') await assertCanPublish(this.db, userId);
+    if (
+      !(await this.db.bookEntry.findUnique({
+        where: { userId_workId: { userId, workId } },
+        select: { userId: true },
+      }))
+    )
+      throw new BadRequestException('Bitte das Buch zuerst zur eigenen Bibliothek hinzufügen.');
+    const { revision, ...fields } = input;
+    try {
+      if (revision === null)
+        await this.db.bookReview.create({
+          data: {
+            workId,
+            authorId: userId,
+            ...fields,
+            publishedAt: input.published ? new Date() : null,
+          },
+        });
+      else {
+        const previous = await this.db.bookReview.findUnique({
+          where: { authorId_workId: { authorId: userId, workId } },
+        });
+        const changed = await this.db.bookReview.updateMany({
+          where: { authorId: userId, workId, revision },
+          data: {
+            ...fields,
+            publishedAt: input.published ? (previous?.publishedAt ?? new Date()) : null,
+            revision: { increment: 1 },
+          },
+        });
+        if (!changed.count)
+          throw new ConflictException('Die Rezension wurde inzwischen geändert. Bitte neu laden.');
+      }
+    } catch (error) {
+      bookConflict(error);
+    }
+    return this.own(userId, workId);
+  }
+  async remove(userId: string, workId: string, revision: number) {
+    const result = await this.db.bookReview.deleteMany({
+      where: { authorId: userId, workId: bookId(workId), revision },
+    });
+    if (!result.count)
+      throw new ConflictException('Rezension fehlt oder wurde inzwischen geändert.');
+  }
+  async report(userId: string, id: string, reason: string) {
+    await assertCanPublish(this.db, userId);
+    const review = await this.detail(id, userId);
+    if (
+      review.author.username ===
+      (await this.db.user.findUnique({ where: { id: userId }, select: { username: true } }))
+        ?.username
+    )
+      throw new BadRequestException('Eigene Rezensionen können nicht gemeldet werden.');
+    await this.db.bookReviewReport.createMany({
+      data: [{ reviewId: id, reporterId: userId, reason }],
+      skipDuplicates: true,
+    });
+  }
+  async reports(page: number) {
+    const rows = await this.db.bookReviewReport.findMany({
+      where: { status: 'OPEN' },
+      include: { review: { include } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      skip: (page - 1) * 20,
+      take: 21,
+    });
+    return {
+      items: rows.slice(0, 20).map((row) => ({
+        id: row.id,
+        reviewId: row.reviewId,
+        reason: row.reason,
+        createdAt: row.createdAt.toISOString(),
+        review: {
+          title: row.review.title,
+          body: row.review.body,
+          spoiler: row.review.spoiler,
+          author: toRef(row.review.author),
+        },
+      })),
+      nextPage: rows.length > 20 ? page + 1 : null,
+    };
+  }
+  async moderate(userId: string, id: string, input: z.infer<typeof bookReviewModerationInput>) {
+    await this.db.$transaction(async (tx) => {
+      const report = await tx.bookReviewReport.findUnique({ where: { id: bookId(id) } });
+      if (!report || report.status !== 'OPEN')
+        throw new ConflictException('Meldung wurde bereits bearbeitet.');
+      const claimed = await tx.bookReviewReport.updateMany({
+        where: { id, status: 'OPEN' },
+        data: {
+          status: input.action === 'HIDE' ? 'ACTIONED' : 'DISMISSED',
+          reviewerId: userId,
+          decisionReason: input.reason,
+          resolvedAt: new Date(),
+        },
+      });
+      if (!claimed.count) throw new ConflictException('Meldung wurde bereits bearbeitet.');
+      if (input.action === 'HIDE') {
+        await tx.bookReview.update({
+          where: { id: report.reviewId },
+          data: { hiddenAt: new Date(), revision: { increment: 1 } },
+        });
+        await tx.bookReviewReport.updateMany({
+          where: { reviewId: report.reviewId, status: 'OPEN' },
+          data: {
+            status: 'ACTIONED',
+            reviewerId: userId,
+            decisionReason: input.reason,
+            resolvedAt: new Date(),
+          },
+        });
+      }
+      await tx.auditEvent.create({
+        data: {
+          userId,
+          action: 'books.review.' + input.action.toLowerCase() + ':' + report.reviewId,
+        },
+      });
+    });
+  }
+}

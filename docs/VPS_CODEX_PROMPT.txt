@@ -1,0 +1,62 @@
+Du arbeitest direkt auf meinem VPS per SSH. Bereite ausschließlich die Umgebung für Filmary vor. Wir sind noch NICHT in der Release- oder Deployment-Phase.
+
+Es gibt noch keinen freigegebenen Release. Ein fehlender Tag oder ein fehlendes Image ist in dieser Phase kein Fehler und kein Auftrag, einen Release anzulegen.
+
+Verbindliche Grenzen
+
+- Keine Releases, Git-Tags oder Pushes; scripts/release-images.sh nicht ausführen.
+- Keine Images bauen oder ziehen, keine App-Container starten, kein compose up.
+- Keine Migrationen, Testmails, App-/Owner-Konten, Datenbank- oder Volume-Resets.
+- Bestehende Projekte, Daten und Zugänge erhalten. Keine fremden Dateien ersetzen.
+- Keine produktiven Secrets erfinden, ausgeben oder über den Chat abfragen.
+- Die spätere Beta-Abnahme wird erst nach einem gesonderten Auftrag ausgeführt.
+
+1. Tatsächlichen Host und aktuelle Rechte feststellen
+
+Prüfe lesend Hostname, Distribution, Architektur, CPU/RAM/Swap, freien Speicher, aktuellen Benutzer, Gruppen und den tatsächlich verwendeten SSH-Zugang.
+Prüfe Docker-/Compose-Version, Docker-Kontext, Daemonstatus und Socket-Rechte. Unterscheide: CLI installiert, Dienst erreichbar und Benutzer berechtigt sind drei unterschiedliche Zustände. Rootless Docker und einen abweichenden Kontext berücksichtigen. Prüfe sudo nur nichtinteraktiv, ohne Passwörter abzufragen.
+
+Trenne dabei Hostrechte von Einschränkungen der Codex-Ausführung. NoNewPrivs und gesperrte Systemd-/Netlink-Abfragen innerhalb eines Codex-Befehls beweisen nicht, dass der Deploy-Benutzer in einer regulären SSH-Shell keine entsprechenden Rechte besitzt. Auch über SSH gestartetes Codex kann seine eigenen Befehle sandboxen.
+
+Wenn die geltende Richtlinie es erlaubt, nutze für genau benannte, rein lesende Hostabfragen den vorgesehenen Freigabemechanismus. Keine Schutzmechanismen umgehen oder pauschal deaktivieren. Ist diese Ausführung nicht verfügbar oder wird sie abgelehnt, dokumentiere die konkrete Einschränkung und bitte den Betreiber ausschließlich um die entsprechende Gegenprobe im normalen SSH-Terminal außerhalb von Codex. Die Diagnose mit derselben bereits blockierten Ausführung nicht als Hostnachweis wiederholen.
+
+Vergleiche Benutzer/Gruppen, NoNewPrivs/Seccomp des Shellprozesses, Socket-Eigentümer und Docker-Erreichbarkeit. Ein sudo-Fehler wegen NoNewPrivs unterscheidet sich von einer Sudoers-Ablehnung; auch eine fehlende Passwortbestätigung bedeutet nicht automatisch fehlende Sudoers-Rechte. Erst nach dieser Unterscheidung über tatsächlich notwendige Gruppen-/Adminänderungen entscheiden. Eine Codex-Freigabe verleiht dem Unix-Benutzer selbst keine zusätzlichen Hostrechte.
+
+Wenn Docker nicht erreichbar ist, diagnostiziere die konkrete Ursache anhand von Dienststatus, Kontext und Zugriffsrechten. Nicht blind Docker neu installieren oder einen zweiten Daemon anlegen. Niemals den Docker-Socket mit chmod 777 öffnen. Zugang über die Docker-Gruppe ist root-gleich und darf nur dem dafür vorgesehenen Deploy-Benutzer eingerichtet werden.
+
+Wenn dieser SSH-Benutzer tatsächlich keine erforderlichen Adminrechte besitzt, benenne genau den notwendigen Administratorschritt. Umgehe die Begrenzung nicht. Erledige weiterhin alle unabhängig möglichen Vorbereitungen. Frage jetzt nicht nach Release-Tag, SMTP-Passwort, Impressumsangaben und sämtlichen Betriebswerten.
+
+2. Bestehende Umgebung erfassen
+
+Sobald der Daemonzugriff besteht: laufende Compose-Projekte, Container, Volumes, Netzwerke, gebundene Ports und den bisherigen Zustand erfassen, ohne sie zu ändern. Keine Docker-Inspektion mit vollständigen Env-Werten ausgeben. Bestehende Dienste nicht für die Vorbereitung stoppen oder neu starten.
+
+Verwende bereits bereitgestellte Ausgaben aus der regulären Host-SSH-Shell als Nachweise und halte ihren Zeitpunkt sowie den Docker-Kontext fest. Ein leerer Docker-Bestand gilt für den abgefragten Daemon; native Hostdienste sind gesondert zu erfassen. Erneute Zugriffsfehler aus der Codex-Sandbox widerlegen diese Hostnachweise nicht und begründen keine weiteren Gruppenänderungen.
+
+Kennzeichne übermittelte Betreiber-Nachweise als solche; behaupte keine eigene Messung. Wiederhole eine bereits belegte Abfrage nur bei einer relevanten zwischenzeitlichen Änderung, widersprüchlichen Ergebnissen oder einem konkret begründeten Aktualitätsbedarf. Ein erneut blockierter Codex-Befehl ist allein kein Grund für eine weitere manuelle Gesamtinventur. Hostbezogene Inventuren und Fortsetzungsberichte bleiben in geschützten lokalen Artefakten; für eine neue Sitzung die benötigten bereinigten Nachweise gezielt bereitstellen.
+
+Prüfe insbesondere, ob ein nativer Reverse Proxy bereits Port 80 oder 443 belegt. Filmarys derzeitige Produktions-Compose-Konfiguration sieht diese Ports für das Container-Gateway vor. Erfasse bei einem bestehenden Proxy dessen Zweck, Version, Dienstzustand und Konfigurationspfad; prüfe die Konfiguration vertraulich und fasse nur ihre Funktion zusammen. Keine vollständigen Konfigurationen, Zugangsdaten oder Authentifizierungs-Header ausgeben. Bereite eine Empfehlung zur späteren Portübergabe oder Einbindung als vorgeschaltetem Proxy vor. Keine Variante jetzt umsetzen und den bestehenden Proxy nicht stoppen oder deaktivieren.
+
+Suche einen vorhandenen Filmary-Checkout nur in zugänglichen, plausiblen Pfaden. Wenn keiner existiert, dokumentiere das. Die Hostvorbereitung ist auch ohne Checkout möglich. Ein fehlender Checkout darf keine Beta-Abnahme vortäuschen. Kein beliebiges Repository, keinen fremden Branch oder Release-Tag auschecken.
+
+3. Sichere Voraussetzungen vorbereiten
+
+Ermittle den vorgesehenen Deploy-Benutzer und ein geeignetes Arbeitsverzeichnis. Lege fehlende, eindeutig zugeordnete Verzeichnisse mit restriktiven Rechten an, soweit die vorhandenen Rechte das erlauben. Vorhandene Inhalte nicht überschreiben. Geschützte Konfigurations-/Backup-Verzeichnisse dürfen vorbereitet werden; noch keine produktive App-Konfiguration mit geratenen Werten befüllen.
+
+Prüfe, ob die vorhandenen Werkzeuge für den späteren Pull-Betrieb ausreichen. Fehlende notwendige Systemwerkzeuge nur mit den dafür vorhandenen Adminrechten einrichten. Auf dem VPS werden später keine Next.js-/Node-Images gebaut; deshalb keine Build-Toolchain oder pnpm-Installation als Voraussetzung verlangen. Einen bestehenden Docker-Dienst nicht ungeprüft neu konfigurieren oder neu starten.
+
+Prüfe SSH- und Firewall-Bestand. Den tatsächlichen SSH-Port sowie notwendige Zugänge und andere Projekte erhalten. Keine pauschale Beschränkung auf Port 22. Bevor SSH-Zugänge eingeschränkt werden, einen zweiten funktionierenden Schlüsselzugang nachweisen und die Konfiguration validieren. Ohne diesen Nachweis nur konkrete Änderungsvorschläge vorbereiten, nicht den Zugang riskieren.
+
+Bewerte UFW zusammen mit den tatsächlich geladenen nftables-/iptables- und Tailscale-Regeln für IPv4 und IPv6. Ein vor UFW liegendes ACCEPT für tailscale0 bedeutet, dass die UFW-Portliste den erlaubten VPN-Verkehr nicht vollständig beschreibt; die Tailscale-Zugriffsrichtlinie bleibt gesondert zu prüfen. Unterscheide lokale Listener, Host-Firewallregeln, Provider-Firewall und extern nachgewiesene Erreichbarkeit. Eine erlaubte 443-Regel allein belegt weder einen HTTPS-Listener noch TLS.
+
+Prüfe eigene FORWARD-Schutzregeln wie vps_docker_ingress einschließlich Priorität, betroffenen Bridge-Interfaces und persistenter Ladequelle. Ein früher DROP für neue Verbindungen von externen Interfaces zu Docker-Bridges würde auch ein später veröffentlichtes Gateway blockieren. UFW-INPUT-Freigaben für 80/443 heben diesen DROP nicht auf. Dokumentiere den Konflikt für die spätere Inbetriebnahme; keine Regeln löschen, flushen oder pauschal öffnen und keine Freigabe für ein noch nicht gestartetes Gateway einrichten. Die spätere Ausnahme muss zum gewählten Proxy-Konzept und zum tatsächlichen veröffentlichten Ziel passen.
+
+Erfasse Ressourcenreserve, Log-Rotation, Update-Zustand und Zeitsynchronisierung. Bereite sinnvolle Einstellungen vor bzw. setze eindeutig sichere Vorbereitungen um, ohne bestehende Dienste zu unterbrechen. Noch keine Lasttests durchführen.
+
+Unterscheide bei Swap zwischen fehlendem aktivem Swap und vorhandenen, derzeit inaktiven Dateien oder fstab-Einträgen. Prüfe vor einer Empfehlung oder Einrichtung den Dateisystemtyp und den vorhandenen Bestand; keine möglicherweise vorhandene Swap-Datei überschreiben. Ein Swap-Vorschlag ersetzt keinen Nachweis der RAM-Reserve für den späteren Stack.
+
+4. Ergebnis dieser Phase
+
+Lege einen bereinigten Vorbereitungsbericht im zugänglichen Arbeitsverzeichnis an: Host und Benutzer, geprüfte Rechte, Docker-/Compose-/Daemonstatus, bestehende Projekte und Ports, vorgesehene Verzeichnisse, ausgeführte Änderungen sowie konkret noch notwendige Administratorschritte. Keine Secrets im Bericht.
+
+Bewerte ausschließlich UMGEBUNG VORBEREITET oder TEILWEISE VORBEREITET und begründe offene Punkte mit konkreter Beobachtung. Gib keine Produktionsfreigabe und kein produktbezogenes NO-GO wegen eines noch nicht angelegten Releases aus.
+Domains, SMTP, LEGAL_*, externe Alarme, Offsite-Ziel, Owner-Login und die eigentliche Produktionsabnahme gehören in die spätere Phase, sobald ich sie beauftrage.

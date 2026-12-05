@@ -1,0 +1,443 @@
+/* ───────── Mein Kalender: month grid, agenda, context menu, title picker ───────── */
+.mycal {
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.mycal .calendar-section-head p {
+  max-width: 62ch;
+  margin-top: 4px;
+}
+.mycal-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mycal-month {
+  min-width: 150px;
+  font-size: 15px;
+  text-align: center;
+  text-transform: capitalize;
+}
+.mycal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mycal-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mycal-legend .is-plan svg,
+.mycal-event.is-plan .mycal-event-icon {
+  color: var(--accent);
+}
+.mycal-legend .is-party svg,
+.mycal-event.is-party .mycal-event-icon {
+  color: var(--st-watching);
+}
+.mycal-grid {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--line);
+}
+.mycal-grid.is-loading {
+  opacity: 0.6;
+}
+.mycal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+}
+.mycal-head span {
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mycal-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 6px;
+  background: var(--surface);
+  transition: background 0.12s;
+}
+.mycal-day.is-outside {
+  background: var(--bg);
+}
+.mycal-day.is-outside .mycal-day-number {
+  color: var(--text-3);
+  opacity: 0.6;
+}
+.mycal-day.is-drop {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.mycal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mycal-day-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mycal-day.is-today .mycal-day-number {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.mycal-day-add {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-3);
+  opacity: 0;
+  cursor: pointer;
+}
+.mycal-day:hover .mycal-day-add,
+.mycal-day-add:focus-visible {
+  opacity: 1;
+}
+.mycal-day-add:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.mycal-day ul,
+.mycal-day-list,
+.mycal-agenda ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mycal-day-list {
+  gap: 6px;
+}
+.mycal-event {
+  min-width: 0;
+}
+.mycal-event a {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.mycal-event a:hover {
+  border-color: var(--line-strong);
+}
+.mycal-event a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.mycal-event-icon {
+  flex: none;
+  color: var(--text-3);
+}
+.mycal-event time {
+  flex: none;
+  color: var(--text-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mycal-event-title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mycal-event-detail {
+  flex: none;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.mycal-event.is-seen a {
+  opacity: 0.55;
+}
+.mycal-event.is-plan a {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  cursor: grab;
+}
+.mycal-event.is-plan a:active {
+  cursor: grabbing;
+}
+.mycal-event.is-party a {
+  border-color: color-mix(in srgb, var(--st-watching) 35%, transparent);
+  background: color-mix(in srgb, var(--st-watching) 8%, var(--surface));
+}
+.mycal-event.is-party.is-pending a {
+  border-style: dashed;
+  background: var(--surface);
+}
+.mycal-event.is-party.is-maybe a {
+  border-style: dashed;
+}
+.mycal-faces {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+}
+.mycal-faces .avatar {
+  width: 16px;
+  height: 16px;
+  margin-left: -4px;
+  box-shadow: 0 0 0 1.5px var(--surface);
+  font-size: 8px;
+}
+.mycal-faces-more {
+  margin-left: 3px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.mycal-event-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--st-paused);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.mycal-more {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mycal-more:hover {
+  background: var(--surface-2);
+}
+.mycal-agenda {
+  display: none;
+}
+.mycal-agenda ol {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mycal-agenda h3 {
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.mycal-agenda li.is-today h3 {
+  color: var(--accent);
+}
+.mycal-agenda .mycal-event a,
+.mycal-day-list .mycal-event a {
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.mycal-undated {
+  margin-top: 24px;
+}
+.mycal-undated h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+}
+.mycal-undated > p {
+  margin: 4px 0 12px;
+}
+@media (max-width: 760px) {
+  .mycal-grid,
+  .mycal-legend {
+    display: none;
+  }
+  .mycal-agenda {
+    display: block;
+  }
+}
+
+/* Context menu */
+.mycal-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 220px;
+  max-width: 300px;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.mycal-menu-title {
+  margin: 0;
+  padding: 6px 9px 7px;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mycal-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.mycal-menu button svg {
+  flex: none;
+  color: var(--text-3);
+}
+.mycal-menu button:hover,
+.mycal-menu button:focus-visible {
+  outline: none;
+  background: var(--surface-2);
+}
+.mycal-menu button.is-danger,
+.mycal-menu button.is-danger svg {
+  color: var(--danger);
+}
+.mycal-menu button.is-pressed {
+  font-weight: 700;
+}
+.mycal-menu button .mycal-menu-check {
+  margin-left: auto;
+  color: var(--accent);
+}
+.mycal-menu-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--line);
+}
+
+/* Title picker */
+.mycal-pick {
+  display: grid;
+  gap: 12px;
+}
+.mycal-pick .search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.mycal-pick .search-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+}
+.mycal-pick-list {
+  display: grid;
+  gap: 2px;
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.mycal-pick-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.mycal-pick-list button:hover,
+.mycal-pick-list button:focus-visible {
+  background: var(--surface-2);
+}
+.mycal-pick-list strong {
+  display: block;
+  font-size: 13.5px;
+}
+.mycal-pick-list small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.mycal-pick-poster {
+  flex: none;
+  width: 32px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-2);
+  aspect-ratio: 2 / 3;
+}
+.mycal-pick-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mycal-day {
+    transition: none;
+  }
+}

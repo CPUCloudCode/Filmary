@@ -1,0 +1,73 @@
+/** Own season ratings (private, next to the episode ratings). */
+const de = {
+  'sr.yours': 'Deine Staffelwertung',
+  'sr.rate': 'Staffel bewerten',
+  'sr.rateLabel': '{name} bewerten',
+  'sr.remove': 'Staffelwertung entfernen',
+  'sr.saved': '{name}: Wertung {value} gespeichert',
+  'sr.removed': 'Staffelwertung entfernt',
+  'sr.episodeMean': 'Ø deiner Folgen: {value}',
+  'sr.needsEpisode': 'Bewerten geht, sobald du eine Folge dieser Staffel gesehen hast.',
+  'sr.private': 'Privat · bleibt auch bei einem Rewatch erhalten',
+  'sr.gridRow': 'Staffel',
+  'sr.gridRowTitle': 'Deine Staffelwertung',
+  'sr.best': 'Beste Staffel',
+};
+type Messages = Record<keyof typeof de, string>;
+const en: Messages = {
+  'sr.yours': 'Your season score',
+  'sr.rate': 'Rate season',
+  'sr.rateLabel': 'Rate {name}',
+  'sr.remove': 'Remove season score',
+  'sr.saved': '{name}: score {value} saved',
+  'sr.removed': 'Season score removed',
+  'sr.episodeMean': 'Avg. of your episodes: {value}',
+  'sr.needsEpisode': 'You can rate it once you have watched an episode of this season.',
+  'sr.private': 'Private · kept when you rewatch the series',
+  'sr.gridRow': 'Season',
+  'sr.gridRowTitle': 'Your season score',
+  'sr.best': 'Best season',
+};
+const fr: Messages = {
+  'sr.yours': 'Ta note de saison',
+  'sr.rate': 'Noter la saison',
+  'sr.rateLabel': 'Noter {name}',
+  'sr.remove': 'Supprimer la note de saison',
+  'sr.saved': '{name} : note {value} enregistrée',
+  'sr.removed': 'Note de saison supprimée',
+  'sr.episodeMean': 'Moy. de tes épisodes : {value}',
+  'sr.needsEpisode': 'Tu pourras la noter dès que tu auras vu un épisode de cette saison.',
+  'sr.private': 'Privé · conservé lors d’un nouveau visionnage',
+  'sr.gridRow': 'Saison',
+  'sr.gridRowTitle': 'Ta note de saison',
+  'sr.best': 'Meilleure saison',
+};
+const es: Messages = {
+  'sr.yours': 'Tu puntuación de temporada',
+  'sr.rate': 'Puntuar temporada',
+  'sr.rateLabel': 'Puntuar {name}',
+  'sr.remove': 'Quitar puntuación de temporada',
+  'sr.saved': '{name}: puntuación {value} guardada',
+  'sr.removed': 'Puntuación de temporada eliminada',
+  'sr.episodeMean': 'Media de tus episodios: {value}',
+  'sr.needsEpisode': 'Podrás puntuarla cuando hayas visto un episodio de esta temporada.',
+  'sr.private': 'Privado · se mantiene al volver a ver la serie',
+  'sr.gridRow': 'Temporada',
+  'sr.gridRowTitle': 'Tu puntuación de temporada',
+  'sr.best': 'Mejor temporada',
+};
+const it: Messages = {
+  'sr.yours': 'Il tuo voto della stagione',
+  'sr.rate': 'Valuta stagione',
+  'sr.rateLabel': 'Valuta {name}',
+  'sr.remove': 'Rimuovi voto della stagione',
+  'sr.saved': '{name}: voto {value} salvato',
+  'sr.removed': 'Voto della stagione rimosso',
+  'sr.episodeMean': 'Media dei tuoi episodi: {value}',
+  'sr.needsEpisode': 'Potrai valutarla dopo aver visto un episodio di questa stagione.',
+  'sr.private': 'Privato · resta anche quando riguardi la serie',
+  'sr.gridRow': 'Stagione',
+  'sr.gridRowTitle': 'Il tuo voto della stagione',
+  'sr.best': 'Stagione migliore',
+};
+export const seasonRatingMessages = { de, en, fr, es, it };

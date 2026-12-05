@@ -1,0 +1,51 @@
+#!/bin/sh
+# Builds the production images on this machine and pushes them to the registry (GHCR).
+# Production servers only pull these images; they never build. Guide: docs/DEPLOYMENT.md
+#
+#   sh scripts/release-images.sh 0.14.0-beta.1
+#
+# Requires a clean, committed working tree and a prior `docker login ghcr.io`
+# with a token that may write packages. Use Compose for uncommitted local tests.
+set -eu
+version=${1:?Usage: sh scripts/release-images.sh <version>, e.g. 0.14.0-beta.1}
+if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+  echo 'The version must look like 0.14.0 or 0.14.0-beta.1.' >&2
+  exit 1
+fi
+prefix=${FILMARY_IMAGE_PREFIX:-ghcr.io/cpucloudcode/filmary}
+platform=${FILMARY_PLATFORM:-linux/amd64}
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+tree_status=$(git status --porcelain)
+if [ -n "$tree_status" ]; then
+  echo 'Commit first: released images must match a commit (git status is not clean).' >&2
+  exit 1
+fi
+revision=$(git rev-parse HEAD)
+labels="--label org.opencontainers.image.source=https://github.com/CPUCloudCode/Filmary
+  --label org.opencontainers.image.version=$version
+  --label org.opencontainers.image.revision=$revision"
+
+# One image after the other: parallel Next.js builds exhaust Docker Desktop's memory.
+for target in database migrate api worker web support-api support staff; do
+  echo "== $target"
+  # shellcheck disable=SC2086
+  docker build --platform "$platform" --target "$target" $labels \
+    -t "$prefix-$target:$version" -f infrastructure/docker/Dockerfile .
+done
+echo '== identity'
+# shellcheck disable=SC2086
+docker build --platform "$platform" $labels -t "$prefix-identity:$version" \
+  -f apps/identity/Dockerfile .
+echo '== gateway'
+# shellcheck disable=SC2086
+docker build --platform "$platform" $labels -t "$prefix-gateway:$version" \
+  -f infrastructure/docker/Gateway.Dockerfile .
+
+for target in database migrate api worker web support-api support staff identity gateway; do
+  docker push "$prefix-$target:$version"
+done
+echo
+echo "Released $version ($revision) to $prefix-*."
+echo "Tag it: git tag -a v$version -m \"Filmary $version\" && git push origin v$version"
+echo "Server: set FILMARY_VERSION=$version in .env.production, then follow docs/DEPLOYMENT.md (Update)."

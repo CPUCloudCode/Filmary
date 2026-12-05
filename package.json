@@ -1,0 +1,51 @@
+{
+  "name": "filmary",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Elastic-2.0",
+  "packageManager": "pnpm@9.4.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build --concurrency=2",
+    "typecheck": "turbo run typecheck --concurrency=2",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --maxWorkers=2",
+    "test:e2e": "playwright test",
+    "db:generate": "pnpm --filter @filmary/database generate",
+    "db:deploy": "pnpm --filter @filmary/database migrate:deploy",
+    "db:seed": "pnpm --filter @filmary/database seed",
+    "docker:up": "docker compose up -d --build --wait",
+    "docker:down": "docker compose down",
+    "check": "pnpm db:generate && pnpm build && pnpm typecheck && pnpm lint && pnpm test",
+    "env:init": "node scripts/setup.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.0",
+    "@types/node": "^22.0.0",
+    "eslint": "10.14.0",
+    "prettier": "3.9.10",
+    "turbo": "2.11.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "5.1.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@7": "7.1.2",
+      "effect": "3.22.1",
+      "multer": "2.5.0",
+      "deepmerge-ts": "8.0.2",
+      "minimatch@10": "11.0.10",
+      "mysql2": "3.24.6",
+      "js-yaml@>=5": "5.5.0"
+    }
+  },
+  "type": "module"
+}

@@ -1,0 +1,446 @@
+/* Profile detail dialogs: activity over the year and the genre breakdown. */
+.panel-head .panel-expand {
+  margin: -6px -8px -6px auto;
+  color: var(--text-3);
+}
+.panel-head .panel-expand:hover {
+  color: var(--text);
+}
+.insight-dialog.dialog-lg {
+  width: min(880px, calc(100vw - 24px));
+  overflow-y: auto;
+}
+.insight-body {
+  display: grid;
+  /* The wide year grid scrolls inside; it must not widen the dialog. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+.insight-body h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.insight-body .caption {
+  margin-top: 0;
+}
+
+/* Key figures */
+.insight-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.insight-tiles > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.insight-tiles dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.insight-tiles dt svg {
+  color: var(--accent);
+}
+.insight-tiles dd {
+  font-size: 19px;
+  font-weight: 750;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.insight-tiles span {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.insight-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.insight-toolbar .segmented {
+  width: auto;
+}
+.insight-toolbar .segmented button {
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+/* Year heatmap: 53 fluid columns, scrolls on narrow screens. */
+.year-heat-scroll {
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+.year-heat-months,
+.year-heat-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  gap: 3px;
+  min-width: calc(var(--weeks) * 14px);
+}
+.year-heat-months {
+  margin-left: 34px;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.year-heat-months span {
+  white-space: nowrap;
+  overflow: visible;
+}
+.year-heat-body {
+  display: flex;
+  gap: 6px;
+}
+.year-heat-days {
+  flex: none;
+  width: 28px;
+  display: grid;
+  /* Line height 1 keeps the labels from stretching the rows; the cells set the height. */
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-3);
+  align-items: center;
+}
+.year-heat-grid {
+  flex: 1;
+  align-items: start;
+}
+.year-heat-week {
+  display: grid;
+  grid-template-rows: repeat(7, auto);
+  gap: 3px;
+  min-width: 0;
+}
+.year-heat-week .heat {
+  display: block;
+  align-self: start;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Weekday bars and month columns */
+.insight-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 24px;
+}
+.insight-hbars {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.insight-hbars li {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+}
+.insight-hbars strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--text);
+  min-width: 3.5em;
+  text-align: right;
+}
+.insight-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.insight-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.insight-columns-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+  height: 168px;
+}
+.insight-columns-chart li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-width: 0;
+}
+.insight-column {
+  display: flex;
+  align-items: flex-end;
+  border-radius: 6px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.insight-column span {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+  background: var(--accent);
+}
+.insight-column-label {
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* Genre donut */
+.genre-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.genre-donut {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  position: relative;
+}
+.genre-donut svg {
+  grid-row: 1;
+  grid-column: 1;
+  width: 148px;
+  height: 148px;
+  rotate: -90deg;
+}
+.genre-donut circle {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 13;
+}
+.genre-donut-center {
+  grid-row: 1;
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  pointer-events: none;
+}
+.genre-donut-center strong {
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.genre-donut-center span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.genre-donut-legend {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.genre-donut-legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.genre-donut-legend li span:nth-child(2) {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.genre-donut-legend li span:last-child {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.genre-tone-6 {
+  --tone: color-mix(in oklab, var(--accent) 6%, var(--text-3));
+}
+.genre-tone-rest {
+  --tone: var(--line-strong);
+}
+.genre-highlights {
+  display: grid;
+  gap: 8px;
+}
+.genre-highlights > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.genre-highlights dt {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.genre-highlights dd {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.genre-highlights span {
+  font-size: 12.5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Genre rows */
+.genre-rows {
+  display: grid;
+}
+.genre-row {
+  display: grid;
+  grid-template-columns: 1.8em minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+}
+.genre-row + .genre-row {
+  border-top: 1px solid var(--line);
+}
+.genre-row-rank {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.genre-row-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.genre-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.genre-row-head strong {
+  font-size: 14.5px;
+}
+.genre-row-head span {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.genre-row-bar {
+  display: flex;
+  gap: 2px;
+  height: 7px;
+}
+.genre-row-bar span {
+  border-radius: 999px;
+}
+.is-movies {
+  background: var(--accent);
+}
+.is-shows {
+  background: color-mix(in oklab, var(--accent) 38%, var(--text-3));
+}
+.genre-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.genre-row-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.genre-row-meta svg {
+  color: var(--accent);
+}
+.genre-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.genre-row-side {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.genre-row-posters {
+  display: flex;
+  gap: 5px;
+}
+.genre-row-posters li {
+  width: 38px;
+}
+.genre-row-posters a {
+  display: block;
+  border-radius: 5px;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  background: var(--surface-2);
+}
+.genre-row-posters img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.genre-row-side .section-link {
+  font-size: 12.5px;
+}
+
+@media (max-width: 720px) {
+  .insight-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insight-tiles dd {
+    font-size: 16px;
+  }
+  .insight-columns,
+  .genre-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .insight-toolbar {
+    justify-content: stretch;
+  }
+  .insight-toolbar .segmented {
+    width: 100%;
+  }
+  .genre-donut {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .genre-donut svg {
+    width: 120px;
+    height: 120px;
+  }
+  .genre-row {
+    grid-template-columns: 1.6em minmax(0, 1fr);
+  }
+  .genre-row-side {
+    grid-column: 2;
+    justify-items: start;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .genre-row-posters li {
+    width: 32px;
+  }
+}

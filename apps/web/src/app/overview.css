@@ -1,0 +1,323 @@
+/* ───────────────────────── Title overview ───────────────────────── */
+
+/* Two blocks side by side; a single block spans the row. */
+.overview-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+.overview-pair.is-single,
+.overview-pair:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.overview-pair:empty {
+  display: none;
+}
+
+/* Fact column: coloured scores, tags */
+.fact-score {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fact-score.tone-high {
+  color: var(--score-high);
+}
+.fact-score.tone-mid {
+  color: var(--score-mid);
+}
+.fact-score.tone-low {
+  color: var(--score-low);
+}
+.fact-score.tone-none {
+  color: var(--text-3);
+}
+.fact-sub {
+  display: block;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.fact dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.fact-hint {
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-3);
+  cursor: help;
+}
+.fact-hint:hover,
+.fact-hint:focus-visible {
+  color: var(--text);
+}
+.fact-popularity {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fact-rank {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 750;
+}
+.fact-lines {
+  display: grid;
+  gap: 2px;
+}
+.fact-favorites {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fact-favorites svg {
+  color: var(--st-dropped, #e5484d);
+  fill: currentColor;
+}
+.fact-tags {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.fact-tags h2 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.fact-tags ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fact-tags li {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+}
+.fact-tags .text-button {
+  justify-self: start;
+  font-size: 12.5px;
+}
+.fact-links {
+  flex-wrap: wrap;
+}
+
+/* Relations (film series) */
+.relation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.relation-card {
+  display: flex;
+  min-height: 92px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color 0.15s;
+}
+.relation-card:hover {
+  border-color: var(--accent-line);
+}
+.relation-poster {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 62px;
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.relation-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.relation-text {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.relation-kind {
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.relation-kind.is-prequel {
+  color: var(--st-rewatching);
+}
+.relation-kind.is-sequel {
+  color: var(--st-watching);
+}
+.relation-text strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.relation-meta {
+  margin-top: auto;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+/* Cast and crew, compact like a credits strip */
+.credit-grid.is-compact {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.credit-grid.is-compact .credit {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.credit-grid.is-compact .credit:hover {
+  border-color: var(--accent-line);
+}
+
+/* Distributions */
+.dist-card {
+  display: grid;
+  gap: 14px;
+  min-height: 132px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.dist-empty {
+  align-self: center;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13.5px;
+  text-align: center;
+}
+.status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.status-pills li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.status-pill {
+  padding: 3px 12px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.status-count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.status-count strong {
+  color: currentColor;
+}
+.dist-card .status-bar-track {
+  height: 8px;
+  border-radius: 99px;
+}
+.score-dist {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  height: 120px;
+}
+.score-dist span {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 6px;
+  height: 100%;
+}
+.score-dist i {
+  align-self: end;
+  width: min(14px, 100%);
+  border-radius: 99px;
+}
+.score-dist b {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Review teasers: links only */
+.review-teasers .section-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.review-teaser .avatar {
+  flex: none;
+}
+.teaser-score {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.teaser-score.tone-high {
+  color: var(--score-high);
+}
+.teaser-score.tone-mid {
+  color: var(--score-mid);
+}
+.teaser-score.tone-low {
+  color: var(--score-low);
+}
+.teaser-likes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.overview-pair .forum-discussions .section-head {
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .overview-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dist-note {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--text-3);
+  font-size: 13.5px;
+}

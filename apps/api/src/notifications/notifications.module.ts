@@ -1,0 +1,579 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Injectable,
+  Module,
+  Post,
+  Put,
+  Query,
+  Req,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import { ApiBody, ApiCookieAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { Queue } from 'bullmq';
+import { Redis } from 'ioredis';
+import { mailRetention } from '@filmary/config';
+import { z } from 'zod';
+import {
+  appOnlyNotificationTypes,
+  defaultNotificationSettings,
+  digestHourInput,
+  episodeCode,
+  isLocale,
+  notificationChannelSettings,
+  notificationTypes,
+  notificationReadInput,
+  notificationSettings,
+  type NotificationCount,
+  type NotificationItem,
+  type NotificationPage,
+  type NotificationPreferences,
+  type NotificationSettings,
+  type NotificationType,
+} from '@filmary/contracts';
+import { AuthModule } from '../auth/auth.module.js';
+import { AuthService } from '../auth/auth.service.js';
+import { SpoilersModule, SpoilerService } from '../spoilers/spoilers.module.js';
+import {
+  CACHE,
+  DB,
+  ENV,
+  LOG,
+  type Environment,
+  type Logger,
+  type PrismaClient,
+} from '../platform.js';
+import { friendshipKey, refSelect, toRef } from '../users/access.js';
+import { maskEmail, renderMail, type MailJob, type MailType } from './mail.js';
+
+export const MAIL_QUEUE = 'notification-mail';
+const PAGE = 30;
+/** One notice per person, type and recipient a day, so follow/unfollow loops cannot flood anyone. */
+const COOLDOWN_SECONDS = 24 * 3600;
+/** Read notifications are kept for 90 days. */
+const RETENTION_MS = 90 * 24 * 3600 * 1000;
+
+/** Stored choices per type; types added later start with their defaults instead of resetting all. */
+export function settingsOf(value: unknown): NotificationSettings {
+  const stored = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    notificationTypes.map((type) => {
+      const parsed = notificationChannelSettings.safeParse(stored[type]);
+      return [type, parsed.success ? parsed.data : defaultNotificationSettings[type]];
+    }),
+  ) as NotificationSettings;
+}
+/** A reply notice points at its thread; each reply is its own notice. */
+export type NoticeTarget = { postId: string; commentId?: string };
+
+@Injectable()
+export class NotificationsService implements OnModuleDestroy {
+  private readonly queue: Queue<MailJob> | null;
+  private readonly connection: Redis | null;
+  constructor(
+    @Inject(DB) private readonly db: PrismaClient,
+    @Inject(CACHE) private readonly redis: Redis,
+    @Inject(ENV) private readonly env: Environment,
+    @Inject(LOG) private readonly log: Logger,
+    @Inject(SpoilerService) private readonly spoilers: SpoilerService,
+  ) {
+    this.connection = env.SMTP_HOST
+      ? new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, connectTimeout: 5000 })
+      : null;
+    this.queue = this.connection
+      ? new Queue<MailJob>(MAIL_QUEUE, { connection: this.connection })
+      : null;
+  }
+  async onModuleDestroy() {
+    await this.queue?.close();
+    await this.connection?.quit().catch(() => undefined);
+  }
+  get mailAvailable() {
+    return this.queue !== null;
+  }
+  /** Personal invitation to someone without an account; the worker checks it is still open. */
+  async queueInviteMail(job: MailJob & { inviteeId: string }) {
+    if (!this.queue) throw new Error('Mail delivery is not configured');
+    await this.queue.add('PARTY_INVITE', job, {
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 30_000 },
+      removeOnComplete: true,
+      removeOnFail: mailRetention,
+    });
+  }
+
+  /**
+   * Tells `userId` about something `actorId` did, in the app and/or by e-mail as the recipient
+   * chose. Never throws: a failed notice must not undo the social action that caused it.
+   */
+  /**
+   * In-app notices that bundle while unread: reactions per activity item, join requests per
+   * community. A newer event refreshes the existing notice instead of adding another one.
+   */
+  async bundledNotice(
+    userId: string,
+    actorId: string,
+    type: 'ACTIVITY_REACTION' | 'COMMUNITY_REQUEST' | 'COMMUNITY_ACCEPTED',
+    data: {
+      activityId?: string;
+      mediaId?: string;
+      communityId?: string;
+      reactionCount?: number;
+    },
+  ) {
+    if (userId === actorId) return;
+    const recipient = await this.db.user.findUnique({
+      where: { id: userId },
+      select: { notificationSettings: true },
+    });
+    if (!recipient || !settingsOf(recipient.notificationSettings)[type].app) return;
+    const key =
+      type === 'ACTIVITY_REACTION'
+        ? { activityId: data.activityId ?? null }
+        : { communityId: data.communityId ?? null };
+    const open =
+      type === 'COMMUNITY_ACCEPTED'
+        ? null
+        : await this.db.notification.findFirst({
+            where: { userId, type, readAt: null, ...key },
+            select: { id: true },
+          });
+    const fields = {
+      actorId,
+      mediaId: data.mediaId ?? null,
+      activityId: data.activityId ?? null,
+      communityId: data.communityId ?? null,
+      reactionCount: data.reactionCount ?? null,
+    };
+    if (open)
+      await this.db.notification.update({
+        where: { id: open.id },
+        data: { ...fields, createdAt: new Date() },
+      });
+    else await this.db.notification.create({ data: { userId, type, ...fields } });
+  }
+  /** Removes an unread reaction notice once nobody reacts to that item any more. */
+  async dropReactionNotice(userId: string, activityId: string) {
+    await this.db.notification.deleteMany({
+      where: { userId, type: 'ACTIVITY_REACTION', activityId, readAt: null },
+    });
+  }
+  async notify(userId: string, actorId: string, type: MailType, target?: NoticeTarget) {
+    if (userId === actorId) return;
+    try {
+      // Replies are distinct content and come with their own rate limit; social events repeat.
+      const fresh = target
+        ? 'OK'
+        : await this.redis.set(
+            ['notice', type, userId, actorId].join(':'),
+            '1',
+            'EX',
+            COOLDOWN_SECONDS,
+            'NX',
+          );
+      if (fresh !== 'OK') return;
+      const [recipient, actor] = await Promise.all([
+        this.db.user.findUnique({
+          where: { id: userId },
+          select: { notificationSettings: true, email: true, locale: true },
+        }),
+        this.db.user.findUnique({
+          where: { id: actorId },
+          select: { displayName: true, username: true },
+        }),
+      ]);
+      if (!recipient || !actor) return;
+      const channels = settingsOf(recipient.notificationSettings)[type];
+      if (channels.app)
+        await this.db.notification.create({
+          data: {
+            userId,
+            actorId,
+            type,
+            postId: target?.postId ?? null,
+            commentId: target?.commentId ?? null,
+          },
+        });
+      const thread =
+        target && channels.email && recipient.email && this.queue
+          ? await this.db.communityPost.findUnique({
+              where: { id: target.postId },
+              select: { title: true, community: { select: { slug: true } } },
+            })
+          : null;
+      const withheld = thread && target ? await this.withheld(userId, [target.postId]) : null;
+      if (channels.email && recipient.email && this.queue && (!target || thread))
+        await this.queue.add(
+          type,
+          {
+            ...renderMail({
+              to: recipient.email,
+              locale: isLocale(recipient.locale) ? recipient.locale : 'de',
+              type,
+              actor,
+              origin: this.env.APP_ORIGIN,
+              thread:
+                thread && target
+                  ? {
+                      postId: target.postId,
+                      commentId: target.commentId ?? null,
+                      title: thread.title,
+                      community: thread.community.slug,
+                      withheld: withheld?.get(target.postId),
+                    }
+                  : undefined,
+            }),
+            recipientId: userId,
+          },
+          {
+            attempts: 5,
+            backoff: { type: 'exponential', delay: 30_000 },
+            // The job carries an address: keep nothing around longer than needed.
+            removeOnComplete: true,
+            removeOnFail: mailRetention,
+          },
+        );
+    } catch (error) {
+      this.log.warn({ type, errorType: (error as Error).name }, 'Notification not delivered');
+    }
+  }
+  /**
+   * Threads whose episode requirements the recipient has not met, with the first unmet episode
+   * code: their titles are left out of notices and e-mails (same rule as the community feed).
+   */
+  async withheld(userId: string, postIds: string[]) {
+    const out = new Map<string, string>();
+    if (!postIds.length) return out;
+    const refs = await this.db.communityReference.findMany({
+      where: {
+        postId: { in: postIds },
+        spoilerSeason: { not: null },
+        spoilerEpisode: { not: null },
+        media: { type: 'TV' },
+        post: { OR: [{ authorId: null }, { authorId: { not: userId } }] },
+      },
+      select: {
+        postId: true,
+        spoilerSeason: true,
+        spoilerEpisode: true,
+        media: { select: { id: true, title: true, posterPath: true } },
+      },
+    });
+    const gates = await this.spoilers.evaluate(
+      userId,
+      refs.map((ref) => ({
+        media: ref.media!,
+        until: { season: ref.spoilerSeason!, episode: ref.spoilerEpisode! },
+      })),
+    );
+    refs.forEach((ref, index) => {
+      const gate = gates[index];
+      if (gate && ref.postId && !out.has(ref.postId)) out.set(ref.postId, episodeCode(gate.until));
+    });
+    return out;
+  }
+  /** Marks the recipient's notices of one kind from one person as read (e.g. once answered). */
+  async settle(userId: string, actorId: string, type: NotificationType) {
+    await this.db.notification.updateMany({
+      where: { userId, actorId, type, readAt: null },
+      data: { readAt: new Date() },
+    });
+  }
+  /** Removes everything two people sent each other (blocking). */
+  async forget(a: string, b: string) {
+    await this.db.notification.deleteMany({
+      where: {
+        OR: [
+          { userId: a, actorId: b },
+          { userId: b, actorId: a },
+        ],
+      },
+    });
+  }
+}
+
+const listQuery = z.object({ before: z.iso.datetime().optional() }).strict();
+
+@ApiTags('Notifications')
+@ApiCookieAuth()
+@Controller('me/notifications')
+class NotificationsController {
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(DB) private readonly db: PrismaClient,
+    @Inject(NotificationsService) private readonly notifications: NotificationsService,
+  ) {}
+
+  @Get()
+  @ApiQuery({ name: 'before', required: false, description: 'nextCursor of the previous page' })
+  async list(@Req() req: Request, @Query() query: unknown): Promise<NotificationPage> {
+    const session = await this.auth.require(req);
+    const parsed = listQuery.safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Ungültige Seite.');
+    const userId = session.userId;
+    if (!parsed.data.before)
+      await this.db.notification.deleteMany({
+        where: {
+          userId,
+          readAt: { not: null },
+          createdAt: { lt: new Date(Date.now() - RETENTION_MS) },
+        },
+      });
+    const rows = await this.db.notification.findMany({
+      where: {
+        userId,
+        ...(parsed.data.before ? { createdAt: { lt: new Date(parsed.data.before) } } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: PAGE + 1,
+      include: {
+        actor: { select: refSelect },
+        post: { select: { title: true, community: { select: { slug: true } } } },
+        media: { select: { id: true, title: true, posterPath: true, type: true } },
+        community: { select: { slug: true, name: true } },
+        sharedUser: { select: { username: true, displayName: true } },
+        party: {
+          select: {
+            id: true,
+            startsAt: true,
+            guests: { select: { userId: true, proposedAt: true } },
+            invitees: { select: { name: true, proposedAt: true } },
+          },
+        },
+        bookContribution: { select: { id: true, workId: true, work: { select: { title: true } } } },
+      },
+    });
+    const page = rows.slice(0, PAGE);
+    const withheld = await this.notifications.withheld(userId, [
+      ...new Set(page.flatMap((row) => (row.postId ? [row.postId] : []))),
+    ]);
+    const requestRows = page.filter((row) => row.type === 'FRIEND_REQUEST');
+    const friendships = requestRows.length
+      ? await this.db.friendship.findMany({
+          where: {
+            pairKey: {
+              in: requestRows.flatMap((row) =>
+                row.actorId ? [friendshipKey(userId, row.actorId)] : [],
+              ),
+            },
+          },
+        })
+      : [];
+    const byPair = new Map(friendships.map((row) => [row.pairKey, row]));
+    return {
+      items: page.map((row): NotificationItem => {
+        let request: NotificationItem['request'] = null;
+        if (row.type === 'FRIEND_REQUEST' && row.actorId) {
+          const friendship = byPair.get(friendshipKey(userId, row.actorId));
+          request = friendship?.acceptedAt
+            ? 'ACCEPTED'
+            : friendship && friendship.requesterId === row.actorId && !friendship.declinedAt
+              ? 'PENDING'
+              : 'CLOSED';
+        }
+        return {
+          id: row.id,
+          type: row.type,
+          actor: row.actor ? toRef(row.actor) : null,
+          createdAt: row.createdAt.toISOString(),
+          read: row.readAt !== null,
+          request,
+          proposal:
+            row.type === 'BOOK_PROPOSAL' && row.bookContribution
+              ? {
+                  id: row.bookContribution.id,
+                  bookId: row.bookContribution.workId,
+                  title: row.bookContribution.work?.title ?? '',
+                  event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
+                }
+              : null,
+          target:
+            row.postId && row.post
+              ? {
+                  postId: row.postId,
+                  title: withheld.has(row.postId) ? '' : row.post.title,
+                  community: row.post.community.slug,
+                  commentId: row.commentId,
+                  withheld: withheld.has(row.postId),
+                }
+              : null,
+          media: row.media
+            ? {
+                id: row.media.id,
+                title: row.media.title,
+                posterPath: row.media.posterPath,
+                type: row.media.type,
+              }
+            : null,
+          provider:
+            row.providerId !== null && row.providerName
+              ? { id: row.providerId, name: row.providerName, logoPath: row.providerLogo }
+              : null,
+          season: row.seasonNumber,
+          digest:
+            row.type === 'DAILY_EPISODES' && row.episodeCount !== null
+              ? { episodes: row.episodeCount, series: row.seriesCount ?? 1 }
+              : null,
+          reactions: row.type === 'ACTIVITY_REACTION' ? (row.reactionCount ?? 1) : null,
+          community:
+            row.type !== 'SHARED' && row.community
+              ? { slug: row.community.slug, name: row.community.name }
+              : null,
+          party:
+            row.type === 'WATCH_PARTY' && row.party
+              ? {
+                  id: row.party.id,
+                  event: (row.partyEvent ?? 'INVITE') as 'INVITE',
+                  response: (row.partyResponse ?? null) as 'YES' | null,
+                  startsAt: row.party.startsAt?.toISOString() ?? null,
+                  // A suggestion shows the guest's current date (it may have changed since).
+                  proposedAt:
+                    row.partyEvent !== 'PROPOSAL'
+                      ? null
+                      : row.actorId
+                        ? (row.party.guests
+                            .find((guest) => guest.userId === row.actorId)
+                            ?.proposedAt?.toISOString() ?? null)
+                        : (row.party.invitees
+                            .find((invitee) => invitee.name === row.message)
+                            ?.proposedAt?.toISOString() ?? null),
+                  guestName: row.actorId ? null : (row.message ?? null),
+                }
+              : null,
+          shared:
+            row.type !== 'SHARED'
+              ? null
+              : row.media
+                ? {
+                    kind: 'media',
+                    title: row.media.title,
+                    href: '/media/' + row.media.id,
+                    message: row.message ?? '',
+                  }
+                : row.community
+                  ? {
+                      kind: 'community',
+                      title: row.community.name,
+                      href: '/community/c/' + row.community.slug,
+                      message: row.message ?? '',
+                    }
+                  : row.sharedUser
+                    ? {
+                        kind: 'user',
+                        title: row.sharedUser.displayName,
+                        href: '/u/' + row.sharedUser.username,
+                        message: row.message ?? '',
+                      }
+                    : null,
+        };
+      }),
+      nextCursor: rows.length > PAGE ? page.at(-1)!.createdAt.toISOString() : null,
+    };
+  }
+
+  @Get('count') async count(@Req() req: Request): Promise<NotificationCount> {
+    const session = await this.auth.require(req);
+    const [unread, requests] = await Promise.all([
+      this.db.notification.count({ where: { userId: session.userId, readAt: null } }),
+      this.db.friendship.count({
+        where: { recipientId: session.userId, acceptedAt: null, declinedAt: null },
+      }),
+    ]);
+    return { unread, requests };
+  }
+
+  /** Marks the given notifications, or all of them, as read. */
+  @Post('read')
+  @HttpCode(204)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { ids: { type: 'array', items: { type: 'string', format: 'uuid' } } },
+    },
+  })
+  async read(@Req() req: Request, @Body() body: unknown) {
+    const session = await this.auth.require(req);
+    const parsed = notificationReadInput.safeParse(body ?? {});
+    if (!parsed.success) throw new BadRequestException('Ungültige Auswahl.');
+    await this.db.notification.updateMany({
+      where: {
+        userId: session.userId,
+        readAt: null,
+        ...(parsed.data.ids ? { id: { in: parsed.data.ids } } : {}),
+      },
+      data: { readAt: new Date() },
+    });
+  }
+
+  private async preferences(userId: string): Promise<NotificationPreferences> {
+    const user = await this.db.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { notificationSettings: true, email: true, digestHour: true },
+    });
+    return {
+      settings: settingsOf(user.notificationSettings),
+      email: maskEmail(user.email),
+      mailAvailable: this.notifications.mailAvailable,
+      digestHour: user.digestHour,
+    };
+  }
+  @Get('settings') async settings(@Req() req: Request) {
+    const session = await this.auth.require(req);
+    return this.preferences(session.userId);
+  }
+  @Put('settings')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      description: 'Per type: { app: boolean, email: boolean }',
+      required: ['FRIEND_REQUEST', 'FRIEND_ACCEPTED', 'FOLLOW'],
+    },
+  })
+  async saveSettings(@Req() req: Request, @Body() body: unknown) {
+    const session = await this.auth.require(req);
+    const parsed = notificationSettings.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Ungültige Benachrichtigungseinstellungen.');
+    // System notices are delivered in the app only.
+    for (const type of appOnlyNotificationTypes) parsed.data[type].email = false;
+    await this.db.user.update({
+      where: { id: session.userId },
+      data: {
+        notificationSettings: parsed.data,
+        audit: { create: { action: 'notifications.settings' } },
+      },
+    });
+    return this.preferences(session.userId);
+  }
+  /** Local hour of the daily episode reminder (the reminder itself is switched in settings). */
+  @Put('settings/digest')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['hour'],
+      properties: { hour: { type: 'integer', minimum: 0, maximum: 23 } },
+    },
+  })
+  async saveDigest(@Req() req: Request, @Body() body: unknown) {
+    const session = await this.auth.require(req);
+    const parsed = digestHourInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Ungültige Uhrzeit.');
+    await this.db.user.update({
+      where: { id: session.userId },
+      data: { digestHour: parsed.data.hour },
+    });
+    return this.preferences(session.userId);
+  }
+}
+
+@Module({
+  imports: [AuthModule, SpoilersModule],
+  controllers: [NotificationsController],
+  providers: [NotificationsService],
+  exports: [NotificationsService],
+})
+export class NotificationsModule {}

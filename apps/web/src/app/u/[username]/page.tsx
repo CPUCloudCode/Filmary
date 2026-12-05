@@ -1,0 +1,8 @@
+import { ProfileOverview } from '../../../components/profile';
+type Props = { params: Promise<{ username: string }> };
+export async function generateMetadata({ params }: Props) {
+  return { title: '@' + (await params).username };
+}
+export default async function Page({ params }: Props) {
+  return <ProfileOverview username={(await params).username} />;
+}

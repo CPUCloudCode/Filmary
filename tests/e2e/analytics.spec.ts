@@ -1,0 +1,135 @@
+import { test, expect } from './fixtures';
+
+test('site statistics and public rankings render the nightly snapshot and switch views', async ({
+  page,
+  request,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+
+  await page.goto('/site-stats');
+  await expect(page.getByRole('heading', { name: 'Filmary in Zahlen', exact: true })).toBeVisible();
+  await expect(page.locator('.stats-freshness')).toContainText('nächste Aktualisierung');
+  await expect(page.locator('.site-figure')).toHaveCount(4);
+
+  // Switch metric and period of the activity chart.
+  const year = page.getByRole('button', { name: '12 Monate', exact: true });
+  await year.click();
+  await expect(year).toHaveAttribute('aria-pressed', 'true');
+  const hours = page.getByRole('button', { name: 'Stunden', exact: true });
+  await hours.click();
+  await expect(hours).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.activity-total')).toContainText('in den letzten 12 Monaten');
+  await expect(page.locator('.activity-chart .bar-col')).toHaveCount(12);
+
+  // From the leaders preview to the full rankings.
+  await page.locator('#site-leaders-title + a').click();
+  await expect(page).toHaveURL(/\/rankings$/);
+  await expect(page.getByRole('heading', { name: 'Rangliste', exact: true })).toBeVisible();
+  await expect(page.locator('.rank-tab')).toHaveCount(6);
+  const leaders = await request.get('/api/rankings?category=watchTime').then((r) => r.json());
+  await expect(page.locator('.rank-podium .podium-spot')).toHaveCount(
+    Math.min(3, leaders.items.length),
+  );
+
+  // Switch the discipline; the podium follows.
+  await page.locator('.rank-tab').filter({ hasText: 'Episoden' }).click();
+  await expect(page).toHaveURL(/\/rankings\?category=episodes$/);
+  await expect(page.locator('.rank-tab[aria-current="page"]')).toContainText('Episoden');
+  const episodes = await request.get('/api/rankings?category=episodes').then((r) => r.json());
+  if (episodes.items.length)
+    await expect(page.locator('.rank-podium .podium-spot').first()).toContainText(
+      '@' + episodes.items[0].user.username,
+    );
+  else await expect(page.locator('.rank-podium .podium-spot')).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
+
+test(
+  'film and series rankings, Filmary discovery sources and the community guidelines',
+  { tag: '@tmdb' },
+  async ({ page, request }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    await page.goto('/rankings');
+    // Member rankings explain that rewatches do not count.
+    await expect(page.locator('.rank-note')).toContainText(
+      'Rewatches zählen in den Ranglisten nicht',
+    );
+    await page.screenshot({ path: 'test-results/rankings-note.png', animations: 'disabled' });
+    await page.locator('.rank-kinds a').filter({ hasText: 'Filme' }).click();
+    await expect(page).toHaveURL(/\/rankings\?kind=movies$/);
+    await expect(page.locator('.stats-freshness')).toContainText('stündlich');
+    await expect(page.locator('.rank-tab')).toHaveCount(4);
+    await page.locator('.rank-tab').filter({ hasText: 'Beste Wertung' }).click();
+    await expect(page).toHaveURL(/kind=movies&category=score/);
+    await expect(page.locator('.rank-tab[aria-current="page"]')).toContainText('Beste Wertung');
+
+    const titles = await (
+      await request.get('/api/rankings/titles?type=TV&category=watched')
+    ).json();
+    expect(titles).toMatchObject({ type: 'TV', category: 'watched', page: 1 });
+    expect((await request.get('/api/rankings/titles?type=PERSON')).status()).toBe(400);
+    // Filmary-only sorts need a Filmary source; unsupported filters are reported, not hidden.
+    expect((await request.get('/api/catalog?type=MOVIE&sort=watched')).status()).toBe(400);
+    const local = await (
+      await request.get('/api/catalog?type=MOVIE&source=combined&sort=rating&providers=8')
+    ).json();
+    expect(local.ignoredFilters).toEqual(['providers']);
+
+    await page.goto('/movies');
+    await page.locator('.catalog-source button').filter({ hasText: 'Filmary' }).click();
+    await expect(page).toHaveURL(/source=filmary/);
+    await expect(page.locator('.catalog-source-hint')).toContainText(
+      'öffentlichen Filmary-Bibliotheken',
+    );
+    await expect(page.locator('#search-sort')).toContainText('Im Trend auf Filmary');
+
+    await page.goto('/guidelines');
+    await expect(
+      page.getByRole('heading', { name: 'Community-Richtlinien', exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('.guidelines-section')).toHaveCount(10);
+    await expect(page.locator('footer a[href="/guidelines"]')).toBeVisible();
+
+    expect(errors).toEqual([]);
+  },
+);
+
+test('about page explains Filmary and the privacy policy states missing operator details', async ({
+  page,
+  request,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.goto('/about');
+  await expect(page.locator('.about-feature')).toHaveCount(12);
+  await expect(page.locator('.flow-in .flow-node')).toHaveCount(7);
+  await expect(page.locator('.flow-out .flow-node')).toHaveCount(2);
+  await expect(page.locator('.flow-hub')).toBeVisible();
+  await expect(page.locator('.flow-node img[src="/brand/hardcover.svg"]')).toBeVisible();
+  await expect(page.locator('.flow-node img[src="/brand/youtube-icon.svg"]')).toBeVisible();
+  await expect(page.locator('footer a[href="https://hardcover.app"]')).toBeVisible();
+  await expect(page.locator('.about-notice img[src="/brand/tmdb.svg"]')).toBeVisible();
+  // Internal setup hints do not belong on a public page.
+  await expect(page.locator('body')).not.toContainText('TMDB_ACCESS_TOKEN');
+
+  const legal = await (await request.get('/api/legal')).json();
+  await page.goto('/privacy');
+  await expect(
+    page.getByRole('heading', { name: 'Datenschutzerklärung', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.policy-section')).toHaveCount(13);
+  if (legal.configured) await expect(page.locator('.policy-operator')).toContainText(legal.email);
+  else await expect(page.locator('.policy-missing')).toBeVisible();
+  await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});

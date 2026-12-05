@@ -1,0 +1,73 @@
+import type { Metadata, Viewport } from 'next';
+import { Providers } from '../components/providers';
+import { Shell } from '../components/shell';
+import { accentBootScript, storageRenameScript, themeBootScript } from '../lib/appearance-boot';
+import { createTranslator } from '../i18n/core';
+import { getLocale } from '../i18n/server';
+import './globals.css';
+import './milestones.css';
+import './notifications.css';
+import './forum.css';
+import './overview.css';
+import './reviews.css';
+import './analytics.css';
+import './insights.css';
+import './title-rankings.css';
+import './about.css';
+import './watch-tools.css';
+import './streaming.css';
+import './roadmap.css';
+import './calendar.css';
+import './my-calendar.css';
+import './comeback.css';
+import './year-review.css';
+import './year-story.css';
+import './taste-value.css';
+import './spoilers.css';
+import './plan.css';
+import './books.css';
+import './for-you.css';
+import './watch-details.css';
+import './people.css';
+import './versus.css';
+import './profile-stats.css';
+import './color-picker.css';
+import '@filmary/portal/styles.css';
+import { PortalLinksProvider } from '@filmary/portal';
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = createTranslator(await getLocale());
+  return {
+    title: { default: t('meta.default'), template: '%s · Filmary' },
+    description: t('meta.description'),
+  };
+}
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0e0f12' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f5f8' },
+  ],
+};
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+  return (
+    <html lang={locale} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: storageRenameScript + themeBootScript + accentBootScript,
+          }}
+        />
+      </head>
+      <body>
+        <Providers locale={locale}>
+          <PortalLinksProvider
+            appOrigin={process.env.APP_ORIGIN ?? 'http://localhost:4180'}
+            supportOrigin={process.env.SUPPORT_ORIGIN ?? 'http://localhost:4185'}
+          >
+            <Shell>{children}</Shell>
+          </PortalLinksProvider>
+        </Providers>
+      </body>
+    </html>
+  );
+}

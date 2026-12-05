@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { request as httpRequest } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
+
+// Test the exact production snippet with fixture credentials, no public port and
+// the local Keycloak upstream. Never read or mount the real environment file.
+const source = readFileSync('infrastructure/deployment/Caddyfile', 'utf8');
+const begin = source.indexOf('(beta_gate) {');
+const end = source.indexOf('\n{$APP_HOST} {', begin);
+assert.ok(begin >= 0 && end > begin, 'Cannot locate the production beta gate.');
+const directory = resolve('.local/beta-gate-test');
+mkdirSync(directory, { recursive: true });
+const config = resolve(directory, 'Caddyfile');
+writeFileSync(
+  config,
+  '{\n admin off\n auto_https off\n}\n' +
+    source.slice(begin, end) +
+    '\nhttp://:8080 {\n import beta_gate\n handle /realms/* {\n reverse_proxy identity:8080\n }\n handle {\n respond "Private fixture" 200\n }\n}\n',
+);
+const docker = (args) =>
+  execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const gateway = docker(['compose', 'ps', '-q', 'gateway']);
+assert.match(gateway, /^[a-f0-9]{64}$/);
+const image = docker(['inspect', '--format', '{{.Image}}', gateway]);
+assert.match(image, /^sha256:[a-f0-9]{64}$/);
+const identity = docker(['compose', 'ps', '-q', 'identity']);
+assert.match(identity, /^[a-f0-9]{64}$/);
+const networks = JSON.parse(
+  docker(['inspect', '--format', '{{json .NetworkSettings.Networks}}', identity]),
+);
+const network = Object.keys(networks).find((name) => name.endsWith('_default'));
+assert.ok(network, 'A healthy local identity service is required.');
+const password = 'fixture-only-never-used';
+const hash = docker([
+  'run',
+  '--rm',
+  '--memory=128m',
+  '--cpus=0.5',
+  '--network',
+  'none',
+  image,
+  'caddy',
+  'hash-password',
+  '--plaintext',
+  password,
+]);
+const credentials = 'Basic ' + Buffer.from('beta:' + password).toString('base64');
+
+function get(port, host, path, authorization) {
+  return new Promise((resolveResponse, reject) => {
+    const request = httpRequest(
+      {
+        hostname: '127.0.0.1',
+        port,
+        path,
+        method: 'GET',
+        headers: {
+          Host: host,
+          Accept: 'application/json',
+          ...(authorization ? { Authorization: authorization } : {}),
+        },
+      },
+      (response) => {
+        response.resume();
+        response.on('end', () =>
+          resolveResponse({
+            status: response.statusCode,
+            challenge: response.headers['www-authenticate'] ?? '',
+          }),
+        );
+      },
+    );
+    request.on('error', reject);
+    request.setTimeout(5000, () => request.destroy(new Error('Gate probe timed out.')));
+    request.end();
+  });
+}
+
+for (const gate of ['on', 'off']) {
+  let container;
+  try {
+    container = docker([
+      'run',
+      '-d',
+      '--name',
+      'filmary-beta-gate-' + randomBytes(5).toString('hex'),
+      '--label',
+      'filmary.audit=beta-gate',
+      '--memory=128m',
+      '--cpus=0.5',
+      '--network',
+      network,
+      '-p',
+      '127.0.0.1::8080',
+      '-v',
+      config.replaceAll('\\', '/') + ':/etc/caddy/Caddyfile:ro',
+      '-e',
+      'IDENTITY_HOST=identity.validation.invalid',
+      '-e',
+      'BETA_USER=beta',
+      '-e',
+      'BETA_GATE=' + gate,
+      '-e',
+      'BETA_PASSWORD_HASH=' + hash,
+      image,
+    ]);
+    assert.match(container, /^[a-f0-9]{64}$/);
+    const ports = JSON.parse(
+      docker(['inspect', '--format', '{{json .NetworkSettings.Ports}}', container]),
+    );
+    const port = Number(ports['8080/tcp'][0].HostPort);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await get(port, 'app.validation.invalid', '/private');
+        break;
+      } catch (error) {
+        if (attempt === 20) throw error;
+        await delay(100);
+      }
+    }
+    if (gate === 'off') {
+      assert.equal((await get(port, 'app.validation.invalid', '/private')).status, 200);
+      assert.equal(
+        (await get(port, 'app.validation.invalid', '/private', 'Bearer invalid')).status,
+        200,
+      );
+      continue;
+    }
+    for (const host of [
+      'app.validation.invalid',
+      'support.validation.invalid',
+      'identity.validation.invalid',
+    ]) {
+      for (const path of [
+        '/private',
+        '/realms/filmary/protocol/openid-connect/registrations',
+        '/realms/filmary/account/../protocol/openid-connect/registrations',
+        '/realms/filmary/account/%252e%252e/protocol/openid-connect/registrations',
+      ]) {
+        for (const auth of [undefined, 'Bearer invalid']) {
+          const response = await get(port, host, path, auth);
+          assert.equal(response.status, 401, host + path + ': beta gate bypass');
+          assert.match(response.challenge, /Basic.*Filmary Beta/);
+        }
+      }
+      assert.equal((await get(port, host, '/private', credentials)).status, 200);
+    }
+    const account = await get(
+      port,
+      'identity.validation.invalid',
+      '/realms/filmary/account/',
+      'Bearer invalid',
+    );
+    assert.ok(
+      [401, 403].includes(account.status),
+      'Keycloak must reject an invalid account API token (HTTP ' + account.status + ').',
+    );
+    assert.doesNotMatch(account.challenge, /Filmary Beta/);
+    console.log(
+      'PASS: beta gate rejects missing/fake Bearer credentials and traversal on all hosts; valid Basic works; Keycloak enforces account-token validation.',
+    );
+  } finally {
+    if (container && /^[a-f0-9]{64}$/.test(container)) docker(['rm', '-f', container]);
+  }
+}
+console.log('PASS: BETA_GATE=off opens the public routing as configured.');

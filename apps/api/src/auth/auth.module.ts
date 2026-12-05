@@ -1,0 +1,61 @@
+import {
+  Module,
+  Controller,
+  Get,
+  Post,
+  Req,
+  Res,
+  Body,
+  HttpCode,
+  Inject,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { AuthService } from './auth.service.js';
+@ApiTags('Identity')
+@Controller('auth')
+class AuthController {
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  @Get('login') login(@Req() req: Request, @Res() res: Response) {
+    return this.auth.login(req, res);
+  }
+  /** Starts Keycloak's own, user-confirmed "delete account" action for the sign-in identity. */
+  @Get('delete-login') deleteLogin(@Req() req: Request, @Res() res: Response) {
+    return this.auth.deleteLogin(req, res);
+  }
+  @Get('account') account(@Res() res: Response) {
+    res.redirect(this.auth.env.OIDC_ISSUER + '/account');
+  }
+  @Get('callback') async callback(@Req() req: Request, @Res() res: Response) {
+    try {
+      return await this.auth.callback(req, res);
+    } catch (error) {
+      if (!(error instanceof UnauthorizedException) || !req.get('accept')?.includes('text/html'))
+        throw error;
+      // Email verification can finish in another tab/browser. Never accept an unbound or
+      // reused code: keep an existing session, or offer a fresh state/nonce/PKCE flow.
+      return res.redirect(
+        (await this.auth.session(req))
+          ? this.auth.env.AUTH_COOKIE_NAMESPACE === 'support'
+            ? '/tickets'
+            : '/settings'
+          : '/auth/continue',
+      );
+    }
+  }
+  @Get('session') session(@Req() req: Request) {
+    return this.auth.publicSession(req);
+  }
+  @Post('logout') @HttpCode(200) logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.auth.logout(req, res);
+  }
+  @Post('backchannel') @HttpCode(204) async backchannel(@Body('logout_token') token: unknown) {
+    await this.auth.backchannel(token);
+  }
+}
+@Module({ controllers: [AuthController], providers: [AuthService], exports: [AuthService] })
+export class AuthModule {}

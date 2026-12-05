@@ -1,0 +1,17 @@
+{
+  auto_https off
+  admin off
+}
+:8080 {
+  encode zstd gzip
+  handle /api/* {
+    reverse_proxy support-api:4001
+  }
+  @staff path /staff /staff/*
+  handle @staff {
+    reverse_proxy staff:3001
+  }
+  handle {
+    reverse_proxy support:3002
+  }
+}

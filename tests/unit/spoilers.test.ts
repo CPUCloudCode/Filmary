@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import {
+  episodeCode,
+  episodeMark,
+  forumReferenceInput,
+  reviewInput,
+} from '../../packages/contracts/src/index.js';
+import { clearsMark, furthestSeen, type SeenEpisode } from '../../apps/api/src/spoilers/rules.js';
+import { renderMail } from '../../apps/api/src/notifications/mail.js';
+
+const series = (watched: string): SeenEpisode[] => {
+  // "S1:xx-|S2:x--" style: x watched, - unseen
+  return watched.split('|').flatMap((part) => {
+    const [season, marks] = part.split(':');
+    return [...marks!].map((mark, index) => ({
+      season: Number(season!.slice(1)),
+      episode: index + 1,
+      watched: mark === 'x',
+    }));
+  });
+};
+
+describe('progress-based spoiler rule', () => {
+  it('clears content up to the furthest gapless episode', () => {
+    const list = series('S1:xxx|S2:xx--');
+    expect(clearsMark(list, [], { season: 2, episode: 2 }, false)).toBe(true);
+    expect(clearsMark(list, [], { season: 1, episode: 3 }, false)).toBe(true);
+    expect(clearsMark(list, [], { season: 2, episode: 3 }, false)).toBe(false);
+    expect(furthestSeen(list)).toEqual({ season: 2, episode: 2 });
+  });
+
+  it('counts skipped episodes as unseen', () => {
+    const list = series('S1:x-x|S2:xxxx');
+    expect(clearsMark(list, [], { season: 2, episode: 4 }, false)).toBe(false);
+    expect(clearsMark(list, [], { season: 1, episode: 1 }, false)).toBe(true);
+    expect(furthestSeen(list)).toEqual({ season: 1, episode: 1 });
+  });
+
+  it('keeps unknown episodes and seasons without imported episodes hidden', () => {
+    const list = series('S1:xxx');
+    expect(clearsMark(list, [], { season: 1, episode: 9 }, false)).toBe(false);
+    expect(clearsMark(list, [2], { season: 3, episode: 1 }, false)).toBe(false);
+    expect(clearsMark(list, [2], { season: 1, episode: 3 }, false)).toBe(true);
+    expect(clearsMark([], [], { season: 1, episode: 1 }, false)).toBe(false);
+    expect(furthestSeen(series('S1:-xx'))).toBeNull();
+  });
+
+  it('clears everything for completed series', () => {
+    expect(clearsMark(series('S1:---'), [1], { season: 4, episode: 2 }, true)).toBe(true);
+  });
+});
+
+describe('spoiler contracts', () => {
+  it('accepts regular episodes only and formats codes', () => {
+    expect(episodeMark.safeParse({ season: 0, episode: 1 }).success).toBe(false);
+    expect(episodeMark.safeParse({ season: 2, episode: 0 }).success).toBe(false);
+    expect(episodeCode({ season: 2, episode: 4 })).toBe('S02E04');
+    expect(episodeCode({ season: 12, episode: 104 })).toBe('S12E104');
+  });
+
+  it('reviews and post references carry an optional episode', () => {
+    const review = reviewInput.parse({ title: 'Wow', body: 'Kurz' });
+    expect(review.spoilerUntil).toBeNull();
+    expect(
+      reviewInput.parse({ title: 'Wow', body: 'Kurz', spoilerUntil: { season: 1, episode: 8 } })
+        .spoilerUntil,
+    ).toEqual({ season: 1, episode: 8 });
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(
+      forumReferenceInput.safeParse({ kind: 'media', id, until: { season: 3, episode: 2 } })
+        .success,
+    ).toBe(true);
+    expect(
+      forumReferenceInput.safeParse({ kind: 'person', id: '12', until: { season: 1, episode: 1 } })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe('notification e-mails for withheld threads', () => {
+  it('replace the thread title with the episode requirement', () => {
+    const mail = renderMail({
+      to: 'a@example.org',
+      locale: 'de',
+      type: 'POST_REPLY',
+      actor: { displayName: 'Mia', username: 'mia' },
+      origin: 'http://localhost:4180',
+      thread: {
+        postId: 'p',
+        commentId: null,
+        title: 'Der Tod von Figur X',
+        community: 'serien',
+        withheld: 'S03E09',
+      },
+    });
+    expect(mail.text).toContain('Spoiler bis S03E09');
+    expect(mail.text).not.toContain('Figur X');
+    expect(mail.html).not.toContain('Figur X');
+  });
+});

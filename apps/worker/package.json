@@ -1,0 +1,33 @@
+{
+  "name": "@filmary/worker",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Elastic-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@filmary/config": "workspace:*",
+    "@filmary/contracts": "workspace:*",
+    "@filmary/database": "workspace:*",
+    "@filmary/metadata": "workspace:*",
+    "@filmary/utils": "workspace:*",
+    "bullmq": "6.7.2",
+    "csv-parse": "7.0.3",
+    "fflate": "0.8.3",
+    "ioredis": "6.0.0",
+    "nodemailer": "10.2.1",
+    "pino": "10.4.0",
+    "read-excel-file": "9.3.14"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  },
+  "files": [
+    "dist"
+  ]
+}

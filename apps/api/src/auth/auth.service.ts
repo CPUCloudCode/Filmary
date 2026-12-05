@@ -1,0 +1,583 @@
+import { initialProfileIdentity, verifiedEmail } from './profile-identity.js';
+import { requestLocale } from '../i18n.js';
+import {
+  Injectable,
+  Inject,
+  UnauthorizedException,
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import * as oidc from 'openid-client';
+import { createRemoteJWKSet, jwtVerify, customFetch } from 'jose';
+import { Redis } from 'ioredis';
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import type { Request, Response } from 'express';
+import {
+  ENV,
+  DB,
+  CACHE,
+  LOG,
+  type Environment,
+  type PrismaClient,
+  type Logger,
+} from '../platform.js';
+import { safeReturnPath } from '@filmary/utils';
+import { imageSelect, toProfile } from '../users/access.js';
+import { deviceLabel } from './device.js';
+import {
+  type AuthSession,
+  type SessionGrant,
+  type SessionStore,
+  SESSION_REVALIDATE_MS,
+  needsRevalidation,
+  realmRoles,
+  revalidateSession,
+  sessionLifetime,
+  sessionMatchesClient,
+  staffSessionFresh,
+} from './session-lifecycle.js';
+import { activeRestriction, activeSanction } from '../users/sanctions.js';
+export type { AuthSession };
+type Transaction = {
+  clientId?: string;
+  state: string;
+  nonce: string;
+  verifier: string;
+  returnTo: string;
+  /** Keycloak application-initiated action instead of a normal sign-in. */
+  action?: 'delete_account';
+};
+const REFRESH_LOCK_SECONDS = 15;
+export function sessionHash(value: string) {
+  return createHash('sha256').update(value).digest('hex');
+}
+/**
+ * Redis keys: `session:<hash>` holds the session, `sid:<hash>` indexes it for backchannel
+ * logout, `user-sessions:<userId>` lists an account's sessions (devices).
+ */
+class RedisSessionStore implements SessionStore {
+  constructor(private readonly redis: Redis) {}
+  async read(hash: string) {
+    const raw = await this.redis.get('session:' + hash);
+    return raw ? (JSON.parse(raw) as AuthSession) : null;
+  }
+  /** Adds to an index set and never shortens its lifetime below another member's. */
+  private async index(key: string, hash: string, ttl: number) {
+    await this.redis.sadd(key, hash);
+    if (!(await this.redis.expire(key, ttl, 'GT'))) await this.redis.expire(key, ttl, 'NX');
+  }
+  async write(hash: string, session: AuthSession, ttl: number | 'keep') {
+    const value = JSON.stringify(session);
+    const stored =
+      ttl === 'keep'
+        ? await this.redis.set('session:' + hash, value, 'KEEPTTL', 'XX')
+        : await this.redis.set('session:' + hash, value, 'EX', ttl, 'XX');
+    if (stored && ttl !== 'keep') {
+      if (session.sid) await this.redis.expire('sid:' + sessionHash(session.sid), ttl, 'GT');
+      // Also picks up sessions created before the device index existed.
+      await this.index('user-sessions:' + session.userId, hash, ttl);
+    }
+    return stored === 'OK';
+  }
+  async create(hash: string, session: AuthSession, ttl: number) {
+    await this.redis.set('session:' + hash, JSON.stringify(session), 'EX', ttl);
+    await this.index('user-sessions:' + session.userId, hash, ttl);
+    if (session.sid) await this.index('sid:' + sessionHash(session.sid), hash, ttl);
+  }
+  async remove(hash: string, session: AuthSession) {
+    await this.redis.del('session:' + hash);
+    await this.redis.srem('user-sessions:' + session.userId, hash);
+    if (session.sid) await this.redis.srem('sid:' + sessionHash(session.sid), hash);
+  }
+  /** Live sessions of an account; expired entries are pruned from the index. */
+  async forUser(userId: string) {
+    const key = 'user-sessions:' + userId;
+    const hashes = await this.redis.smembers(key);
+    const found: { hash: string; session: AuthSession }[] = [];
+    for (const hash of hashes) {
+      const session = await this.read(hash);
+      if (session && session.userId === userId) found.push({ hash, session });
+      else await this.redis.srem(key, hash);
+    }
+    return found;
+  }
+  async lock(hash: string) {
+    const token = randomBytes(16).toString('hex');
+    const acquired = await this.redis.set(
+      'session-refresh:' + hash,
+      token,
+      'EX',
+      REFRESH_LOCK_SECONDS,
+      'NX',
+    );
+    return acquired ? token : null;
+  }
+  async unlock(hash: string, token: string) {
+    // Release only our own lock, even if it expired and another request took it over.
+    await this.redis.eval(
+      "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0",
+      1,
+      'session-refresh:' + hash,
+      token,
+    );
+  }
+}
+export function encrypt(value: string, hexKey: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', Buffer.from(hexKey, 'hex'), iv);
+  const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64url');
+}
+export function decrypt(value: string, hexKey: string): string {
+  const data = Buffer.from(value, 'base64url');
+  const cipher = createDecipheriv('aes-256-gcm', Buffer.from(hexKey, 'hex'), data.subarray(0, 12));
+  cipher.setAuthTag(data.subarray(12, 28));
+  return Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]).toString('utf8');
+}
+export function enforceCsrf(req: Request, session: AuthSession, origin: string) {
+  if (req.get('origin') !== origin || req.get('x-csrf-token') !== session.csrf)
+    throw new ForbiddenException('Ungültiger CSRF-Schutz.');
+}
+@Injectable()
+export class AuthService {
+  private configPromise?: Promise<oidc.Configuration>;
+  private jwks?: ReturnType<typeof createRemoteJWKSet>;
+  readonly secure: boolean;
+  readonly cookieName: string;
+  readonly transactionName: string;
+  private readonly sessions: RedisSessionStore;
+  constructor(
+    @Inject(ENV) readonly env: Environment,
+    @Inject(DB) readonly db: PrismaClient,
+    @Inject(CACHE) private readonly redis: Redis,
+    @Inject(LOG) private readonly log: Logger,
+  ) {
+    this.secure = new URL(env.APP_ORIGIN).protocol === 'https:';
+    const name = env.AUTH_COOKIE_NAMESPACE === 'support' ? 'filmary_support' : 'filmary';
+    this.cookieName = this.secure ? '__Host-' + name : name + '_session';
+    this.transactionName = this.secure ? '__Host-' + name + '_tx' : name + '_tx';
+    this.sessions = new RedisSessionStore(redis);
+  }
+  readonly fetchOidc: typeof fetch = async (input, init) => {
+    const url = new URL(input instanceof globalThis.Request ? input.url : String(input));
+    const issuer = new URL(this.env.OIDC_ISSUER);
+    if (url.origin !== issuer.origin) throw new Error('Unexpected OIDC endpoint origin');
+    if (this.env.OIDC_INTERNAL_ORIGIN) {
+      const internal = new URL(this.env.OIDC_INTERNAL_ORIGIN);
+      url.protocol = internal.protocol;
+      url.host = internal.host;
+    }
+    return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(8000) });
+  };
+  private async configuration() {
+    this.configPromise ??= oidc
+      .discovery(
+        new URL(this.env.OIDC_ISSUER),
+        this.env.OIDC_CLIENT_ID,
+        { client_secret: this.env.OIDC_CLIENT_SECRET },
+        oidc.ClientSecretPost(this.env.OIDC_CLIENT_SECRET),
+        {
+          [oidc.customFetch]: (input, options) =>
+            this.fetchOidc(input, {
+              ...options,
+              body: options.body instanceof Uint8Array ? Buffer.from(options.body) : options.body,
+            }),
+          ...(this.env.NODE_ENV !== 'production' ? { execute: [oidc.allowInsecureRequests] } : {}),
+        },
+      )
+      .then((configuration) => {
+        // Enforce ID-token signature validation in addition to the code/nonce checks.
+        // JWT signatures are checked explicitly in the callback.
+        return configuration;
+      })
+      .catch(() => {
+        this.configPromise = undefined;
+        throw new ServiceUnavailableException('Der Identitätsdienst ist derzeit nicht erreichbar.');
+      });
+    return this.configPromise;
+  }
+  private cookieOptions() {
+    return { httpOnly: true, secure: this.secure, sameSite: 'lax' as const, path: '/' };
+  }
+  /** Remember-me sessions get a persistent cookie; others end with the browser session. */
+  private setSessionCookie(res: Response, value: string, persistent: boolean, ttl: number) {
+    res.cookie(this.cookieName, value, {
+      ...this.cookieOptions(),
+      ...(persistent ? { maxAge: ttl * 1000 } : {}),
+    });
+  }
+  private keys(configuration: oidc.Configuration) {
+    const jwksUri = configuration.serverMetadata().jwks_uri;
+    if (!jwksUri) throw new UnauthorizedException('Fehlende Signaturschlüssel.');
+    this.jwks ??= createRemoteJWKSet(new URL(jwksUri), { [customFetch]: this.fetchOidc });
+    return this.jwks;
+  }
+  /** Verifies the ID token (if present) and the API access token of a token response. */
+  private async verifyTokens(
+    configuration: oidc.Configuration,
+    tokens: { id_token?: string; access_token: string },
+  ) {
+    const keys = this.keys(configuration);
+    const id = tokens.id_token
+      ? await jwtVerify(tokens.id_token, keys, {
+          issuer: this.env.OIDC_ISSUER,
+          audience: this.env.OIDC_CLIENT_ID,
+          algorithms: ['RS256'],
+          requiredClaims: ['sub', 'iat', 'exp'],
+        })
+      : null;
+    const { payload } = await jwtVerify(tokens.access_token, keys, {
+      issuer: this.env.OIDC_ISSUER,
+      audience: 'filmary-api',
+      algorithms: ['RS256'],
+      requiredClaims: ['sub', 'iat', 'exp'],
+    });
+    if (id && id.payload.sub !== payload.sub)
+      throw new UnauthorizedException('Die Token-Identitäten stimmen nicht überein.');
+    return payload;
+  }
+  /** Refresh-token grant against Keycloak: current roles, rotated tokens, sliding lifetime. */
+  private async refreshGrant(session: AuthSession): Promise<SessionGrant> {
+    const configuration = await this.configuration();
+    const key = this.env.SESSION_ENCRYPTION_KEY;
+    const tokens = await oidc.refreshTokenGrant(configuration, decrypt(session.refreshToken!, key));
+    const payload = await this.verifyTokens(configuration, tokens);
+    return {
+      subject: String(payload.sub),
+      roles: realmRoles(payload),
+      idToken: tokens.id_token ? encrypt(tokens.id_token, key) : undefined,
+      refreshToken: tokens.refresh_token ? encrypt(tokens.refresh_token, key) : undefined,
+      ttl: sessionLifetime(tokens.refresh_expires_in).ttl,
+    };
+  }
+  async login(req: Request, res: Response, action?: Transaction['action']) {
+    const configuration = await this.configuration();
+    const handle = randomBytes(32).toString('base64url');
+    const transaction: Transaction = {
+      clientId: this.env.OIDC_CLIENT_ID,
+      state: oidc.randomState(),
+      nonce: oidc.randomNonce(),
+      verifier: oidc.randomPKCECodeVerifier(),
+      returnTo: safeReturnPath(req.query.returnTo),
+      ...(action ? { action } : {}),
+    };
+    await this.redis.set('oidc:' + sessionHash(handle), JSON.stringify(transaction), 'EX', 600);
+    res.cookie(this.transactionName, handle, { ...this.cookieOptions(), maxAge: 600000 });
+    const url = oidc.buildAuthorizationUrl(configuration, {
+      redirect_uri: this.env.APP_ORIGIN + '/api/auth/callback',
+      scope: 'openid profile email',
+      state: transaction.state,
+      nonce: transaction.nonce,
+      code_challenge: await oidc.calculatePKCECodeChallenge(transaction.verifier),
+      code_challenge_method: 'S256',
+      // Opens Keycloak's registration form directly (OIDC prompt=create).
+      ...(req.query.register === '1' && !action ? { prompt: 'create' } : {}),
+      // Keycloak asks for its own confirmation before running the action.
+      ...(action ? { kc_action: action } : {}),
+      ui_locales: requestLocale(req),
+    });
+    res.redirect(url.href);
+  }
+  /**
+   * Deleting the sign-in identity runs as Keycloak's own, user-confirmed action: the app holds
+   * no administrative IdP access. On success Keycloak shows its confirmation page.
+   */
+  deleteLogin(req: Request, res: Response) {
+    return this.login(req, res, 'delete_account');
+  }
+  async callback(req: Request, res: Response) {
+    const handle = req.cookies?.[this.transactionName] as string | undefined;
+    res.clearCookie(this.transactionName, this.cookieOptions());
+    if (!handle)
+      throw new UnauthorizedException('Die Anmeldung ist abgelaufen. Bitte erneut anmelden.');
+    const raw = await this.redis.getdel('oidc:' + sessionHash(handle));
+    if (!raw)
+      throw new UnauthorizedException('Die Anmeldung wurde bereits verwendet oder ist abgelaufen.');
+    const tx = JSON.parse(raw) as Transaction;
+    if (
+      !sessionMatchesClient(tx, this.env.OIDC_CLIENT_ID, this.env.AUTH_COOKIE_NAMESPACE === 'web')
+    )
+      throw new UnauthorizedException('Die Anmeldung gehört zu einer anderen Anwendung.');
+    if (tx.action === 'delete_account') {
+      // Coming back here means the login was not deleted (cancelled or failed); success ends on
+      // Keycloak's own page. Never provision a fresh profile on this path.
+      if (req.query.state !== tx.state)
+        throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
+      const deleted = req.query.kc_action_status === 'success';
+      return res.redirect('/account-deleted' + (deleted ? '' : '?login=kept'));
+    }
+    const configuration = await this.configuration();
+    let tokens: Awaited<ReturnType<typeof oidc.authorizationCodeGrant>>;
+    try {
+      tokens = await oidc.authorizationCodeGrant(
+        configuration,
+        new URL(req.originalUrl, this.env.APP_ORIGIN),
+        {
+          pkceCodeVerifier: tx.verifier,
+          expectedState: tx.state,
+          expectedNonce: tx.nonce,
+          idTokenExpected: true,
+        },
+      );
+    } catch {
+      throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
+    }
+    const claims = tokens.claims();
+    if (!claims?.sub || !tokens.id_token) throw new UnauthorizedException('Fehlende Identität.');
+    const payload = await this.verifyTokens(configuration, tokens);
+    if (payload.sub !== claims.sub)
+      throw new UnauthorizedException('Die Token-Identitäten stimmen nicht überein.');
+    const user = await this.provision(claims.sub, claims.preferred_username, claims.given_name, {
+      email: verifiedEmail(claims.email, claims.email_verified),
+      locale: requestLocale(req),
+    });
+    const suspension = await activeRestriction(this.db, user.id, 'SUSPEND');
+    if (suspension) {
+      const target = new URLSearchParams({
+        reason: suspension.reason,
+        ...(suspension.endsAt ? { until: suspension.endsAt } : {}),
+      });
+      return res.redirect('/account-suspended?' + target);
+    }
+    const key = this.env.SESSION_ENCRYPTION_KEY;
+    const { ttl, persistent } = sessionLifetime(tokens.refresh_expires_in);
+    const now = Date.now();
+    const value = randomBytes(32).toString('base64url');
+    const session: AuthSession = {
+      clientId: this.env.OIDC_CLIENT_ID,
+      userId: user.id,
+      csrf: randomBytes(32).toString('base64url'),
+      roles: realmRoles(payload),
+      idToken: encrypt(tokens.id_token, key),
+      sid: typeof payload.sid === 'string' ? payload.sid : null,
+      subject: claims.sub,
+      ...(tokens.refresh_token ? { refreshToken: encrypt(tokens.refresh_token, key) } : {}),
+      persistent,
+      revalidateAt: now + SESSION_REVALIDATE_MS,
+      validatedAt: now,
+      createdAt: now,
+      device: deviceLabel(req.get('user-agent')),
+    };
+    await this.sessions.create(sessionHash(value), session, ttl);
+    this.setSessionCookie(res, value, persistent, ttl);
+    res.redirect(tx.returnTo);
+  }
+  /** Creates the app profile on first login; contact details are refreshed on every login. */
+  private async provision(
+    subject: string,
+    preferredUsername: unknown,
+    givenName: unknown,
+    contact: { email: string | null; locale: string },
+  ) {
+    const identity = { issuer: this.env.OIDC_ISSUER, subject };
+    const initial = initialProfileIdentity(
+      preferredUsername,
+      givenName,
+      'viewer_' + randomBytes(8).toString('hex'),
+    );
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const username =
+        attempt === 0
+          ? initial.username
+          : initial.username.slice(0, 15) + '_' + randomBytes(4).toString('hex');
+      try {
+        return await this.db.user.upsert({
+          where: { issuer_subject: identity },
+          update: contact,
+          create: {
+            ...identity,
+            ...contact,
+            id: randomUUID(),
+            username,
+            displayName: initial.displayName,
+            audit: { create: { action: 'identity.provisioned' } },
+          },
+        });
+      } catch (error) {
+        if (
+          attempt === 2 ||
+          !error ||
+          typeof error !== 'object' ||
+          !('code' in error) ||
+          error.code !== 'P2002'
+        )
+          throw error;
+      }
+    }
+    throw new ServiceUnavailableException('Das Profil konnte nicht angelegt werden.');
+  }
+  private async rawSession(req: Request): Promise<AuthSession | null> {
+    const value = req.cookies?.[this.cookieName] as string | undefined;
+    if (!value || !/^[A-Za-z0-9_-]{43}$/.test(value)) return null;
+    const hash = sessionHash(value);
+    const session = await this.sessions.read(hash);
+    if (
+      session &&
+      !sessionMatchesClient(
+        session,
+        this.env.OIDC_CLIENT_ID,
+        this.env.AUTH_COOKIE_NAMESPACE === 'web',
+      )
+    )
+      return null;
+    if (!session || !needsRevalidation(session, Date.now())) return session;
+    const result = await revalidateSession(this.sessions, hash, session, (current) =>
+      this.refreshGrant(current),
+    );
+    switch (result.status) {
+      case 'renewed':
+        // Slide the persistent cookie together with the server-side lifetime.
+        if (result.session.persistent && req.res && !req.res.headersSent)
+          this.setSessionCookie(req.res, value, true, result.ttl);
+        return result.session;
+      case 'unchanged':
+        return result.session;
+      case 'deferred':
+        this.log.warn(
+          { error: result.error instanceof Error ? result.error.name : 'unknown' },
+          'Session revalidation deferred; identity provider unavailable',
+        );
+        return result.session;
+      case 'ended':
+        if (result.reason !== 'gone')
+          this.log.info({ reason: result.reason }, 'Session ended by identity revalidation');
+        if (req.res && !req.res.headersSent)
+          req.res.clearCookie(this.cookieName, this.cookieOptions());
+        return null;
+    }
+  }
+  async session(req: Request): Promise<AuthSession | null> {
+    const session = await this.rawSession(req);
+    if (!session) return null;
+    const user = await this.db.user.findUnique({
+      where: { id: session.userId },
+      select: {
+        staffRoles: true,
+        staffOwnership: true,
+        sanctions: { where: activeSanction('SUSPEND'), select: { id: true }, take: 1 },
+      },
+    });
+    if (!user) return null;
+    if (user.sanctions.length) {
+      // A suspension ends existing sessions on their next request, not only new sign-ins.
+      const value = req.cookies?.[this.cookieName] as string | undefined;
+      if (value) await this.sessions.remove(sessionHash(value), session);
+      if (req.res && !req.res.headersSent)
+        req.res.clearCookie(this.cookieName, this.cookieOptions());
+      return null;
+    }
+    const roles = new Set<string>();
+    if (staffSessionFresh(session)) {
+      for (const role of session.roles) roles.add(role);
+      for (const role of user.staffRoles) roles.add(role.toLowerCase());
+      if (user.staffOwnership || user.staffRoles.includes('ADMIN')) roles.add('admin');
+    }
+    return { ...session, roles: [...roles] };
+  }
+  async require(req: Request) {
+    const session = await this.session(req);
+    if (!session) throw new UnauthorizedException('Bitte melde dich an.');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method))
+      enforceCsrf(req, session, this.env.APP_ORIGIN);
+    return session;
+  }
+  async publicSession(req: Request) {
+    const session = await this.session(req);
+    if (!session) return { user: null, csrfToken: null, roles: [] };
+    const user = await this.db.user.findUnique({
+      where: { id: session.userId },
+      include: imageSelect,
+    });
+    if (!user) return { user: null, csrfToken: null, roles: [] };
+    // E-mails follow the language the person currently uses.
+    const locale = requestLocale(req);
+    if (user.locale !== locale)
+      await this.db.user.update({ where: { id: user.id }, data: { locale } });
+    return {
+      user: toProfile(user),
+      csrfToken: session.csrf,
+      roles: session.roles,
+      restriction: await activeRestriction(this.db, user.id, 'MUTE'),
+    };
+  }
+  async logout(req: Request, res: Response) {
+    const session = await this.require(req);
+    const value = req.cookies[this.cookieName] as string;
+    await this.sessions.remove(sessionHash(value), session);
+    res.clearCookie(this.cookieName, this.cookieOptions());
+    // Local logout must succeed even when fresh OIDC discovery is unavailable.
+    const configuration = await this.configuration().catch(() => null);
+    if (!configuration) return { url: this.env.APP_ORIGIN };
+    return {
+      url: oidc.buildEndSessionUrl(configuration, {
+        id_token_hint: decrypt(session.idToken, this.env.SESSION_ENCRYPTION_KEY),
+        post_logout_redirect_uri: this.env.APP_ORIGIN,
+      }).href,
+    };
+  }
+  /** Hash of the request's own session cookie (identifies "this device"). */
+  currentSessionHash(req: Request): string | null {
+    const value = req.cookies?.[this.cookieName] as string | undefined;
+    return value && /^[A-Za-z0-9_-]{43}$/.test(value) ? sessionHash(value) : null;
+  }
+  /** All live sessions (devices) of an account. */
+  listSessions(userId: string) {
+    return this.sessions.forUser(userId);
+  }
+  /**
+   * Ends app sessions and revokes their refresh tokens at Keycloak (best effort), so the device
+   * cannot silently continue with the old grant.
+   */
+  async endSessions(userId: string, hashes: string[]) {
+    const configuration = await this.configuration().catch(() => null);
+    let ended = 0;
+    for (const { hash, session } of await this.sessions.forUser(userId)) {
+      if (!hashes.includes(hash)) continue;
+      await this.sessions.remove(hash, session);
+      ended++;
+      if (configuration && session.refreshToken)
+        await oidc
+          .tokenRevocation(
+            configuration,
+            decrypt(session.refreshToken, this.env.SESSION_ENCRYPTION_KEY),
+            { token_type_hint: 'refresh_token' },
+          )
+          .catch(() => this.log.warn('Refresh token revocation failed'));
+    }
+    return ended;
+  }
+  async backchannel(token: unknown) {
+    if (typeof token !== 'string' || token.length > 20000) throw new UnauthorizedException();
+    const configuration = await this.configuration();
+    const { payload } = await jwtVerify(token, this.keys(configuration), {
+      issuer: this.env.OIDC_ISSUER,
+      audience: this.env.OIDC_CLIENT_ID,
+      algorithms: ['RS256'],
+      requiredClaims: ['iat', 'jti'],
+      maxTokenAge: '5m',
+    });
+    const events = payload.events as Record<string, unknown> | undefined;
+    if (
+      !payload.sid ||
+      typeof payload.sid !== 'string' ||
+      !payload.jti ||
+      payload.nonce ||
+      !events?.['http://schemas.openid.net/event/backchannel-logout']
+    )
+      throw new UnauthorizedException();
+    const accepted = await this.redis.set(
+      'logout:' + sessionHash(String(payload.jti)),
+      '1',
+      'EX',
+      600,
+      'NX',
+    );
+    if (!accepted) return;
+    const key = 'sid:' + sessionHash(payload.sid);
+    const hashes = await this.redis.smembers(key);
+    if (hashes.length) await this.redis.del(...hashes.map((hash) => 'session:' + hash));
+    await this.redis.del(key);
+    this.log.info({ count: hashes.length }, 'OIDC backchannel logout completed');
+  }
+}
+export { toProfile };

@@ -1,0 +1,62 @@
+name: Filmary checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: filmary-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history for secrets
+        shell: bash
+        run: |
+          scan_dir=$(mktemp -d)
+          curl --fail --silent --show-error --location \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$scan_dir/gitleaks.tar.gz"
+          (cd "$scan_dir" && echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check)
+          tar -xzf "$scan_dir/gitleaks.tar.gz" -C "$scan_dir" gitleaks
+          "$scan_dir/gitleaks" git --redact=100 --no-banner .
+      - name: Generate isolated local configuration
+        run: node scripts/setup.mjs
+      - name: Build application images
+        run: docker compose --parallel 1 --profile tools build
+      - name: Types, lint, unit tests and dependency security
+        run: |
+          docker build --target checks -t filmary-checks:local -f infrastructure/docker/Dockerfile .
+          docker run --rm --memory=5g --cpus=2 -e NODE_OPTIONS=--max-old-space-size=2048 \
+            filmary-checks:local sh -c 'pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low'
+      - name: Start and migrate isolated stack
+        run: docker compose up -d --wait --wait-timeout 240
+      - name: Production beta gate boundary
+        run: node scripts/test-beta-gate.mjs
+      - name: Database integrity and privilege checks
+        run: |
+          docker compose run --rm --no-deps dbtools scripts/test-database.mjs
+          docker compose run --rm --no-deps dbtools scripts/test-transfers.mjs
+          docker compose exec -T -e BOOKS_TEST_API_RUNTIME=true api node --input-type=module < scripts/test-books.mjs
+          for file in tests/database/*.sql; do
+            docker compose exec -T postgres psql -X -q -v ON_ERROR_STOP=1 -U postgres -d filmary < "$file"
+          done
+      - name: Build browser test image
+        run: docker build --target test -t filmary-test:local -f infrastructure/docker/Dockerfile .
+      - name: Real OIDC browser journey
+        run: docker run --rm --memory=1536m --cpus=2 --network host -v "$PWD/.env:/app/.env:ro" -v "$PWD/test-results:/app/test-results" filmary-test:local pnpm test:e2e
+      - name: Service diagnostics on failure
+        if: failure()
+        run: docker compose ps && docker compose logs --tail=100 api web worker identity
+      - name: Stop CI resources
+        if: always()
+        run: docker compose down

@@ -1,0 +1,68 @@
+{
+  email {$ACME_EMAIL}
+  admin off
+}
+# Closed beta: one shared password in front of every public host (BETA_GATE=off opens them).
+# Only Keycloak's account API may receive Bearer credentials instead of the beta password.
+# It validates the token itself. A Bearer-shaped header never unlocks the other routes.
+# Server-to-server traffic (token exchange, back-channel logout) stays on the internal network.
+(beta_gate) {
+  @beta_locked {
+    expression `"{$BETA_GATE:on}" != "off"`
+    not {
+      host {$IDENTITY_HOST}
+      path_regexp beta_account ^/realms/filmary/account(?:/[A-Za-z0-9_-]+)*/?$
+      header Authorization "Bearer *"
+    }
+  }
+  basic_auth @beta_locked bcrypt "Filmary Beta" {
+    {$BETA_USER:beta} {$BETA_PASSWORD_HASH}
+  }
+  # The gate's credentials are not meant for the apps behind it.
+  @beta_basic header Authorization "Basic *"
+  request_header @beta_basic -Authorization
+  header @beta_locked X-Robots-Tag "noindex, nofollow"
+}
+{$APP_HOST} {
+  import beta_gate
+  encode zstd gzip
+  header Strict-Transport-Security "max-age=31536000"
+  handle /api/* {
+    request_body {
+      max_size 11MB
+    }
+    reverse_proxy api:4000
+  }
+  handle {
+    reverse_proxy web:3000
+  }
+}
+{$SUPPORT_HOST} {
+  import beta_gate
+  encode zstd gzip
+  header Strict-Transport-Security "max-age=31536000"
+  handle /api/* {
+    request_body {
+      max_size 11MB
+    }
+    reverse_proxy support-api:4001
+  }
+  @staff path /staff /staff/*
+  handle @staff {
+    reverse_proxy staff:3001
+  }
+  handle {
+    reverse_proxy support:3002
+  }
+}
+{$IDENTITY_HOST} {
+  import beta_gate
+  header Strict-Transport-Security "max-age=31536000"
+  @management path /admin* /metrics* /health* /realms/master /realms/master/*
+  respond @management 403
+  reverse_proxy identity:8080
+}
+
+http://:8080 {
+  respond /health 200
+}

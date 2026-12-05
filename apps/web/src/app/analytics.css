@@ -1,0 +1,738 @@
+/* ───────────────────── Filmary in numbers & rankings ───────────────────── */
+:root {
+  --medal-gold: #e2b34e;
+  --medal-silver: #b4b9c6;
+  --medal-bronze: #d28c5c;
+}
+:root[data-theme='light'] {
+  --medal-gold: #9a6b0c;
+  --medal-silver: #646a7a;
+  --medal-bronze: #a4572a;
+}
+.medal-1 {
+  --medal: var(--medal-gold);
+}
+.medal-2 {
+  --medal: var(--medal-silver);
+}
+.medal-3 {
+  --medal: var(--medal-bronze);
+}
+
+.stats-page {
+  display: grid;
+  gap: 18px;
+}
+.stats-page > .profile-grid {
+  margin-bottom: 0;
+}
+.stats-page > .caption {
+  margin-top: 0;
+  max-width: 90ch;
+}
+
+/* Page header: same weight as other app pages, no banner. */
+.stats-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-bottom: 6px;
+}
+.stats-page-lead {
+  margin-top: 6px;
+  max-width: 60ch;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.stats-freshness {
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.segmented.stats-switch {
+  width: auto;
+}
+.stats-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.stats-switch svg {
+  flex: none;
+  color: var(--text-3);
+}
+.stats-switch a[aria-current='page'] svg {
+  color: var(--accent);
+}
+
+.stats-skeleton-figures {
+  height: 168px;
+  border-radius: var(--r-lg);
+}
+.stats-skeleton-chart {
+  height: 340px;
+  border-radius: var(--r-lg);
+}
+
+/* Headline figures: one panel, four columns, facts underneath. */
+.site-figures {
+  padding: 0;
+  overflow: hidden;
+}
+.site-figures-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.site-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 18px 20px 16px;
+}
+.site-figure + .site-figure {
+  border-left: 1px solid var(--line);
+}
+.site-figure dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 600;
+}
+.site-figure dt svg {
+  flex: none;
+  color: var(--tile);
+}
+.site-figure-value {
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.site-figure-value span {
+  margin-left: 6px;
+  color: var(--text-2);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.site-figure-delta {
+  color: var(--success);
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.site-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-raised);
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+.site-facts strong {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.site-fact-extra {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Activity chart */
+.activity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.activity-head h2 {
+  font-size: 15.5px;
+}
+.activity-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.activity-controls .segmented {
+  width: auto;
+}
+.activity-controls .segmented button {
+  flex: none;
+}
+.activity-summary {
+  margin: 14px 0 18px;
+}
+.activity-total {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.activity-total strong {
+  margin-right: 4px;
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.activity-peak {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.activity-chart .bars {
+  height: 200px;
+}
+.activity-chart.is-30d .bars {
+  gap: 3px;
+}
+.activity-chart .bar {
+  max-width: 44px;
+  border-radius: 3px 3px 0 0;
+}
+.activity-chart .bar.is-empty {
+  height: 0;
+}
+
+/* Lists inside the grid */
+.stats-grid .span-2 {
+  grid-column: 1 / -1;
+}
+.leader-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 -10px;
+}
+.leader-row {
+  display: grid;
+  grid-template-columns: 22px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: var(--r);
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.leader-row:hover {
+  background: var(--surface-2);
+}
+.leader-name {
+  display: grid;
+  min-width: 0;
+}
+.leader-name strong,
+.leader-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leader-name strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.leader-name span {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.leader-value {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.rank-num {
+  color: var(--text-3);
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rank-num.medal-1,
+.rank-num.medal-2,
+.rank-num.medal-3 {
+  color: var(--medal);
+}
+
+.split-list {
+  display: grid;
+  gap: 16px;
+}
+.split-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  font-size: 13.5px;
+}
+.split-row-head span:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+.split-row-head span:last-child {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.split-bar.is-empty {
+  background: var(--surface-3);
+}
+.split-legend {
+  grid-template-columns: repeat(auto-fill, minmax(110px, max-content));
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.status-legend {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px 24px;
+}
+.status-legend li {
+  align-items: flex-start;
+}
+.status-legend .status-dot {
+  margin-top: 6px;
+}
+.status-legend-name {
+  display: grid;
+}
+.status-legend-name small {
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────────────────────── Rankings ───────────────────────────── */
+.rank-filter {
+  display: grid;
+  gap: 10px;
+}
+.rank-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 2px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rank-tabs::-webkit-scrollbar {
+  display: none;
+}
+.rank-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.rank-tab svg {
+  color: var(--text-3);
+}
+.rank-tab:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.rank-tab[aria-current='page'] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rank-tab[aria-current='page'] svg {
+  color: var(--accent);
+}
+.rank-hint {
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+.rank-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 80ch;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rank-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.rank-me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.rank-me > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.rank-me p {
+  flex: 1;
+  min-width: 200px;
+}
+.rank-me.is-ranked {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.rank-me.is-ranked p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.rank-me.is-ranked strong {
+  color: var(--text);
+}
+.rank-me.is-ranked p span {
+  font-variant-numeric: tabular-nums;
+}
+.rank-me .rank-num {
+  min-width: 22px;
+  font-size: 16px;
+}
+
+/* Podium: three flat cards with a medal-coloured top edge (like the stat tiles). */
+.rank-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.podium-spot {
+  display: grid;
+  gap: 14px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--medal, var(--line-strong));
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.podium-spot:hover {
+  border-color: var(--line-strong);
+  border-top-color: var(--medal, var(--line-strong));
+}
+.podium-spot:hover .podium-name strong {
+  color: var(--accent);
+}
+.podium-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.podium-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.podium-name strong,
+.podium-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.podium-name strong {
+  font-size: 15.5px;
+  font-weight: 700;
+  transition: color 0.15s;
+}
+.podium-name span {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.podium-rank {
+  align-self: flex-start;
+  color: var(--medal, var(--text-3));
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.podium-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.podium-value strong {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.podium-value span {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+/* Table */
+.rank-table-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.rank-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.rank-table th,
+.rank-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.rank-table thead th {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.rank-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.rank-table tbody tr {
+  transition: background 0.15s;
+}
+.rank-table tbody tr:hover {
+  background: var(--surface-2);
+}
+.rank-table tbody tr.is-me {
+  background: var(--accent-soft);
+}
+.rank-table .col-rank {
+  width: 56px;
+  padding-right: 4px;
+  text-align: right;
+}
+.rank-table .col-primary {
+  width: 22%;
+  min-width: 150px;
+}
+.rank-table .col-num {
+  color: var(--text-2);
+  text-align: right;
+}
+.rank-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 280px;
+  color: var(--text);
+  text-decoration: none;
+}
+.rank-user > span {
+  display: grid;
+  min-width: 0;
+}
+.rank-user strong,
+.rank-user > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank-user strong {
+  font-size: 14px;
+  font-weight: 650;
+  transition: color 0.15s;
+}
+.rank-user > span > span {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.rank-user:hover strong {
+  color: var(--accent);
+}
+.rank-primary {
+  display: grid;
+  gap: 6px;
+}
+.rank-primary strong {
+  color: var(--text);
+  font-weight: 750;
+}
+.rank-meter {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.rank-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-strong);
+}
+
+/* User search: shortcuts to the rankings. */
+.catalog-people-query > .button-row {
+  margin-top: 12px;
+}
+
+@media (max-width: 1080px) {
+  .rank-table .col-extra:nth-last-child(-n + 2) {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .site-figures-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site-figure + .site-figure {
+    border-left: 0;
+  }
+  .site-figure:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+  .site-figure:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .rank-podium {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .podium-spot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 12px 14px;
+    border-top-width: 1px;
+    border-left: 3px solid var(--medal, var(--line-strong));
+  }
+  .podium-spot:hover {
+    border-left-color: var(--medal, var(--line-strong));
+  }
+  .podium-top .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+  .podium-rank {
+    order: -1;
+    align-self: center;
+    min-width: 22px;
+    font-size: 20px;
+    text-align: right;
+  }
+  .podium-value {
+    display: grid;
+    justify-items: end;
+    padding-top: 0;
+    border-top: 0;
+    text-align: right;
+  }
+  .podium-value strong {
+    font-size: 17px;
+  }
+  .podium-value span {
+    font-size: 12px;
+  }
+  .rank-table .col-extra {
+    display: none;
+  }
+  .rank-table .col-primary {
+    width: auto;
+    min-width: 0;
+  }
+}
+@media (max-width: 640px) {
+  .stats-page-head {
+    align-items: stretch;
+  }
+  .segmented.stats-switch {
+    width: 100%;
+  }
+  .site-figure {
+    padding: 14px 16px;
+  }
+  .site-figure-value {
+    font-size: 26px;
+  }
+  .site-figure-value span {
+    font-size: 14px;
+  }
+  .site-facts {
+    padding: 12px 16px;
+    gap: 4px 16px;
+  }
+  .activity-controls,
+  .activity-controls .segmented {
+    width: 100%;
+  }
+  .activity-controls .segmented button {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .activity-chart .bars {
+    height: 160px;
+  }
+  .activity-chart.is-30d .bars {
+    gap: 2px;
+  }
+  .rank-table th,
+  .rank-table td {
+    padding: 9px 10px;
+  }
+  .rank-table .col-rank {
+    width: 36px;
+  }
+  .rank-user {
+    max-width: 170px;
+  }
+  .rank-table .col-primary {
+    text-align: right;
+  }
+  .rank-primary {
+    justify-items: end;
+  }
+  .rank-meter {
+    width: 72px;
+  }
+}

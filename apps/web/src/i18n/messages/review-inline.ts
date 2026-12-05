@@ -1,0 +1,67 @@
+const de = {
+  'review.readMore': 'Mehr lesen',
+  'review.readLess': 'Weniger anzeigen',
+  'review.loadingText': 'Rezension wird geladen.',
+  'review.showComments': 'Kommentare anzeigen',
+  'review.hideComments': 'Kommentare ausblenden',
+  'review.commentSort': 'Kommentare sortieren',
+  'review.loadComments': 'Mehr Kommentare laden',
+  'review.loadReplies': 'Mehr Antworten laden',
+  'review.upvote': 'Kommentar upvoten',
+  'review.removeUpvote': 'Upvote entfernen',
+  'review.commentPosted': 'Dein Kommentar wurde gespeichert.',
+};
+type Messages = Record<keyof typeof de, string>;
+const en: Messages = {
+  'review.readMore': 'Read more',
+  'review.readLess': 'Show less',
+  'review.loadingText': 'Loading review.',
+  'review.showComments': 'Show comments',
+  'review.hideComments': 'Hide comments',
+  'review.commentSort': 'Sort comments',
+  'review.loadComments': 'Load more comments',
+  'review.loadReplies': 'Load more replies',
+  'review.upvote': 'Upvote comment',
+  'review.removeUpvote': 'Remove upvote',
+  'review.commentPosted': 'Your comment was saved.',
+};
+const fr: Messages = {
+  'review.readMore': 'Lire la suite',
+  'review.readLess': 'Réduire',
+  'review.loadingText': 'Chargement de la critique.',
+  'review.showComments': 'Afficher les commentaires',
+  'review.hideComments': 'Masquer les commentaires',
+  'review.commentSort': 'Trier les commentaires',
+  'review.loadComments': 'Charger plus de commentaires',
+  'review.loadReplies': 'Charger plus de réponses',
+  'review.upvote': 'Voter pour le commentaire',
+  'review.removeUpvote': 'Retirer le vote',
+  'review.commentPosted': 'Ton commentaire a été enregistré.',
+};
+const es: Messages = {
+  'review.readMore': 'Leer más',
+  'review.readLess': 'Mostrar menos',
+  'review.loadingText': 'Cargando reseña.',
+  'review.showComments': 'Mostrar comentarios',
+  'review.hideComments': 'Ocultar comentarios',
+  'review.commentSort': 'Ordenar comentarios',
+  'review.loadComments': 'Cargar más comentarios',
+  'review.loadReplies': 'Cargar más respuestas',
+  'review.upvote': 'Votar comentario',
+  'review.removeUpvote': 'Retirar voto',
+  'review.commentPosted': 'Tu comentario se ha guardado.',
+};
+const it: Messages = {
+  'review.readMore': 'Leggi tutto',
+  'review.readLess': 'Mostra meno',
+  'review.loadingText': 'Caricamento della recensione.',
+  'review.showComments': 'Mostra commenti',
+  'review.hideComments': 'Nascondi commenti',
+  'review.commentSort': 'Ordina commenti',
+  'review.loadComments': 'Carica altri commenti',
+  'review.loadReplies': 'Carica altre risposte',
+  'review.upvote': 'Vota commento',
+  'review.removeUpvote': 'Rimuovi voto',
+  'review.commentPosted': 'Il tuo commento è stato salvato.',
+};
+export const reviewInlineMessages = { de, en, fr, es, it };

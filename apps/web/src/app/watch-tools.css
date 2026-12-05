@@ -1,0 +1,390 @@
+.watch-tonight {
+  position: relative;
+  margin-bottom: 28px;
+  padding: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 60% 120% at 0% 0%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+}
+.tonight-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r);
+  background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.watch-tool-heading h2 .tonight-icon svg {
+  color: var(--on-accent);
+}
+.watch-tool-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.watch-tool-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+}
+.watch-tool-heading h2 svg {
+  color: var(--accent);
+  flex: none;
+}
+.watch-budget {
+  display: grid;
+  grid-template-columns: 170px 130px;
+  gap: 8px;
+  flex: none;
+}
+.watch-budget label {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.tonight-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Each pick is a small cinema card: the title's backdrop behind a themed fade, poster on top. */
+.tonight-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  overflow: hidden;
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s,
+    box-shadow 0.25s;
+}
+.tonight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      100deg,
+      var(--surface-2) 20%,
+      color-mix(in srgb, var(--surface-2) 92%, transparent) 55%,
+      color-mix(in srgb, var(--surface-2) 62%, transparent)
+    ),
+    linear-gradient(0deg, var(--surface-2), transparent 70%);
+}
+.tonight-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  transform: scale(1.04);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tonight-card:hover,
+.tonight-card:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+}
+.tonight-card:hover .tonight-backdrop {
+  transform: scale(1.09);
+}
+.tonight-poster {
+  display: block;
+  align-self: flex-start;
+  width: 84px;
+  flex: none;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-3);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+.tonight-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tonight-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.tonight-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.tonight-card.is-planned .tonight-reason {
+  background: color-mix(in srgb, var(--st-planning) 16%, transparent);
+  color: var(--st-planning);
+}
+.tonight-card h3 {
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tonight-card h3 a {
+  color: var(--text);
+}
+.tonight-card h3 a:hover {
+  color: var(--accent);
+}
+.tonight-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.tonight-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tonight-episode {
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* How much of the chosen evening the pick fills. */
+.tonight-fit {
+  display: grid;
+  gap: 4px;
+}
+.tonight-fit-bar {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-3) 22%, transparent);
+  overflow: hidden;
+}
+.tonight-fit-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+}
+.tonight-fit small {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.tonight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.watch-tool-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.tonight-note {
+  display: flex;
+  gap: 6px;
+  max-width: 90ch;
+}
+.tonight-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tonight-card,
+  .tonight-backdrop {
+    transition: none;
+  }
+  .tonight-card:hover,
+  .tonight-card:focus-within {
+    transform: none;
+  }
+}
+.saved-views {
+  padding: 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.saved-views .side-label {
+  margin: 0;
+  width: 100%;
+}
+.saved-view {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-width: 100%;
+}
+.saved-view > button:first-child {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  text-align: left;
+  padding: 7px 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.saved-view .icon-button {
+  flex: none;
+}
+.theory-capsules {
+  padding: 24px;
+}
+.capsule-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.capsule-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.capsule-list > li.is-open {
+  border-color: var(--accent-line);
+}
+.capsule-list strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  margin: 8px 0;
+}
+.capsule-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+  line-height: 1.7;
+}
+.capsule-load {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.blind-rating-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Title header: takes the place of the hidden community score, same rhythm as `.score-block`. */
+.score-block.blind-score {
+  cursor: help;
+}
+.score-block .blind-score-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+/* Settings: switch in its own row below the full-width explanation. */
+.blind-settings .settings-intro h2,
+.episode-shield-settings .settings-intro h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.blind-settings .settings-intro h2 svg,
+.episode-shield-settings .settings-intro h2 svg {
+  color: var(--accent);
+  flex: none;
+}
+.setting-switch {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.setting-switch input[role='switch'] {
+  right: 14px;
+}
+.setting-switch > span:first-child {
+  font-weight: 600;
+}
+@media (max-width: 1000px) {
+  .tonight-picks {
+    grid-template-columns: 1fr;
+  }
+  .tonight-card {
+    padding: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .watch-tonight,
+  .theory-capsules {
+    padding: 18px;
+  }
+  .watch-tool-heading {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .watch-budget {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .capsule-load {
+    flex-wrap: wrap;
+  }
+  .saved-view {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

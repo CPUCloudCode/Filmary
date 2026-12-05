@@ -1,0 +1,2102 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated"
+  moduleFormat = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension = "js"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum MediaType {
+  MOVIE
+  TV
+}
+enum TrackingStatus {
+  PLANNING
+  WATCHING
+  COMPLETED
+  ON_HOLD
+  DROPPED
+  REWATCHING
+}
+enum FavoriteKind {
+  PERSON
+  COMPANY
+  NETWORK
+  /// Filmary author page (externalId = BookAuthor id)
+  AUTHOR
+  /// Role in a film or series (externalId = "<Media id>_<TMDB person id>")
+  CHARACTER
+}
+enum ScoreFormat {
+  POINT_100
+  POINT_10_DECIMAL
+  POINT_10
+  POINT_5_DECIMAL
+  POINT_5
+}
+enum ImageKind {
+  AVATAR
+  BANNER
+}
+enum Visibility {
+  PRIVATE
+  FOLLOWERS
+  PUBLIC
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  issuer String
+  subject String
+  username String @unique @db.VarChar(24)
+  displayName String @db.VarChar(60)
+  bio String @default("") @db.VarChar(5000)
+  visibility Visibility @default(PUBLIC)
+  privacy Json @default("{\"library\":\"PUBLIC\",\"stats\":\"PUBLIC\",\"activity\":\"PUBLIC\",\"favorites\":\"PUBLIC\",\"lists\":\"PUBLIC\",\"social\":\"PUBLIC\"}")
+  quickAdd Boolean @default(false)
+  blindRatings Boolean @default(false)
+  /// Derive the overall score from own criteria; replacing an existing one asks first.
+  criteriaAutoScore Boolean @default(false)
+  /// Statistics layout, overview summaries and type colours (see `statsLayoutOf`).
+  statsLayout Json @default("{}")
+  /// Hide titles, descriptions and stills of unseen episodes of own tracked series.
+  episodeShield Boolean @default(false)
+  savedViews SavedLibraryView[]
+  theoryCapsules TheoryCapsule[]
+  seriesBookmarks SeriesBookmark[]
+  calendarFeed CalendarFeed?
+  seasonNotices SeasonCompleteNotice[]
+  digestNotices DailyDigestNotice[]
+  yearShares YearReviewShare[]
+  reactionsGiven ActivityReaction[] @relation("reactionsGiven")
+  reactionsReceived ActivityReaction[] @relation("reactionsReceived")
+  communityRequests CommunityJoinRequest[]
+  modLogActions CommunityModLog[] @relation("modLogActor")
+  modLogTargets CommunityModLog[] @relation("modLogTarget")
+  communityBans CommunityBan[] @relation("communityBanned")
+  communityBansIssued CommunityBan[] @relation("communityBanIssuer")
+  streamingSubscriptions StreamingSubscription[]
+  staffRoles String[] @default([])
+  staffOwnership StaffOwner?
+  supportTickets SupportTicket[] @relation("supportRequester")
+  assignedTickets SupportTicket[] @relation("supportAssignee")
+  supportMessages SupportMessage[]
+  supportWatching SupportWatcher[]
+  supportEvents SupportEvent[]
+  staffEvents StaffAudit[]
+  sanctions UserSanction[] @relation("sanctioned")
+  sanctionsIssued UserSanction[] @relation("sanctionIssuer")
+  sanctionsLifted UserSanction[] @relation("sanctionLifter")
+  ideas ImprovementIdea[]
+  ideaVotes ImprovementVote[]
+  ideaComments ImprovementComment[]
+  /// Country for streaming availability (ISO 3166-1 alpha-2); null = server default region.
+  streamingRegion String? @db.VarChar(2)
+  /// Who sees the own streaming subscriptions on title pages: FOLLOWERS (accepted friends) or PRIVATE.
+  streamingVisibility Visibility @default(FOLLOWERS)
+  timezone String @default("Europe/Berlin")
+  /// Local hour (0–23) from which the daily episode reminder is delivered.
+  digestHour Int @default(8) @db.SmallInt
+  /// Up to three pinned milestone categories in display order; each shows its best earned tier.
+  featuredMilestones String[] @default([]) @db.VarChar(24)
+  /// Verified address from the identity provider, refreshed at every login; only used for
+  /// notification e-mails the user switched on.
+  email String? @db.VarChar(254)
+  /// Last interface language, so e-mails reach people in their own language.
+  locale String @default("de") @db.VarChar(5)
+  /// Per notification type: in-app and e-mail delivery (see contracts: notificationSettings).
+  notificationSettings Json @default("{\"FRIEND_REQUEST\":{\"app\":true,\"email\":false},\"FRIEND_ACCEPTED\":{\"app\":true,\"email\":false},\"FOLLOW\":{\"app\":true,\"email\":false},\"POST_REPLY\":{\"app\":true,\"email\":false},\"COMMENT_REPLY\":{\"app\":true,\"email\":false},\"MENTION\":{\"app\":true,\"email\":false}}")
+  accent String @default("violet") @db.VarChar(16)
+  scoreFormat ScoreFormat @default(POINT_100)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  entries UserMediaEntry[]
+  progress EpisodeProgress[]
+  watches WatchEvent[]
+  lists CustomList[]
+  favorites FavoriteEntity[]
+  audit AuditEvent[]
+  images UserImage[]
+  following Follow[] @relation("following")
+  followers Follow[] @relation("followers")
+  blocking Block[] @relation("blocking")
+  blockedBy Block[] @relation("blockedBy")
+  listActivity ListActivity[]
+  friendRequestsSent Friendship[] @relation("requester")
+  friendRequestsReceived Friendship[] @relation("recipient")
+  milestones UserMilestone[]
+  notifications Notification[] @relation("notifications")
+  notificationsSent Notification[] @relation("notificationsSent")
+  notificationsShared Notification[] @relation("notificationsShared")
+  recommendationsReceived MediaRecommendation[] @relation("recommendationsReceived")
+  recommendationsSent MediaRecommendation[] @relation("recommendationsSent")
+  forYouFeedback ForYouFeedback[]
+  forYouMutes ForYouMute[]
+  ratingChanges RatingChange[]
+  seasonRatings SeasonRating[]
+  personRatings PersonRating[]
+  hostedParties WatchParty[]
+  partyInvites WatchPartyGuest[]
+  reviews Review[]
+  reviewLikes ReviewLike[]
+  reviewComments ReviewComment[]
+  reviewCommentVotes ReviewCommentVote[]
+  reviewReports ReviewReport[]
+  statsVersion UserStatsVersion?
+  statsSnapshots UserStatsSnapshot[]
+  @@unique([issuer, subject])
+  communitiesCreated Community[]
+  communityMemberships CommunityMember[]
+  communityPosts CommunityPost[]
+  communityComments CommunityComment[]
+  communityPostVotes CommunityPostVote[]
+  communityCommentVotes CommunityCommentVote[]
+  communityReports CommunityReport[] @relation("communityReporter")
+  communitySaves CommunitySave[]
+  communityPollVotes CommunityPollVote[]
+  ranking UserRanking?
+  transfers DataTransfer[]
+  bookEntries BookEntry[]
+  bookReviews BookReview[]
+  bookContributions BookContribution[] @relation("bookContributor")
+  bookDecisions BookContribution[] @relation("bookReviewer")
+  bookReports BookReviewReport[] @relation("bookReporter")
+  bookReportDecisions BookReviewReport[] @relation("bookReportReviewer")
+  bookLists BookList[]
+  bookGoals BookGoal[]
+  hardcover HardcoverConnection?
+  tmdb TmdbConnection?
+  bookProposalReviews BookContributionReview[] @relation("bookProposalReviewer")
+  bookCoverUploads BookCoverUpload[] @relation("bookCoverUploads")
+}
+
+/// Books are a separate catalog context: editions have their own language, ISBN and page count.
+/// Provider snapshots never replace localFields. Scalar columns materialize their validated merge.
+model BookWork {
+  id String @id @default(uuid()) @db.Uuid
+  openLibraryId String? @unique @db.VarChar(16)
+  title String @db.VarChar(500)
+  subtitle String? @db.VarChar(500)
+  description String @default("")
+  authors String[]
+  subjects String[]
+  firstPublishedYear Int?
+  seriesName String? @db.VarChar(200)
+  seriesPosition String? @db.VarChar(16)
+  /// [{name, description, spoiler}] – community-maintained, Hardcover supplies names.
+  characters Json @default("[]")
+  /// Community translations per UI language: {de: {title, description}, …}.
+  translations Json @default("{}")
+  originalTitle String? @db.VarChar(500)
+  originalLanguage String? @db.VarChar(3)
+  /// CHILDREN | MIDDLE_GRADE | YOUNG_ADULT | ADULT
+  audience String? @db.VarChar(16)
+  contentWarnings String[] @default([])
+  awards String[] @default([])
+  coverId BigInt?
+  /// Cover from another catalog CDN (validated host list) or an approved local correction.
+  coverUrl String? @db.VarChar(1000)
+  /// Legacy Open Library snapshot (before 0.14); BookSource holds all source snapshots now.
+  providerData Json @default("{}")
+  localFields Json @default("{}")
+  /// Which source supplied each materialized field ("local" = approved correction).
+  fieldSources Json @default("{}")
+  /// Community values that win over source data (moderator override); others only fill gaps.
+  lockedFields String[] @default([])
+  revision Int @default(1)
+  metadataUpdatedAt DateTime? @db.Timestamptz(3)
+  /// Last explicit source sync; readers may trigger the next one after a cooldown.
+  sourcesSyncedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  sources BookSource[]
+  editions BookEdition[]
+  entries BookEntry[]
+  contributions BookContribution[]
+  authorLinks BookWorkAuthor[]
+  reviews BookReview[]
+  listItems BookListItem[]
+  @@index([title])
+}
+model BookEdition {
+  id String @id @default(uuid()) @db.Uuid
+  workId String @db.Uuid
+  openLibraryId String? @unique @db.VarChar(16)
+  title String @db.VarChar(500)
+  subtitle String? @db.VarChar(500)
+  /// Edition-language blurb, e.g. the German description of a German edition.
+  description String @default("")
+  language String? @db.VarChar(3)
+  publishers String[]
+  publishDate String? @db.VarChar(80)
+  pageCount Int?
+  format String? @db.VarChar(100)
+  coverId BigInt?
+  coverUrl String? @db.VarChar(1000)
+  providerData Json @default("{}")
+  localFields Json @default("{}")
+  fieldSources Json @default("{}")
+  lockedFields String[] @default([])
+  revision Int @default(1)
+  metadataUpdatedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  work BookWork @relation(fields: [workId], references: [id], onDelete: Restrict)
+  sources BookSource[]
+  isbns BookIsbn[]
+  entries BookEntry[]
+  contributions BookContribution[]
+  @@unique([id, workId])
+  @@index([workId, createdAt, id])
+}
+/// Canonical ISBN-13, unique across the entire catalog (ISBN-10 is normalized on input).
+model BookIsbn {
+  isbn String @id @db.VarChar(13)
+  editionId String @db.Uuid
+  edition BookEdition @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  @@index([editionId])
+}
+model BookEntry {
+  userId String @db.Uuid
+  workId String @db.Uuid
+  editionId String? @db.Uuid
+  status String @default("PLANNING") @db.VarChar(16)
+  rating Int?
+  pagesRead Int @default(0)
+  /// Snapshot for this reading; provider refreshes must not silently alter progress.
+  totalPages Int?
+  rereadCount Int @default(0)
+  favorite Boolean @default(false)
+  /// Own order of favourite books (null = never sorted, after the sorted ones).
+  favoritePosition Int?
+  notes String @default("")
+  /// Private own ratings by criteria (story, writing, …), 1–100 each; only the owner sees them.
+  criteria Json @default("{}")
+  visibility Visibility @default(PRIVATE)
+  startedAt DateTime? @db.Date
+  completedAt DateTime? @db.Date
+  revision Int @default(1)
+  /// Hardcover library entry this entry is synced with (user_books.id).
+  hardcoverUserBookId Int? @unique
+  /// Time of the last successful sync; changes after it are pushed or pulled.
+  hardcoverSyncedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  work BookWork @relation(fields: [workId], references: [id], onDelete: Restrict)
+  edition BookEdition? @relation(fields: [editionId, workId], references: [id, workId], onDelete: Restrict)
+  @@id([userId, workId])
+  @@index([userId, status, updatedAt(sort: Desc)])
+}
+model BookContribution {
+  id String @id @default(uuid()) @db.Uuid
+  authorId String @db.Uuid
+  reviewerId String? @db.Uuid
+  workId String? @db.Uuid
+  editionId String? @db.Uuid
+  kind String @db.VarChar(16)
+  /// DRAFT (only visible to the author) → PENDING → APPROVED/REJECTED, or WITHDRAWN.
+  status String @default("PENDING") @db.VarChar(20)
+  schemaVersion Int @default(1)
+  payload Json
+  /// Moderator-corrected version that was actually applied (null = applied as proposed).
+  appliedPayload Json?
+  /// Approved with priority over source data.
+  override Boolean @default(false)
+  reviews BookContributionReview[]
+  notifications Notification[]
+  revision Int @default(1)
+  decisionReason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  submittedAt DateTime? @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  author User @relation("bookContributor", fields: [authorId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("bookReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  work BookWork? @relation(fields: [workId], references: [id], onDelete: Restrict)
+  edition BookEdition? @relation(fields: [editionId], references: [id], onDelete: Restrict)
+  /// Author page an EDIT_AUTHOR proposal (or the restore of one) is about.
+  bookAuthorId String? @db.Uuid
+  bookAuthor BookAuthor? @relation(fields: [bookAuthorId], references: [id], onDelete: Cascade)
+  /// State before publishing (local fields, locks, editions), kept to restore one version back.
+  snapshot Json?
+  /// Set when a restore undid this change.
+  revertedAt DateTime? @db.Timestamptz(3)
+  /// RESTORE: the published change that is undone.
+  targetId String? @db.Uuid
+  target BookContribution? @relation("bookRestore", fields: [targetId], references: [id], onDelete: SetNull)
+  restores BookContribution[] @relation("bookRestore")
+  @@index([status, createdAt, id])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([authorId, status])
+  @@index([workId, status, resolvedAt])
+  @@index([bookAuthorId, status, resolvedAt])
+}
+/// An author page. Works link by normalized name; Hardcover fills in data where it knows the
+/// author, the community adds the rest through reviewed proposals.
+model BookAuthor {
+  id String @id @default(uuid()) @db.Uuid
+  name String @db.VarChar(200)
+  nameKey String @unique @db.VarChar(200)
+  hardcoverId Int? @unique
+  slug String? @db.VarChar(200)
+  bio String @default("")
+  photoUrl String? @db.VarChar(1000)
+  bornYear Int?
+  diedYear Int?
+  location String? @db.VarChar(200)
+  website String? @db.VarChar(500)
+  translations Json @default("{}")
+  fieldSources Json @default("{}")
+  /// Approved community values; they fill gaps unless locked.
+  localFields Json @default("{}")
+  lockedFields String[] @default([])
+  /// Last Hardcover answer (normalized fields).
+  sourceData Json @default("{}")
+  revision Int @default(1)
+  fetchedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  works BookWorkAuthor[]
+  contributions BookContribution[]
+}
+model BookWorkAuthor {
+  workId String @db.Uuid
+  authorId String @db.Uuid
+  position Int
+  work BookWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  author BookAuthor @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  @@id([workId, authorId])
+  @@index([authorId])
+}
+/// Cover uploaded for a book proposal; public only once a proposal using it was published.
+model BookCoverUpload {
+  id String @id @default(uuid()) @db.Uuid
+  /// Null after the uploader deleted the account (published covers stay in the catalog).
+  uploaderId String? @db.Uuid
+  mime String @db.VarChar(20)
+  width Int
+  height Int
+  data Bytes
+  /// COVER | CHARACTER | AUTHOR
+  kind String @default("COVER") @db.VarChar(16)
+  published Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  uploader User? @relation("bookCoverUploads", fields: [uploaderId], references: [id], onDelete: SetNull)
+  @@index([uploaderId, createdAt])
+}
+/// A moderator's or admin's review of one revision of a change set (pull-request style).
+model BookContributionReview {
+  id String @id @default(uuid()) @db.Uuid
+  contributionId String @db.Uuid
+  reviewerId String @db.Uuid
+  /// Revision of the change set the review applies to; older reviews no longer count.
+  revision Int
+  /// APPROVE | REQUEST_CHANGES | REJECT
+  verdict String @db.VarChar(16)
+  comment String @default("")
+  /// Reviewer was an admin at the time (one admin approval suffices).
+  admin Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  contribution BookContribution @relation(fields: [contributionId], references: [id], onDelete: Cascade)
+  reviewer User @relation("bookProposalReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  @@unique([contributionId, reviewerId, revision])
+  @@index([contributionId, createdAt])
+}
+/// Normalized snapshot of one external source for a work (and optionally one edition). The
+/// materialized BookWork/BookEdition columns are recomputed from all valid snapshots plus
+/// approved localFields. Licence-bound snapshots expire and are then refreshed or ignored.
+model BookSource {
+  id String @id @default(uuid()) @db.Uuid
+  provider String @db.VarChar(16)
+  externalId String @db.VarChar(64)
+  workExternalId String? @db.VarChar(64)
+  workId String @db.Uuid
+  editionId String? @db.Uuid
+  payload Json
+  fetchedAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  work BookWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  edition BookEdition? @relation(fields: [editionId], references: [id], onDelete: SetNull)
+  @@unique([provider, externalId])
+  @@index([provider, workExternalId])
+  @@index([workId])
+  @@index([editionId])
+  @@index([expiresAt])
+}
+model BookReview {
+  id String @id @default(uuid()) @db.Uuid
+  workId String @db.Uuid
+  authorId String @db.Uuid
+  title String @db.VarChar(120)
+  body String
+  spoiler Boolean @default(false)
+  published Boolean @default(false)
+  visibility Visibility @default(PRIVATE)
+  publishedAt DateTime? @db.Timestamptz(3)
+  hiddenAt DateTime? @db.Timestamptz(3)
+  revision Int @default(1)
+  /// Last time this review was mirrored to or from Hardcover.
+  hardcoverSyncedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  work BookWork @relation(fields: [workId], references: [id], onDelete: Restrict)
+  reports BookReviewReport[]
+  @@unique([authorId, workId])
+  @@index([workId, published, createdAt, id])
+}
+model BookReviewReport {
+  id String @id @default(uuid()) @db.Uuid
+  reviewId String @db.Uuid
+  reporterId String @db.Uuid
+  reviewerId String? @db.Uuid
+  reason String @db.VarChar(1000)
+  status String @default("OPEN") @db.VarChar(16)
+  decisionReason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  review BookReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter User @relation("bookReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("bookReportReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  @@unique([reviewId, reporterId])
+  @@index([status, createdAt, id])
+}
+/// Own book lists (separate from film/TV lists). Optionally mirrored to a Hardcover list.
+model BookList {
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @db.Uuid
+  name String @db.VarChar(120)
+  description String @default("")
+  visibility Visibility @default(PRIVATE)
+  ranked Boolean @default(false)
+  hardcoverListId Int? @unique
+  /// Hardcover book ids on the list at the last sync, to tell additions from removals.
+  hardcoverSnapshot Int[] @default([])
+  hardcoverSyncedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items BookListItem[]
+  @@index([ownerId, updatedAt(sort: Desc)])
+}
+model BookListItem {
+  listId String @db.Uuid
+  workId String @db.Uuid
+  position Int @default(0)
+  note String @default("")
+  addedAt DateTime @default(now()) @db.Timestamptz(3)
+  list BookList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  work BookWork @relation(fields: [workId], references: [id], onDelete: Restrict)
+  @@id([listId, workId])
+  @@index([workId])
+}
+/// Reading goal for a period: books or pages finished between startDate and endDate.
+model BookGoal {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  metric String @db.VarChar(8)
+  target Int
+  title String @db.VarChar(120)
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  visibility Visibility @default(PRIVATE)
+  hardcoverGoalId Int? @unique
+  hardcoverSyncedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, endDate(sort: Desc)])
+}
+/// Connected Hardcover account (OAuth). Tokens are encrypted with SESSION_ENCRYPTION_KEY.
+/// TMDB sessions are encrypted with SESSION_ENCRYPTION_KEY. No credentials in API responses.
+model TmdbConnection {
+  userId String @id @db.Uuid
+  tmdbUserId Int @unique
+  username String @db.VarChar(100)
+  sessionToken String
+  mode String @default("IMPORT") @db.VarChar(16)
+  schedule String @default("MANUAL") @db.VarChar(16)
+  syncRatings Boolean @default(true)
+  syncFavorites Boolean @default(true)
+  syncWatchlist Boolean @default(true)
+  ratingsDirection String @default("INHERIT") @db.VarChar(16)
+  favoritesDirection String @default("INHERIT") @db.VarChar(16)
+  watchlistDirection String @default("INHERIT") @db.VarChar(16)
+  initialPolicy String @default("MERGE") @db.VarChar(16)
+  conflictPolicy String @default("SKIP") @db.VarChar(16)
+  syncRemovals Boolean @default(false)
+  importReviews Boolean @default(false)
+  updateReviewDrafts Boolean @default(false)
+  reviewLanguage String @default("de-DE") @db.VarChar(5)
+  showBadge Boolean @default(false)
+  needsReauth Boolean @default(false)
+  lastCompletedAt DateTime? @db.Timestamptz(3)
+  lastSyncAt DateTime? @db.Timestamptz(3)
+  lastSyncStatus String? @db.VarChar(16)
+  lastSyncSummary Json @default("{}")
+  lastError String? @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items TmdbSyncItem[]
+  runs TmdbSyncRun[]
+  @@index([schedule, lastSyncAt])
+}
+/// Field snapshots allow importing remote changes without overwriting later local edits.
+model TmdbSyncItem {
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  snapshot Json
+  connection TmdbConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([userId, mediaId])
+}
+
+/// Durable, reviewable personal sync. Processing stays inside the API's personal-data boundary.
+model TmdbSyncRun {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  tmdbUserId Int
+  settings Json
+  status String @default("PREPARING") @db.VarChar(16)
+  automatic Boolean @default(false)
+  summary Json @default("{}")
+  error String? @db.VarChar(500)
+  preparedAt DateTime? @db.Timestamptz(3)
+  unavailableCount Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  connection TmdbConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  tasks TmdbSyncTask[]
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, updatedAt])
+}
+/// Intent and acknowledgements survive retries, rate limits, process restarts and partial writes.
+model TmdbSyncTask {
+  id String @id @default(uuid()) @db.Uuid
+  runId String @db.Uuid
+  type MediaType
+  externalId String @db.VarChar(24)
+  title String
+  plan Json
+  progress Json @default("{}")
+  status String @default("PENDING") @db.VarChar(16)
+  attempts Int @default(0)
+  error String? @db.VarChar(500)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  run TmdbSyncRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  @@unique([runId, type, externalId])
+  @@index([runId, status, id])
+}
+
+model HardcoverConnection {
+  userId String @id @db.Uuid
+  hardcoverUserId Int @unique
+  username String @db.VarChar(100)
+  avatarUrl String? @db.VarChar(1000)
+  /// Hardcover librarian roles; shown as a badge unless showBadge is off.
+  roles String[] @default([])
+  /// Paid Hardcover membership ("pro"); shown as supporter badge without a librarian role.
+  supporter Boolean @default(false)
+  showBadge Boolean @default(true)
+  accessToken String
+  refreshToken String?
+  expiresAt DateTime @db.Timestamptz(3)
+  scopes String[] @default([])
+  /// OFF | IMPORT (Hardcover → Filmary) | TWO_WAY
+  mode String @default("IMPORT") @db.VarChar(16)
+  /// MANUAL | AUTO (every six hours)
+  schedule String @default("AUTO") @db.VarChar(16)
+  syncReviews Boolean @default(true)
+  syncLists Boolean @default(true)
+  syncGoals Boolean @default(true)
+  syncFollows Boolean @default(true)
+  /// Hardcover user ids followed at the last sync, to tell follows from unfollows.
+  followSnapshot Int[] @default([])
+  lastSyncAt DateTime? @db.Timestamptz(3)
+  lastSyncStatus String? @db.VarChar(16)
+  lastSyncSummary Json @default("{}")
+  lastError String? @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([schedule, lastSyncAt])
+}
+/// Durable upstream response cache; Redis contains only coordination and rate-limit state.
+model BookProviderCache {
+  key String @id @db.VarChar(64)
+  payload Json
+  negative Boolean @default(false)
+  freshUntil DateTime @db.Timestamptz(3)
+  staleUntil DateTime @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([staleUntil])
+}
+
+/// Durable upload/outbox and private, expiring download. BullMQ contains only the UUID.
+model DataTransfer {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  kind String @db.VarChar(8)
+  status String @default("QUEUED") @db.VarChar(16)
+  filename String @db.VarChar(160)
+  fingerprint String @db.VarChar(64)
+  options Json @default("{}")
+  summary Json @default("{}")
+  upload Bytes?
+  download Bytes?
+  error String?
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rows ImportRow[]
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+}
+
+model ImportRow {
+  id String @id @default(uuid()) @db.Uuid
+  transferId String @db.Uuid
+  position Int
+  payload Json
+  status String @default("PENDING") @db.VarChar(16)
+  mediaId String? @db.Uuid
+  candidates Json @default("[]")
+  message String?
+  /// Before/after images and created IDs, used for conditional undo.
+  changes Json?
+  transfer DataTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  @@unique([transferId, position])
+  @@index([transferId, status])
+}
+model Friendship {
+  id String @id @default(uuid()) @db.Uuid
+  pairKey String @unique
+  requesterId String @db.Uuid
+  recipientId String @db.Uuid
+  acceptedAt DateTime? @db.Timestamptz(3)
+  /// Declined quietly by the recipient: hidden from them, still "sent" for the requester.
+  declinedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  requester User @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  recipient User @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  @@index([requesterId, acceptedAt])
+  @@index([recipientId, acceptedAt])
+}
+model Media {
+  id String @id @default(uuid()) @db.Uuid
+  type MediaType
+  title String
+  originalTitle String
+  overview String @default("")
+  posterPath String?
+  backdropPath String?
+  releaseDate DateTime? @db.Date
+  runtimeMinutes Int?
+  communityRating Float?
+  voteCount Int?
+  popularity Float?
+  tagline String @default("")
+  productionStatus String?
+  originalLanguage String?
+  seasonCount Int?
+  episodeCount Int?
+  budget Float?
+  revenue Float?
+  people Json?
+  language String
+  region String
+  /// Compact availability for all countries from the last full TMDB detail (JustWatch data):
+  /// { "DE": { "s": [subscription/free provider ids], "t": [rent/buy provider ids] }, ... }.
+  watchProviders Json?
+  watchProvidersAt DateTime? @db.Timestamptz(3)
+  notifications Notification[]
+  availabilityChanges AvailabilityChange[]
+  /// TVmaze show id for exact air times (optional source); null = unknown or not found yet.
+  tvmazeId Int?
+  tvmazeCheckedAt DateTime? @db.Timestamptz(3)
+  /// Last calendar refresh of a tracked series (episode dates of the current/next season).
+  calendarCheckedAt DateTime? @db.Timestamptz(3)
+  calendarSeasons CalendarSeasonEntry[]
+  seriesBookmarks SeriesBookmark[]
+  calendarReleases CalendarRelease[]
+  recommendations MediaRecommendation[]
+  /// TMDB "recommendations" of this title, kept for explainable suggestions ("Für dich").
+  linksOut MediaLink[] @relation("linkSource")
+  linksIn MediaLink[] @relation("linkTarget")
+  /// When the TMDB recommendations of this title were last stored (null = never).
+  linksAt DateTime? @db.Timestamptz(3)
+  forYouFeedback ForYouFeedback[]
+  ratingChanges RatingChange[]
+  seasonRatings SeasonRating[]
+  watchParties WatchParty[]
+  releaseDates MediaReleaseDate[]
+  metadataUpdatedAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  references ExternalReference[]
+  genres MediaGenre[]
+  seasons Season[]
+  episodes Episode[]
+  entries UserMediaEntry[]
+  watches WatchEvent[]
+  listItems CustomListItem[]
+  tmdbSyncItems TmdbSyncItem[]
+  translations MediaTranslation[]
+  listActivity ListActivity[]
+  reviews Review[]
+  @@index([type, releaseDate])
+  @@index([metadataUpdatedAt])
+  @@index([title])
+  communityReferences CommunityReference[]
+  filmaryPopularity MediaPopularity?
+  filmaryStats MediaStats?
+}
+model ExternalReference {
+  id String @id @default(uuid()) @db.Uuid
+  mediaId String @db.Uuid
+  provider String
+  type MediaType
+  externalId String
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@unique([provider, type, externalId])
+  @@unique([mediaId, provider])
+}
+model Genre {
+  id String @id
+  name String
+  media MediaGenre[]
+}
+model MediaGenre {
+  mediaId String @db.Uuid
+  genreId String
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  @@id([mediaId, genreId])
+}
+model Season {
+  id String @id @default(uuid()) @db.Uuid
+  mediaId String @db.Uuid
+  number Int
+  name String
+  overview String @default("")
+  posterPath String?
+  airDate DateTime? @db.Date
+  episodeCount Int?
+  episodesImportedAt DateTime? @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  episodes Episode[]
+  completeNotices SeasonCompleteNotice[]
+  @@unique([mediaId, number])
+  @@unique([id, mediaId])
+}
+model Episode {
+  capsulesFrom TheoryCapsule[] @relation("capsuleSource")
+  capsulesTo TheoryCapsule[] @relation("capsuleTarget")
+  id String @id @default(uuid()) @db.Uuid
+  seasonId String @db.Uuid
+  mediaId String @db.Uuid
+  number Int
+  title String
+  overview String @default("")
+  stillPath String?
+  airDate DateTime? @db.Date
+  /// Exact first broadcast (UTC) when TVmaze knows the air time; otherwise only airDate.
+  airsAt DateTime? @db.Timestamptz(3)
+  runtimeMinutes Int?
+  communityRating Float?
+  voteCount Int?
+  season Season @relation(fields: [seasonId, mediaId], references: [id, mediaId], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  progress EpisodeProgress[]
+  watches WatchEvent[]
+  translations EpisodeTranslation[]
+  @@unique([seasonId, number])
+  @@unique([id, mediaId])
+  @@index([airDate])
+}
+/// TMDB recommendation edge: `target` is listed among the recommendations of `source`.
+model MediaLink {
+  sourceId String @db.Uuid
+  targetId String @db.Uuid
+  /// Position in TMDB's list (0 = first).
+  rank Int @db.SmallInt
+  source Media @relation("linkSource", fields: [sourceId], references: [id], onDelete: Cascade)
+  target Media @relation("linkTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  @@id([sourceId, targetId])
+  @@index([targetId])
+}
+/// Private steering of "Für dich": a title hidden for good (HIDE) or until a day (SNOOZE).
+model ForYouFeedback {
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  kind String @db.VarChar(8)
+  /// SNOOZE only: hidden until this day in the owner's time zone (exclusive).
+  untilDay DateTime? @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([userId, mediaId])
+}
+/// Private steering of "Für dich": no suggestions because of a title (SEED) or of a genre (GENRE).
+model ForYouMute {
+  userId String @db.Uuid
+  kind String @db.VarChar(8)
+  /// SEED: media id; GENRE: stored genre id (tmdb:TYPE:id).
+  key String @db.VarChar(40)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, kind, key])
+}
+/**
+ * Own rating history, written by a database trigger on every rating change of a library entry.
+ * Changes within 15 minutes amend the last row (corrections); BASELINE rows mark the state when
+ * the history was introduced, so nothing earlier is reconstructed.
+ */
+/// Own private rating of a whole regular season, independent of the episode ratings; kept by
+/// season number so metadata refreshes and series rewatches do not remove it.
+/// Own rating of a person (TMDB person id): overall score, optional criteria (JSON of 1–100) and
+/// an optional short review. Scores only count anonymously; the text follows `visibility`.
+model PersonRating {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  personId Int
+  /// 1–100
+  rating Int @db.SmallInt
+  criteria Json @default("{}")
+  body String @default("") @db.VarChar(2000)
+  visibility Visibility @default(PUBLIC)
+  hiddenAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, personId])
+  @@index([personId, updatedAt(sort: Desc)])
+}
+model SeasonRating {
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  season Int @db.SmallInt
+  /// 1–100
+  rating Int @db.SmallInt
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([userId, mediaId, season])
+  @@index([mediaId])
+}
+model RatingChange {
+  id String @id @default(uuid()) @db.Uuid
+  entryId String @db.Uuid
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  /// New value on the 1–100 scale; null = rating removed.
+  rating Int?
+  previous Int?
+  /// BASELINE, FIRST, CHANGE, AFTER_WATCH (a real viewing since the last change) or REMOVED.
+  kind String @db.VarChar(12)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  entry UserMediaEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@index([entryId, createdAt])
+  @@index([userId, createdAt])
+  @@index([mediaId])
+}
+model UserMediaEntry {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  status TrackingStatus? @default(PLANNING)
+  rating Int?
+  favorite Boolean @default(false)
+  /// Own order on the favourites tab; null keeps the default order after ordered ones.
+  favoritePosition Int?
+  /// Completed rewatches; entered ones are backed by catch-up viewings (see TrackingService).
+  rewatchCount Int @default(0)
+  /// Private plan: 0 none, 1 someday, 2 soon, 3 next.
+  priority Int @default(0) @db.SmallInt
+  /// Private snooze: out of the watchlist and suggestions until this day (owner's time zone).
+  snoozedUntil DateTime? @db.Date
+  /// Private own calendar: when the person wants to watch the title (movable).
+  plannedAt DateTime? @db.Timestamptz(3)
+  /// Private waiting strategy: only watch once the current season has fully aired.
+  bingeWait Boolean @default(false)
+  /// Private own tags (max. 10, owner only); filtered via a GIN index.
+  tags String[] @default([]) @db.VarChar(32)
+  /// Private: friends (user ids) and free names to watch this title with.
+  withFriends String[] @default([]) @db.Uuid
+  withNames String[] @default([]) @db.VarChar(40)
+  notes String @default("")
+  /// Private own ratings by criteria (story, acting, …), 1–100 each; only the owner sees them.
+  criteria Json @default("{}")
+  visibility Visibility @default(PUBLIC)
+  startedAt DateTime? @db.Date
+  completedAt DateTime? @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  ratingChanges RatingChange[]
+  @@unique([userId, mediaId])
+  @@index([userId, status, updatedAt(sort: Desc)])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([tags], type: Gin)
+  @@index([withFriends], type: Gin)
+}
+model EpisodeProgress {
+  userId String @db.Uuid
+  episodeId String @db.Uuid
+  completedAt DateTime @db.Timestamptz(3)
+  rating Int?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Restrict)
+  @@id([userId, episodeId])
+}
+model WatchEvent {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  episodeId String? @db.Uuid
+  watchedAt DateTime @db.Timestamptz(3)
+  runtimeMinutes Int @default(0)
+  idempotencyKey String
+  batchId String? @db.Uuid
+  backfill Boolean @default(false)
+  /// Private viewing detail: CINEMA, HOME, FRIENDS, TRAVEL or EVENT; never in feeds.
+  place String? @db.VarChar(12)
+  /// Private note on this viewing (max. 500 characters); never in feeds.
+  note String @default("") @db.VarChar(500)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  episode Episode? @relation(fields: [episodeId, mediaId], references: [id, mediaId], onDelete: Restrict)
+  @@unique([userId, idempotencyKey])
+  @@index([userId, watchedAt])
+  @@index([userId, mediaId])
+  @@index([userId, batchId])
+  reactions ActivityReaction[]
+}
+model SavedLibraryView {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  name String @db.VarChar(60)
+  version Int @default(1)
+  filters Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@index([userId, createdAt])
+}
+/// Own streaming subscription (TMDB watch provider). Name/logo are a server-side snapshot from
+/// TMDB; `endsOn` is the last usable day (inclusive), null = no planned end.
+model StreamingSubscription {
+  userId String @db.Uuid
+  providerId Int
+  name String @db.VarChar(120)
+  logoPath String? @db.VarChar(200)
+  endsOn DateTime? @db.Date
+  /// Own monthly price in minor units (e.g. cents) for "Is my subscription worth it?".
+  priceCents Int?
+  /// ISO 4217 currency of `priceCents`.
+  currency String? @db.Char(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@id([userId, providerId])
+}
+model TheoryCapsule {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  sourceEpisodeId String @db.Uuid
+  targetEpisodeId String @db.Uuid
+  body String @db.VarChar(3000)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  openedAt DateTime? @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  source Episode @relation("capsuleSource", fields: [sourceEpisodeId, mediaId], references: [id, mediaId], onDelete: Cascade, onUpdate: NoAction, map: "TheoryCapsule_source_fkey")
+  target Episode @relation("capsuleTarget", fields: [targetEpisodeId, mediaId], references: [id, mediaId], onDelete: Cascade, onUpdate: NoAction, map: "TheoryCapsule_target_fkey")
+  @@index([userId, mediaId, createdAt])
+}
+/// Private "Where was I?" notes per series for getting back in after a break. Never part of
+/// public cards, search, aggregates or recommendations.
+model SeriesBookmark {
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  /// Own furthest regular episode when the notes were saved. Plain numbers, not a foreign key:
+  /// metadata refreshes may replace episode rows, the notes must survive that.
+  seasonNumber Int?
+  episodeNumber Int?
+  recap String @default("") @db.VarChar(1000)
+  curious String @default("") @db.VarChar(1000)
+  reason String @default("") @db.VarChar(1000)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([userId, mediaId])
+}
+/// Personal, revocable iCal subscription of the watch calendar. Only the SHA-256 of the secret
+/// token is stored; the link is shown once when it is created.
+/// Dedupe for "season complete" notices: one per person and season (written by the worker).
+/// A watch night: the host invites friends to watch one title at a time and place.
+model WatchParty {
+  id String @id @default(uuid()) @db.Uuid
+  hostId String @db.Uuid
+  mediaId String @db.Uuid
+  /// Null: an open suggestion without a date yet; guests may propose one.
+  startsAt DateTime? @db.Timestamptz(3)
+  /// HOME (watch night) or CINEMA (going to the cinema together).
+  kind String @default("HOME") @db.VarChar(8)
+  /// People without a Filmary account, shown by name only.
+  guestNames String[] @default([]) @db.VarChar(40)
+  location String @default("") @db.VarChar(120)
+  note String @default("") @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  cancelledAt DateTime? @db.Timestamptz(3)
+  /// Set once the "starts soon" reminder went out (worker); cleared by a new start time.
+  remindedAt DateTime? @db.Timestamptz(3)
+  /// Shared invitation link for people without an account; null: switched off.
+  inviteToken String? @unique @db.VarChar(43)
+  host User @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  guests WatchPartyGuest[]
+  options WatchPartyOption[]
+  invitees WatchPartyInvitee[]
+  notifications Notification[]
+  @@index([hostId, startsAt])
+  @@index([mediaId])
+}
+model WatchPartyGuest {
+  partyId String @db.Uuid
+  userId String @db.Uuid
+  /// PENDING, YES, MAYBE or NO.
+  response String @default("PENDING") @db.VarChar(8)
+  respondedAt DateTime? @db.Timestamptz(3)
+  /// The guest's suggestion for another date; cleared when the host sets a new one.
+  proposedAt DateTime? @db.Timestamptz(3)
+  /// Date poll: { optionId: "YES" | "MAYBE" | "NO" }.
+  votes Json @default("{}")
+  party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([partyId, userId])
+  @@index([userId])
+}
+/// A date the host offers in a poll; fixing one closes the poll.
+model WatchPartyOption {
+  id String @id @default(uuid()) @db.Uuid
+  partyId String @db.Uuid
+  startsAt DateTime @db.Timestamptz(3)
+  party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  @@unique([partyId, startsAt])
+}
+/// Someone without an account who answered via the shared link or a personal e-mail link.
+model WatchPartyInvitee {
+  id String @id @default(uuid()) @db.Uuid
+  partyId String @db.Uuid
+  name String @db.VarChar(40)
+  /// SHA-256 of the personal link; the link itself is never stored.
+  tokenHash String @unique @db.Char(64)
+  response String @default("PENDING") @db.VarChar(8)
+  respondedAt DateTime? @db.Timestamptz(3)
+  proposedAt DateTime? @db.Timestamptz(3)
+  votes Json @default("{}")
+  /// Invited with a personal e-mail link (the address is not kept).
+  viaMail Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  @@index([partyId])
+}
+/// A title a friend sent to the recipient; dismissed ones leave the inbox.
+model MediaRecommendation {
+  id String @id @default(uuid()) @db.Uuid
+  recipientId String @db.Uuid
+  senderId String @db.Uuid
+  mediaId String @db.Uuid
+  message String @default("") @db.VarChar(300)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  dismissedAt DateTime? @db.Timestamptz(3)
+  recipient User @relation("recommendationsReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender User @relation("recommendationsSent", fields: [senderId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@index([recipientId, dismissedAt, createdAt(sort: Desc)])
+  @@index([senderId])
+  @@index([mediaId])
+}
+/// One daily reminder evaluation per person and local day (worker, SECURITY DEFINER).
+model DailyDigestNotice {
+  userId String @db.Uuid
+  day DateTime @db.Date
+  episodes Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, day])
+}
+/// Opt-in public link to a reduced year in review; revoking deletes it.
+model YearReviewShare {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  year Int
+  token String @unique @db.VarChar(43)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, year])
+}
+model SeasonCompleteNotice {
+  userId String @db.Uuid
+  seasonId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  season Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  @@id([userId, seasonId])
+  @@index([seasonId])
+}
+
+model CalendarFeed {
+  userId String @id @db.Uuid
+  tokenHash String @unique @db.Char(64)
+  includeMovies Boolean @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  lastUsedAt DateTime? @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+/// Queue filled by a trigger when a title newly appears as subscription/free offer in a
+/// country; drained by the worker into NOW_STREAMING notices. `previous` keeps the old offers.
+model AvailabilityChange {
+  id BigInt @id @default(autoincrement())
+  mediaId String @db.Uuid
+  region String @db.VarChar(2)
+  providerId Int
+  previous Int[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+}
+model CustomList {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  name String @db.VarChar(100)
+  description String @default("") @db.VarChar(500)
+  visibility Visibility @default(PUBLIC)
+  position Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CustomListItem[]
+  @@index([userId])
+}
+model CustomListItem {
+  listId String @db.Uuid
+  mediaId String @db.Uuid
+  position Int
+  addedAt DateTime @default(now()) @db.Timestamptz(3)
+  list CustomList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  @@id([listId, mediaId])
+  @@unique([listId, position])
+}
+model AuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  userId String? @db.Uuid
+  action String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([createdAt])
+}
+model MediaTranslation {
+  mediaId String @db.Uuid
+  language String
+  title String
+  overview String @default("")
+  tagline String @default("")
+  posterPath String?
+  backdropPath String?
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([mediaId, language])
+}
+model EpisodeTranslation {
+  episodeId String @db.Uuid
+  language String
+  title String
+  overview String @default("")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  @@id([episodeId, language])
+}
+model FavoriteEntity {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  kind FavoriteKind
+  externalId String
+  name String
+  imagePath String?
+  subtitle String @default("")
+  /// Own order on the favourites tab; null keeps the default order after ordered ones.
+  position Int?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, kind, externalId])
+  @@index([userId, createdAt(sort: Desc)])
+}
+model UserImage {
+  userId String @db.Uuid
+  kind ImageKind
+  mime String @db.VarChar(20)
+  data Bytes
+  version String @db.VarChar(16)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, kind])
+}
+model Follow {
+  followerId String @db.Uuid
+  followingId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  follower User @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
+model Block {
+  blockerId String @db.Uuid
+  blockedId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  blocker User @relation("blocking", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blockedBy", fields: [blockedId], references: [id], onDelete: Cascade)
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+/// Emoji reaction on someone else's activity; exactly one target (partial unique indexes in SQL).
+model ActivityReaction {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  ownerId String @db.Uuid
+  watchEventId String? @db.Uuid
+  listActivityId String? @db.Uuid
+  reaction String @db.VarChar(8)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation("reactionsGiven", fields: [userId], references: [id], onDelete: Cascade)
+  owner User @relation("reactionsReceived", fields: [ownerId], references: [id], onDelete: Cascade)
+  watchEvent WatchEvent? @relation(fields: [watchEventId], references: [id], onDelete: Cascade)
+  listActivity ListActivity? @relation(fields: [listActivityId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([ownerId])
+}
+model ListActivity {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  status TrackingStatus
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  reactions ActivityReaction[]
+}
+
+/// First time a milestone tier was reached. Keeps unlock dates stable when later edits
+/// change the underlying timestamps; whether a tier counts is always derived from current data.
+model UserMilestone {
+  userId String @db.Uuid
+  category String @db.VarChar(24)
+  tier Int
+  unlockedAt DateTime @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, category, tier])
+}
+
+enum NotificationType {
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  FOLLOW
+  POST_REPLY
+  COMMENT_REPLY
+  MENTION
+  /// A tracked title newly appears in one of the own active subscriptions (system notice).
+  NOW_STREAMING
+  /// A season of a series the person waits for has fully aired (system notice).
+  SEASON_COMPLETE
+  /// Daily reminder: episodes of own series airing today, bundled (system notice, opt-in).
+  DAILY_EPISODES
+  /// Emoji reactions on own activity, bundled per activity while unread.
+  ACTIVITY_REACTION
+  /// Someone asks to join a community the recipient moderates.
+  COMMUNITY_REQUEST
+  /// A join request of the recipient was accepted.
+  COMMUNITY_ACCEPTED
+  /// A friend shared a title, community or profile (with an optional message).
+  SHARED
+  /// A book change set of the recipient was published, sent back for changes or rejected.
+  BOOK_PROPOSAL
+  /// Watch night: invitation, answer, change or cancellation (see partyEvent).
+  WATCH_PARTY
+}
+/// In-app notification. Created by the API only when the recipient keeps that type switched on.
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  /// Null for system notices (e.g. NOW_STREAMING).
+  actorId String? @db.Uuid
+  type NotificationType
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  readAt DateTime? @db.Timestamptz(3)
+  user User @relation("notifications", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("notificationsSent", fields: [actorId], references: [id], onDelete: Cascade)
+  /// NOW_STREAMING: the title and the own service (name/logo frozen from the subscription).
+  mediaId String? @db.Uuid
+  media Media? @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  providerId Int?
+  providerName String? @db.VarChar(120)
+  providerLogo String? @db.VarChar(200)
+  /// SEASON_COMPLETE: the season that has fully aired.
+  seasonNumber Int?
+  /// DAILY_EPISODES: episodes and series airing that day (media = the first one).
+  episodeCount Int?
+  seriesCount Int?
+  /// ACTIVITY_REACTION: the reacted activity (viewing group or status change) and reactions.
+  activityId String? @db.Uuid
+  reactionCount Int?
+  /// COMMUNITY_REQUEST / COMMUNITY_ACCEPTED: the community.
+  communityId String? @db.Uuid
+  community Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  /// SHARED: optional note of the sender and a shared profile.
+  message String? @db.VarChar(300)
+  sharedUserId String? @db.Uuid
+  sharedUser User? @relation("notificationsShared", fields: [sharedUserId], references: [id], onDelete: Cascade)
+  /// WATCH_PARTY: the party, what happened (INVITE, RESPONSE, CHANGED, CANCELLED) and the answer.
+  partyId String? @db.Uuid
+  partyEvent String? @db.VarChar(10)
+  partyResponse String? @db.VarChar(8)
+  party WatchParty? @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@index([actorId])
+  /// Community replies: the post (and comment) the notice is about.
+  postId String? @db.Uuid
+  commentId String? @db.Uuid
+  post CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment CommunityComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  /// BOOK_PROPOSAL: the change set and what happened (PUBLISHED, CHANGES_REQUESTED, REJECTED).
+  bookContributionId String? @db.Uuid
+  bookContribution BookContribution? @relation(fields: [bookContributionId], references: [id], onDelete: Cascade)
+  proposalEvent String? @db.VarChar(20)
+}
+
+model Review {
+  id String @id @default(uuid()) @db.Uuid
+  authorId String @db.Uuid
+  mediaId String @db.Uuid
+  title String @db.VarChar(120)
+  body String @db.VarChar(12000)
+  spoiler Boolean @default(false)
+  /// Series only: the review presupposes this episode (both parts or neither).
+  spoilerSeason Int?
+  spoilerEpisode Int?
+  visibility Visibility @default(PUBLIC)
+  published Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  hiddenAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  likes ReviewLike[]
+  comments ReviewComment[]
+  reports ReviewReport[]
+  @@unique([authorId, mediaId])
+  @@index([mediaId, published, createdAt(sort: Desc), id])
+  @@index([authorId, createdAt(sort: Desc), id])
+}
+model ReviewLike {
+  reviewId String @db.Uuid
+  userId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([reviewId, userId])
+}
+model ReviewComment {
+  id String @id @default(uuid()) @db.Uuid
+  reviewId String @db.Uuid
+  authorId String? @db.Uuid
+  body String @db.VarChar(2000)
+  spoiler Boolean @default(false)
+  parentId String? @db.Uuid
+  deletedAt DateTime? @db.Timestamptz(3)
+  hiddenAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  reports ReviewReport[]
+  votes ReviewCommentVote[]
+  parent ReviewComment? @relation("ReviewReplies", fields: [parentId, reviewId], references: [id, reviewId], onDelete: NoAction, onUpdate: NoAction)
+  replies ReviewComment[] @relation("ReviewReplies")
+  @@unique([id, reviewId])
+  @@index([reviewId, parentId, createdAt, id])
+  @@index([reviewId, createdAt, id])
+}
+model ReviewCommentVote {
+  commentId String @db.Uuid
+  userId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  comment ReviewComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([commentId, userId])
+  @@index([userId])
+}
+model ReviewReport {
+  id String @id @default(uuid()) @db.Uuid
+  reviewId String @db.Uuid
+  commentId String? @db.Uuid
+  reporterId String @db.Uuid
+  /// Stable target key makes repeated reports idempotent, also for a review without comment.
+  targetKey String @db.VarChar(44)
+  reason String @db.VarChar(1000)
+  status String @default("OPEN") @db.VarChar(12)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  comment ReviewComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  @@unique([reporterId, targetKey])
+  @@index([status, createdAt])
+}
+
+/* ───────────── Community: channels, threads, nested comments, votes ───────────── */
+
+enum CommunityRole {
+  OWNER
+  MODERATOR
+  MEMBER
+}
+enum PostFlair {
+  DISCUSSION
+  QUESTION
+  IDEA
+  RECOMMENDATION
+  NEWS
+}
+/// A channel (c/slug). Counters are kept in the same transaction as the rows they count.
+model Community {
+  id String @id @default(uuid()) @db.Uuid
+  slug String @unique @db.VarChar(24)
+  name String @db.VarChar(60)
+  description String @default("") @db.VarChar(500)
+  rules String @default("") @db.VarChar(3000)
+  accent String @default("violet") @db.VarChar(16)
+  /// Key of a curated icon shown when no picture was uploaded.
+  icon String @default("clapperboard") @db.VarChar(16)
+  /// Created by Filmary itself: no owner, moderated by the app team, cannot be deleted.
+  official Boolean @default(false)
+  /// GENERAL, TITLE (fan community), GENRE, CLUB (watch club) or REGION.
+  kind String @default("GENERAL") @db.VarChar(12)
+  tags String[] @default([]) @db.VarChar(32)
+  /// Interface language code of the community; null = any language.
+  language String? @db.VarChar(5)
+  /// OPEN, PASSWORD or REQUEST; closed communities show posts to members only.
+  access String @default("OPEN") @db.VarChar(10)
+  /// scrypt hash of the join password (access PASSWORD only).
+  passwordHash String? @db.VarChar(200)
+  joinRequests CommunityJoinRequest[]
+  notifications Notification[]
+  modLog CommunityModLog[]
+  bans CommunityBan[]
+  creatorId String? @db.Uuid
+  memberCount Int @default(0)
+  postCount Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  creator User? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  members CommunityMember[]
+  posts CommunityPost[]
+  references CommunityReference[]
+  reports CommunityReport[]
+  image CommunityImage?
+  @@index([memberCount(sort: Desc)])
+  @@index([tags], type: Gin)
+  @@index([kind])
+  @@index([createdAt(sort: Desc)])
+}
+/// Uploaded community picture (square, cropped in the browser, validated by header and size).
+model CommunityImage {
+  communityId String @id @db.Uuid
+  mime String @db.VarChar(20)
+  data Bytes
+  version String @db.VarChar(16)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+}
+/// What moderators did in a community (visible to its moderators).
+model CommunityModLog {
+  id String @id @default(uuid()) @db.Uuid
+  communityId String @db.Uuid
+  actorId String? @db.Uuid
+  action String @db.VarChar(40)
+  targetUserId String? @db.Uuid
+  postId String? @db.Uuid
+  commentId String? @db.Uuid
+  detail String @default("") @db.VarChar(200)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  actor User? @relation("modLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  target User? @relation("modLogTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  post CommunityPost? @relation(fields: [postId], references: [id], onDelete: SetNull)
+  comment CommunityComment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  @@index([communityId, createdAt(sort: Desc)])
+  @@index([actorId])
+  @@index([targetUserId])
+}
+/// Exclusion from a community: no joining, requesting, posting, replying or voting while active.
+model CommunityBan {
+  communityId String @db.Uuid
+  userId String @db.Uuid
+  reason String @default("") @db.VarChar(300)
+  /// Null = permanent; otherwise the ban ends at this point in time.
+  until DateTime? @db.Timestamptz(3)
+  createdById String? @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user User @relation("communityBanned", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("communityBanIssuer", fields: [createdById], references: [id], onDelete: SetNull)
+  @@id([communityId, userId])
+  @@index([userId])
+  @@index([createdById])
+}
+model CommunityJoinRequest {
+  communityId String @db.Uuid
+  userId String @db.Uuid
+  message String @default("") @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  declinedAt DateTime? @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([communityId, userId])
+  @@index([userId])
+}
+model CommunityMember {
+  communityId String @db.Uuid
+  userId String @db.Uuid
+  role CommunityRole @default(MEMBER)
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([communityId, userId])
+  @@index([userId])
+}
+model CommunityPost {
+  id String @id @default(uuid()) @db.Uuid
+  communityId String @db.Uuid
+  /// Null once the author's account is gone; the thread stays readable.
+  authorId String? @db.Uuid
+  title String @db.VarChar(200)
+  body String @default("") @db.VarChar(20000)
+  flair PostFlair @default(DISCUSSION)
+  spoiler Boolean @default(false)
+  score Int @default(0)
+  upvotes Int @default(0)
+  commentCount Int @default(0)
+  pinnedAt DateTime? @db.Timestamptz(3)
+  lockedAt DateTime? @db.Timestamptz(3)
+  /// Withdrawn by the author.
+  deletedAt DateTime? @db.Timestamptz(3)
+  /// Removed by moderation.
+  removedAt DateTime? @db.Timestamptz(3)
+  editedAt DateTime? @db.Timestamptz(3)
+  lastActivityAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  comments CommunityComment[]
+  votes CommunityPostVote[]
+  references CommunityReference[]
+  reports CommunityReport[]
+  notifications Notification[]
+  @@index([communityId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  saves CommunitySave[]
+  poll CommunityPoll?
+  modLog CommunityModLog[]
+}
+model CommunityComment {
+  id String @id @default(uuid()) @db.Uuid
+  postId String @db.Uuid
+  parentId String? @db.Uuid
+  authorId String? @db.Uuid
+  body String @db.VarChar(10000)
+  depth Int @default(0)
+  score Int @default(0)
+  upvotes Int @default(0)
+  deletedAt DateTime? @db.Timestamptz(3)
+  removedAt DateTime? @db.Timestamptz(3)
+  editedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent CommunityComment? @relation("CommunityReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies CommunityComment[] @relation("CommunityReplies")
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  votes CommunityCommentVote[]
+  reports CommunityReport[]
+  notifications Notification[]
+  @@index([postId, createdAt])
+  @@index([parentId])
+  @@index([authorId, createdAt(sort: Desc)])
+  modLog CommunityModLog[]
+}
+model CommunityPostVote {
+  postId String @db.Uuid
+  userId String @db.Uuid
+  /// +1 or -1; withdrawing a vote deletes the row.
+  value Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+  @@index([userId])
+}
+model CommunityCommentVote {
+  commentId String @db.Uuid
+  userId String @db.Uuid
+  value Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  comment CommunityComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([commentId, userId])
+  @@index([userId])
+}
+/// Title or person a channel or post is about. People are snapshotted from TMDB server-side.
+model CommunityReference {
+  id String @id @default(uuid()) @db.Uuid
+  communityId String? @db.Uuid
+  postId String? @db.Uuid
+  position Int @default(0)
+  mediaId String? @db.Uuid
+  personTmdbId String? @db.VarChar(12)
+  personName String? @db.VarChar(120)
+  personImage String? @db.VarChar(200)
+  /// Post references to series: the post presupposes this episode (both parts or neither).
+  spoilerSeason Int?
+  spoilerEpisode Int?
+  community Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  post CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media Media? @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  @@index([mediaId])
+  @@index([personTmdbId])
+  @@index([postId])
+  @@index([communityId])
+}
+model CommunityReport {
+  id String @id @default(uuid()) @db.Uuid
+  communityId String @db.Uuid
+  postId String? @db.Uuid
+  commentId String? @db.Uuid
+  reporterId String @db.Uuid
+  /// "post:<id>" or "comment:<id>": one report per person and target.
+  targetKey String @db.VarChar(52)
+  reason String @db.VarChar(500)
+  status String @default("OPEN") @db.VarChar(12)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  post CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment CommunityComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporter User @relation("communityReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  @@unique([reporterId, targetKey])
+  @@index([communityId, status, createdAt])
+}
+
+/// Bookmarks: private to their owner.
+model CommunitySave {
+  userId String @db.Uuid
+  postId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  @@id([userId, postId])
+  @@index([userId, createdAt(sort: Desc)])
+}
+/// Single-choice poll attached to a post; options are fixed once published.
+model CommunityPoll {
+  postId String @id @db.Uuid
+  closesAt DateTime? @db.Timestamptz(3)
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options CommunityPollOption[]
+  votes CommunityPollVote[]
+}
+model CommunityPollOption {
+  id String @id @default(uuid()) @db.Uuid
+  postId String @db.Uuid
+  position Int
+  label String @db.VarChar(80)
+  poll CommunityPoll @relation(fields: [postId], references: [postId], onDelete: Cascade)
+  votes CommunityPollVote[]
+  @@unique([postId, position])
+}
+model CommunityPollVote {
+  postId String @db.Uuid
+  userId String @db.Uuid
+  optionId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  poll CommunityPoll @relation(fields: [postId], references: [postId], onDelete: Cascade)
+  option CommunityPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+  @@index([optionId])
+}
+
+/// Filmary's own popularity per title, recomputed hourly by the worker from aggregate signals
+/// (never from individual rows). Visible only above the community threshold.
+model MediaPopularity {
+  mediaId String @id @db.Uuid
+  score Float
+  /// Distinct members with activity on the title in the last 30 days.
+  members Int
+  /// Unique visitor-days on the title page in the last 30 days (HyperLogLog estimate).
+  views Int
+  rank Int?
+  updatedAt DateTime @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@index([score(sort: Desc)])
+}
+
+/// Precomputed platform-wide analytical snapshot (populated on startup and daily at 02:00 UTC).
+model SiteStatsSnapshot {
+  id String @id @default("global") @db.VarChar(16)
+  usersTotal Int
+  users30d Int
+  publicUsers Int
+  mediaTotal Int
+  moviesCatalog Int
+  showsCatalog Int
+  episodesCatalog Int
+  entriesTotal Int
+  entries30d Int
+  movieEntries Int
+  tvEntries Int
+  favoritesTotal Int
+  movieViewsTotal Int
+  episodeViewsTotal Int
+  views30d Int
+  watchMinutesTotal Int
+  movieMinutesTotal Int
+  tvMinutesTotal Int
+  watchMinutes30d Int
+  ratingsTotal Int
+  meanScore Float?
+  reviewsTotal Int
+  reviews30d Int
+  listsTotal Int
+  postsTotal Int
+  commentsTotal Int
+  scores Json
+  statuses Json
+  genres Json
+  daily Json
+  monthly Json
+  updatedAt DateTime @db.Timestamptz(3)
+}
+
+/// Daily analytical archive of cumulative platform growth, recorded at each scheduled run.
+model SiteStatsHistory {
+  day DateTime @id @db.Date
+  usersTotal Int
+  entriesTotal Int
+  movieViewsTotal Int
+  episodeViewsTotal Int
+  watchMinutesTotal Int
+  ratingsTotal Int
+  reviewsTotal Int
+  postsTotal Int
+  updatedAt DateTime @db.Timestamptz(3)
+}
+
+/// Precomputed public user ranking across all six disciplines (only PUBLIC profiles & sections).
+model UserRanking {
+  userId String @id @db.Uuid
+  watchMinutes Int
+  movieMinutes Int
+  tvMinutes Int
+  moviesCount Int
+  showsCount Int
+  episodesCount Int
+  entriesCount Int
+  ratingsCount Int
+  meanScore Float?
+  reviewsCount Int
+  watchTimeRank Int?
+  moviesRank Int?
+  showsRank Int?
+  episodesRank Int?
+  ratingsRank Int?
+  reviewsRank Int?
+  updatedAt DateTime @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([watchTimeRank, watchMinutes(sort: Desc)])
+  @@index([moviesRank, moviesCount(sort: Desc)])
+  @@index([showsRank, showsCount(sort: Desc)])
+  @@index([episodesRank, episodesCount(sort: Desc)])
+  @@index([ratingsRank, ratingsCount(sort: Desc)])
+  @@index([reviewsRank, reviewsCount(sort: Desc)])
+}
+
+/// Filmary figures per title from public libraries only (refreshed hourly with the popularity).
+/// Bumped by database triggers whenever a user's entries or viewings change.
+model UserStatsVersion {
+  userId String @id @db.Uuid
+  version Int @default(0)
+  changedAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+/// Anonymous percentile limits (1–99 %) per figure for comparisons with other members; refreshed
+/// nightly by the worker from `StatsDistributionSignal`. Holds no user ids or single values.
+model StatsDistribution {
+  metric String @id @db.VarChar(16)
+  population Int
+  thresholds Float[]
+  updatedAt DateTime @db.Timestamptz(3)
+}
+/// Precomputed `LibraryStats` per user and variant (viewer scope, media type, language).
+/// Valid while `version`, `day` (user's local date) and `timezone` match the current state.
+model UserStatsSnapshot {
+  userId String @db.Uuid
+  variant String @db.VarChar(48)
+  version Int
+  day String @db.VarChar(10)
+  timezone String @db.VarChar(64)
+  data Json
+  computedAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, variant])
+}
+/// One permanent owner binding. Profile handles never grant authority after bootstrap.
+model StaffOwner {
+  id String @id @default("owner")
+  userId String @unique @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+model SupportTicket {
+  id String @id @default(uuid()) @db.Uuid
+  number Int @unique @default(autoincrement())
+  kind String @default("SUPPORT") @db.VarChar(16)
+  category String @db.VarChar(24)
+  title String @db.VarChar(160)
+  body String @db.VarChar(10000)
+  status String @default("OPEN") @db.VarChar(16)
+  priority String @default("NORMAL") @db.VarChar(8)
+  version Int @default(0)
+  requesterId String? @db.Uuid
+  assigneeId String? @db.Uuid
+  targetKind String? @db.VarChar(24)
+  targetId String? @db.Uuid
+  /// Original moderation report, if raised in the community/review UI.
+  sourceKey String? @unique @db.VarChar(96)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  requester User? @relation("supportRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+  assignee User? @relation("supportAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  messages SupportMessage[]
+  watchers SupportWatcher[]
+  events SupportEvent[]
+  @@index([kind, status, updatedAt])
+  @@index([requesterId, updatedAt])
+  @@index([assigneeId, status])
+  @@index([targetKind, targetId])
+}
+model SupportMessage {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  authorId String? @db.Uuid
+  body String @db.VarChar(10000)
+  internal Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  @@index([ticketId, createdAt])
+}
+model SupportWatcher {
+  ticketId String @db.Uuid
+  userId String @db.Uuid
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([ticketId, userId])
+  @@index([userId])
+}
+model SupportEvent {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  actorId String? @db.Uuid
+  action String @db.VarChar(1000)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([ticketId, createdAt])
+}
+/// Moderation measure against an account. MUTE blocks publishing, SUSPEND blocks sign-in.
+/// Active while not lifted and endsAt is in the future (or null = until lifted).
+model UserSanction {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  kind String @db.VarChar(16)
+  /// Shown to the affected person.
+  reason String @db.VarChar(500)
+  /// Team-only reasoning.
+  note String @default("") @db.VarChar(1000)
+  ticketId String? @db.Uuid
+  createdById String? @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  endsAt DateTime? @db.Timestamptz(3)
+  liftedAt DateTime? @db.Timestamptz(3)
+  liftedById String? @db.Uuid
+  user User @relation("sanctioned", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("sanctionIssuer", fields: [createdById], references: [id], onDelete: SetNull)
+  liftedBy User? @relation("sanctionLifter", fields: [liftedById], references: [id], onDelete: SetNull)
+  @@index([userId, kind, liftedAt])
+  @@index([createdAt])
+}
+model StaffAudit {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String? @db.Uuid
+  action String @db.VarChar(100)
+  target String @db.VarChar(100)
+  detail Json @default("{}")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([createdAt])
+}
+model ImprovementIdea {
+  id String @id @default(uuid()) @db.Uuid
+  authorId String? @db.Uuid
+  anonymous Boolean @default(false)
+  title String @db.VarChar(160)
+  body String @db.VarChar(10000)
+  status String @default("REVIEW") @db.VarChar(16)
+  response String @default("") @db.VarChar(3000)
+  version Int @default(0)
+  /// Permanent acceptance records recognition once, even if the idea is later postponed.
+  acceptedAt DateTime? @db.Timestamptz(3)
+  hiddenAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  votes ImprovementVote[]
+  comments ImprovementComment[]
+  roadmap RoadmapItem[]
+  @@index([createdAt])
+  @@index([authorId, acceptedAt])
+}
+model ImprovementVote {
+  ideaId String @db.Uuid
+  userId String @db.Uuid
+  value Int
+  idea ImprovementIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([ideaId, userId])
+  @@index([userId])
+}
+model ImprovementComment {
+  id String @id @default(uuid()) @db.Uuid
+  ideaId String @db.Uuid
+  authorId String? @db.Uuid
+  body String @db.VarChar(3000)
+  hiddenAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  idea ImprovementIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  @@index([ideaId, createdAt])
+}
+model SupportFaq {
+  id String @id @default(uuid()) @db.Uuid
+  question String @db.VarChar(200)
+  answer String @db.VarChar(10000)
+  category String @db.VarChar(60)
+  position Int @default(0)
+  published Boolean @default(false)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@index([published, position])
+}
+model RoadmapItem {
+  id String @id @default(uuid()) @db.Uuid
+  title String @db.VarChar(160)
+  body String @db.VarChar(5000)
+  status String @default("REVIEW") @db.VarChar(16)
+  position Int @default(0)
+  published Boolean @default(false)
+  ideaId String? @db.Uuid
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  idea ImprovementIdea? @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  @@index([published, position])
+}
+model MediaStats {
+  mediaId String @id @db.Uuid
+  type MediaType
+  /// Public library entries with a status.
+  members Int
+  /// Members who completed the title or logged at least one viewing.
+  watchers Int
+  views Int
+  ratings Int
+  meanScore Float?
+  /// Bayesian average towards the mean of all public ratings (prior weight 5).
+  weightedScore Float?
+  favorites Int
+  watchedRank Int?
+  scoreRank Int?
+  favoritesRank Int?
+  membersRank Int?
+  updatedAt DateTime @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@index([type, watchedRank])
+  @@index([type, scoreRank])
+  @@index([type, favoritesRank])
+  @@index([type, membersRank])
+}
+
+/// Season chart (AniChart-like) of series with episodes in a season, precomputed by the worker.
+/// season: "2026-FALL"; kind: NEW (series premiere), RETURNING (new season), CONTINUING.
+model CalendarSeasonEntry {
+  season String @db.VarChar(11)
+  mediaId String @db.Uuid
+  kind String @db.VarChar(10)
+  rank Int
+  startDate DateTime? @db.Date
+  seasonNumber Int?
+  nextEpisodeSeason Int?
+  nextEpisodeNumber Int?
+  nextEpisodeDate DateTime? @db.Date
+  network String? @db.VarChar(120)
+  networkLogo String? @db.VarChar(200)
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([season, mediaId])
+  @@index([season, rank])
+}
+
+/// Movie releases per country (kind: CINEMA or DIGITAL) from TMDB release dates.
+model CalendarRelease {
+  region String @db.VarChar(2)
+  mediaId String @db.Uuid
+  kind String @db.VarChar(8)
+  date DateTime @db.Date
+  rank Int
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([region, mediaId, kind])
+  @@index([region, date])
+}
+
+/// Release day of a movie per country (kind: CINEMA = theatrical, DIGITAL = streaming/VOD),
+/// kept up to date by the worker for movies someone plans or watches.
+model MediaReleaseDate {
+  mediaId String @db.Uuid
+  region String @db.VarChar(2)
+  kind String @db.VarChar(8)
+  date DateTime @db.Date
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([mediaId, region, kind])
+  @@index([region, date])
+}

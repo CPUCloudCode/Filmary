@@ -1,0 +1,405 @@
+import {
+  Module,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Req,
+  Res,
+  Param,
+  Query,
+  Body,
+  Inject,
+  HttpCode,
+  BadRequestException,
+  NotFoundException,
+  ConflictException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ApiTags, ApiCookieAuth, ApiConsumes } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import {
+  exportOptions,
+  transferOptions,
+  transferMergePolicy,
+  visibility,
+} from '@filmary/contracts';
+import { AuthModule } from '../auth/auth.module.js';
+import { AuthService } from '../auth/auth.service.js';
+import { DB, ENV, type PrismaClient, type Environment } from '../platform.js';
+
+const active = ['QUEUED', 'MATCHING', 'PREVIEW', 'IMPORTING', 'UNDOING'];
+const summary = {
+  total: 0,
+  ready: 0,
+  review: 0,
+  skipped: 0,
+  applied: 0,
+  processed: 0,
+  warnings: [],
+};
+const select = {
+  id: true,
+  kind: true,
+  status: true,
+  filename: true,
+  summary: true,
+  error: true,
+  createdAt: true,
+  expiresAt: true,
+  options: true,
+} as const;
+function toTransfer<T extends { options: unknown }>(row: T) {
+  const { options, ...data } = row;
+  const value =
+    typeof options === 'object' && options && 'visibility' in options
+      ? options.visibility
+      : undefined;
+  const parsed = transferOptions.shape.visibility.safeParse(value);
+  const merge = transferOptions.shape.mergePolicy.safeParse(
+    typeof options === 'object' && options && 'mergePolicy' in options
+      ? options.mergePolicy
+      : undefined,
+  );
+  return {
+    ...data,
+    visibility: parsed.success ? parsed.data : 'PRIVATE',
+    mergePolicy: merge.success ? merge.data : 'KEEP',
+  };
+}
+function id(value: string) {
+  if (!z.uuid().safeParse(value).success) throw new BadRequestException('Ungültige ID.');
+  return value;
+}
+@ApiTags('Data transfers')
+@ApiCookieAuth()
+@Controller('me/transfers')
+class TransfersController {
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(DB) private readonly db: PrismaClient,
+    @Inject(ENV) private readonly env: Environment,
+  ) {}
+
+  private async owned(req: Request, transferId: string) {
+    const session = await this.auth.require(req);
+    const row = await this.db.dataTransfer.findFirst({
+      where: { id: id(transferId), userId: session.userId, expiresAt: { gt: new Date() } },
+    });
+    if (!row) throw new NotFoundException('Übertragung nicht gefunden oder abgelaufen.');
+    return row;
+  }
+  @Get() async list(@Req() req: Request) {
+    const session = await this.auth.require(req);
+    const items = await this.db.dataTransfer.findMany({
+      where: { userId: session.userId, expiresAt: { gt: new Date() } },
+      select,
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+    return { items: items.map(toTransfer) };
+  }
+  @Post('export') @HttpCode(202) async export(@Req() req: Request, @Body() input: unknown) {
+    const session = await this.auth.require(req);
+    const options = exportOptions.safeParse(input === undefined ? {} : input);
+    if (!options.success) throw new BadRequestException('Ungültige Exportauswahl.');
+    const suffix = options.data.format === 'archive' ? 'export' : options.data.format;
+    return this.create(session.userId, 'EXPORT', `filmary-${suffix}.zip`, options.data, null, '');
+  }
+  @Post('import')
+  @HttpCode(202)
+  @ApiConsumes('application/octet-stream')
+  async upload(@Req() req: Request) {
+    const session = await this.auth.require(req);
+    if (!this.env.TMDB_ACCESS_TOKEN)
+      throw new ServiceUnavailableException(
+        'TMDB ist nicht konfiguriert. Der Import benötigt echte Metadaten.',
+      );
+    const body: unknown = req.body;
+    if (!Buffer.isBuffer(body) || !body.length || body.length > 10 * 1024 * 1024)
+      throw new BadRequestException('Bitte eine Datei bis 10 MB hochladen.');
+    const filename = z
+      .string()
+      .min(1)
+      .max(160)
+      .regex(/^[^/\\]+\.(zip|csv|xlsx)$/i)
+      .refine((name) =>
+        [...name].every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127),
+      )
+      .safeParse(req.query.filename);
+    let input: unknown;
+    try {
+      input = JSON.parse(typeof req.query.options === 'string' ? req.query.options : '{}');
+    } catch {
+      throw new BadRequestException('Ungültige Importoptionen.');
+    }
+    const options = transferOptions.safeParse(input);
+    if (!filename.success || !options.success)
+      throw new BadRequestException('Dateiname oder Importoptionen ungültig.');
+    const fingerprint = createHash('sha256')
+      .update(body)
+      .update(JSON.stringify(options.data))
+      .digest('hex');
+    const duplicate = await this.db.dataTransfer.findFirst({
+      where: {
+        userId: session.userId,
+        fingerprint,
+        status: { in: active },
+        expiresAt: { gt: new Date() },
+      },
+      select,
+    });
+    if (duplicate) return toTransfer(duplicate);
+    return this.create(
+      session.userId,
+      'IMPORT',
+      filename.data,
+      options.data,
+      new Uint8Array(body),
+      fingerprint,
+    );
+  }
+  private async create(
+    userId: string,
+    kind: string,
+    filename: string,
+    options: object,
+    upload: Uint8Array | null,
+    fingerprint: string,
+  ) {
+    try {
+      return await this.db.$transaction(async (tx) => {
+        // Expiry must not leave the partial unique index occupied until the next sweep.
+        await tx.dataTransfer.deleteMany({ where: { userId, expiresAt: { lte: new Date() } } });
+        const recent = await tx.dataTransfer.count({
+          where: { userId, createdAt: { gt: new Date(Date.now() - 3600000) } },
+        });
+        if (recent >= 10) throw new ConflictException('Maximal zehn Übertragungen pro Stunde.');
+        return toTransfer(
+          await tx.dataTransfer.create({
+            data: {
+              userId,
+              kind,
+              filename,
+              options,
+              upload: upload ? new Uint8Array(upload) : null,
+              fingerprint,
+              summary,
+              expiresAt: new Date(Date.now() + 7 * 86400000),
+            },
+            select,
+          }),
+        );
+      });
+    } catch (error) {
+      if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002')
+        throw new ConflictException(
+          'Eine Übertragung ist noch offen. Bitte abschließen oder abbrechen.',
+        );
+      throw error;
+    }
+  }
+  @Get(':id/rows') async rows(
+    @Req() req: Request,
+    @Param('id') transferId: string,
+    @Query('page') pageValue: unknown,
+    @Query('filter') filterValue: unknown,
+  ) {
+    const job = await this.owned(req, transferId);
+    const page = z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .safeParse(pageValue ?? 1);
+    const filter = z.enum(['all', 'review']).safeParse(filterValue ?? 'all');
+    if (!page.success || !filter.success) throw new BadRequestException('Ungültige Seite.');
+    const where = { transferId, ...(filter.data === 'review' ? { status: 'REVIEW' } : {}) };
+    const [items, total] = await Promise.all([
+      this.db.importRow.findMany({
+        where,
+        orderBy: { position: 'asc' },
+        skip: (page.data - 1) * 50,
+        take: 50,
+        select: {
+          id: true,
+          position: true,
+          payload: true,
+          status: true,
+          candidates: true,
+          message: true,
+          mediaId: true,
+        },
+      }),
+      this.db.importRow.count({ where }),
+    ]);
+    const entries = await this.db.userMediaEntry.findMany({
+      where: {
+        userId: job.userId,
+        mediaId: { in: items.flatMap((row) => (row.mediaId ? [row.mediaId] : [])) },
+      },
+      select: { mediaId: true, status: true, rating: true },
+    });
+    const byMedia = new Map(entries.map(({ mediaId, ...entry }) => [mediaId, entry]));
+    return {
+      items: items.map(({ mediaId, ...row }) => ({
+        ...row,
+        existingEntry: mediaId ? (byMedia.get(mediaId) ?? null) : null,
+      })),
+      total,
+      page: page.data,
+    };
+  }
+  @Patch(':id/rows/:rowId') async resolve(
+    @Req() req: Request,
+    @Param('id') transferId: string,
+    @Param('rowId') rowId: string,
+    @Body() body: unknown,
+  ) {
+    const job = await this.owned(req, transferId);
+    const input = z
+      .union([
+        z.object({ skip: z.literal(true) }).strict(),
+        z.object({ tmdbId: z.string().regex(/^[1-9]\d{0,10}$/) }).strict(),
+      ])
+      .safeParse(body);
+    if (!input.success) throw new BadRequestException('Bitte TMDB-ID auswählen oder überspringen.');
+    return this.db.$transaction(async (tx) => {
+      const claimed = await tx.dataTransfer.updateMany({
+        where: { id: job.id, status: 'PREVIEW' },
+        data: { status: 'MATCHING' },
+      });
+      if (!claimed.count) throw new ConflictException('Vorschau wird gerade verarbeitet.');
+      const row = await tx.importRow.findFirst({
+        where: { id: id(rowId), transferId, status: { in: ['REVIEW', 'READY', 'SKIPPED'] } },
+      });
+      if (!row) throw new NotFoundException('Zeile nicht gefunden.');
+      const payload = row.payload as Record<string, unknown>;
+      await tx.importRow.update({
+        where: { id: row.id },
+        data:
+          'skip' in input.data
+            ? { status: 'SKIPPED', message: 'Manuell übersprungen.' }
+            : {
+                payload: { ...payload, tmdbId: input.data.tmdbId },
+                status: 'PENDING',
+                mediaId: null,
+                message: null,
+              },
+      });
+      return { ok: true };
+    });
+  }
+  @Post(':id/confirm') @HttpCode(202) async confirm(
+    @Req() req: Request,
+    @Param('id') transferId: string,
+    @Body() body: unknown,
+  ) {
+    const job = await this.owned(req, transferId);
+    const parsed = z
+      .object({
+        skipUnresolved: z.boolean().default(false),
+        visibility: visibility.optional(),
+        mergePolicy: transferMergePolicy.optional(),
+      })
+      .strict()
+      .safeParse(body ?? {});
+    if (!parsed.success) throw new BadRequestException('Ungültige Bestätigung.');
+    return this.db.$transaction(async (tx) => {
+      const claimed = await tx.dataTransfer.updateMany({
+        where: { id: job.id, status: 'PREVIEW' },
+        data: {
+          status: 'IMPORTING',
+          options: {
+            ...(job.options as object),
+            visibility: parsed.data.visibility ?? toTransfer(job).visibility,
+            mergePolicy: parsed.data.mergePolicy ?? toTransfer(job).mergePolicy,
+          },
+        },
+      });
+      if (!claimed.count) throw new ConflictException('Import ist nicht zur Bestätigung bereit.');
+      const pending = await tx.importRow.count({
+        where: { transferId, status: { in: ['PENDING', 'REVIEW'] } },
+      });
+      if (pending && !parsed.data.skipUnresolved)
+        throw new ConflictException(
+          'Offene Zuordnungen bitte prüfen oder ausdrücklich überspringen.',
+        );
+      if (!(await tx.importRow.count({ where: { transferId, status: 'READY' } })))
+        throw new ConflictException('Keine zugeordneten Titel vorhanden.');
+      await tx.importRow.updateMany({
+        where: { transferId, status: { in: ['PENDING', 'REVIEW'] } },
+        data: { status: 'SKIPPED', message: 'Bei Bestätigung übersprungen.' },
+      });
+      await tx.auditEvent.create({ data: { userId: job.userId, action: 'data.import.confirmed' } });
+      return { ok: true };
+    });
+  }
+  @Post(':id/retry') @HttpCode(202) async retry(
+    @Req() req: Request,
+    @Param('id') transferId: string,
+  ) {
+    const job = await this.owned(req, transferId);
+    const resume = (job.summary as Record<string, unknown>).resume;
+    if (
+      job.status !== 'FAILED' ||
+      !['QUEUED', 'MATCHING', 'IMPORTING', 'UNDOING'].includes(String(resume))
+    )
+      throw new ConflictException('Diese Übertragung kann nicht fortgesetzt werden.');
+    try {
+      await this.db.dataTransfer.updateMany({
+        where: { id: job.id, status: 'FAILED' },
+        data: { status: String(resume), error: null },
+      });
+    } catch {
+      throw new ConflictException('Eine andere Übertragung ist noch offen.');
+    }
+    return { ok: true };
+  }
+  @Post(':id/undo') @HttpCode(202) async undo(
+    @Req() req: Request,
+    @Param('id') transferId: string,
+  ) {
+    const job = await this.owned(req, transferId);
+    if (job.kind !== 'IMPORT')
+      throw new ConflictException('Nur Importe können zurückgenommen werden.');
+    try {
+      const result = await this.db.dataTransfer.updateMany({
+        where: { id: job.id, status: { in: ['COMPLETED', 'FAILED', 'CANCELLED'] } },
+        data: { status: 'UNDOING', error: null },
+      });
+      if (!result.count) throw new Error();
+    } catch {
+      throw new ConflictException('Import kann gerade nicht zurückgenommen werden.');
+    }
+    return { ok: true };
+  }
+  @Delete(':id') @HttpCode(204) async cancel(@Req() req: Request, @Param('id') transferId: string) {
+    const job = await this.owned(req, transferId);
+    // Already committed rows remain visible; the separate undo action reverses them.
+    await this.db.dataTransfer.updateMany({
+      where: {
+        id: job.id,
+        status: { in: ['QUEUED', 'MATCHING', 'PREVIEW', 'IMPORTING', 'FAILED'] },
+      },
+      data: { status: 'CANCELLED', upload: null },
+    });
+  }
+  @Get(':id/download') async download(
+    @Req() req: Request,
+    @Param('id') transferId: string,
+    @Res() res: Response,
+  ) {
+    const job = await this.owned(req, transferId);
+    if (job.kind !== 'EXPORT' || job.status !== 'COMPLETED' || !job.download)
+      throw new NotFoundException('Export ist noch nicht bereit.');
+    res.attachment(job.filename);
+    res.setHeader('content-type', 'application/zip');
+    return res.send(Buffer.from(job.download));
+  }
+}
+@Module({ imports: [AuthModule], controllers: [TransfersController] })
+export class TransfersModule {}

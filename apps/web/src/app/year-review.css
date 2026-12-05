@@ -1,0 +1,725 @@
+/* Personal year in review */
+.year-page {
+  display: grid;
+  gap: 24px;
+}
+.year-skeleton {
+  height: 420px;
+  border-radius: var(--r-lg);
+}
+.year-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+  min-height: 280px;
+  padding: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 70% 120% at 0% 0%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+}
+.year-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.28;
+  filter: saturate(1.1) blur(1px);
+}
+.year-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    100deg,
+    var(--surface) 20%,
+    color-mix(in srgb, var(--surface) 70%, transparent) 60%,
+    color-mix(in srgb, var(--surface) 30%, transparent)
+  );
+}
+.year-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.year-hero h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 54px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.year-intro {
+  max-width: 52ch;
+  margin: 12px 0 0;
+  color: var(--text-2);
+}
+.year-partial {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.year-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+.year-switch button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.year-switch button[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.year-hero-stat {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  flex: none;
+}
+.year-hero-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.year-hero-stat strong {
+  font-size: clamp(56px, 9vw, 96px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, var(--text), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.year-hero-unit {
+  font-size: 18px;
+  font-weight: 600;
+}
+.year-hero-note {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.year-change {
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.year-change.is-up {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+.year-change.is-down {
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+.year-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.year-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.year-stats dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.year-stats dt svg {
+  color: var(--accent);
+}
+.year-stats dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.year-stats span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.year-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.year-grid .panel .caption {
+  margin: -6px 0 14px;
+}
+.year-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+}
+.year-bars li {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.year-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 150px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.year-bar span {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface-3));
+  transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.year-bars li.is-top .year-bar span {
+  background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+}
+.year-bar-label {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.year-weekday-list,
+.year-genres ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.year-weekday-list li,
+.year-genres li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.year-genres li {
+  grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) auto;
+}
+.year-hbar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.year-hbar span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface-3));
+}
+.year-weekday-list li.is-top .year-hbar span,
+.year-genres li:first-child .year-hbar span {
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+}
+.year-hbar-value {
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.year-genre-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.year-moments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.year-moment {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+a.year-moment:hover,
+a.year-moment:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.year-moment.is-record {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border-color: var(--accent-line);
+  background:
+    radial-gradient(
+      ellipse 80% 120% at 100% 100%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+}
+.year-moment.is-record strong {
+  font-size: 20px;
+}
+.year-moment.is-record > span:last-child {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.year-moment-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.year-moment-poster {
+  flex: none;
+  width: 46px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.year-moment-poster img,
+.year-title-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.year-moment-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.year-moment-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.year-moment-text > span:last-child {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.year-titles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.year-titles li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.year-rank {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.year-titles li:first-child .year-rank {
+  color: var(--accent);
+}
+.year-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  border-radius: var(--r);
+  color: inherit;
+  text-decoration: none;
+}
+.year-title:hover,
+.year-title:focus-visible {
+  background: var(--surface-2);
+}
+.year-title-poster {
+  flex: none;
+  width: 42px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.year-title-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.year-title-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.year-title-text span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.year-score {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.year-note {
+  margin: 0;
+}
+
+/* Home teaser inside "Your numbers" */
+.year-teaser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r);
+  background: var(--accent-soft);
+  color: inherit;
+  text-decoration: none;
+}
+.year-teaser > svg:first-child {
+  flex: none;
+  color: var(--accent);
+}
+.year-teaser > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.year-teaser small {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.year-teaser:hover > svg:last-child,
+.year-teaser:focus-visible > svg:last-child {
+  transform: translateX(2px);
+}
+
+@media (max-width: 1000px) {
+  .year-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .year-grid,
+  .year-moments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .year-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px 20px;
+  }
+  .year-hero-stat {
+    justify-items: start;
+    text-align: left;
+  }
+  .year-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .year-bar {
+    height: 110px;
+  }
+  .year-bars {
+    gap: 3px;
+  }
+  .year-bar-label {
+    font-size: 9px;
+  }
+  .year-genres li {
+    grid-template-columns: minmax(70px, 110px) minmax(0, 1fr);
+  }
+  .year-genres .year-hbar-value {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .year-bar span {
+    transition: none;
+  }
+}
+
+/* Hero actions: two buttons of one height, readable in both themes. */
+.year-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.year-hero-actions .story-button {
+  height: 42px;
+  padding: 0 20px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.year-hero-actions .story-button.year-story-open {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+.year-hero-actions .story-button.year-share-open {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--text);
+  backdrop-filter: blur(8px);
+}
+.year-hero-actions .story-button.year-share-open:hover {
+  border-color: var(--text-3);
+  filter: none;
+}
+.share-dialog {
+  display: grid;
+  gap: 20px;
+}
+.share-block {
+  display: grid;
+  gap: 10px;
+}
+.share-block h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+}
+.share-block p {
+  margin: 0;
+}
+.share-block + .share-block {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.share-preview {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.share-preview img {
+  display: block;
+  width: min(100%, 300px);
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+}
+.share-preview-skeleton {
+  width: min(100%, 300px);
+  aspect-ratio: 4 / 5;
+}
+.share-block .feed-url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.share-block .feed-url > button {
+  flex: none;
+}
+.share-block .feed-url input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.shared-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.shared-owner:hover span {
+  text-decoration: underline;
+}
+.shared-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+.shared-cta p {
+  margin: 0;
+}
+
+/* Sharing: link, messengers and sending to friends */
+.share-body {
+  display: grid;
+  gap: 18px;
+}
+.share-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.share-app:hover,
+.share-app:focus-visible {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.share-app-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.share-app-icon svg {
+  display: block;
+}
+/* X follows the text colour; the other logos keep their own colours. */
+.share-app-icon.is-x {
+  color: var(--text);
+}
+.send-friends {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+  max-height: 260px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+.send-friend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  cursor: pointer;
+}
+.send-friend.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.send-friend > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.send-friend strong,
+.send-friend small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.send-friend small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.notif-shared {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.notif-shared > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.notif-shared q {
+  color: var(--text-2);
+  font-style: italic;
+}
+.notif-shared-poster {
+  flex: none;
+  width: 34px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.notif-shared-poster img {
+  display: block;
+  width: 100%;
+}
+.notif-type.type-shared {
+  background: var(--accent);
+}

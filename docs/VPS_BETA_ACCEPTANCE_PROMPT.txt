@@ -1,0 +1,184 @@
+SPAETERE PHASE: Nur nach ausdruecklichem Auftrag zur Beta-Abnahme ausfuehren.
+Aktuell wird ausschliesslich die Umgebung vorbereitet; siehe VPS_CODEX_PROMPT.txt.
+
+Du arbeitest direkt auf meinem VPS am Filmary-Deployment. Richte den Betrieb ein
+und führe die Produktionsabnahme für eine erste öffentliche Beta vollständig durch.
+Lies zuerst AGENTS.md, docs/DEPLOYMENT.md, docs/OPERATIONS.md und die zum
+ausgewählten Release gehörenden Compose-/Caddy-/Identity-Dateien.
+
+Arbeite eigenständig, sichere vorhandene Daten und dokumentiere die Ergebnisse.
+Baue niemals Images auf dem VPS. Verwende ausschließlich die bereits außerhalb
+des Servers gebauten, versionierten Release-Images. Erfinde keine Zugangsdaten,
+Betreiberangaben, Mailadressen, Domainnamen oder erfolgreiche Prüfergebnisse.
+
+1. Bestand und fehlende Angaben
+
+Prüfe Distribution, Architektur, RAM, Swap, CPU, Plattenplatz, Docker/Compose,
+laufende Projekte, vorhandene Volumes, belegte Ports und den bestehenden
+SSH-Zugang. Ermittle Checkout und Release-Version aus den vorhandenen Dateien.
+Keine bestehenden Projekte überschreiben. Bei einer Bestandsinstallation Daten,
+Konten, Issuer, Passwörter der DB-Rollen und Sitzungen erhalten. Vor Änderungen
+ein überprüfbares Backup erstellen. Keine Volume-Resets, kein db push, keine
+ungeprüften destruktiven Migrationen und keine Kopie laufender DB-Verzeichnisse.
+
+Suche die benötigten Werte zuerst in der vorhandenen privaten Serverkonfiguration,
+ohne sie auszugeben. Frage fehlende Werte gesammelt ab:
+- App-, Identity- und Support-Domain sowie ACME-Kontakt;
+- veröffentlichter Release-Tag und private Registry-Zugangsberechtigung;
+- SMTP-Relay, Port, Benutzer und verifizierter Absender; Zugangsdaten über eine
+  geschützte Konfigurationsquelle bereitstellen lassen;
+- meine ausdrücklich freigegebene Testmailadresse;
+- LEGAL_NAME, LEGAL_ADDRESS, LEGAL_EMAIL und tatsächliche Dienstleister;
+- verschlüsseltes Offsite-Backupziel, Zugang und gewünschte Aufbewahrung/RPO/RTO;
+- externes Monitoring-/Alarmziel und erlaubte Testmöglichkeiten.
+Bis zu einer Antwort erledigst du alle unabhängigen Prüfungen. Fehlende Werte
+bleiben offene Freigabekriterien. Secrets gehören nur in geschützte Dateien oder
+Secret Stores, niemals in Chat, Shell-Argumente, Prozesslisten, Logs oder Git.
+
+2. Release und sichere Erstkonfiguration
+
+Verwende den vorhandenen Release-Tag und prüfe dessen Commit-/Image-Zuordnung.
+Der Abnahmestand und verbleibende Herstellerbefunde stehen in docs/VALIDATION.md
+(Ergänzung vom 22. November). Prüfe die zugehörigen Release-Digests erneut; weder
+einen fehlenden Herstellerfix noch eine geringe Erreichbarkeit mit CVE-Freiheit
+gleichsetzen. Alle zehn Filmary-Release-Images müssen verfügbar sein, einschließlich
+database, gateway und identity mit ihren geprüften Dependency-Fixes. Keine JARs
+oder Go-Abhängigkeiten auf dem VPS von Hand austauschen.
+Kein latest, kein Tag-Überschreiben, keine Builds und keine Entwicklungstools
+auf dem VPS nachinstallieren, um dort doch zu bauen. Vorhandene Registry-Logins
+verwenden; neue Tokens nur mit read:packages. Keine produktiven Secrets erzeugen,
+falls gültige Werte bereits bestehen. Separate Zufallsgeheimnisse beim Erststart;
+die beiden Session-Schlüssel müssen unterschiedliche 64-stellige Hexwerte sein.
+chmod 600 für die Env-Datei und restriktive Rechte für Backup-/Secret-Verzeichnisse.
+
+Passe ausschließlich die Serverkonfiguration des Release an. Prüfe:
+docker compose -p filmary-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+Wenn Node verfügbar ist, zusätzlich: node scripts/check-production.mjs
+Bei abweichendem Env-Dateipfad FILMARY_ENV_FILE setzen. Niemals das vollständige
+gerenderte Compose ausgeben: Es enthält Secrets.
+Images ziehen und mit up -d --no-build --wait starten; nur betroffene Dienste
+aktualisieren. Migrationen müssen vor API/Worker erfolgreich abgeschlossen sein.
+Alte Release-Version und Rückweg dokumentieren; kein Schema-Downgrade erzwingen.
+
+3. Staff-Owner prüfen
+
+Bei einem neuen Realm die öffentliche Registrierung zunächst geschlossen halten.
+Ein kontrolliertes Konto mit verifizierter E-Mail und MFA nach dem Betriebshandbuch
+als Owner einrichten. Eine vorhandene Owner-Zuordnung erhalten. Die Bindung an die
+IdP-Identität mit dem Owner-Login über /api/staff/me prüfen. Danach die allgemeine
+Registrierung freigeben.
+
+4. Netzwerk, SSH, DNS und TLS
+
+SSH-Schlüsselzugang in einer zweiten Verbindung prüfen, bevor du Passwortlogin
+oder Rootlogin deaktivierst. Aktuellen SSH-Port und bestehende notwendige
+Firewallregeln erhalten. SSH erlauben, bevor eine Firewall eingeschaltet wird.
+Öffentlich nur den tatsächlichen SSH-Zugang und Gateway TCP 80/443 zulassen.
+Docker-Publishing umgeht häufig UFW: IPv4 und IPv6 und die tatsächlich gebundenen
+Ports kontrollieren. Postgres, Identity-DB, beide Redis-Instanzen, APIs, Next.js-
+Ports, Keycloak 8080/9000 und Mailpit dürfen nicht öffentlich erreichbar sein.
+Andere bestehende Projekte und Zugänge nicht versehentlich aussperren.
+
+Solange BETA_GATE=on ist, müssen fehlende Zugangsdaten und ein erfundener
+Authorization: Bearer-Header auf allen drei Hosts weiterhin die Basic-Sperre
+auslösen, insbesondere vor Registrierung und App-/Support-APIs. Nur die eng
+begrenzte Keycloak-Konto-API auf dem Identity-Host darf Bearer-Credentials an
+Keycloaks eigene Tokenprüfung weiterreichen. Pfadmanipulationen dürfen diese
+Ausnahme nicht erweitern. Vor dem öffentlichen Umschalten auf off nachweisen.
+
+A-/AAAA-Records aller drei Domains gegen die tatsächlichen IPs prüfen. Defekte
+AAAA-Records nicht ignorieren. Caddy-Konfiguration validieren; erfolgreiche ACME-
+Ausstellung und Erneuerbarkeit nachweisen. Von außen gültige Zertifikatskette,
+Hostnamen und Ablaufdatum, HTTP-zu-HTTPS-Umleitung und HSTS prüfen.
+Am Identity-Host müssen /admin, /metrics, /health und der Master-Realm gesperrt
+sein. OIDC-Discovery/Login/Registrierung für den Filmary-Realm bleiben erreichbar.
+Hostnamen, Issuer, Redirect-URIs und Cookie-Eigenschaften konsistent prüfen.
+Keycloak darf ausschließlich optimiert im Production-Modus laufen. Administration
+über Tunnel/VPN oder internen CLI-Zugang, ohne öffentliche Admin-Ports. Bootstrap-
+Admin nach Einrichtung durch persönliche MFA-gesicherte Admin-Konten ersetzen.
+
+5. SMTP und öffentliche Betreiberangaben
+
+Port 587/STARTTLS zum vorhandenen Relay und Zertifikatsprüfung kontrollieren.
+SPF, DKIM und DMARC anhand der tatsächlichen Absenderdomain prüfen; keine
+fremden DNS-Einträge überschreiben. SMTP für Keycloak UND Worker testen.
+Testmails ausschließlich an meine ausdrücklich freigegebene Testadresse senden.
+Registrierung mit tatsächlich zugestellter Verifikationsmail, Passwort-Reset
+und eine aktivierte Filmary-Benachrichtigung testen. Keine Secrets in Logs.
+Bei existierendem Realm dessen SMTP- und Löschkonfiguration gezielt aktualisieren;
+ein erneuter JSON-Import ändert einen existierenden Realm nicht. Insbesondere
+delete_account und die Account-Rolle delete-account prüfen. Der komplette
+Kontolöschablauf muss App-Daten, andere Sitzungen und die IdP-Identität entfernen;
+Abbruch muss klar angezeigt werden. Nur eigene exakt bezeichnete Testkonten löschen.
+
+Die vom Betreiber gelieferten LEGAL_* setzen. /api/legal muss configured=true
+liefern; /privacy muss die korrekten Angaben und tatsächlichen Dienstleister
+darstellen. Keine juristischen Platzhalter als fertige Datenschutzerklärung
+ausgeben. TMDB-Attribution/Logo, reale Metadaten und externe Anbieterhinweise prüfen.
+
+6. Kapazität, Redis und Stabilität
+
+Die Containergrenzen im Produktions-Compose auf den konkreten Host abstimmen.
+Einzelsummen von Maximalgrenzen sind keine Kapazitätsgarantie. RAM-Reserve,
+Swap-Nutzung, OOM-Ereignisse, PIDs, Plattenplatz und rotierende Logs prüfen.
+Redis-Sitzungen/Queues: persistent, noeviction, vm.overcommit_memory=1.
+redis-cache: getrennte Instanz, allkeys-lru, eigene Speichergrenze, ersetzbar.
+REDIS_MAXMEMORY und REDIS_CACHE_MAXMEMORY müssen unter ihren Containergrenzen
+mit ausreichend Overhead liegen. CACHE_REDIS_URL darf nicht zur Session-Instanz
+zeigen. Datenbankspeicher und Bilderwachstum berücksichtigen.
+
+Unter kleiner, schrittweise gesteigerter Last Latenzen, Fehlerrate, CPU/RAM,
+Redis-Belegung und Queue-Alter messen. Keine ungebremsten Lasttests oder parallelen
+Builds/Scans neben Produktion. Vor jeder ressourcenintensiven Prüfung begrenzen
+und abbrechen, wenn die Hostreserve schwindet. Container-CVE-/Dependency-Nachweise
+für genau die Release-Digests bevorzugt von Buildrechner/CI verwenden. Rohzahlen
+nach Herstellerstatus und Erreichbarkeit bewerten, keine ungeprüften pauschalen
+Ausnahmen. Bei lokal nötigem Scan ohne Docker-Socket, seriell mit festen RAM-/CPU-
+Grenzen arbeiten. Ein abgebrochener Scan ist keine Sicherheitsfreigabe.
+
+7. Monitoring und Backups tatsächlich in Betrieb nehmen
+
+Externe Checks für App /api/health/ready, Support und Identity-Discovery einrichten.
+Zertifikatsablauf, RAM/Swap/OOM, Disk/Inodes, Redis-Belegung (früh alarmieren,
+Readiness fällt ab 90 %), Redis-Schreibfehler, Worker-Heartbeat, fehlgeschlagene
+Jobs, älteste wartende Jobs und Backup-Alter überwachen. Alerts müssen ein
+verifiziertes externes Ziel erreichen. Einen kontrollierten Probealarm testen.
+Ein Docker-Healthcheck allein startet einen ungesunden Dienst nicht neu.
+Keine öffentlichen unauthentifizierten Dashboards oder Metrics-Ports freigeben.
+
+Automatische logische Backups von App- und Identity-DB sowie benötigter
+Konfiguration, Caddy-Persistenz und getrennt geschützten Secrets einrichten.
+Backups verschlüsseln, Offsite-Ziel tatsächlich beschreiben, Fehler alarmieren,
+Aufbewahrung und freien Speicher prüfen. Ein lokales Dump allein genügt nicht.
+Redis-Verlust bedeutet Sitzungsverlust; die Import-Outbox liegt in PostgreSQL.
+
+Ein Backup vom Offsite-Ziel zurückholen und ausschließlich in ein neues isoliertes
+Restore-Projekt mit neuen Volumes und ohne öffentliche Ports einspielen. Keine
+produktiven Daten überschreiben; keine offenen Queues/SMTP-Jobs aus der Kopie
+an echte Empfänger senden. Vor dem App-Restore in die frisch initialisierte Kopie
+scripts/prepare-database-restore.sql mit psql -v ON_ERROR_STOP=1
+-v isolated_restore=1 ausführen, dann pg_restore --clean --if-exists
+--exit-on-error --no-owner --role=filmary_migrator verwenden. Sonst können die
+frischen Default-Grants zusätzliche App-Rechte hinterlassen. Anschließend alle
+tests/database/*.sql auf der Kopie ausführen: App darf keine Owner-Zuordnung
+löschen, Worker darf keine Nutzertabellen lesen. Rollen, Migrationen, Identity und vorhandene Daten
+prüfen; soweit sicher möglich Login und Bibliothek in der isolierten Kopie testen.
+Wiederherstellungsdauer und erreichbares RPO/RTO protokollieren. Nur die während
+dieser Probe erzeugten Ressourcen anschließend eindeutig identifizieren/aufräumen.
+
+8. Abnahme und Ergebnis
+
+Mit eigenen Testkonten prüfen: anonym gesperrte persönliche Endpunkte, echter
+OIDC-Login/Logout, Verifikation/Reset, HttpOnly/Secure-Cookies, Origin-/CSRF-
+Ablehnung, Rollenabgrenzung, privater Eintrag/Notiz, Freunde/Blockieren, echte
+Suche/Titeldetail, Speichern in Bibliothek, Bild-Upload, Support/Staff und komplette
+Kontolöschung. Keine fremden Konten oder Inhalte bearbeiten.
+
+Lege einen bereinigten Abnahmebericht mit Zeitpunkt, Release-Commit/Digests,
+geprüften Domains, Prüfschritten, Ergebnissen, gemessenen Ressourcen, Backup-/
+Restore-Nachweis und Rückweg an. Keine Secrets, Dumps, Token-URLs oder unnötigen
+personenbezogenen Inhalte im Bericht. Trenne BESTANDEN, FEHLGESCHLAGEN und NICHT
+GEPRÜFT. Für jedes offene Kriterium benenne genau die fehlende Information oder
+Maßnahme. Gib nur dann GO für die öffentliche Beta, wenn alle verpflichtenden
+Kriterien tatsächlich bestanden sind. Keine Freigabe aus bloßen Healthchecks
+oder aus bereits vorher lokal bestandenen Tests ableiten.

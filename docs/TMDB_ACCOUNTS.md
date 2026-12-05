@@ -1,0 +1,155 @@
+# TMDB-Kontoverbindung und Abgleich
+
+Unter **Einstellungen → Verbindungen** kann ein eigenes TMDB-Konto verbunden werden. Filmary
+bleibt der Speicher für persönliche Daten. Die Anbindung funktioniert auch mit auf beiden Seiten
+befüllten Bibliotheken; manuelle Übertragungen beginnen mit einer prüfbaren Vorschau.
+
+## Einrichtung und Sicherheit
+
+Die API verwendet das bestehende serverseitige `TMDB_ACCESS_TOKEN` (API Read Access Token),
+keine zusätzliche Client-ID und kein zusätzliches Client-Secret. Ohne Konfiguration erscheint ein
+offener Hinweis. `APP_ORIGIN` bestimmt die öffentliche Callback-Adresse.
+
+`POST /api/tmdb/connect` prüft Filmary-Sitzung, Origin und CSRF und erzeugt einen TMDB-Request-Token.
+Die Zustimmung erfolgt auf TMDB. Der Callback prüft einen zufälligen, einmaligen State, die
+ursprüngliche Filmary-Sitzung, den Request-Token und die Zustimmung; der State gilt zehn Minuten.
+Die API tauscht den Token gegen eine Sitzung und prüft das TMDB-Konto. Eindeutige DB-Constraints
+verhindern, dass dasselbe TMDB-Konto gleichzeitig mehreren Filmary-Konten gehört.
+
+Sitzungen werden mit `SESSION_ENCRYPTION_KEY` verschlüsselt und nie im Browser, in Vorschauen,
+Logs oder Datenexporten ausgegeben. Persönliche TMDB-Antworten werden nicht im Metadaten-Cache
+gespeichert. Wiederverbinden desselben Kontos erhält Einstellungen und Fortschritt; ein Wechsel
+des TMDB-Kontos entfernt alte Zuordnungen und Läufe, erhält aber sämtliche Filmary-Einträge.
+Trennen und Kontolöschung widerrufen die Sitzung bestmöglich und entfernen lokale Zugangsdaten.
+Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nicht mehr entschlüsselbar ist.
+
+## Daten und Grenzen
+
+| Daten                                                                       | TMDB → Filmary                                   | Filmary → TMDB                              |
+| --------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------- |
+| Film-/Serienbewertungen                                                     | Ja, 0,5–10 auf 1–100 umgerechnet                 | Ja, auf halbe TMDB-Punkte gerundet          |
+| Favoriten                                                                   | Ja                                               | Ja                                          |
+| Watchlist                                                                   | Als „Geplant“, ohne aktive Sehstatus zu ersetzen | Ausschließlich der Status „Geplant“         |
+| Eigene öffentliche Rezensionen                                              | Optional als private Entwürfe mit Spoilerschutz  | Kein dokumentierter TMDB-API-Schreibzugriff |
+| Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen, eigene Listen | Keine Übernahme                                  | Keine Übernahme                             |
+
+Eine Bewertung erfindet weder Sichtungen noch einen Abgeschlossen-Status. Ein abgeschlossener
+Film ohne ausgewählte Bewertung, Favorit oder Watchlist-Zuordnung hat bei TMDB keinen entsprechenden
+Tracking-Eintrag. Filmarys präzise Bewertung bleibt erhalten, wenn sie derselben gerundeten
+TMDB-Bewertung entspricht. Neue Bibliothekseinträge sind immer privat; vorhandene Sichtbarkeit,
+Notizen, Tags, Sichtungen und Fortschritte bleiben erhalten.
+
+Rezensionen werden nur für die abgeglichenen Titel und die gewählte Sprache gesucht, nicht als
+vollständige Liste aller Rezensionen eines TMDB-Kontos. Der Autor muss exakt dem von der Sitzung
+bestätigten TMDB-Benutzernamen entsprechen; Anzeigenamen genügen nicht. Vor der Übernahme wird
+die aktuelle Rezension erneut auf Autor, Titelzuordnung und Textversion geprüft. Bestehende
+Filmary-Rezensionen werden behalten. Optional dürfen ausschließlich unveränderte, zuvor importierte
+private Entwürfe aktualisiert werden. Ein Fingerprint schützt auch Änderungen an Titel und
+Spoilereinstellungen. Veröffentlichte, moderierte oder selbst bearbeitete Texte werden nicht
+überschrieben; absichtlich gelöschte importierte Entwürfe erscheinen nicht erneut. Texte über
+12.000 Zeichen oder leere Texte werden sichtbar übersprungen und nicht still gekürzt.
+
+## Personalisierung und Priorität
+
+Standard für neue Verbindungen: **Nur importieren**, **Nur manuell**, alle drei Datenarten aktiv,
+jeweilige Richtung **Wie Gesamtabgleich**, **Zusammenführen**, **Konflikttitel überspringen**.
+Entfernungen, Rezensionen, Entwurfsaktualisierungen und öffentliches Profilabzeichen sind aus.
+
+Der Gesamtabgleich kann auf Import, Export, beide Richtungen oder Aus gestellt werden. Bewertung,
+Favorit und Watchlist können einzeln ausgeschaltet oder mit einer eigenen Richtung versehen werden.
+Aus schaltet den gesamten Datenabgleich einschließlich Richtungs-Overrides aus; das Profilabzeichen
+bleibt unabhängig davon schaltbar. Jeder Export kann ausgewählte private Werte an TMDB übertragen,
+wo die dortigen Sichtbarkeitseinstellungen gelten; dies wird direkt in der Oberfläche erläutert.
+
+Beim ersten Zusammenführen sind drei Strategien wählbar:
+
+- **Zusammenführen:** Fehlende Bewertungen auffüllen, Favoriten und Planungen vereinigen.
+  Unterschiedliche vorhandene Bewertungen folgen der gewählten Konfliktregel.
+- **Filmary bevorzugen:** Filmary ist bei der ersten Zuordnung die bevorzugte Quelle.
+- **TMDB bevorzugen:** TMDB ist bei der ersten Zuordnung die bevorzugte Quelle.
+
+Bei späteren Abgleichen vergleichen Feld-Snapshots beide Seiten. Eine einseitige Änderung gewinnt,
+soweit die erlaubte Richtung sie übertragen darf. Gleichzeitige Änderungen und verbleibende
+abweichende Bewertungen folgen **Filmary gewinnt**, **TMDB gewinnt** oder **Konflikttitel überspringen**.
+Letzteres überspringt den ganzen Titel einschließlich anderer Felder. TMDB v3 liefert keinen
+zuverlässigen gemeinsamen Änderungszeitpunkt; es wird kein vermeintlich „neuerer“ Wert erfunden.
+Ein Richtungswechsel baut die betroffene Feld-Basis konservativ neu auf; ausgeschaltete Felder
+schreiben keine neue Basis und verändern keine Daten.
+
+**Entfernungen übernehmen** ist ein eigener, standardmäßig ausgeschalteter Schalter. Nur damit
+darf das Entfernen einer Bewertung, eines Favoriten oder einer Planung die Gegenseite leeren.
+Auch bevorzugte Quellen dürfen ohne diese Option keine vorhandenen Werte durch leere ersetzen.
+Bibliothekseinträge, Rezensionen, Sichtungen und Episodenfortschritte werden niemals durch den
+Abgleich gelöscht. Aktive Sehstatus werden auch bei eingeschalteten Entfernungen nicht überschrieben.
+
+## Vorschau, große Bibliotheken und Wiederaufnahme
+
+1. **Speichern**, dann **Vorschau erstellen**. Alle ausgewählten TMDB-Listen werden paginiert
+   gelesen. Veränderte Gesamtzahlen, doppelte IDs und unvollständige Seiten brechen die Vorbereitung ab,
+   bevor fehlende Werte als Entfernungen interpretiert werden können.
+2. Die Vorschau zeigt geplante Importe, Aktualisierungen, Exporte, Entfernungen, Konflikte,
+   Rezensionsentwürfe sowie Beispiele mit Ausgangs- und Zielwerten. Sie gilt eine Stunde.
+   Andere Datenregeln oder ein anderes verbundenes Konto machen sie ungültig. Badge und Zeitplan
+   verändern den Datenplan nicht. Der Badge-Schalter speichert sofort und funktioniert auch während eines Laufs.
+3. **Vorschau anwenden** überträgt genau den gespeicherten Plan. Vor Änderungen werden TMDB-Zustand,
+   lokale Revision und gegebenenfalls Quellrezension erneut geprüft. Zwischenzeitlich veränderte
+   Titel werden übersprungen und benötigen eine neue Vorschau.
+4. Fortschritt und einzelne bestätigte Schreibzugriffe werden in `TmdbSyncRun` und `TmdbSyncTask`
+   gespeichert. Batches bearbeiten höchstens 100 Titel beziehungsweise etwa 30 Sekunden und werden
+   weitergeführt. Ein Prozessneustart liest den gespeicherten Fortschritt; abgeschlossene Titel
+   werden nicht erneut geschrieben. Eine unterbrochene Vorbereitung wird ohne persönliche Änderungen
+   frisch aufgebaut, damit eine konsistente Vorschau entsteht.
+
+Vor jedem Rating-Schreibzugriff wird die gewünschte Watchlist-Wiederherstellung gespeichert:
+TMDB kann beim Bewerten die Watchlist automatisch leeren. Auch bei ausgeschaltetem Watchlist-Abgleich
+wird der zuvor gewählte Zustand erhalten. Geht eine Antwort nach einem tatsächlich erfolgten
+Schreibzugriff verloren, liest der nächste Versuch den Zustand neu und gleicht den unbekannten
+Ausgang mit der gespeicherten Absicht ab. Bereits bestätigte Werte werden nicht blind wiederholt.
+Lokale Änderungen, Entwürfe, Snapshots und der Abschluss eines Titels werden gemeinsam mit
+optimistischer Konkurrenzprüfung in einer DB-Transaktion gespeichert.
+
+Lesefehler werden begrenzt wiederholt. Titel mit vorübergehenden Schreibfehlern erhalten drei
+Versuche und danach einen sichtbaren Fehler; **Fehlgeschlagene Titel fortsetzen** behält bereits
+bestätigte Schritte. Abgelaufene oder widerrufene Sitzungen verlangen eine erneute Verbindung und
+verbergen das öffentliche TMDB-Abzeichen. Fortsetzen ist auf 24 Stunden und unveränderte Einstellungen
+begrenzt. Konflikte, zwischenzeitlich geänderte Titel und beendete Läufe benötigen eine neue Vorschau.
+
+**Abgleich beenden** stoppt weitere Titel, setzt bereits übertragene Daten aber nicht zurück.
+Ein laufender Titel darf eine durch seinen Rating-Aufruf nötige Watchlist-Reparatur noch abschließen.
+Alle privaten Läufe bleiben im API-Prozess und verwenden dessen DB-Rolle; der Metadaten-/Mail-Worker
+erhält weder persönliche Tabellenrechte noch Sitzungsschlüssel. Verarbeitungssperren gelten
+instanzübergreifend, werden erneuert und vor Änderungen überprüft. Eine nach einem Absturz
+verwaiste Sperre läuft nach spätestens 60 Sekunden ab.
+
+Optionaler automatischer Abgleich läuft alle sechs Stunden mit den gespeicherten Regeln,
+nachdem ein erster Lauf manuell bestätigt wurde. Er benötigt keine erneute Bestätigung pro Lauf.
+Abgeschlossene oder beendete Pläne werden nach sieben Tagen entfernt; Verbindungs- und
+Feld-Snapshots bleiben bis zum Trennen bestehen. Alle API-Anfragen teilen das vorhandene globale
+TMDB-Budget, Hintergrundabgleiche dessen langsamere Bulk-Spur.
+
+Die Listenobergrenze beträgt 500 Seiten pro ausgewählter TMDB-Liste. Ein Lauf gilt höchstens
+24 Stunden. Während eines externen Schreibzugriffs kann TMDB mangels atomarer Versionsprüfung
+keine perfekte Isolation gegen gleichzeitige Änderungen auf seiner Website garantieren; frisches
+Lesen, feste Absichten und lokale Transaktionen begrenzen dieses verbleibende Zeitfenster.
+
+## Prüfung
+
+- `pnpm check`: Build, Typprüfung, Lint und Unit-Tests.
+- `pnpm test:e2e tests/e2e/tmdb-connections.spec.ts tests/e2e/account-deletion.spec.ts`:
+  echte lokale Anmeldung, echte Freigabe-URL, CSRF, Callback-Fehler, Einstellungen, Vorschau,
+  Bestätigung, Abbruch, mobile Darstellung und Kontolöschung. Verbundene UI-Zustände werden nur
+  im Testbrowser simuliert; kein persönliches TMDB-Konto wird verändert.
+- `docker compose run --rm --no-deps dbtools scripts/test-tmdb.mjs`: Constraints, Rollen,
+  Export ohne Sitzungsschlüssel und Löschkaskaden.
+- `docker compose run --rm --no-deps dbtools scripts/test-tmdb-sync.mjs`: echte lokale DB mit
+  900 Film-, 37 Serien- und 20 zusätzlichen TMDB-Testtiteln, 957 gespeicherte Pläne, neuer
+  DB-Client während der Verarbeitung, verlorene Schreibantwort, parallele Änderungen,
+  Rezensionen, Lösch-Tombstones, unveränderte Sichtungen/Episoden und Profil-Badge über die echte API.
+  Provider-Antworten sind isoliert; alle Fixture-Daten werden anschließend entfernt.
+
+Ein vollständiger Live-Abgleich eines persönlichen TMDB-Kontos benötigt weiterhin dessen persönliche
+Freigabe. Offizielle Referenzen: [Sitzungsfluss](https://developer.themoviedb.org/reference/authentication-how-do-i-generate-a-session-id),
+[Anwendungstoken](https://developer.themoviedb.org/docs/authentication-application),
+[Account-Zustand](https://developer.themoviedb.org/reference/movie-account-states),
+[Bewertungen und Watchlist](https://developer.themoviedb.org/reference/movie-add-rating),
+[Rezension lesen](https://developer.themoviedb.org/reference/review-details).

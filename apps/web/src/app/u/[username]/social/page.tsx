@@ -1,0 +1,15 @@
+import { Suspense } from 'react';
+import { ProfileSocial } from '../../../../components/social';
+import { PageFallback } from '../../../../components/page-fallback';
+type Props = { params: Promise<{ username: string }> };
+export async function generateMetadata({ params }: Props) {
+  return { title: '@' + (await params).username };
+}
+export default async function Page({ params }: Props) {
+  const { username } = await params;
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <ProfileSocial username={username} />
+    </Suspense>
+  );
+}

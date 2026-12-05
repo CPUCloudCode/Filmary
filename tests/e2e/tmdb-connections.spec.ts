@@ -1,0 +1,213 @@
+import { test, expect } from './fixtures';
+import { localOnly, member, removeSubjects } from './book-accounts';
+import { tmdbSettingsInput, type TmdbRunInfo } from '../../packages/contracts/src/tmdb';
+const tmdbRoutes = /\/api\/tmdb(?:\/[^?]*)?(?:\?.*)?$/;
+
+test.beforeAll(localOnly);
+test.afterAll(async ({ request }) => removeSubjects(request));
+
+test('TMDB settings, CSRF protection, failed callback and design attribution', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(120000);
+  expect((await request.get('/api/tmdb')).status()).toBe(401);
+  const user = await member(browser, request);
+  user.page.setDefaultTimeout(10000);
+  try {
+    const data = await user.page.request.get('/api/tmdb');
+    expect(data.ok()).toBe(true);
+    const info = await data.json();
+    expect(info.connected).toBe(false);
+    expect(Object.keys(info)).not.toContain('sessionToken');
+    expect((await user.page.request.post('/api/tmdb/connect')).status()).toBe(403);
+    await user.page.goto('/settings?section=connections');
+    const section = user.page.getByRole('region', { name: 'TMDB', exact: true });
+    await expect(section.getByRole('heading', { name: 'TMDB', exact: true })).toBeVisible();
+    if (info.available) {
+      await expect(section.getByRole('button', { name: 'Mit TMDB verbinden' })).toBeVisible();
+      const start = await user.page.request.post('/api/tmdb/connect', { headers: user.headers });
+      expect(start.ok()).toBe(true);
+      const url = new URL((await start.json()).url);
+      expect(url.origin).toBe('https://www.themoviedb.org');
+      expect(url.pathname.startsWith('/authenticate/')).toBe(true);
+      const callback = new URL(url.searchParams.get('redirect_to')!);
+      expect(callback.pathname).toBe('/api/tmdb/callback');
+      expect(callback.searchParams.get('state')?.length).toBe(43);
+    } else
+      await expect(
+        section.getByText('Die TMDB-Verbindung ist auf diesem Server nicht eingerichtet.'),
+      ).toBeVisible();
+    await user.page.goto(
+      '/api/tmdb/callback?state=invalid&approved=true&request_token=substituted',
+    );
+    await expect(user.page).toHaveURL(/section=connections&tmdb=expired$/);
+    await expect(
+      section.getByRole('status').filter({ hasText: 'Die Verbindungsanfrage ist abgelaufen' }),
+    ).toBeVisible();
+    const credit = user.page.locator('.footer-design');
+    await expect(credit).toHaveText('Designed von Yoolink');
+    await expect(credit.getByRole('link', { name: 'Yoolink' })).toHaveAttribute(
+      'href',
+      'https://yoolink.de',
+    );
+    await user.page.screenshot({ path: 'test-results/tmdb-settings-desktop.png', fullPage: true });
+    await user.page.setViewportSize({ width: 390, height: 844 });
+    await expect(section.getByRole('heading', { name: 'TMDB', exact: true })).toBeVisible();
+    expect(
+      await user.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await user.page.screenshot({ path: 'test-results/tmdb-settings-mobile.png', fullPage: true });
+    // Exercise connected controls without creating a live TMDB account or transmitting personal data.
+    let settings = tmdbSettingsInput.parse({
+      mode: 'TWO_WAY',
+      schedule: 'MANUAL',
+      syncRatings: true,
+      syncFavorites: true,
+      syncWatchlist: true,
+    });
+    let run: TmdbRunInfo | null = null;
+    let syncRequests = 0;
+    const runId = '11111111-1111-4111-8111-111111111111';
+    await user.page.route(tmdbRoutes, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() === 'PUT' && path.endsWith('/badge')) {
+        settings = { ...settings, showBadge: route.request().postDataJSON().showBadge };
+      } else if (route.request().method() === 'PUT') {
+        settings = tmdbSettingsInput.parse(route.request().postDataJSON());
+        run = null;
+      }
+      if (path.endsWith('/preview'))
+        run = {
+          id: runId,
+          status: 'PREVIEW',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          total: 957,
+          processed: 2,
+          failed: 0,
+          error: null,
+          summary: {
+            imported: 20,
+            updated: 10,
+            pushed: 900,
+            conflicts: 2,
+            reviews: 1,
+            removals: 0,
+            skipped: 0,
+            unchanged: 57,
+          },
+          samples: [
+            {
+              title: 'Testfilm mit unterschiedlichen Bewertungen',
+              type: 'MOVIE',
+              status: 'CONFLICT',
+              fields: [],
+              conflicts: ['rating'],
+              local: { rating: 80, favorite: false, watchlist: false },
+              remote: { rating: 90, favorite: false, watchlist: false },
+              nextLocal: { rating: 80, favorite: false, watchlist: false },
+              nextRemote: { rating: 90, favorite: false, watchlist: false },
+              reason: null,
+            },
+          ],
+        };
+      if (path.endsWith('/sync')) {
+        expect(route.request().postDataJSON()).toEqual({ runId });
+        syncRequests++;
+        run = { ...run!, status: 'RUNNING' };
+      }
+      if (path.endsWith('/cancel')) run = { ...run!, status: 'CANCELLED' };
+      return route.fulfill({
+        json: {
+          ...info,
+          available: true,
+          connected: true,
+          username: 'test-reader',
+          needsReauth: false,
+          settings,
+          run,
+          syncing: run?.status === 'RUNNING',
+        },
+      });
+    });
+    await user.page.goto('/settings?section=connections');
+    await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeVisible();
+    await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeChecked();
+    await section.getByRole('switch', { name: 'Bewertungen', exact: true }).click();
+    await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeDisabled();
+    await expect(section.getByRole('button', { name: 'Speichern', exact: true })).toBeEnabled();
+    await section.getByRole('switch', { name: 'Bewertungen', exact: true }).click();
+    await section
+      .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
+      .click();
+    await section.getByRole('button', { name: 'Richtung für Bewertungen', exact: true }).click();
+    await user.page.getByRole('menuitemradio', { name: 'Filmary → TMDB', exact: true }).click();
+    await section.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(section.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
+    expect(settings.ratingsDirection).toBe('EXPORT');
+    expect(settings.showBadge).toBe(true);
+    await expect(section.locator('.tmdb-profile-badge')).toBeVisible();
+    await section
+      .getByRole('switch', { name: 'Eigene öffentliche TMDB-Rezensionen importieren', exact: true })
+      .click();
+    await expect(
+      section.getByRole('button', { name: 'Sprache der TMDB-Rezensionen', exact: true }),
+    ).toBeVisible();
+    await expect(
+      section.getByRole('switch', {
+        name: 'Unveränderte importierte Entwürfe aktualisieren',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await section.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeEnabled();
+    await section.getByRole('button', { name: 'Vorschau erstellen' }).click();
+    await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeVisible();
+    expect(syncRequests).toBe(0);
+    await section
+      .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
+      .click();
+    await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeEnabled();
+    await expect(section.locator('.tmdb-profile-badge')).toHaveCount(0);
+    await section
+      .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
+      .click();
+    await expect(section.locator('.tmdb-profile-badge')).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeEnabled();
+    await section.getByText('Beispiele und Konflikte', { exact: true }).click();
+    await expect(section.getByText('Testfilm mit unterschiedlichen Bewertungen')).toBeVisible();
+    expect(
+      await user.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await user.page.evaluate(() => window.scrollTo(0, 0));
+    await user.page.screenshot({ path: 'test-results/tmdb-connected-mobile.png', fullPage: true });
+    await section.getByRole('button', { name: 'Vorschau anwenden' }).click();
+    await expect(
+      section
+        .getByRole('region', { name: 'Deine Abgleich-Vorschau' })
+        .getByText('Abgleich läuft', { exact: true }),
+    ).toBeVisible();
+    expect(syncRequests).toBe(1);
+    await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeDisabled();
+    await section.getByRole('button', { name: 'Abgleich beenden' }).click();
+    await expect(
+      section.getByText('Beendet oder Vorschau abgelaufen', { exact: true }),
+    ).toBeVisible();
+    await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeEnabled();
+    await user.page.setViewportSize({ width: 1440, height: 1000 });
+    await user.page.evaluate(() => window.scrollTo(0, 0));
+    await user.page.screenshot({ path: 'test-results/tmdb-connected-desktop.png', fullPage: true });
+  } finally {
+    await user.page.unroute(tmdbRoutes);
+    expect(
+      (
+        await user.page.request.post('/api/me/account/delete', {
+          headers: user.headers,
+          data: { confirm: user.username },
+        })
+      ).ok(),
+    ).toBe(true);
+    await user.context.close();
+  }
+});

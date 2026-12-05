@@ -1,0 +1,6 @@
+# Optional host-code development. This override publishes dependencies only on loopback.
+services:
+  postgres:
+    ports: ['127.0.0.1:4183:5432']
+  redis:
+    ports: ['127.0.0.1:4184:6379']

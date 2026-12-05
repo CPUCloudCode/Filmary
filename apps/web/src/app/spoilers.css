@@ -1,0 +1,151 @@
+/* Progress-based spoiler protection */
+.spoiler-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.spoiler-wall {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0;
+  padding: 14px 16px;
+  border: 1px dashed color-mix(in srgb, var(--danger) 45%, var(--line));
+  border-radius: var(--r-lg);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 10px,
+      color-mix(in srgb, var(--danger) 4%, transparent) 10px 20px
+    ),
+    var(--surface-2);
+}
+.spoiler-wall.is-compact {
+  padding: 10px 12px;
+  gap: 10px;
+}
+.spoiler-wall-poster {
+  flex: none;
+  width: 40px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  filter: saturate(0.6);
+}
+.spoiler-wall.is-compact .spoiler-wall-poster {
+  width: 30px;
+}
+.spoiler-wall-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+.spoiler-wall-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.spoiler-wall-text > span:not(.caption) {
+  color: var(--text-2);
+}
+.spoiler-wall-text .caption {
+  margin-top: 2px;
+}
+.spoiler-wall-reveal {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.post-card.is-withheld .post-title a,
+.notif-target.is-withheld,
+.review-teaser strong.is-withheld {
+  font-style: italic;
+  color: var(--text-2);
+}
+
+/* Episode picker in the review editor and the post composer */
+.spoiler-mark-picker {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  min-width: 0;
+}
+.spoiler-mark-picker legend {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.spoiler-mark-picker .caption {
+  margin: 0;
+}
+.spoiler-mark-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.spoiler-mark-episode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.spoiler-mark-episode input {
+  width: 88px;
+}
+.ref-spoiler {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ref-spoiler-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* Episode shield in the season list */
+.episode-shield-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.episode-shield-note .text-button {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.episode.is-shielded .episode-still {
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  background: repeating-linear-gradient(-45deg, var(--surface-2) 0 8px, var(--surface-3) 8px 16px);
+}
+.episode-shielded {
+  color: var(--text-2);
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .spoiler-wall {
+    flex-wrap: wrap;
+  }
+  .spoiler-wall-reveal {
+    width: 100%;
+    justify-content: center;
+  }
+}

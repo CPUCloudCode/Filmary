@@ -1,0 +1,32 @@
+{
+  "name": "@filmary/portal",
+  "version": "0.2.0",
+  "private": true,
+  "license": "Elastic-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./base.css": "./src/base.css"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@filmary/contracts": "workspace:*",
+    "@tanstack/react-query": "5.107.1",
+    "lucide-react": "1.70.0",
+    "@filmary/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "next": "^16"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "next": "16.4.5"
+  }
+}
