@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -81,6 +87,7 @@ test('community: channels, threads, nested replies, votes, reports, badges and b
 }) => {
   const ana = await member(browser, request, 'forum_a_');
   const ben = await member(browser, request, 'forum_b_');
+  await Promise.all([ana, ben].map(publishFixtureProfile));
   const slug = 'e2e_' + randomBytes(4).toString('hex');
   try {
     // Visitors may read but not write.

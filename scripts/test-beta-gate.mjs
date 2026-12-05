@@ -19,7 +19,7 @@ writeFileSync(
   config,
   '{\n admin off\n auto_https off\n}\n' +
     source.slice(begin, end) +
-    '\nhttp://:8080 {\n import beta_gate\n handle /realms/* {\n reverse_proxy identity:8080\n }\n handle {\n respond "Private fixture" 200\n }\n}\n',
+    '\nhttp://:8080 {\n import beta_gate\n handle /realms/* {\n reverse_proxy identity:8080\n }\n handle {\n respond "Private fixture {path}" 200\n }\n}\n',
 );
 const docker = (args) =>
   execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -50,7 +50,7 @@ const hash = docker([
 ]);
 const credentials = 'Basic ' + Buffer.from('beta:' + password).toString('base64');
 
-function get(port, host, path, authorization) {
+function get(port, host, path, authorization, extra = {}) {
   return new Promise((resolveResponse, reject) => {
     const request = httpRequest(
       {
@@ -62,14 +62,18 @@ function get(port, host, path, authorization) {
           Host: host,
           Accept: 'application/json',
           ...(authorization ? { Authorization: authorization } : {}),
+          ...extra,
         },
       },
       (response) => {
-        response.resume();
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk) => (body += chunk));
         response.on('end', () =>
           resolveResponse({
             status: response.statusCode,
             challenge: response.headers['www-authenticate'] ?? '',
+            body,
           }),
         );
       },
@@ -98,6 +102,8 @@ for (const gate of ['on', 'off']) {
       '127.0.0.1::8080',
       '-v',
       config.replaceAll('\\', '/') + ':/etc/caddy/Caddyfile:ro',
+      '-e',
+      'APP_HOST=app.validation.invalid',
       '-e',
       'IDENTITY_HOST=identity.validation.invalid',
       '-e',
@@ -149,6 +155,78 @@ for (const gate of ['on', 'off']) {
       }
       assert.equal((await get(port, host, '/private', credentials)).status, 200);
     }
+    // Capability links and the assets of the invitation page open on the app host only.
+    const token = 'A'.repeat(42) + '_';
+    const capabilities = [
+      '/invite/' + token,
+      '/api/invites/' + token,
+      '/api/invites/' + token + '/response',
+      '/api/invites/' + token + '/ics',
+      '/api/calendar/ical/' + token + '.ics',
+      '/api/auth/session',
+      '/api/users/0b5c2f6e-1d2a-4c3b-9e8f-7a6b5c4d3e2f/images/avatar?v=3',
+      '/icon.svg',
+      '/fonts/figtree-latin.woff2',
+      '/_next/static/chunks/app/invite/%5Btoken%5D/page-0a1b2c.js',
+      '/_next/static/css/app-0a1b2c.css',
+    ];
+    for (const path of capabilities) {
+      const open = await get(port, 'app.validation.invalid', path);
+      assert.equal(open.status, 200, path + ': capability link must pass the beta gate');
+      for (const host of ['support.validation.invalid', 'identity.validation.invalid'])
+        assert.equal((await get(port, host, path)).status, 401, host + path + ': opened');
+    }
+    for (const path of [
+      '/invite/' + token.slice(1),
+      '/invite/' + token + 'A',
+      '/invite/' + token + '/../../private',
+      '/invite/' + token + '/%2e%2e/%2e%2e/private',
+      '/invite/' + token + '%2f..%2f..%2fprivate',
+      '/api/invites/' + token + '/other',
+      '/api/invites/' + token + '/ics/../../../me',
+      '/api/calendar/ical/' + token,
+      '/api/calendar/ical/' + token + '.ics/../../../me',
+      '/api/users/0b5c2f6e-1d2a-4c3b-9e8f-7a6b5c4d3e2f/images/banner',
+      '/api/auth/session/../../me',
+      '/_next/static/../../private',
+      '/_next/static/%2e%2e/%2e%2e/private',
+      '/_next/static/.hidden',
+      '/fonts/../private',
+      '/_beta/prefetch-locked/../../private',
+    ]) {
+      const response = await get(port, 'app.validation.invalid', path);
+      assert.equal(response.status, 401, path + ': beta gate bypass');
+      assert.match(response.challenge, /Basic.*Filmary Beta/);
+    }
+    // A guest's background prefetch lands on an empty path instead of a password dialog.
+    const prefetch = { 'Next-Router-Prefetch': '1', RSC: '1' };
+    const guestPrefetch = await get(
+      port,
+      'app.validation.invalid',
+      '/private',
+      undefined,
+      prefetch,
+    );
+    assert.equal(guestPrefetch.status, 200);
+    assert.equal(guestPrefetch.body, 'Private fixture /_beta/prefetch-locked');
+    const memberPrefetch = await get(
+      port,
+      'app.validation.invalid',
+      '/private',
+      credentials,
+      prefetch,
+    );
+    assert.equal(memberPrefetch.body, 'Private fixture /private');
+    const wrongPrefetch = await get(
+      port,
+      'app.validation.invalid',
+      '/private',
+      'Basic ' + Buffer.from('beta:wrong').toString('base64'),
+      prefetch,
+    );
+    assert.equal(wrongPrefetch.status, 401, 'invalid Basic credentials on a prefetch');
+    for (const host of ['support.validation.invalid', 'identity.validation.invalid'])
+      assert.equal((await get(port, host, '/private', undefined, prefetch)).status, 401);
     const account = await get(
       port,
       'identity.validation.invalid',
@@ -161,7 +239,7 @@ for (const gate of ['on', 'off']) {
     );
     assert.doesNotMatch(account.challenge, /Filmary Beta/);
     console.log(
-      'PASS: beta gate rejects missing/fake Bearer credentials and traversal on all hosts; valid Basic works; Keycloak enforces account-token validation.',
+      'PASS: beta gate rejects missing/fake Bearer credentials and traversal on all hosts; valid Basic works; capability links and guest prefetches stay on the app host; Keycloak enforces account-token validation.',
     );
   } finally {
     if (container && /^[a-f0-9]{64}$/.test(container)) docker(['rm', '-f', container]);

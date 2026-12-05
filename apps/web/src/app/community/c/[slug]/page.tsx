@@ -1,4 +1,4 @@
-import { ChannelPage } from '../../../../components/forum';
+import { ChannelPage } from '../../../../components/forum-channel';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   return { title: 'c/' + (await params).slug };
 }

@@ -344,8 +344,8 @@ export const libraryInput = z
     rating: z.number().int().min(1).max(100).nullable().default(null),
     favorite: z.boolean().default(false),
     notes: z.string().max(5000).default(''),
-    // PUBLIC = follows the profile's own visibility; PRIVATE hides the title from others.
-    visibility: visibility.default('PUBLIC'),
+    // Missing preserves the visibility of an existing entry and uses the database default on create.
+    visibility: visibility.optional(),
     startedAt: isoDate.nullable().default(null),
     completedAt: isoDate.nullable().default(null),
   })

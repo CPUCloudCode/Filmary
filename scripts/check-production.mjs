@@ -48,7 +48,9 @@ for (const [name, service] of Object.entries(config.services)) {
     );
 }
 const api = config.services.api?.environment ?? {};
+const support = config.services['support-api']?.environment ?? {};
 const worker = config.services.worker?.environment ?? {};
+const identity = config.services.identity?.environment ?? {};
 for (const key of [
   'LEGAL_NAME',
   'LEGAL_ADDRESS',
@@ -73,11 +75,39 @@ for (const key of ['APP_ORIGIN', 'SUPPORT_ORIGIN', 'OIDC_ISSUER']) {
   }
 }
 check(
-  api.NODE_ENV === 'production' && worker.NODE_ENV === 'production',
-  'API and worker must use production mode',
+  [api, support, worker].every((env) => env.NODE_ENV === 'production'),
+  'Both APIs and worker must use production mode',
 );
 check(Boolean(worker.SMTP_USER && worker.SMTP_PASSWORD), 'worker: SMTP credentials are required');
 check(worker.SMTP_TLS === 'starttls', 'worker: production STARTTLS is required');
+check(
+  identity.FILMARY_SMTP_AUTH === 'true' &&
+    identity.FILMARY_SMTP_STARTTLS === 'true' &&
+    identity.FILMARY_SMTP_SSL === 'false',
+  'Keycloak: authenticated STARTTLS is required',
+);
+for (const key of ['HOST', 'PORT', 'FROM', 'USER', 'PASSWORD'])
+  check(
+    Boolean(worker['SMTP_' + key]) && worker['SMTP_' + key] === identity['FILMARY_SMTP_' + key],
+    'Mail configuration differs between Worker and Keycloak: SMTP_' + key,
+  );
+check(!/^mailpit$/i.test(worker.SMTP_HOST), 'Production requires a real SMTP relay');
+check(
+  /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(worker.SMTP_FROM ?? ''),
+  'SMTP_FROM must be a bare verified sender address for Keycloak',
+);
+try {
+  const appDatabase = new URL(api.DATABASE_URL);
+  const supportDatabase = new URL(support.DATABASE_URL);
+  check(
+    appDatabase.username === 'filmary_app' &&
+      supportDatabase.username === 'filmary_support' &&
+      appDatabase.password !== supportDatabase.password,
+    'Support API must have a separate restricted database login and password',
+  );
+} catch {
+  failures.push('Application database configuration is incomplete');
+}
 try {
   check(
     new URL(api.REDIS_URL).host !== new URL(api.CACHE_REDIS_URL).host,

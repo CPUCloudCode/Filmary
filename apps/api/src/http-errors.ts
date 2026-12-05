@@ -15,7 +15,5 @@ export function publicError(error: unknown): { status: number; message: string }
 
 /** Capability URLs are credentials, including when an unrelated dependency fails. */
 export function redactedPath(path: string) {
-  return path
-    .replace(/(\/calendar\/ical\/)\/?[^/]+/, '$1[token]')
-    .replace(/(\/year-review\/shared\/)[^/]+/, '$1[token]');
+  return path.replace(/(\/(?:calendar\/ical|year-review\/shared|invites)\/)\/?[^/]+/i, '$1[token]');
 }

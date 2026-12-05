@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from './fixtures';
+import { publishFixtureProfile, test, expect, type APIRequestContext } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { publicPrivacy } from '../../packages/contracts/src/index.js';
@@ -165,9 +165,10 @@ test(
   },
 );
 
-test('real OIDC login, public provisioning, CSRF, roles, profile, export and logout', async ({
+test('real OIDC login, private provisioning, CSRF, roles, profile, export and logout', async ({
   page,
   context,
+  request,
 }) => {
   test.setTimeout(240000);
   await page.goto('/api/auth/login?returnTo=/settings');
@@ -184,7 +185,12 @@ test('real OIDC login, public provisioning, CSRF, roles, profile, export and log
   const cookies = await context.cookies(appOrigin);
   expect(cookies.find((cookie) => cookie.name === 'filmary_session')?.httpOnly).toBe(true);
   const session = await (await page.request.get('/api/auth/session')).json();
-  expect(session.user.visibility).toBe('PUBLIC');
+  expect(session.user.visibility).toBe('PRIVATE');
+  expect(Object.values(session.user.privacy).every((visibility) => visibility === 'PRIVATE')).toBe(
+    true,
+  );
+  expect((await page.request.get('/api/users/' + fixtureUsername)).status()).toBe(200);
+  expect((await request.get('/api/users/' + fixtureUsername)).status()).toBe(404);
   expect(session.user.quickAdd).toBe(false);
   expect(session.user.username).toBe(fixtureUsername);
   expect(
@@ -274,6 +280,16 @@ test('real OIDC login, public provisioning, CSRF, roles, profile, export and log
   if (catalog.configured && catalog.items.length) {
     const title = catalog.items[0];
     const details = await (await page.request.get('/api/catalog/' + title.id)).json();
+    const entry = '/api/library/' + title.id;
+    const save = (visibility?: 'PUBLIC') =>
+      page.request.put(entry, {
+        headers: transferHeaders,
+        data: { status: 'PLANNING', ...(visibility ? { visibility } : {}) },
+      });
+    expect(await (await save()).json()).toMatchObject({ visibility: 'PRIVATE' });
+    expect(await (await save('PUBLIC')).json()).toMatchObject({ visibility: 'PUBLIC' });
+    expect(await (await save()).json()).toMatchObject({ visibility: 'PUBLIC' });
+    expect((await page.request.delete(entry, { headers: transferHeaders })).status()).toBe(204);
     const importCsv =
       'Title,TMDB ID,Rating,Watched Date,Favorite,Notes,List,Review\n' +
       [
@@ -1372,6 +1388,7 @@ test('friend requests notify in the bell, by e-mail when chosen, and can be decl
   const ben = await member('notif_b_');
   const cleo = await member('notif_c_');
   try {
+    await Promise.all([anna, ben, cleo].map(publishFixtureProfile));
     const user = (handle: string) => '/api/users/' + handle;
     const count = (who: typeof anna) =>
       who.page.request.get('/api/me/notifications/count').then((r) => r.json());

@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      provider_e2e:
+        description: Require real TMDB and Open Library browser tests
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -46,7 +51,15 @@ jobs:
           docker run --rm --memory=5g --cpus=2 -e NODE_OPTIONS=--max-old-space-size=2048 \
             filmary-checks:local sh -c 'pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low'
       - name: Start and migrate isolated stack
-        run: docker compose up -d --wait --wait-timeout 240
+        env:
+          REQUIRE_PROVIDERS: ${{ inputs.provider_e2e && 'true' || 'false' }}
+          TMDB_ACCESS_TOKEN: ${{ inputs.provider_e2e && secrets.FILMARY_TMDB_ACCESS_TOKEN || '' }}
+        run: |
+          if [ "$REQUIRE_PROVIDERS" = "true" ] && [ -z "$TMDB_ACCESS_TOKEN" ]; then
+            echo '::error::Provider E2E requires the FILMARY_TMDB_ACCESS_TOKEN Actions secret.'
+            exit 1
+          fi
+          docker compose up -d --wait --wait-timeout 240
       - name: Production beta gate boundary
         run: node scripts/test-beta-gate.mjs
       - name: Database integrity and privilege checks
@@ -60,7 +73,18 @@ jobs:
       - name: Build browser test image
         run: docker build --target test -t filmary-test:local -f infrastructure/docker/Dockerfile .
       - name: Real OIDC browser journey
-        run: docker run --rm --memory=1536m --cpus=2 --network host -v "$PWD/.env:/app/.env:ro" -v "$PWD/test-results:/app/test-results" filmary-test:local pnpm test:e2e
+        env:
+          E2E_REQUIRE_METADATA: ${{ inputs.provider_e2e && 'true' || 'false' }}
+          E2E_EXTERNAL_PROVIDERS: ${{ inputs.provider_e2e && 'true' || 'false' }}
+        run: |
+          args=()
+          if [ "$E2E_REQUIRE_METADATA" = "true" ]; then
+            args+=(--retries=1)
+          fi
+          docker run --rm --memory=1536m --cpus=2 --network host \
+            -e E2E_REQUIRE_METADATA -e E2E_EXTERNAL_PROVIDERS \
+            -v "$PWD/.env:/app/.env:ro" -v "$PWD/test-results:/app/test-results" \
+            filmary-test:local pnpm test:e2e "${args[@]}"
       - name: Service diagnostics on failure
         if: failure()
         run: docker compose ps && docker compose logs --tail=100 api web worker identity

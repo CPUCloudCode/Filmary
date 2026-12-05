@@ -541,7 +541,7 @@ function ListEditor({
   const [presetApplied, setPresetApplied] = useState(false);
   const [pendingRewatch, setPendingRewatch] = useState(false);
   const [rewatches, setRewatches] = useState(0);
-  const [visibility, setVisibility] = useState<Visibility>('PUBLIC');
+  const [visibility, setVisibility] = useState<Visibility>('PRIVATE');
   const [criteria, setCriteria] = useState<TitleCriteria>({});
   const resolveScore = useCriteriaScore();
   const [listIds, setListIds] = useState<string[]>([]);

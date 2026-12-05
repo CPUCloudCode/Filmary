@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -58,6 +64,10 @@ async function member(browser: Browser, request: APIRequestContext, staffRole?: 
   await page.locator('#kc-login').click();
   await expect(page).toHaveURL(origin + '/');
   const session = await page.request.get('/api/auth/session').then((r) => r.json());
+  await publishFixtureProfile({
+    page,
+    headers: { Origin: origin, 'x-csrf-token': session.csrfToken as string },
+  });
   return {
     context,
     page,
@@ -916,6 +926,18 @@ test(
       await friend.page
         .locator('.title-social')
         .screenshot({ path: 'test-results/reco-title.png' });
+      const planned = await friend.page.request
+        .get('/api/library/' + movie)
+        .then((response) => response.json());
+      expect(planned).toMatchObject({ status: 'PLANNING', visibility: 'PRIVATE' });
+      expect(
+        (
+          await friend.page.request.put('/api/library/' + movie, {
+            headers: friend.headers,
+            data: { status: 'PLANNING', visibility: 'PUBLIC' },
+          })
+        ).ok(),
+      ).toBe(true);
       await sender.page.goto('/media/' + movie);
       await expect(sender.page.locator('.title-friends')).toBeVisible();
       await expect(sender.page.locator('.title-together')).toContainText('plant den Titel auch');

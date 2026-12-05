@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -88,6 +94,7 @@ test(
     test.skip(!catalog.configured, 'TMDB not configured');
     const me = await member(browser, request);
     const other = await member(browser, request);
+    await Promise.all([me, other].map(publishFixtureProfile));
     const errors: string[] = [];
     me.page.on('pageerror', (error) => errors.push(error.message));
     try {
@@ -100,8 +107,11 @@ test(
         (await resolve(27205)).id,
         (await resolve(155)).id,
       ];
-      const set = (who: typeof me, id: string, data: unknown) =>
-        who.page.request.patch('/api/library/' + id, { headers: who.headers, data });
+      const set = (who: typeof me, id: string, data: object) =>
+        who.page.request.put('/api/library/' + id, {
+          headers: who.headers,
+          data: { ...data, visibility: 'PUBLIC' },
+        });
       const visibility = (id: string, value: string) =>
         other.page.request.post('/api/library/bulk', {
           headers: other.headers,

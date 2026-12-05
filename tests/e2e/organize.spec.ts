@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -81,6 +87,7 @@ test(
     test.setTimeout(240000);
     const me = await member(browser, request);
     const other = await member(browser, request);
+    await publishFixtureProfile(me);
     const errors: string[] = [];
     me.page.on('pageerror', (error) => errors.push(error.message));
     try {
@@ -91,7 +98,10 @@ test(
         ids.push((await api.get('/api/catalog/resolve/MOVIE/' + tmdb).then((r) => r.json())).id);
       const [fight, pulp, gump] = ids as [string, string, string];
       for (const id of ids)
-        await api.put('/api/library/' + id, { headers, data: { status: 'PLANNING' } });
+        await api.put('/api/library/' + id, {
+          headers,
+          data: { status: 'PLANNING', visibility: 'PUBLIC' },
+        });
       const plan = (id: string, data: unknown) =>
         api.put('/api/library/' + id + '/plan', { headers, data });
 

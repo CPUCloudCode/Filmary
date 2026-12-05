@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  test,
+  expect,
+  publishFixtureProfile,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -83,15 +89,20 @@ test(
     const errors: string[] = [];
     viewer.page.on('pageerror', (error) => errors.push(error.message));
     try {
-      const show = await author.page.request
-        .get('/api/catalog/resolve/TV/1396')
-        .then((r) => r.json());
+      await publishFixtureProfile(author);
+      const showResponse = await author.page.request.get('/api/catalog/resolve/TV/1396');
+      expect(showResponse.ok(), 'Series lookup returned HTTP ' + showResponse.status()).toBe(true);
+      const show = await showResponse.json();
       const movie = await author.page.request
         .get('/api/catalog/resolve/MOVIE/550')
         .then((r) => r.json());
-      const seasonOne = await author.page.request
-        .get('/api/catalog/' + show.id + '/seasons/1')
-        .then((r) => r.json());
+      const seasonResponse = await author.page.request.get(
+        '/api/catalog/' + show.id + '/seasons/1',
+      );
+      expect(seasonResponse.ok(), 'Season lookup returned HTTP ' + seasonResponse.status()).toBe(
+        true,
+      );
+      const seasonOne = await seasonResponse.json();
       await author.page.request.get('/api/catalog/' + show.id + '/seasons/2');
       const episodes = seasonOne.episodes as { id: string; number: number; title: string }[];
       expect(episodes.length).toBeGreaterThanOrEqual(7);
@@ -118,7 +129,10 @@ test(
       expect(saved.withheld).toBeNull();
 
       // Not there yet: nothing of the text leaves the API (list, detail, guest, comments).
-      const list = await viewer.page.request.get('/api/reviews?mediaId=' + show.id);
+      const list = await viewer.page.request.get(
+        '/api/reviews?mediaId=' + show.id + '&username=' + author.username,
+      );
+      expect(list.ok(), 'Review list returned HTTP ' + list.status()).toBe(true);
       const listText = await list.text();
       expect(listText).not.toContain(secret);
       const listed = JSON.parse(listText).items.find(
@@ -136,7 +150,7 @@ test(
       expect(comments).toMatchObject({ items: [], withheld: true });
 
       await viewer.page.goto('/media/' + show.id + '?tab=reviews');
-      const wall = viewer.page.locator('.spoiler-wall').first();
+      const wall = viewer.page.locator('#review-' + saved.id + ' .spoiler-wall');
       await expect(wall).toContainText('S01E05');
       await expect(viewer.page.locator('#main')).not.toContainText(secret);
       await wall.scrollIntoViewIfNeeded();

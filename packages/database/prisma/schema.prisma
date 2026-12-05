@@ -52,8 +52,8 @@ model User {
   username String @unique @db.VarChar(24)
   displayName String @db.VarChar(60)
   bio String @default("") @db.VarChar(5000)
-  visibility Visibility @default(PUBLIC)
-  privacy Json @default("{\"library\":\"PUBLIC\",\"stats\":\"PUBLIC\",\"activity\":\"PUBLIC\",\"favorites\":\"PUBLIC\",\"lists\":\"PUBLIC\",\"social\":\"PUBLIC\"}")
+  visibility Visibility @default(PRIVATE)
+  privacy Json @default("{\"library\":\"PRIVATE\",\"stats\":\"PRIVATE\",\"activity\":\"PRIVATE\",\"favorites\":\"PRIVATE\",\"lists\":\"PRIVATE\",\"social\":\"PRIVATE\"}")
   quickAdd Boolean @default(false)
   blindRatings Boolean @default(false)
   /// Derive the overall score from own criteria; replacing an existing one asks first.
@@ -933,7 +933,7 @@ model UserMediaEntry {
   notes String @default("")
   /// Private own ratings by criteria (story, acting, …), 1–100 each; only the owner sees them.
   criteria Json @default("{}")
-  visibility Visibility @default(PUBLIC)
+  visibility Visibility @default(PRIVATE)
   startedAt DateTime? @db.Date
   completedAt DateTime? @db.Date
   createdAt DateTime @default(now()) @db.Timestamptz(3)

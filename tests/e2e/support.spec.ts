@@ -1,4 +1,5 @@
 import {
+  publishFixtureProfile,
   test,
   expect,
   type APIRequestContext,
@@ -96,6 +97,10 @@ async function member(
   await page.locator('#kc-login').click();
   await expect(page).toHaveURL(appOrigin + '/');
   const appSession = await page.request.get(appOrigin + '/api/auth/session').then((r) => r.json());
+  await publishFixtureProfile({
+    page,
+    headers: { Origin: appOrigin, 'x-csrf-token': appSession.csrfToken as string },
+  });
   await page.goto(origin + '/api/auth/login?returnTo=/');
   // Keycloak reuses its existing login; the support client creates its own BFF session.
   await expect(page).toHaveURL(origin + '/');

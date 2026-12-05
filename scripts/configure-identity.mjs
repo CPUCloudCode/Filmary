@@ -12,21 +12,68 @@ if (origin.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].include
   throw new Error('Use HTTPS or a local tunnel for identity administration.');
 const username = process.env.KEYCLOAK_ADMIN;
 const password = process.env.KEYCLOAK_ADMIN_PASSWORD;
-if (!username || !password)
+const adminToken = process.env.KEYCLOAK_ADMIN_ACCESS_TOKEN;
+if (!adminToken && (!username || !password))
   throw new Error('KEYCLOAK_ADMIN and KEYCLOAK_ADMIN_PASSWORD are required.');
-const tokenResponse = await fetch(new URL('/realms/master/protocol/openid-connect/token', origin), {
-  method: 'POST',
-  body: new globalThis.URLSearchParams({
-    client_id: 'admin-cli',
-    grant_type: 'password',
-    username,
-    password,
-  }),
-  signal: globalThis.AbortSignal.timeout(10000),
-});
-if (!tokenResponse.ok)
-  throw new Error('Identity admin authentication failed (' + tokenResponse.status + ').');
-const accessToken = (await tokenResponse.json()).access_token;
+
+function required(name) {
+  const value = process.env[name];
+  if (!value?.trim()) throw new Error(name + ' is required for the selected identity settings.');
+  return value;
+}
+
+const smtp = process.argv.includes('--smtp')
+  ? {
+      host: required('SMTP_HOST'),
+      port: process.env.SMTP_PORT || '587',
+      from: required('SMTP_FROM'),
+      user: required('SMTP_USER'),
+      password: required('SMTP_PASSWORD'),
+      auth: 'true',
+      starttls: 'true',
+      ssl: 'false',
+    }
+  : null;
+if (smtp) {
+  const sender = smtp.from.trim();
+  const display = /^(.*?)\s*<([^<>]+)>$/.exec(sender);
+  smtp.from = (display?.[2] ?? sender).trim();
+  smtp.fromDisplayName = display?.[1]?.trim() || 'Filmary';
+  if (
+    /^(?:mailpit|localhost|127\.0\.0\.1)$/i.test(smtp.host) ||
+    !/^[1-9]\d{0,4}$/.test(smtp.port) ||
+    Number(smtp.port) > 65535 ||
+    !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(smtp.from)
+  )
+    throw new Error('Configure an authenticated production SMTP relay and valid sender.');
+}
+
+const google = process.argv.includes('--google')
+  ? {
+      clientId: required('GOOGLE_OIDC_CLIENT_ID'),
+      clientSecret: required('GOOGLE_OIDC_CLIENT_SECRET'),
+    }
+  : null;
+const publicIdentityOrigin = google ? new URL(required('IDENTITY_ORIGIN')) : null;
+if (publicIdentityOrigin && publicIdentityOrigin.protocol !== 'https:')
+  throw new Error('Google login requires the public HTTPS identity origin.');
+
+async function authenticateAdmin() {
+  const response = await fetch(new URL('/realms/master/protocol/openid-connect/token', origin), {
+    method: 'POST',
+    body: new globalThis.URLSearchParams({
+      client_id: 'admin-cli',
+      grant_type: 'password',
+      username,
+      password,
+    }),
+    signal: globalThis.AbortSignal.timeout(10000),
+  });
+  if (!response.ok)
+    throw new Error('Identity admin authentication failed (' + response.status + ').');
+  return (await response.json()).access_token;
+}
+const accessToken = adminToken || (await authenticateAdmin());
 const headers = { Authorization: 'Bearer ' + accessToken, 'content-type': 'application/json' };
 async function request(path, method = 'GET', data) {
   const response = await fetch(
@@ -40,9 +87,16 @@ async function request(path, method = 'GET', data) {
   );
   if (!response.ok)
     throw new Error('Identity configuration request failed (' + response.status + ').');
-  return response.status === 204 ? undefined : response.json();
+  if (response.status === 204 || method !== 'GET') return;
+  return response.json();
 }
-const existing = await request('/users/profile');
+const providersPath = '/identity-provider/instances';
+const existingGoogle = google
+  ? (await request(providersPath)).find((provider) => provider.alias === 'google')
+  : undefined;
+if (existingGoogle && existingGoogle.providerId !== 'google')
+  throw new Error('The identity provider alias google is already used by another provider.');
+const [existing, currentRealm] = await Promise.all([request('/users/profile'), request('')]);
 const managed = new Set(profile.attributes.map((attribute) => attribute.name));
 const updated = {
   ...existing,
@@ -65,7 +119,25 @@ await request('', 'PUT', {
   loginWithEmailAllowed: realm.loginWithEmailAllowed,
   editUsernameAllowed: realm.editUsernameAllowed,
   ...sessionSettings,
+  ...(smtp ? { smtpServer: { ...currentRealm.smtpServer, ...smtp } } : {}),
 });
+if (google) {
+  const provider = {
+    ...existingGoogle,
+    alias: 'google',
+    providerId: 'google',
+    displayName: existingGoogle?.displayName || 'Google',
+    enabled: true,
+    trustEmail: false,
+    storeToken: false,
+    config: { syncMode: 'IMPORT', ...existingGoogle?.config, ...google },
+  };
+  await request(
+    existingGoogle ? providersPath + '/google' : providersPath,
+    existingGoogle ? 'PUT' : 'POST',
+    provider,
+  );
+}
 // Registration creates both required actions. Verification has to run before password setup.
 const verifyEmail = await request('/authentication/required-actions/VERIFY_EMAIL');
 const updatePassword = await request('/authentication/required-actions/UPDATE_PASSWORD');
@@ -91,7 +163,6 @@ const deleteRole = await request(
 );
 // A renamed realm keeps its original default-role name. Use its actual binding so
 // upgrades preserve both existing memberships and the default assigned to new users.
-const currentRealm = await request('');
 const defaultRole = currentRealm.defaultRole?.name;
 if (!defaultRole) throw new Error('The realm has no default role binding.');
 const defaultComposites = await request(
@@ -125,9 +196,23 @@ if (
   savedRealm.loginWithEmailAllowed !== true ||
   firstName?.required?.roles?.includes('user') ||
   lastName?.permissions?.view?.includes('user') ||
-  Object.entries(sessionSettings).some(([name, value]) => savedRealm[name] !== value)
+  Object.entries(sessionSettings).some(([name, value]) => savedRealm[name] !== value) ||
+  (smtp &&
+    Object.entries(smtp).some(
+      ([name, value]) => name !== 'password' && savedRealm.smtpServer?.[name] !== value,
+    ))
 )
   throw new Error('Identity configuration verification failed.');
+if (google && publicIdentityOrigin) {
+  const saved = await request(providersPath + '/google');
+  if (!saved.enabled || saved.config?.clientId !== google.clientId)
+    throw new Error('Google identity provider verification failed.');
+  console.log(
+    'Google broker callback: ' +
+      new URL('/realms/' + realm.realm + '/broker/google/endpoint', publicIdentityOrigin).href,
+  );
+}
+if (smtp) console.log('Realm SMTP updated. Test registration and password reset with the relay.');
 console.log(
   'Identity updated: username and email required; first name optional; no surname field; "Remember me" sessions enabled; self-service login deletion enabled. Existing accounts and sessions preserved.',
 );

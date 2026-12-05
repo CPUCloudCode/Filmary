@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -80,6 +86,7 @@ test(
     test.setTimeout(240000);
     const owner = await member(browser, request);
     const visitor = await member(browser, request);
+    await publishFixtureProfile(owner);
     const { page, headers } = owner;
     const resolve = async (type: 'MOVIE' | 'TV', tmdb: number) =>
       (await page.request.get('/api/catalog/resolve/' + type + '/' + tmdb).then((r) => r.json()))

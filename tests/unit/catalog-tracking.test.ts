@@ -65,7 +65,7 @@ it('rejects finish dates before start dates and empty quick patches', () => {
   ).toBe(false);
   const valid = libraryInput.parse({ status: 'WATCHING', startedAt: '2026-05-01' });
   expect(valid.completedAt).toBeNull();
-  expect(valid.visibility).toBe('PUBLIC');
+  expect(valid.visibility).toBeUndefined();
   expect(libraryPatch.safeParse({}).success).toBe(false);
   expect(libraryPatch.safeParse({ favorite: true }).success).toBe(true);
   expect(libraryPatch.safeParse({ notes: 'leak' }).success).toBe(false);

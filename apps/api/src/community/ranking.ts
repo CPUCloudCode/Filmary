@@ -121,3 +121,5 @@ export function mentionsIn(text: string, max = 10) {
   }
   return [...found];
 }
+/** Maximum number of pinned threads in a community. */
+export const PINNED_MAX = 3;

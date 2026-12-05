@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext } from './fixtures';
+import { publishFixtureProfile, test, expect, type BrowserContext } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -113,6 +113,7 @@ test(
     const owner = await member('review_a_');
     const viewer = await member('review_b_');
     const mod = await member('review_m_', true);
+    await Promise.all([owner, viewer, mod].map(publishFixtureProfile));
     // The account zone persists independently of the device zone and follows the UI language.
     await viewer.page.goto('/settings?section=appearance');
     const zoneButton = viewer.page.getByRole('button', { name: 'Zeitzone', exact: true });
@@ -205,7 +206,12 @@ test(
     const id = review.id as string;
     expect(review.rating).toBe(87);
     const scoreOnly = await (await owner.page.request.get('/api/library/' + media.id)).json();
-    expect(scoreOnly).toMatchObject({ status: null, rating: 87, favorite: false });
+    expect(scoreOnly).toMatchObject({
+      status: null,
+      rating: 87,
+      favorite: false,
+      visibility: 'PRIVATE',
+    });
     const path = '/api/reviews/' + id;
     expect(review.published).toBe(false);
     expect((await request.get(path)).status()).toBe(404);
@@ -215,6 +221,14 @@ test(
       ),
     ).toBe(false);
     // Publication creates one stable review and unlocks the reviewer milestone.
+    expect(
+      (
+        await owner.page.request.put('/api/library/' + media.id, {
+          headers: owner.headers,
+          data: { status: null, rating: 87, visibility: 'PUBLIC' },
+        })
+      ).ok(),
+    ).toBe(true);
     await owner.page.getByRole('button', { name: 'Rezension bearbeiten', exact: true }).click();
     await owner.page.getByRole('button', { name: 'Veröffentlichen', exact: true }).click();
     await expect(owner.page.getByRole('dialog')).toBeHidden();
@@ -414,6 +428,14 @@ test(
       [mod, 40],
       [viewer, 95],
     ] as const) {
+      expect(
+        (
+          await person.page.request.put('/api/library/' + media.id, {
+            headers: person.headers,
+            data: { status: null, rating, visibility: 'PUBLIC' },
+          })
+        ).ok(),
+      ).toBe(true);
       const result = await person.page.request.put(me, {
         headers: person.headers,
         data: { title: 'REVIEW_RANK_' + rating, body, rating, published: true },

@@ -3,7 +3,11 @@ import { readFile, writeFile, access } from 'node:fs/promises';
 try {
   await access('.env');
   let current = await readFile('.env', 'utf8');
-  for (const name of ['SUPPORT_OIDC_CLIENT_SECRET', 'SUPPORT_SESSION_ENCRYPTION_KEY']) {
+  for (const name of [
+    'SUPPORT_DB_PASSWORD',
+    'SUPPORT_OIDC_CLIENT_SECRET',
+    'SUPPORT_SESSION_ENCRYPTION_KEY',
+  ]) {
     const pattern = new RegExp('^' + name + '=(.*)$', 'm');
     const found = current.match(pattern);
     if (!found?.[1]?.trim()) {
@@ -23,6 +27,7 @@ try {
       'POSTGRES_PASSWORD',
       'MIGRATOR_DB_PASSWORD',
       'APP_DB_PASSWORD',
+      'SUPPORT_DB_PASSWORD',
       'WORKER_DB_PASSWORD',
       'IDENTITY_DB_PASSWORD',
       'REDIS_PASSWORD',

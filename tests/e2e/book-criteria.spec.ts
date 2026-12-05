@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, publishFixtureProfile } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { localOnly, member, removeSubjects } from './book-accounts';
 
@@ -11,6 +11,7 @@ test('books rate by criteria; the overall score can follow them and asks before 
 }) => {
   test.setTimeout(240000);
   const reader = await member(browser, request);
+  await publishFixtureProfile(reader);
   const visitor = await member(browser, request);
   const moderator = await member(browser, request, 'admin');
   const stamp = randomBytes(3).toString('hex');

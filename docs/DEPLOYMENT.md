@@ -53,6 +53,8 @@ git tag -a v0.14.0-beta.1 -m "Filmary 0.14.0-beta.1" && git push origin v0.14.0-
 
 Ergebnis: `ghcr.io/cpucloudcode/filmary-<dienst>:<version>` mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
 
+Für den Browserlauf mit echten Metadaten den Workflow „Filmary checks“ manuell mit `provider_e2e` und dem Actions-Secret `FILMARY_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
+
 **Später GitHub Actions:** derselbe Ablauf als Workflow bei Tag `v*`. Kosten: öffentliche Repos kostenlos; private Repos auf GitHub Free mit 12 $ Rechenguthaben pro Monat (≈ 2.000 Linux-Minuten, ein vollständiger Build ≈ 10–15 min, die CI verbraucht mit). Ohne Zahlungsmittel wird bei erschöpftem Guthaben blockiert statt berechnet. GHCR-Speicher und -Bandbreite für Container sind laut GitHub derzeit kostenlos ([Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Packages](https://docs.github.com/en/billing/concepts/product-billing/github-packages)).
 
 ## VPS einrichten (einmalig)
@@ -80,6 +82,7 @@ fc up -d --no-build --wait
 
 Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity- und Support-Host ein gemeinsames Passwort (HTTP Basic Auth, Benutzer `BETA_USER`, Standard `beta`). Damit sind auch API, Registrierung und Login nur für Eingeladene erreichbar; Suchmaschinen erhalten `X-Robots-Tag: noindex`. Server-zu-Server-Verkehr (Token-Austausch, Back-Channel-Logout) läuft intern und ist nicht betroffen. Ausschließlich die Keycloak-Konto-API auf dem Identity-Host darf stattdessen Bearer-Credentials erhalten; Keycloak prüft den Token selbst. Ein beliebiger Bearer-Header darf keine anderen Pfade oder Hosts freischalten; Punkt-/kodierte Ausweichpfade sind von der Ausnahme ausgeschlossen. `node scripts/test-beta-gate.mjs` prüft diese Grenze gegen den lokalen Stack. Das Beta-Passwort wird vor der Weitergabe an die Dienste entfernt (`infrastructure/deployment/Caddyfile`, Snippet `beta_gate`).
 
+- Ausnahmen nur auf dem App-Host: Watch-Abend-Einladungen (`/invite/<token>` samt `/api/invites/<token>`) und iCal-Abos (`/api/calendar/ical/<token>.ics`) funktionieren ohne Beta-Passwort, weil der 43-stellige Token selbst der Schlüssel ist. Dazu kommen die Dateien, die die Einladungsseite braucht (statische Next-Dateien, Fonts, Icon, Sitzungsabfrage, Avatare nach Profilsichtbarkeit). Hintergrund-Prefetches ohne Beta-Zugang landen auf einem leeren Pfad, damit Gäste keinen Passwortdialog sehen. `scripts/test-beta-gate.mjs` prüft Freigaben und Umgehungsversuche.
 - Passwort und Hash stehen lokal in `.local/beta-access.txt` (git-ignoriert, nie committen). Auf dem Server nur den Hash in `.env.production` setzen: `BETA_PASSWORD_HASH='…'` mit einfachen Anführungszeichen, weil der Hash `$` enthält.
 - Passwort wechseln: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (verdeckte Eingabe; kein Passwort als CLI-Argument), Hash eintragen, `fc up -d --no-build gateway`.
 - Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway`.
@@ -106,9 +109,10 @@ Vor jedem Update ein Backup (unten). Rollback = vorherige Version eintragen und 
 Keycloak (Bestätigung, Passwort-Reset) und Worker (Benachrichtigungen, Digest) nutzen dieselben `SMTP_*`-Werte, in Produktion immer authentifiziert über Port 587 mit STARTTLS. Viele Hoster (z. B. Hetzner Cloud) sperren ausgehend 25 und 465; 587 zu einem Relay funktioniert.
 
 - **Gewählt für die Beta: Brevo** (Frankreich, 300 Mails/Tag frei, geteilt mit Marketing). SMTP: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` = SMTP-Login aus „SMTP & API“, `SMTP_PASSWORD` = dort erzeugter SMTP-Schlüssel (nicht das Kontopasswort). Absenderdomain unter „Senders, Domains“ authentifizieren. Bei Anmeldung als Privatperson den eigenen Namen und die echte Anschrift angeben (dieselben Angaben wie `LEGAL_*`), keine erfundene Firma. Wächst der Digest-Versand über 300/Tag: kostenpflichtigen Brevo-Tarif oder Scaleway Transactional Email (Frankreich, nutzungsbasiert). Alternative mit bester Zustellbarkeit: Postmark (USA). Preise vor Abschluss prüfen.
-- **Domain:** Eigene Absenderdomain verifizieren: SPF, DKIM (vom Anbieter vorgegeben) und DMARC (Start: `v=DMARC1; p=none; rua=mailto:…`, später `quarantine`). `SMTP_FROM` z. B. `Filmary <hello@filmary.net>`.
+- **Domain:** Eigene Absenderdomain mit SPF, DKIM und DMARC verifizieren. Für `SMTP_FROM` nur die bestätigte Adresse eintragen, etwa `hello@filmary.net`. Keycloak setzt den Anzeigenamen separat.
 - **Datenschutz:** Anbieter als Auftragsverarbeiter in der Datenschutzerklärung nennen und den AVV abschließen.
 - Mailpit ist nur für die Entwicklung (`profiles: [development]`).
+- Bei einem bestehenden Realm die Werte aus der privaten Produktionskonfiguration mit `scripts/configure-identity.mjs --smtp` über einen administrativen Tunnel übernehmen. Der Realm-Import wirkt bei der ersten Einrichtung. In beiden Fällen anschließend die Zustellung von Keycloak und Worker getrennt prüfen.
 
 ## Für Agenten
 

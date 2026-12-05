@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -81,6 +87,7 @@ test(
     test.setTimeout(240000);
     const a = await member(browser, request);
     const b = await member(browser, request);
+    await Promise.all([a, b].map(publishFixtureProfile));
     const errors: string[] = [];
     a.page.on('pageerror', (error) => errors.push(error.message));
     try {

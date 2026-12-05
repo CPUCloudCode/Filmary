@@ -16,11 +16,17 @@ DNS auf den Host, Ports 80/443 offen, Datenbank/Redis/API intern. Caddy stellt T
 
 SMTP ist in Produktion verpflichtend; lokalen Mailpit nicht veröffentlichen. Social Login in Keycloak unter Identity Providers konfigurieren; Callback ist `https://<identity>/realms/filmary/broker/<alias>/endpoint`. Keine privilegierte IdP-Service-Identität in der Filmary-App. TOTP/WebAuthn über Keycloak-Authentifizierungsflows einrichten; der Realm erfindet keine eigene Passwortsicherheit.
 
+Für bestehende Realms übernimmt `scripts/configure-identity.mjs --smtp` die authentifizierten STARTTLS-Einstellungen aus `SMTP_*`. Optional richtet `--google` mit `GOOGLE_OIDC_CLIENT_ID` und `GOOGLE_OIDC_CLIENT_SECRET` den Google-Broker ein. Beide Optionen sind unabhängig und können gemeinsam gesetzt werden. Das Skript meldet sich über `IDENTITY_ADMIN_ORIGIN` an. Nutze dafür einen administrativen Tunnel und lade die Werte aus der privaten Konfiguration. `IDENTITY_ORIGIN` bleibt die öffentliche HTTPS-Adresse für den Google-Callback. Nach der Einrichtung separat Registrierung und Passwort-Reset per Mail sowie Google-Erstanmeldung und Verknüpfung eines bestehenden Kontos prüfen.
+
+Für den Betrieb nach der Ersteinrichtung kann der Prozess ein kurzlebiges Token einer MFA-gesicherten Admin-Sitzung über `KEYCLOAK_ADMIN_ACCESS_TOKEN` übernehmen. Das Token nur dem laufenden Prozess bereitstellen.
+
 Vor öffentlichem Betrieb TMDB-Lizenz und genehmigtes Logo im Credits-Bereich vervollständigen, Anbieter-/Datenschutzhinweise ergänzen, alle Container-/Dependency-Scans prüfen und einen echten Restore durchführen. Diese Lieferung ist ein geprüftes lokales Fundament, keine pauschale Sicherheitszertifizierung.
 
 ## Persistenz, Migrationen und Rollen
 
 App-Postgres, Identity-Postgres und Redis haben eigene Volumes. Der Migrationsdienst läuft mit DDL-Rolle; die API mit einer Rolle ohne CREATE/SUPERUSER. Der Worker erhält Metadatenrechte, Aggregatansichten und eng begrenzte Funktionen für Transfers, Kalender und Mail; keinen direkten Zugriff auf Nutzertabellen. Initialisierungsrollen werden nur beim ersten Start einer leeren App-DB angelegt. Eine spätere Passwortänderung in der Env ändert keine bestehenden PostgreSQL-Rollen.
+
+`support-db-access` richtet nach der Migration das separate Login `filmary_support` samt Berechtigungen für das Support-Portal ein. Bei einem Upgrade `SUPPORT_DB_PASSWORD` als neues, unabhängiges Geheimnis setzen. Der Dienst übernimmt es beim Start und die Support-API verwendet nur dieses Login. Für einen Restore auf einer vorbereiteten Instanz muss die Rolle vor dem Einspielen vorhanden sein. Auf neuen Volumes legt die Initialisierung sie an. Anschließend die Berechtigungen mit `tests/database/support.sql` prüfen.
 
 Neue Migrationen gegen eine separate Entwicklungsdatenbank erzeugen und SQL prüfen; keine `db push`-Deployments. `migrate deploy` läuft vor API und Worker. Für zurückzurollende Releases zuerst prüfen, ob das alte Binary das neue Schema lesen kann; destruktive Migrationen separat planen.
 

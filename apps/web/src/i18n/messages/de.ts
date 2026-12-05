@@ -503,7 +503,7 @@ export const de = {
   'lib.discoverShows': 'Serien entdecken',
   'lib.loginTitle': 'Deine Bibliothek wartet',
   'lib.loginText':
-    'Melde dich an, um Filme und Serien zu sammeln, zu bewerten und Episoden abzuhaken. Alles bleibt privat.',
+    'Melde dich an, um Filme und Serien zu sammeln, zu bewerten und Episoden abzuhaken. Neue Einträge sind standardmäßig privat.',
   'lib.loading': 'Bibliothek wird geladen',
   'lib.colTitle': 'Titel',
   'lib.colScore': 'Wertung',
@@ -650,7 +650,7 @@ export const de = {
     '{count} Sichtung ohne bekannte Laufzeit|{count} Sichtungen ohne bekannte Laufzeit',
   'settings.data': 'Deine Daten',
   'settings.dataText':
-    'Exportiere Profil, Bibliothek, Episodenfortschritt, Sichtungen und Favoriten als JSON. Import aus anderen Diensten und eine zusammenhängende Kontolöschung sind geplant.',
+    'Wähle die Daten für deinen Export, importiere deine Bibliothek oder lösche dein Konto in den Kontoeinstellungen.',
   'settings.export': 'Daten exportieren',
 
   'footer.ctaTitle': 'Dein nächster Lieblingsfilm wartet schon.',
