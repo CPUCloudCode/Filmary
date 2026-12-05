@@ -92,7 +92,7 @@ COPY --from=api-build --chown=65532:65532 /app/docs/releases /app/releases
 USER 65532:65532
 EXPOSE 4001
 CMD ["node", "dist/support-main.js"]
-FROM postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71 AS database
+FROM postgres:19.0-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f AS database
 # Apply available distro fixes; running as postgres needs no root-to-user helper.
 RUN apk upgrade --no-cache && rm -f /usr/local/bin/gosu
 USER postgres
