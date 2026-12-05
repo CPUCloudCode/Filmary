@@ -676,10 +676,21 @@
   width: auto;
 }
 
-/* Activity feed */
+/* Activity feed: one column, two side by side once the feed itself is wide enough. */
+.activity-feed {
+  container: activity-feed / inline-size;
+}
 .activity-list {
   display: grid;
   gap: 10px;
+}
+@container activity-feed (min-width: 760px) {
+  .activity-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .activity-row {
+    align-items: start;
+  }
 }
 .activity-row {
   display: grid;

@@ -243,11 +243,13 @@ export function ActivityFeed({
   });
   if (query.isPending)
     return (
-      <ul className="activity-list" aria-busy="true">
-        {Array.from({ length: 4 }, (_, index) => (
-          <li key={index} className="activity-row skeleton activity-skeleton" />
-        ))}
-      </ul>
+      <div className="activity-feed">
+        <ul className="activity-list" aria-busy="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <li key={index} className="activity-row skeleton activity-skeleton" />
+          ))}
+        </ul>
+      </div>
     );
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const items = query.data.pages.flatMap((page) => page.items);
@@ -259,7 +261,7 @@ export function ActivityFeed({
       </div>
     );
   return (
-    <>
+    <div className="activity-feed">
       <ul className="activity-list">
         {items.map((item) => (
           <ActivityRow key={item.kind + item.id} item={item} showUser={showUser} />
@@ -276,6 +278,6 @@ export function ActivityFeed({
           </Button>
         </div>
       )}
-    </>
+    </div>
   );
 }
