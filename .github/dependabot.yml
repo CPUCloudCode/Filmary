@@ -13,6 +13,10 @@ updates:
     directory: /infrastructure/docker
     schedule:
       interval: monthly
+    ignore:
+      # A PostgreSQL major upgrade needs a planned pg_upgrade or dump/restore of the existing volumes.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /apps/identity
     schedule:
