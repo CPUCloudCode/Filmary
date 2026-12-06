@@ -12,7 +12,7 @@ async function download() {
   for (const repository of repositories) {
     const url = new URL(artifact, repository);
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      const response = await fetch(url, { signal: globalThis.AbortSignal.timeout(20_000) });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const bytes = Buffer.from(await response.arrayBuffer());
       if (createHash('sha256').update(bytes).digest('hex') !== sha256)
