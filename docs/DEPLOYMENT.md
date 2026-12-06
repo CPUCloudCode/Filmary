@@ -4,7 +4,7 @@ Verbindlicher Ablauf für Releases und den Produktionsbetrieb von Filmary. Agent
 
 ## Grundsätze
 
-- **Nie auf dem Server bauen.** Images werden auf einem Entwicklungsrechner (später GitHub Actions) gebaut, nach GHCR gepusht und auf dem VPS nur gezogen. Der Next.js-Build braucht mehrere GB RAM und würde den laufenden Betrieb gefährden.
+- **Nie auf dem Server bauen.** Images werden mit GitHub Actions oder auf einem Entwicklungsrechner gebaut, nach GHCR gepusht und auf dem VPS nur gezogen. Der Next.js-Build braucht mehrere GB RAM und würde den laufenden Betrieb gefährden.
 - **Jedes Release hat eine Version** (`0.14.0`, `0.14.0-beta.1`) und entspricht genau einem Commit mit Git-Tag `v<version>`. Kein `latest`.
 - **Images enthalten keine Secrets und keine Serveradressen.** Alles kommt zur Laufzeit aus `.env.production` (nur auf dem Server, `chmod 600`, nie committen). `.dockerignore` schließt `.env*` aus.
 - **Keine Datenbank-/Volume-Resets.** Migrationen laufen vorwärts über den `migrate`-Dienst.
@@ -40,7 +40,16 @@ Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die 
 - `NYT_BOOKS_API_KEY`: developer.nytimes.com → App mit „Books API“ (nur der API-Key wird gebraucht, das Secret nicht). 500/Tag, 5/min; die Übersicht wird höchstens alle 12 Stunden abgerufen. Pflichtnennung „Data provided by The New York Times“ steht unter der Liste.
 - Kostenpflichtige Quellen (ISBNdb ab 14,99 $/Monat, API.market) sind nicht angebunden; der Adapter-Pfad ist in BOOKS.md beschrieben.
 
-## Release bauen und pushen (lokal)
+## Release bauen und pushen
+
+Wenn „Filmary checks“ für den Release-Commit auf `main` grün ist, den Workflow „Publish Filmary images“ für `main` mit der Version und dem vollständigen Commit-SHA starten. Der Workflow prüft den SHA und den CI-Lauf und nutzt das Repository-Token für GHCR. Nach erfolgreichem Image-Push den Git-Tag auf genau diesen SHA setzen.
+
+```sh
+git tag -a v0.20.0-alpha.1 <geprüfter-commit-sha> -m "Filmary 0.20.0-alpha.1"
+git push origin v0.20.0-alpha.1
+```
+
+### Alternativ lokal
 
 Einmalig: GitHub Personal Access Token (classic) mit `write:packages` anlegen und `docker login ghcr.io -u CPUCloudCode` (Token als Passwort). Pakete bleiben privat.
 
@@ -54,8 +63,6 @@ git tag -a v0.14.0-beta.1 -m "Filmary 0.14.0-beta.1" && git push origin v0.14.0-
 Ergebnis: `ghcr.io/cpucloudcode/filmary-<dienst>:<version>` mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
 
 Für den Browserlauf mit echten Metadaten den Workflow „Filmary checks“ manuell mit `provider_e2e` und dem Actions-Secret `FILMARY_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
-
-**Später GitHub Actions:** derselbe Ablauf als Workflow bei Tag `v*`. Kosten: öffentliche Repos kostenlos; private Repos auf GitHub Free mit 12 $ Rechenguthaben pro Monat (≈ 2.000 Linux-Minuten, ein vollständiger Build ≈ 10–15 min, die CI verbraucht mit). Ohne Zahlungsmittel wird bei erschöpftem Guthaben blockiert statt berechnet. GHCR-Speicher und -Bandbreite für Container sind laut GitHub derzeit kostenlos ([Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Packages](https://docs.github.com/en/billing/concepts/product-billing/github-packages)).
 
 ## VPS einrichten (einmalig)
 

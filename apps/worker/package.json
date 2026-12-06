@@ -16,13 +16,13 @@
     "@filmary/database": "workspace:*",
     "@filmary/metadata": "workspace:*",
     "@filmary/utils": "workspace:*",
-    "bullmq": "6.7.2",
+    "bullmq": "6.7.10",
     "csv-parse": "7.0.3",
     "fflate": "0.8.3",
-    "ioredis": "6.0.0",
-    "nodemailer": "10.2.1",
+    "ioredis": "6.1.1",
+    "nodemailer": "10.6.3",
     "pino": "10.4.0",
-    "read-excel-file": "9.3.14"
+    "read-excel-file": "9.3.20"
   },
   "devDependencies": {
     "tsx": "4.23.15"
