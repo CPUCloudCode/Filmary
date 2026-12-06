@@ -14,8 +14,14 @@ describe('HTTP error boundary', () => {
       message: 'Ein interner Fehler ist aufgetreten.',
     });
   });
-  it('redacts both revocable capability links', () => {
-    for (const path of ['/api/calendar/ical/SECRET.ics', '/api/year-review/shared/SECRET']) {
+  it('redacts tokens in calendar, year review and invitation paths', () => {
+    for (const path of [
+      '/api/calendar/ical/SECRET.ics',
+      '/api/year-review/shared/SECRET',
+      '/api/invites/SECRET',
+      '/api/invites/SECRET/response',
+      '/api/INVITES/SECRET/ics',
+    ]) {
       expect(redactedPath(path)).not.toContain('SECRET');
       expect(redactedPath(path)).toContain('[token]');
     }

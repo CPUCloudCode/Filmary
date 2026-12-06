@@ -1,3 +1,4 @@
+import { earlyAccessMessages } from './early-access';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -57,6 +58,7 @@ import type { Messages } from './de';
 
 export const fr: Messages = {
   ...tmdbMessages.fr,
+  ...earlyAccessMessages.fr,
   ...watchToolMessages.fr,
   ...comebackMessages.fr,
   ...calendarFeedMessages.fr,
@@ -502,7 +504,7 @@ export const fr: Messages = {
   'lib.discoverShows': 'Découvrir des séries',
   'lib.loginTitle': 'Votre bibliothèque vous attend',
   'lib.loginText':
-    'Connectez-vous pour collectionner et noter films et séries et cocher les épisodes. Tout reste privé.',
+    'Connecte-toi pour collectionner et noter des films et des séries et suivre les épisodes. Les nouvelles entrées sont privées par défaut.',
   'lib.loading': 'Chargement de la bibliothèque',
   'lib.colTitle': 'Titre',
   'lib.colScore': 'Note',
@@ -650,7 +652,7 @@ export const fr: Messages = {
     '{count} visionnage sans durée connue|{count} visionnages sans durée connue',
   'settings.data': 'Vos données',
   'settings.dataText':
-    "Exportez profil, bibliothèque, progression, visionnages et favoris en JSON. L'import depuis d'autres services et une suppression de compte globale sont prévus.",
+    'Choisis les données à exporter, importe ta bibliothèque ou supprime ton compte dans les paramètres du compte.',
   'settings.export': 'Exporter les données',
 
   'footer.ctaTitle': 'Votre prochain film préféré vous attend déjà.',

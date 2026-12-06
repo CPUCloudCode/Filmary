@@ -881,6 +881,15 @@ p {
   margin: 0;
   list-style: none;
 }
+.rl-social-list .rl-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.rl-social-icon {
+  flex: none;
+}
 .rl-info {
   margin-top: 24px;
   padding-top: 20px;

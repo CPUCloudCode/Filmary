@@ -6,13 +6,30 @@
 # Only Keycloak's account API may receive Bearer credentials instead of the beta password.
 # It validates the token itself. A Bearer-shaped header never unlocks the other routes.
 # Server-to-server traffic (token exchange, back-channel logout) stays on the internal network.
+# Guest invitations and calendar subscriptions carry their own 43-character capability token.
+# On the app host they, the anonymous session probe, avatars (the API applies profile
+# visibility), fonts and build assets stay reachable; nothing else opens. Matchers see the
+# cleaned, decoded path, so dot segments cannot reach a locked route.
 (beta_gate) {
+  # Background page prefetches of a guest must not open a password dialog. The rewrite only
+  # ever narrows access: the target is an empty path of the web app.
+  @beta_prefetch {
+    expression `"{$BETA_GATE:on}" != "off"`
+    host {$APP_HOST}
+    header Next-Router-Prefetch *
+    not header Authorization "Basic *"
+  }
+  rewrite @beta_prefetch /_beta/prefetch-locked
   @beta_locked {
     expression `"{$BETA_GATE:on}" != "off"`
     not {
       host {$IDENTITY_HOST}
       path_regexp beta_account ^/realms/filmary/account(?:/[A-Za-z0-9_-]+)*/?$
       header Authorization "Bearer *"
+    }
+    not {
+      host {$APP_HOST}
+      path_regexp beta_capability ^/(?:invite/[A-Za-z0-9_-]{43}|api/invites/[A-Za-z0-9_-]{43}(?:/response|/ics)?|api/calendar/ical/[A-Za-z0-9_-]{43}\.ics|api/auth/session|api/users/[0-9a-f-]{36}/images/avatar|_beta/prefetch-locked|icon\.svg|fonts/[a-z0-9-]+\.woff2|_next/static/(?:[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*/)*[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*)$
     }
   }
   basic_auth @beta_locked bcrypt "Filmary Beta" {

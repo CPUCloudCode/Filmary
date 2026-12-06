@@ -80,6 +80,7 @@ const ownerSelect = {
   scoreFormat: true,
   createdAt: true,
   statsLayout: true,
+  earlyAccess: true,
 } as const;
 /** Public face of profiles. Every route resolves the owner through the same visibility rule. */
 @ApiTags('People')
@@ -248,6 +249,7 @@ class UsersController {
         : null,
       tmdbBadge:
         !!tmdb?.showBadge && !tmdb.needsReauth && (await canView(this.db, viewerId, owner)),
+      earlyAccess: (await canView(this.db, viewerId, owner)) ? owner.earlyAccess : null,
       accent: accentOf(owner.accent),
       bio: (await canView(this.db, viewerId, owner)) ? owner.bio : '',
       bannerUrl: (await canView(this.db, viewerId, owner))

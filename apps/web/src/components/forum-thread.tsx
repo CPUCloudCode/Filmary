@@ -53,7 +53,8 @@ import {
   threadHref,
   useForum,
 } from './forum-shared';
-import { ChannelAbout, useChannel } from './forum';
+import { ChannelAbout } from './forum-channel';
+import { useChannel } from './forum-queries';
 import { BanDialog } from './community-extras';
 import { ReportDialog as SharedReportDialog } from './report-dialog';
 import { SpoilerGateNotice, SpoilerMarkChip, useRevealed } from './spoiler-gate';

@@ -344,8 +344,8 @@ export const libraryInput = z
     rating: z.number().int().min(1).max(100).nullable().default(null),
     favorite: z.boolean().default(false),
     notes: z.string().max(5000).default(''),
-    // PUBLIC = follows the profile's own visibility; PRIVATE hides the title from others.
-    visibility: visibility.default('PUBLIC'),
+    // Missing preserves the visibility of an existing entry and uses the database default on create.
+    visibility: visibility.optional(),
     startedAt: isoDate.nullable().default(null),
     completedAt: isoDate.nullable().default(null),
   })
@@ -506,6 +506,8 @@ export interface PublicProfile extends UserRef {
   hardcoverBadge: 'TEAM' | 'LIBRARIAN' | 'SUPPORTER' | 'READER' | null;
   /** Verified connection, shown only when its owner explicitly enables the badge. */
   tmdbBadge: boolean;
+  /** Joined during the closed alpha test or the open beta; kept for good. */
+  earlyAccess: 'ALPHA' | 'BETA' | null;
   followers: number;
   following: number;
   /** Accepted friendships; like followers only counted when the social section is shared. */

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createDatabase } from '../packages/database/dist/index.js';
-import { rankingQueryInput } from '../packages/contracts/dist/index.js';
+import { publicPrivacy, rankingQueryInput } from '../packages/contracts/dist/index.js';
 import { AnalyticsService } from '../apps/api/dist/analytics/analytics.module.js';
 import { ReviewsService } from '../apps/api/dist/reviews/reviews.module.js';
 import { SpoilerService } from '../apps/api/dist/spoilers/spoilers.module.js';
@@ -65,9 +65,11 @@ try {
       idempotencyKey: fixture,
     },
   });
-  assert.equal(user.visibility, 'PUBLIC');
+  assert.equal(user.visibility, 'PRIVATE');
+  assert.equal(user.privacy.library, 'PRIVATE');
   assert.equal(user.quickAdd, false);
-  await db.userMediaEntry.create({ data: { userId: user.id, mediaId: media.id } });
+  const entry = await db.userMediaEntry.create({ data: { userId: user.id, mediaId: media.id } });
+  assert.equal(entry.visibility, 'PRIVATE');
   await assert.rejects(db.userMediaEntry.create({ data: { userId: user.id, mediaId: media.id } }));
   await assert.rejects(
     db.userMediaEntry.updateMany({ where: { userId: user.id }, data: { rating: 101 } }),
@@ -164,6 +166,9 @@ try {
       subject: fixture + '-rank-' + i,
       username: 'rank_' + fixture.replaceAll('-', '').slice(0, 12) + '_' + i,
       displayName: 'Ranking fixture',
+      // New accounts start private; these reviewers publish deliberately.
+      visibility: 'PUBLIC',
+      privacy: publicPrivacy,
     })),
   });
   const reviewers = await db.user.findMany({
@@ -183,7 +188,7 @@ try {
       },
     });
     await db.userMediaEntry.create({
-      data: { userId: author.id, mediaId, status: null, rating: 40 + index },
+      data: { userId: author.id, mediaId, status: null, rating: 40 + index, visibility: 'PUBLIC' },
     });
     if (index)
       await db.reviewLike.createMany({
@@ -225,6 +230,8 @@ try {
       subject: fixture + '-peer',
       username: 'test_peer_' + fixture.replaceAll('-', '').slice(0, 14),
       displayName: 'Thread deletion fixture',
+      visibility: 'PUBLIC',
+      privacy: publicPrivacy,
     },
   });
   peerId = peer.id;
@@ -379,7 +386,7 @@ try {
   );
   assert.equal(await db.userMediaEntry.count({ where: { userId: user.id } }), 0);
   console.log(
-    'Database integration checks passed: public profile defaults, uniqueness, rating constraints, limited roles and cascades.',
+    'Database integration checks passed: private profile and entry defaults, uniqueness, rating constraints, limited roles and cascades.',
   );
 } finally {
   await db.user.deleteMany({ where: { subject: fixture } });

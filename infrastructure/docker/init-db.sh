@@ -5,6 +5,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
 SELECT format('CREATE ROLE filmary_migrator LOGIN PASSWORD %L', :'migrator_password') \gexec
 SELECT format('CREATE ROLE filmary_app LOGIN PASSWORD %L', :'app_password') \gexec
 SELECT format('CREATE ROLE filmary_worker LOGIN PASSWORD %L', :'worker_password') \gexec
+CREATE ROLE filmary_support NOLOGIN;
 GRANT CREATE ON DATABASE filmary TO filmary_migrator;
 ALTER SCHEMA public OWNER TO filmary_migrator;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;

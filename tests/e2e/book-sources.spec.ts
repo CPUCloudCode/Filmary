@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { publishFixtureProfile, test, expect } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
@@ -438,6 +438,7 @@ test('book page shows friends, the heart toggle, characters tab and Filmary figu
   test.setTimeout(180000);
   const reader = await member(browser, request);
   const friend = await member(browser, request);
+  await Promise.all([reader, friend].map(publishFixtureProfile));
   const moderator = await member(browser, request, 'admin');
   const title = 'E2E Quellenbuch ' + randomBytes(3).toString('hex');
   try {

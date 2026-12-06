@@ -4,7 +4,7 @@ Verbindlicher Ablauf für Releases und den Produktionsbetrieb von Filmary. Agent
 
 ## Grundsätze
 
-- **Nie auf dem Server bauen.** Images werden auf einem Entwicklungsrechner (später GitHub Actions) gebaut, nach GHCR gepusht und auf dem VPS nur gezogen. Der Next.js-Build braucht mehrere GB RAM und würde den laufenden Betrieb gefährden.
+- **Nie auf dem Server bauen.** Images werden mit GitHub Actions oder auf einem Entwicklungsrechner gebaut, nach GHCR gepusht und auf dem VPS nur gezogen. Der Next.js-Build braucht mehrere GB RAM und würde den laufenden Betrieb gefährden.
 - **Jedes Release hat eine Version** (`0.14.0`, `0.14.0-beta.1`) und entspricht genau einem Commit mit Git-Tag `v<version>`. Kein `latest`.
 - **Images enthalten keine Secrets und keine Serveradressen.** Alles kommt zur Laufzeit aus `.env.production` (nur auf dem Server, `chmod 600`, nie committen). `.dockerignore` schließt `.env*` aus.
 - **Keine Datenbank-/Volume-Resets.** Migrationen laufen vorwärts über den `migrate`-Dienst.
@@ -40,7 +40,16 @@ Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die 
 - `NYT_BOOKS_API_KEY`: developer.nytimes.com → App mit „Books API“ (nur der API-Key wird gebraucht, das Secret nicht). 500/Tag, 5/min; die Übersicht wird höchstens alle 12 Stunden abgerufen. Pflichtnennung „Data provided by The New York Times“ steht unter der Liste.
 - Kostenpflichtige Quellen (ISBNdb ab 14,99 $/Monat, API.market) sind nicht angebunden; der Adapter-Pfad ist in BOOKS.md beschrieben.
 
-## Release bauen und pushen (lokal)
+## Release bauen und pushen
+
+Wenn „Filmary checks“ für den Release-Commit auf `main` grün ist, den Workflow „Publish Filmary images“ für `main` mit der Version und dem vollständigen Commit-SHA starten. Der Workflow prüft den SHA und den CI-Lauf und nutzt das Repository-Token für GHCR. Nach erfolgreichem Image-Push den Git-Tag auf genau diesen SHA setzen.
+
+```sh
+git tag -a v0.20.0-alpha.1 <geprüfter-commit-sha> -m "Filmary 0.20.0-alpha.1"
+git push origin v0.20.0-alpha.1
+```
+
+### Alternativ lokal
 
 Einmalig: GitHub Personal Access Token (classic) mit `write:packages` anlegen und `docker login ghcr.io -u CPUCloudCode` (Token als Passwort). Pakete bleiben privat.
 
@@ -53,7 +62,7 @@ git tag -a v0.14.0-beta.1 -m "Filmary 0.14.0-beta.1" && git push origin v0.14.0-
 
 Ergebnis: `ghcr.io/cpucloudcode/filmary-<dienst>:<version>` mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
 
-**Später GitHub Actions:** derselbe Ablauf als Workflow bei Tag `v*`. Kosten: öffentliche Repos kostenlos; private Repos auf GitHub Free mit 12 $ Rechenguthaben pro Monat (≈ 2.000 Linux-Minuten, ein vollständiger Build ≈ 10–15 min, die CI verbraucht mit). Ohne Zahlungsmittel wird bei erschöpftem Guthaben blockiert statt berechnet. GHCR-Speicher und -Bandbreite für Container sind laut GitHub derzeit kostenlos ([Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Packages](https://docs.github.com/en/billing/concepts/product-billing/github-packages)).
+Für den Browserlauf mit echten Metadaten den Workflow „Filmary checks“ manuell mit `provider_e2e` und dem Actions-Secret `FILMARY_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
 
 ## VPS einrichten (einmalig)
 
@@ -80,9 +89,11 @@ fc up -d --no-build --wait
 
 Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity- und Support-Host ein gemeinsames Passwort (HTTP Basic Auth, Benutzer `BETA_USER`, Standard `beta`). Damit sind auch API, Registrierung und Login nur für Eingeladene erreichbar; Suchmaschinen erhalten `X-Robots-Tag: noindex`. Server-zu-Server-Verkehr (Token-Austausch, Back-Channel-Logout) läuft intern und ist nicht betroffen. Ausschließlich die Keycloak-Konto-API auf dem Identity-Host darf stattdessen Bearer-Credentials erhalten; Keycloak prüft den Token selbst. Ein beliebiger Bearer-Header darf keine anderen Pfade oder Hosts freischalten; Punkt-/kodierte Ausweichpfade sind von der Ausnahme ausgeschlossen. `node scripts/test-beta-gate.mjs` prüft diese Grenze gegen den lokalen Stack. Das Beta-Passwort wird vor der Weitergabe an die Dienste entfernt (`infrastructure/deployment/Caddyfile`, Snippet `beta_gate`).
 
+- Ausnahmen nur auf dem App-Host: Watch-Abend-Einladungen (`/invite/<token>` samt `/api/invites/<token>`) und iCal-Abos (`/api/calendar/ical/<token>.ics`) funktionieren ohne Beta-Passwort, weil der 43-stellige Token selbst der Schlüssel ist. Dazu kommen die Dateien, die die Einladungsseite braucht (statische Next-Dateien, Fonts, Icon, Sitzungsabfrage, Avatare nach Profilsichtbarkeit). Hintergrund-Prefetches ohne Beta-Zugang landen auf einem leeren Pfad, damit Gäste keinen Passwortdialog sehen. `scripts/test-beta-gate.mjs` prüft Freigaben und Umgehungsversuche.
 - Passwort und Hash stehen lokal in `.local/beta-access.txt` (git-ignoriert, nie committen). Auf dem Server nur den Hash in `.env.production` setzen: `BETA_PASSWORD_HASH='…'` mit einfachen Anführungszeichen, weil der Hash `$` enthält.
 - Passwort wechseln: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (verdeckte Eingabe; kein Passwort als CLI-Argument), Hash eintragen, `fc up -d --no-build gateway`.
-- Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway`.
+- Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway api support-api`.
+- **Abzeichen für frühe Konten:** Wer sich anmeldet, solange `BETA_GATE=on` gilt, bekommt dauerhaft das Abzeichen „Alpha“. Mit `BETA_GATE=off` und `OPEN_BETA=on` gibt es „Beta“, mit `OPEN_BETA=off` keines mehr. Das Abzeichen wird bei der Kontoerstellung gespeichert und bleibt bei späteren Phasenwechseln erhalten. API und Support-API müssen nach jeder Änderung neu starten (`fc up -d --no-build api support-api`), sonst vergeben sie noch die alte Phase.
 
 ## Update und Rollback
 
@@ -105,10 +116,12 @@ Vor jedem Update ein Backup (unten). Rollback = vorherige Version eintragen und 
 
 Keycloak (Bestätigung, Passwort-Reset) und Worker (Benachrichtigungen, Digest) nutzen dieselben `SMTP_*`-Werte, in Produktion immer authentifiziert über Port 587 mit STARTTLS. Viele Hoster (z. B. Hetzner Cloud) sperren ausgehend 25 und 465; 587 zu einem Relay funktioniert.
 
-- **Gewählt für die Beta: Brevo** (Frankreich, 300 Mails/Tag frei, geteilt mit Marketing). SMTP: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` = SMTP-Login aus „SMTP & API“, `SMTP_PASSWORD` = dort erzeugter SMTP-Schlüssel (nicht das Kontopasswort). Absenderdomain unter „Senders, Domains“ authentifizieren. Bei Anmeldung als Privatperson den eigenen Namen und die echte Anschrift angeben (dieselben Angaben wie `LEGAL_*`), keine erfundene Firma. Wächst der Digest-Versand über 300/Tag: kostenpflichtigen Brevo-Tarif oder Scaleway Transactional Email (Frankreich, nutzungsbasiert). Alternative mit bester Zustellbarkeit: Postmark (USA). Preise vor Abschluss prüfen.
-- **Domain:** Eigene Absenderdomain verifizieren: SPF, DKIM (vom Anbieter vorgegeben) und DMARC (Start: `v=DMARC1; p=none; rua=mailto:…`, später `quarantine`). `SMTP_FROM` z. B. `Filmary <hello@filmary.net>`.
-- **Datenschutz:** Anbieter als Auftragsverarbeiter in der Datenschutzerklärung nennen und den AVV abschließen.
+- **Gewählt: Resend** (resend.com, USA). Schritt-für-Schritt-Einrichtung, Test und Fehlerbilder: [RESEND.md](RESEND.md). SMTP: `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587` (STARTTLS), `SMTP_USER=resend` (wörtlich), `SMTP_PASSWORD` = API-Key. Einrichtung: Konto anlegen, unter „Domains“ eine Sende-Subdomain wie `mail.filmary.net` in der Region **Ireland (eu-west-1)** hinzufügen und die angezeigten DNS-Einträge (DKIM-TXT, SPF-TXT und MX für die Bounce-Adresse) setzen, bis die Domain „Verified“ ist. Danach unter „API Keys“ einen eigenen Schlüssel mit **Sending access** nur für diese Domain erzeugen; kein Full-Access-Key auf dem Server. Der Schlüssel wird nur einmal angezeigt und gehört ausschließlich in `.env.production`. Kostenloser Tarif: 100 Mails pro Tag (UTC) und 3.000 pro Monat, ohne Überziehung. Reicht das für Digests und Benachrichtigungen nicht, auf Pro wechseln (50.000/Monat, kein Tageslimit); Preise vor Abschluss prüfen. Region Irland bestimmt nur den Versandort, Konto- und Protokolldaten liegen in den USA. Resend stellt einen vorunterschriebenen AVV mit Standardvertragsklauseln bereit (Dashboard → Documents) und ist unter dem EU-US Data Privacy Framework zertifiziert; die Datenschutzerklärung nennt Resend entsprechend.
+- **Domain:** Eigene Absenderdomain mit SPF, DKIM und DMARC verifizieren. Für `SMTP_FROM` nur eine Adresse der verifizierten Domain eintragen, etwa `hello@mail.filmary.net`. Keycloak setzt den Anzeigenamen separat.
+- **Datenschutz:** Der AVV ist mit der Kontoeröffnung abgeschlossen; die unterschriebene Fassung aus dem Dashboard ablegen. Bei einem Anbieterwechsel die Datenschutzerklärung (`privacy-policy.ts`, alle Sprachen) anpassen.
+- **Zustellung prüfen:** Registrierung, Passwort-Reset und eine Worker-Benachrichtigung an echte Postfächer (z. B. Gmail und Outlook) senden; im Resend-Dashboard unter „Emails“ den Status „Delivered“ und im Mail-Header `dkim=pass` und `spf=pass` kontrollieren.
 - Mailpit ist nur für die Entwicklung (`profiles: [development]`).
+- Bei einem bestehenden Realm die Werte aus der privaten Produktionskonfiguration mit `scripts/configure-identity.mjs --smtp` über einen administrativen Tunnel übernehmen. Der Realm-Import wirkt bei der ersten Einrichtung. In beiden Fällen anschließend die Zustellung von Keycloak und Worker getrennt prüfen.
 
 ## Für Agenten
 

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { publishFixtureProfile, test, expect } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { localOnly, member, removeSubjects } from './book-accounts';
 
@@ -13,6 +13,7 @@ test('the books tab works like the film library: statuses, goals, lists and priv
   const reader = await member(browser, request);
   const visitor = await member(browser, request);
   const moderator = await member(browser, request, 'admin');
+  await publishFixtureProfile(reader);
   const stamp = randomBytes(3).toString('hex');
   try {
     // Two community books through the normal proposal flow.

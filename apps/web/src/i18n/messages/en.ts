@@ -1,3 +1,4 @@
+import { earlyAccessMessages } from './early-access';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -57,6 +58,7 @@ import type { Messages } from './de';
 
 export const en: Messages = {
   ...tmdbMessages.en,
+  ...earlyAccessMessages.en,
   ...watchToolMessages.en,
   ...comebackMessages.en,
   ...calendarFeedMessages.en,
@@ -500,7 +502,7 @@ export const en: Messages = {
   'lib.discoverShows': 'Discover series',
   'lib.loginTitle': 'Your library is waiting',
   'lib.loginText':
-    'Sign in to collect and rate films and series and tick off episodes. Everything stays private.',
+    'Sign in to collect and rate films and series and tick off episodes. New entries are private by default.',
   'lib.loading': 'Loading library',
   'lib.colTitle': 'Title',
   'lib.colScore': 'Rating',
@@ -644,7 +646,7 @@ export const en: Messages = {
     '{count} viewing without a known runtime|{count} viewings without a known runtime',
   'settings.data': 'Your data',
   'settings.dataText':
-    'Export your profile, library, episode progress, views and favourites as JSON. Import from other services and a combined account deletion are planned.',
+    'Choose which data to export, import your library or delete your account in account settings.',
   'settings.export': 'Export data',
 
   'footer.ctaTitle': 'Your next favourite film is already waiting.',

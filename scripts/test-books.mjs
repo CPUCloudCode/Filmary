@@ -68,6 +68,9 @@ try {
         subject: fixture + ':' + i,
         username: 'book_' + fixture.replaceAll('-', '').slice(0, 14) + i,
         displayName: 'Book backend fixture',
+        // New accounts start private; the public review and library checks need shared profiles.
+        visibility: 'PUBLIC',
+        privacy: contracts.publicPrivacy,
       },
     });
     userIds.push(user.id);

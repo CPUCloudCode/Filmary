@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -80,6 +86,7 @@ test(
     test.setTimeout(240000);
     const me = await member(browser, request);
     const other = await member(browser, request);
+    await publishFixtureProfile(me);
     const errors: string[] = [];
     me.page.on('pageerror', (error) => errors.push(error.message));
     try {
@@ -91,7 +98,12 @@ test(
       const [first, second, third] = ids as [string, string, string];
       for (const id of ids)
         expect(
-          (await api.put('/api/library/' + id, { headers, data: { status: 'PLANNING' } })).ok(),
+          (
+            await api.put('/api/library/' + id, {
+              headers,
+              data: { status: 'PLANNING', visibility: 'PUBLIC' },
+            })
+          ).ok(),
         ).toBeTruthy();
       const plan = (id: string, data: unknown) =>
         api.put('/api/library/' + id + '/plan', { headers, data });
@@ -140,7 +152,7 @@ test(
         third,
       );
 
-      // Plans stay private: other people see the plain library (new profiles are public).
+      // Other people can see the shared entries but never their private plans.
       const theirView = await other.page.request
         .get('/api/users/' + me.username + '/library?status=PLANNING')
         .then((r) => r.json());
@@ -188,6 +200,7 @@ test(
     test.setTimeout(180000);
     const me = await member(browser, request);
     const other = await member(browser, request);
+    await publishFixtureProfile(me);
     const errors: string[] = [];
     me.page.on('pageerror', (error) => errors.push(error.message));
     try {
@@ -196,7 +209,10 @@ test(
       const show = await api.get('/api/catalog/resolve/TV/1396').then((r) => r.json());
       const movie = await api.get('/api/catalog/resolve/MOVIE/550').then((r) => r.json());
       for (const id of [show.id, movie.id])
-        await api.put('/api/library/' + id, { headers, data: { status: 'PLANNING' } });
+        await api.put('/api/library/' + id, {
+          headers,
+          data: { status: 'PLANNING', visibility: 'PUBLIC' },
+        });
       expect(
         (
           await api.put('/api/library/' + movie.id + '/plan', {

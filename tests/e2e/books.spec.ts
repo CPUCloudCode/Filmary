@@ -1,6 +1,7 @@
 import {
   test,
   expect,
+  publishFixtureProfile,
   type APIRequestContext,
   type Browser,
   type BrowserContext,
@@ -124,6 +125,7 @@ test(
     const owner = await member(browser, request);
     const moderator = await member(browser, request, 'admin');
     try {
+      await publishFixtureProfile(owner);
       const api = owner.page.request;
       expect(
         (
@@ -283,6 +285,7 @@ test(
     test.setTimeout(240000);
     const reader = await member(browser, request);
     try {
+      await publishFixtureProfile(reader);
       const { page } = reader;
       // Importing is covered above; the UI starts from a book that is already in the catalogue.
       const candidates = await page.request

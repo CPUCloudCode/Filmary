@@ -16,10 +16,11 @@ describe('redirect boundaries', () => {
     expect(safeReturnPath('/media/abc?from=search#x')).toBe('/media/abc?from=search'));
 });
 describe('tracking contracts', () => {
-  it('lets entries follow profile visibility and rejects invalid input', () => {
-    // An entry is only hidden explicitly (PRIVATE); otherwise it follows the profile visibility,
-    // with explicit PRIVATE remaining private even on a public profile.
-    expect(libraryInput.parse({ status: 'PLANNING' }).visibility).toBe('PUBLIC');
+  it('preserves the distinction between omitted and explicit entry visibility', () => {
+    expect(libraryInput.parse({ status: 'PLANNING' }).visibility).toBeUndefined();
+    expect(libraryInput.parse({ status: 'PLANNING', visibility: 'PUBLIC' }).visibility).toBe(
+      'PUBLIC',
+    );
     expect(libraryInput.parse({ status: 'PLANNING', visibility: 'PRIVATE' }).visibility).toBe(
       'PRIVATE',
     );

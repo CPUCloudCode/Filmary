@@ -43,7 +43,7 @@ import { EmptyState, ErrorState } from './states';
 import { VideoDialog, VideoGallery } from './video';
 import { useToast } from './toast';
 import { MediaNetwork, MediaReviews } from './reviews';
-import { ForumDiscussions } from './forum';
+import { ForumDiscussions } from './forum-discussions';
 import { MediaCommunities } from './community-extras';
 import { ShareButton } from './share';
 import { TitleSocial } from './recommendations';

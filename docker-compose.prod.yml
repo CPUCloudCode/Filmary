@@ -36,6 +36,9 @@ services:
     environment:
       NODE_ENV: production
       SMTP_HOST: ${SMTP_HOST:?Configure production SMTP}
+      # Same switch as the gateway: new accounts join as alpha testers while it is on.
+      BETA_GATE: ${BETA_GATE:-on}
+      OPEN_BETA: ${OPEN_BETA:-off}
   support-api:
     logging: *production-logging
     mem_limit: ${SUPPORT_API_MEMORY_LIMIT:-512m}
@@ -43,6 +46,8 @@ services:
     pids_limit: 512
     environment:
       NODE_ENV: production
+      BETA_GATE: ${BETA_GATE:-on}
+      OPEN_BETA: ${OPEN_BETA:-off}
   support-gateway:
     profiles: [development]
   worker:
@@ -106,6 +111,11 @@ services:
     mem_limit: 1024m
     cpus: 1.0
     pids_limit: 256
+  support-db-access:
+    logging: *production-logging
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
   postgres:
     logging: *production-logging
     mem_limit: ${POSTGRES_MEMORY_LIMIT:-512m}

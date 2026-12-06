@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -51,6 +57,10 @@ async function member(browser: Browser, request: APIRequestContext) {
   await page.locator('#kc-login').click();
   await expect(page).toHaveURL(origin + '/');
   const session = await page.request.get('/api/auth/session').then((r) => r.json());
+  await publishFixtureProfile({
+    page,
+    headers: { Origin: origin, 'x-csrf-token': session.csrfToken as string },
+  });
   return {
     context,
     page,

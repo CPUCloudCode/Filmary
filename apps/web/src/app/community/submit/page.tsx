@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { SubmitPage } from '../../../components/forum';
+import { SubmitPage } from '../../../components/forum-submit';
 import { pageTitle } from '../../../i18n/server';
 import { PageFallback } from '../../../components/page-fallback';
 export const generateMetadata = () => pageTitle('forum.newPost');

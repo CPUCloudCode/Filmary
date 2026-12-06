@@ -326,19 +326,17 @@ test(
       await a.page
         .locator('.blind-settings')
         .screenshot({ path: 'test-results/blind-settings.png' });
+      // This long journey can exhaust the per-session API budget (180 requests a minute);
+      // a 429 answer is no result, so polling outlasts the window instead of failing.
+      const blindRatings = async () => {
+        const response = await api.get('/api/auth/session');
+        return response.ok() ? (await response.json()).user?.blindRatings : undefined;
+      };
       await blind.uncheck();
       await expect(blind).toBeEnabled();
-      await expect
-        .poll(
-          async () => (await api.get('/api/auth/session').then((r) => r.json())).user.blindRatings,
-        )
-        .toBe(false);
+      await expect.poll(blindRatings, { timeout: 70_000 }).toBe(false);
       await blind.check();
-      await expect
-        .poll(
-          async () => (await api.get('/api/auth/session').then((r) => r.json())).user.blindRatings,
-        )
-        .toBe(true);
+      await expect.poll(blindRatings, { timeout: 70_000 }).toBe(true);
       // New private records, including unopened text and episode references, remain portable.
       const exportRequest = () => api.post('/api/me/transfers/export', { headers, data: {} });
       let requested = await exportRequest();

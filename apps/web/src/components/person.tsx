@@ -12,7 +12,7 @@ import { useI18n } from '../i18n';
 import { MediaGrid } from './media';
 import { FavoriteEntityButton } from './people';
 import { ErrorState } from './states';
-import { ForumDiscussions } from './forum';
+import { ForumDiscussions } from './forum-discussions';
 import { PersonFilmaryFacts } from './filmary-facts';
 import { PersonRatings, usePersonRatings } from './person-ratings';
 import { PersonInsights } from './person-insights';

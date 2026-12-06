@@ -1,10 +1,28 @@
-import { test as base } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
+import { publicPrivacy } from '../../packages/contracts/src/index.js';
 export * from '@playwright/test';
+
+export async function publishFixtureProfile(person: {
+  page: Page;
+  headers: Record<string, string>;
+}) {
+  const response = await person.page.request.patch(
+    new URL('/api/me/preferences', person.headers.Origin).href,
+    {
+      headers: person.headers,
+      data: { visibility: 'PUBLIC', privacy: publicPrivacy },
+    },
+  );
+  expect(response.ok(), 'Fixture profile update returned HTTP ' + response.status()).toBe(true);
+}
 
 /** Explicit provider prerequisites; a missing provider is never an obscure fixture failure. */
 export const test = base.extend<{ providerAvailability: void }>({
   providerAvailability: [
     async ({ request }, use, info) => {
+      // The whole suite shares one client address. Retry after the API's 60-second
+      // window instead of repeatedly exercising the same exhausted rate bucket.
+      if (info.retry) await new Promise((resolve) => setTimeout(resolve, 61_000));
       if (info.tags.includes('@tmdb')) {
         const response = await request.get('/api/catalog?type=MOVIE');
         if (!response.ok())
@@ -23,6 +41,6 @@ export const test = base.extend<{ providerAvailability: void }>({
       }
       await use();
     },
-    { auto: true },
+    { auto: true, timeout: 75_000 },
   ],
 });

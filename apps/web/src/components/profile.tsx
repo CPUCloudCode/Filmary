@@ -66,6 +66,7 @@ import { Recognition } from './support-public';
 import { CompareTab } from './compare';
 import { PlaceBadge, PlaceFilter, WatchDetailsButton } from './watch-details';
 import { HardcoverBadge } from './hardcover-settings';
+import { EarlyAccessBadge } from './early-access-badge';
 import { TmdbBadge } from './tmdb-badge';
 import { BookCardView, BookCover } from './books';
 import {
@@ -362,6 +363,7 @@ export function ProfileShell({
         <div className="profile-name">
           <div className="profile-title">
             <h1>{profile.displayName}</h1>
+            <EarlyAccessBadge value={profile.earlyAccess} />
             <ProfileBadges profile={profile} />
           </div>
           <div className="profile-identity-meta">

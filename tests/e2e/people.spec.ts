@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -87,6 +93,7 @@ test(
     test.skip(!catalog.configured, 'TMDB not configured');
     const me = await member(browser, request);
     const other = await member(browser, request);
+    await publishFixtureProfile(me);
     const errors: string[] = [];
     me.page.on('pageerror', (error) => errors.push(error.message));
     const api = me.page.request;
