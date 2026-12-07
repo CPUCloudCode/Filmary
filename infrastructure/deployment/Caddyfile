@@ -8,7 +8,7 @@
 # Server-to-server traffic (token exchange, back-channel logout) stays on the internal network.
 # Guest invitations and calendar subscriptions carry their own 43-character capability token.
 # On the app host they, the anonymous session probe, avatars (the API applies profile
-# visibility), fonts and build assets stay reachable; nothing else opens. Matchers see the
+# visibility), fonts, build assets and static app-install files stay reachable; nothing else opens. Matchers see the
 # cleaned, decoded path, so dot segments cannot reach a locked route.
 (beta_gate) {
   # Background page prefetches of a guest must not open a password dialog. The rewrite only
@@ -29,7 +29,7 @@
     }
     not {
       host {$APP_HOST}
-      path_regexp beta_capability ^/(?:invite/[A-Za-z0-9_-]{43}|api/invites/[A-Za-z0-9_-]{43}(?:/response|/ics)?|api/calendar/ical/[A-Za-z0-9_-]{43}\.ics|api/auth/session|api/users/[0-9a-f-]{36}/images/avatar|_beta/prefetch-locked|icon\.svg|fonts/[a-z0-9-]+\.woff2|_next/static/(?:[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*/)*[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*)$
+      path_regexp beta_capability ^/(?:invite/[A-Za-z0-9_-]{43}|api/invites/[A-Za-z0-9_-]{43}(?:/response|/ics)?|api/calendar/ical/[A-Za-z0-9_-]{43}\.ics|api/auth/session|api/users/[0-9a-f-]{36}/images/avatar|_beta/prefetch-locked|icon\.svg|manifest\.webmanifest|sw\.js|offline\.html|icons/[a-z0-9-]+\.png|fonts/[a-z0-9-]+\.woff2|_next/static/(?:[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*/)*[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*)$
     }
   }
   basic_auth @beta_locked bcrypt "Filmary Beta" {

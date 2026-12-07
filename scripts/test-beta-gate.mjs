@@ -166,6 +166,10 @@ for (const gate of ['on', 'off']) {
       '/api/auth/session',
       '/api/users/0b5c2f6e-1d2a-4c3b-9e8f-7a6b5c4d3e2f/images/avatar?v=3',
       '/icon.svg',
+      '/manifest.webmanifest',
+      '/sw.js',
+      '/offline.html',
+      '/icons/maskable-512.png',
       '/fonts/figtree-latin.woff2',
       '/_next/static/chunks/app/invite/%5Btoken%5D/page-0a1b2c.js',
       '/_next/static/css/app-0a1b2c.css',
@@ -192,6 +196,9 @@ for (const gate of ['on', 'off']) {
       '/_next/static/%2e%2e/%2e%2e/private',
       '/_next/static/.hidden',
       '/fonts/../private',
+      '/icons/../private',
+      '/icons/sub/icon.png',
+      '/sw.js/../private',
       '/_beta/prefetch-locked/../../private',
     ]) {
       const response = await get(port, 'app.validation.invalid', path);

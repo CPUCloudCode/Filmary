@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Filmary · Offline</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: dark light;
+        --bg: #0e0f12;
+        --card: #17181d;
+        --text: #eceef3;
+        --muted: #a3a7b3;
+        --accent: #6e5bf0;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f4f5f8;
+          --card: #ffffff;
+          --text: #16171b;
+          --muted: #5b5f6b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 420px;
+        width: 100%;
+        padding: 28px;
+        border-radius: 16px;
+        background: var(--card);
+        text-align: left;
+      }
+      img {
+        width: 44px;
+        height: 44px;
+      }
+      h1 {
+        margin: 16px 0 6px;
+        font-size: 1.35rem;
+      }
+      p {
+        margin: 0 0 20px;
+        color: var(--muted);
+      }
+      button {
+        height: 40px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon.svg" alt="" />
+      <h1 id="title">Du bist offline</h1>
+      <p id="text">
+        Filmary braucht eine Internetverbindung. Sobald du wieder online bist, geht es hier weiter.
+      </p>
+      <button id="retry" type="button" onclick="location.reload()">Erneut versuchen</button>
+    </main>
+    <script>
+      const texts = {
+        en: [
+          'You are offline',
+          'Filmary needs an internet connection. As soon as you are back online, you can continue here.',
+          'Try again',
+        ],
+        fr: [
+          'Vous êtes hors ligne',
+          'Filmary a besoin d’une connexion Internet. Dès que vous êtes de nouveau en ligne, vous pouvez reprendre ici.',
+          'Réessayer',
+        ],
+        es: [
+          'Estás sin conexión',
+          'Filmary necesita conexión a Internet. En cuanto vuelvas a estar en línea, podrás seguir aquí.',
+          'Reintentar',
+        ],
+        it: [
+          'Sei offline',
+          'Filmary ha bisogno di una connessione a Internet. Appena torni online puoi continuare da qui.',
+          'Riprova',
+        ],
+      };
+      const language = (navigator.language || 'de').slice(0, 2);
+      const chosen = texts[language];
+      if (chosen) {
+        document.documentElement.lang = language;
+        document.getElementById('title').textContent = chosen[0];
+        document.getElementById('text').textContent = chosen[1];
+        document.getElementById('retry').textContent = chosen[2];
+      }
+      window.addEventListener('online', () => location.reload());
+    </script>
+  </body>
+</html>
