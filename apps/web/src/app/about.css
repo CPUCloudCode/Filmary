@@ -468,6 +468,14 @@ a.source-name:hover {
   color: var(--text-3);
   font-size: 12.5px;
 }
+.about-notice + .about-notice {
+  margin-top: 10px;
+}
+/* Trakt mark: unmodified, with clear space around it (Trakt branding guide). */
+.about-notice .trakt-logo {
+  display: inline-flex;
+  padding: 6px;
+}
 
 /* Privacy at a glance */
 .about-privacy {

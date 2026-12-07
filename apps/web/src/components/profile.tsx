@@ -56,7 +56,7 @@ import { Markdown } from './markdown';
 import { EmptyState, ErrorState, LoginPrompt } from './states';
 import { accentProps } from '../lib/community-accent';
 import { useToast } from './toast';
-import { watchLabel } from './watch-label';
+import { viewingDateText, watchLabel } from './watch-label';
 import { FriendButton, LockedSection } from './privacy';
 import { ShareButton } from './share';
 import { SortableGrid } from './sortable-grid';
@@ -1103,7 +1103,11 @@ function DiaryList({ items, removable = false }: { items: WatchEntry[]; removabl
     const format = f.pattern({ month: 'long', year: 'numeric' });
     const map = new Map<string, WatchEntry[]>();
     for (const item of items) {
-      const key = format.format(new Date(item.watchedAt));
+      // "Seen in 2021" gets its own year group instead of pretending to be in January.
+      const key =
+        item.datePrecision === 'YEAR'
+          ? item.watchedAt.slice(0, 4)
+          : format.format(new Date(item.watchedAt));
       map.set(key, [...(map.get(key) ?? []), item]);
     }
     return [...map.entries()];
@@ -1120,10 +1124,21 @@ function DiaryList({ items, removable = false }: { items: WatchEntry[]; removabl
               const date = new Date(item.watchedAt);
               return (
                 <li key={item.id} className="diary-row">
-                  <time className="diary-day" dateTime={item.watchedAt}>
-                    <strong>{day.format(date)}</strong>
-                    <span>{weekday.format(date)}</span>
-                  </time>
+                  {item.datePrecision && item.datePrecision !== 'DAY' ? (
+                    <time
+                      className="diary-day is-inexact"
+                      dateTime={item.watchedAt.slice(0, item.datePrecision === 'YEAR' ? 4 : 7)}
+                      title={viewingDateText(item, f)}
+                    >
+                      <strong>–</strong>
+                      <span>{t('wdate.noDay')}</span>
+                    </time>
+                  ) : (
+                    <time className="diary-day" dateTime={item.watchedAt}>
+                      <strong>{day.format(date)}</strong>
+                      <span>{weekday.format(date)}</span>
+                    </time>
+                  )}
                   <Link
                     href={'/media/' + item.media!.id}
                     className="diary-cover"

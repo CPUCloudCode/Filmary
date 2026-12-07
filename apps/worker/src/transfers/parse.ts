@@ -1,19 +1,19 @@
-import { createHash } from 'node:crypto';
 import { unzipSync, strFromU8 } from 'fflate';
+import { gunzipSync } from 'node:zlib';
 import { parse } from 'csv-parse/sync';
 import readXlsxFile from 'read-excel-file/node';
 import type { ImportPayload, TransferOptions } from '@filmary/contracts';
+import { finalizeEpisodes, hash, normalizeTitle } from './collect.js';
+import { parseTrakt } from './trakt.js';
+import { parseFilmaryArchive, type ArchiveExtra } from './archive.js';
+
+export { normalizeTitle };
 
 const MAX_ROWS = 10000;
 export const MAX_UPLOAD = 10 * 1024 * 1024;
 const MAX_EXPANDED = 40 * 1024 * 1024;
-const hash = (value: string) => createHash('sha256').update(value).digest('hex');
-export const normalizeTitle = (value: string) =>
-  value
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, '');
+/** JSON exports (Trakt, Filmary archives) compress well; they may expand further. */
+const MAX_EXPANDED_JSON = 120 * 1024 * 1024;
 const headerKey = (value: string) => normalizeTitle(value.trim());
 const aliases: Record<string, string> = {
   name: 'title',
@@ -51,6 +51,15 @@ const aliases: Record<string, string> = {
   date: 'activityDate',
   position: 'position',
   description: 'notes',
+  season: 'season',
+  seasonnumber: 'season',
+  staffel: 'season',
+  staffelnummer: 'season',
+  episode: 'episode',
+  episodenumber: 'episode',
+  folge: 'episode',
+  folgennummer: 'episode',
+  episodennummer: 'episode',
 };
 const statuses: Record<string, ImportPayload['status']> = {
   completed: 'COMPLETED',
@@ -86,6 +95,24 @@ function day(value: string): string | null {
     throw new Error('Ungültiges Sichtungsdatum; bitte JJJJ-MM-TT oder TT.MM.JJJJ verwenden.');
   return iso;
 }
+/**
+ * Viewing date of a spreadsheet row: a day, or only a month (`2021-03`, `03.2021`) or a year
+ * (`2021`) for inexact dates. Inexact dates keep the first day of the period.
+ */
+function viewingDay(value: string): { date: string; precision?: 'MONTH' | 'YEAR' } | null {
+  const year = /^(\d{4})$/.exec(value);
+  const month = /^(\d{4})-(\d{1,2})$/.exec(value) ?? /^(\d{1,2})[./](\d{4})$/.exec(value);
+  if (year || month) {
+    const y = Number(year ? year[1] : /^\d{4}/.test(value) ? month![1] : month![2]);
+    const m = year ? 1 : Number(/^\d{4}/.test(value) ? month![2] : month![1]);
+    const date = `${y}-${String(m).padStart(2, '0')}-01`;
+    if (y < 1900 || m < 1 || m > 12 || date > new Date().toISOString().slice(0, 10))
+      throw new Error('Ungültiges Sichtungsdatum.');
+    return { date, precision: year ? 'YEAR' : 'MONTH' };
+  }
+  const date = day(value);
+  return date ? { date } : null;
+}
 function bool(value: string): boolean {
   if (!value) return false;
   if (/^(true|yes|ja|1|x)$/i.test(value)) return true;
@@ -93,7 +120,25 @@ function bool(value: string): boolean {
   throw new Error('Favorit muss ja/nein oder true/false sein.');
 }
 /** ZIPs are never extracted to disk. Validate declared sizes before allocating output. */
-export function boundedZip(bytes: Uint8Array): Record<string, Uint8Array> {
+/**
+ * Episode reference of a spreadsheet row: separate season/episode columns or a combined value in
+ * the episode column (`S01E02`, `1x02`). Season 0 holds TMDB specials.
+ */
+function episodeRef(season: string, episode: string): { season: number; number?: number } | null {
+  if (!season && !episode) return null;
+  const combined =
+    /^s(\d{1,3})\s*e(\d{1,4})$/i.exec(episode) ?? /^(\d{1,3})x(\d{1,4})$/i.exec(episode);
+  const seasonNumber = combined ? Number(combined[1]) : Number(season);
+  const number = combined ? Number(combined[2]) : episode ? Number(episode) : undefined;
+  if (!season && !combined) throw new Error('Staffelnummer fehlt.');
+  if (!Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999)
+    throw new Error('Ungültige Staffelnummer.');
+  if (number !== undefined && (!Number.isInteger(number) || number < 1 || number > 9999))
+    throw new Error('Ungültige Folgennummer (Zahl, S01E02 oder 1x02).');
+  return number === undefined ? { season: seasonNumber } : { season: seasonNumber, number };
+}
+
+export function boundedZip(bytes: Uint8Array, limit = MAX_EXPANDED): Record<string, Uint8Array> {
   let total = 0;
   let count = 0;
   return unzipSync(bytes, {
@@ -102,14 +147,16 @@ export function boundedZip(bytes: Uint8Array): Record<string, Uint8Array> {
       total += file.originalSize;
       if (
         count > 500 ||
-        total > MAX_EXPANDED ||
+        total > limit ||
         file.name.includes('\\') ||
         file.name.startsWith('/') ||
         file.name.split('/').includes('..') ||
         !Number.isSafeInteger(file.originalSize) ||
         file.originalSize < 0
       )
-        throw new Error('ZIP überschreitet die Sicherheitsgrenzen (500 Dateien / 40 MB entpackt).');
+        throw new Error(
+          `ZIP überschreitet die Sicherheitsgrenzen (500 Dateien / ${Math.round(limit / 1048576)} MB entpackt).`,
+        );
       return !file.name.endsWith('/');
     },
   });
@@ -131,9 +178,50 @@ function csvTable(name: string, bytes: Uint8Array): Table {
     }) as unknown[][],
   };
 }
-export async function parseUpload(bytes: Uint8Array, filename: string, options: TransferOptions) {
+export interface ParsedUpload {
+  rows: ImportPayload[];
+  warnings: string[];
+  inputRows: number;
+  rejected: number;
+  /** Filmary archives: restorable data beyond titles. */
+  extras?: ArchiveExtra[];
+}
+
+export async function parseUpload(
+  bytes: Uint8Array,
+  filename: string,
+  options: TransferOptions,
+): Promise<ParsedUpload> {
   if (!bytes.length || bytes.length > MAX_UPLOAD)
     throw new Error('Datei ist leer oder größer als 10 MB.');
+  if (options.source === 'trakt') {
+    if (/\.json$/i.test(filename)) return parseTrakt([{ name: filename, data: bytes }]);
+    // Built by the API from the Trakt account connection (compressed JSON).
+    if (/\.json\.gz$/i.test(filename))
+      return parseTrakt([
+        {
+          name: filename.replace(/\.gz$/i, ''),
+          data: new Uint8Array(gunzipSync(bytes, { maxOutputLength: MAX_EXPANDED_JSON })),
+        },
+      ]);
+    if (!/\.zip$/i.test(filename))
+      throw new Error('Bitte den Trakt-Export als ZIP oder JSON hochladen.');
+    const files = boundedZip(bytes, MAX_EXPANDED_JSON);
+    return parseTrakt(
+      Object.entries(files)
+        .filter(([name]) => /\.json$/i.test(name) && !/^__MACOSX\//.test(name))
+        .map(([name, data]) => ({ name, data })),
+    );
+  }
+  if (options.source === 'filmary') {
+    if (/\.json$/i.test(filename)) return parseFilmaryArchive(bytes);
+    if (!/\.zip$/i.test(filename))
+      throw new Error('Bitte das Filmary-Archiv als ZIP oder filmary.json hochladen.');
+    const files = boundedZip(bytes, MAX_EXPANDED_JSON);
+    const archive = Object.entries(files).find(([name]) => /(^|\/)filmary\.json$/i.test(name));
+    if (!archive) throw new Error('Das ZIP enthält keine filmary.json.');
+    return parseFilmaryArchive(archive[1]);
+  }
   const warnings: string[] = [];
   let tables: Table[];
   if (/\.xlsx$/i.test(filename)) {
@@ -248,9 +336,14 @@ export async function parseUpload(bytes: Uint8Array, filename: string, options: 
           (!Number.isInteger(year) || year < 1870 || year > new Date().getUTCFullYear() + 10)
         )
           throw new Error('Ungültiges Erscheinungsjahr.');
-        const type = /^(tv|show|series|serie)$/i.test(row.type ?? '') ? 'TV' : 'MOVIE';
+        const ref = episodeRef(row.season ?? '', row.episode ?? '');
+        const type = ref || /^(tv|show|series|serie)$/i.test(row.type ?? '') ? 'TV' : 'MOVIE';
         if (row.type && !/^(movie|film|tv|show|series|serie)$/i.test(row.type))
           throw new Error('Typ muss MOVIE oder TV sein.');
+        if (ref && /^(movie|film)$/i.test(row.type ?? ''))
+          throw new Error('Staffel/Folge gibt es nur bei Serien.');
+        if (ref && ref.number === undefined && !row.rating)
+          throw new Error('Folgennummer fehlt (nur Staffelwertungen brauchen keine).');
         if (row.tmdbId && !/^[1-9]\d{0,10}$/.test(row.tmdbId))
           throw new Error('Ungültige TMDB-ID.');
         if (row.imdbId && !/^tt\d{5,12}$/.test(row.imdbId)) throw new Error('Ungültige IMDb-ID.');
@@ -282,7 +375,9 @@ export async function parseUpload(bytes: Uint8Array, filename: string, options: 
         const scale = letterboxd ? 5 : Number(options.ratingScale);
         if (rating !== undefined && (!Number.isFinite(rating) || rating < 0 || rating > scale))
           throw new Error('Bewertung passt nicht zur gewählten Skala.');
-        const watchedAt = day(row.watchedAt ?? '');
+        const viewing = viewingDay(row.watchedAt ?? '');
+        const watchedAt = viewing?.date ?? null;
+        const inexact = viewing?.precision ? { precision: viewing.precision } : {};
         const reviewedAt = letterboxd && row.review ? day(row.activityDate ?? '') : null;
         const favorite = bool(row.favorite ?? '');
         const status = row.status ? statuses[normalizeTitle(row.status)] : undefined;
@@ -295,6 +390,46 @@ export async function parseUpload(bytes: Uint8Array, filename: string, options: 
         if (position !== null && (!Number.isInteger(position) || position < 0 || position > 50000))
           throw new Error('Ungültige Listenposition.');
         films.set(key, film);
+        if (ref) {
+          // An episode row is one viewing of that episode; its rating belongs to the episode or
+          // season, while status, favourite, notes and lists still describe the series.
+          const value = rating ? Math.max(1, Math.round((rating / scale) * 100)) : undefined;
+          if (ref.number === undefined) {
+            if (value && !film.seasonRatings?.some((r) => r.season === ref.season))
+              (film.seasonRatings ??= []).push({ season: ref.season, rating: value });
+          } else {
+            const signature = table.name + ':' + hash(JSON.stringify(cells));
+            if (!seen.has(signature))
+              (film.episodes ??= []).push({
+                season: ref.season,
+                number: ref.number,
+                date: watchedAt,
+                ...inexact,
+                key: '',
+              });
+            seen.add(signature);
+            if (
+              value &&
+              !film.episodeRatings?.some((r) => r.season === ref.season && r.number === ref.number)
+            )
+              (film.episodeRatings ??= []).push({
+                season: ref.season,
+                number: ref.number,
+                rating: value,
+              });
+          }
+          if (status) {
+            film.status = status;
+            if (!film.providedFields!.includes('status')) film.providedFields!.push('status');
+          } else if (!film.providedFields!.includes('status')) film.status = 'WATCHING';
+          film.favorite ||= favorite;
+          if (row.favorite && !film.providedFields!.includes('favorite'))
+            film.providedFields!.push('favorite');
+          if (row.notes && !film.notes.split('\n\n').includes(row.notes))
+            film.notes += (film.notes ? '\n\n' : '') + row.notes;
+          if (list && !film.lists.includes(list)) film.lists.push(list);
+          continue;
+        }
         if (rating && film.rating === undefined)
           film.rating = Math.max(1, Math.round((rating / scale) * 100));
         film.favorite ||= favorite || /^likes\/films\.csv$/i.test(table.name);
@@ -332,7 +467,7 @@ export async function parseUpload(bytes: Uint8Array, filename: string, options: 
             seen.add(signature);
             if (letterboxd && /^diary\.csv$/i.test(table.name))
               diaryDates.add(key + ':' + watchedAt);
-            if (watchedAt) film.watches.push({ date: watchedAt, key: '' });
+            if (watchedAt) film.watches.push({ date: watchedAt, ...inexact, key: '' });
             else if (!film.watches.some((w) => w.date === null))
               film.watches.push({ date: null, key: 'undated' });
           }
@@ -348,12 +483,14 @@ export async function parseUpload(bytes: Uint8Array, filename: string, options: 
     }
   }
   for (const film of films.values()) {
+    finalizeEpisodes(film);
     if (film.type === 'TV' && film.watches.length) {
       film.watches = [];
-      warnings.push(
-        film.title +
-          ': Serienstatus übernommen; ohne Episodenangaben werden keine Episodensichtungen erfunden.',
-      );
+      if (!film.episodes?.length)
+        warnings.push(
+          film.title +
+            ': Serienstatus übernommen; ohne Episodenangaben werden keine Episodensichtungen erfunden.',
+        );
     }
     if (film.watches.some((w) => w.date !== null))
       film.watches = film.watches.filter((w) => w.date !== null);

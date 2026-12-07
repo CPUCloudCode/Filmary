@@ -310,7 +310,7 @@ export class StreamingService {
                m."watchProviders" -> ${region} -> 's' AS "offers"
         FROM "WatchEvent" w JOIN "Media" m ON m."id" = w."mediaId"
         WHERE w."userId" = ${userId}::uuid AND w."backfill" = false
-          AND w."watchedAt" >= now() - interval '365 days'`,
+          AND w."datePrecision" <> 'YEAR' AND w."watchedAt" >= now() - interval '365 days'`,
       this.db.$queryRaw<{ posterPath: string | null; offers: unknown }[]>`
         SELECT m."posterPath", m."watchProviders" -> ${region} -> 's' AS "offers"
         FROM "UserMediaEntry" e JOIN "Media" m ON m."id" = e."mediaId"

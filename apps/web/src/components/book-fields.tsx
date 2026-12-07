@@ -1,5 +1,6 @@
 'use client';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
@@ -23,11 +24,13 @@ import {
   uploadedCoverId,
   type BookCharacter,
   type BookCharacterTranslation,
+  type BookSeriesCharacters,
   type BookTranslation,
   type BookTranslations,
   type Locale,
 } from '@filmary/contracts';
 import { useBookActions } from '../lib/books';
+import { api } from '../lib/api';
 import { useI18n, type MessageKey } from '../i18n';
 import { intlLocales } from '../i18n/core';
 import { useToast } from './toast';
@@ -459,6 +462,7 @@ function withCharacterTexts(
 }
 function CharacterDialog({
   value,
+  adding,
   taken,
   texts: initialTexts,
   translatable,
@@ -466,6 +470,7 @@ function CharacterDialog({
   onClose,
 }: {
   value: BookCharacter;
+  adding: boolean;
   taken: string[];
   texts: CharacterTexts;
   /** Whether names and descriptions can be translated here (the edit page). */
@@ -490,7 +495,7 @@ function CharacterDialog({
     <Dialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={value.name ? t('books.char.editTitle') : t('books.char.addTitle')}
+      title={t(adding ? 'books.char.addTitle' : 'books.char.editTitle')}
       size="md"
       closeLabel={t('common.close')}
     >
@@ -643,15 +648,35 @@ export function CharacterEditor({
   onChange,
   translations,
   onTranslationsChange,
+  seriesBookId,
 }: {
   value: BookCharacter[];
   onChange: (value: BookCharacter[]) => void;
   /** With translations, the dialog edits names and descriptions per language as well. */
   translations?: BookTranslations;
   onTranslationsChange?: (value: BookTranslations) => void;
+  seriesBookId?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale, error } = useI18n();
   const [editing, setEditing] = useState<number | 'new' | null>(null);
+  const [browsing, setBrowsing] = useState(false);
+  const [imported, setImported] = useState<{
+    character: BookCharacter;
+    texts: CharacterTexts;
+  } | null>(null);
+  const series = useQuery({
+    queryKey: ['book-series-characters', seriesBookId],
+    enabled: browsing && !!seriesBookId,
+    queryFn: () => api<BookSeriesCharacters[]>('/books/' + seriesBookId + '/series-characters'),
+  });
+  const names = new Intl.DisplayNames([intlLocales[locale]], { type: 'language' });
+  const taken = new Set(value.map((item) => item.name.trim().toLocaleLowerCase()));
+  const candidates = series.data?.flatMap((volume) => {
+    const characters = volume.characters.filter(
+      (item) => !taken.has(item.name.trim().toLocaleLowerCase()),
+    );
+    return characters.length ? [{ ...volume, characters }] : [];
+  });
   const move = (index: number, by: number) => {
     const next = [...value];
     const [item] = next.splice(index, 1);
@@ -680,6 +705,13 @@ export function CharacterEditor({
                     <span className="chip character-spoiler-chip">
                       <EyeOff size={11} aria-hidden="true" /> {t('books.char.spoilerChip')}
                     </span>
+                  )}
+                  {Object.entries(textsOf(translations, item.name)).map(([code, text]) =>
+                    text.translatedName.trim() || text.description.trim() ? (
+                      <span key={code} className="chip character-language-chip">
+                        {names.of(code) ?? code}
+                      </span>
+                    ) : null,
                   )}
                 </p>
                 {item.description ? (
@@ -737,17 +769,85 @@ export function CharacterEditor({
         <p className="muted character-empty">{t('books.contrib.charactersHint')}</p>
       )}
       {value.length < 80 && (
-        <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
-          <Plus size={14} /> {t('books.contrib.addCharacter')}
-        </Button>
+        <div className="button-row">
+          <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
+            <Plus size={14} /> {t('books.contrib.addCharacter')}
+          </Button>
+          {seriesBookId && (
+            <Button variant="secondary" size="sm" onClick={() => setBrowsing(true)}>
+              {t('books.char.fromSeries')}
+            </Button>
+          )}
+        </div>
+      )}
+      {browsing && (
+        <Dialog
+          open
+          onOpenChange={(open) => !open && setBrowsing(false)}
+          title={t('books.char.fromSeries')}
+          size="md"
+          closeLabel={t('common.close')}
+        >
+          {series.isPending ? (
+            <p role="status">{t('common.loading')}</p>
+          ) : series.isError ? (
+            <div className="button-row">
+              <p role="alert">{error(series.error)}</p>
+              <Button variant="secondary" size="sm" onClick={() => void series.refetch()}>
+                {t('common.retry')}
+              </Button>
+            </div>
+          ) : candidates?.length ? (
+            <div className="character-series-volumes">
+              {candidates.map((volume) => (
+                <section key={volume.bookId}>
+                  <h3>{volume.title}</h3>
+                  <div className="button-row">
+                    {volume.characters.map((character) => (
+                      <Button
+                        key={character.name}
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setImported({
+                            character,
+                            texts: textsOf(volume.translations, character.name),
+                          });
+                          setBrowsing(false);
+                          setEditing('new');
+                        }}
+                      >
+                        <CharacterAvatar name={character.name} image={character.image ?? null} />
+                        {character.name}
+                        {character.spoiler && (
+                          <EyeOff size={12} aria-label={t('books.char.spoilerChip')} />
+                        )}
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">{t('books.char.noSeriesCharacters')}</p>
+          )}
+        </Dialog>
       )}
       {editing !== null && (
         <CharacterDialog
-          value={editing === 'new' ? emptyCharacter : value[editing]!}
+          value={editing === 'new' ? (imported?.character ?? emptyCharacter) : value[editing]!}
+          adding={editing === 'new'}
           taken={value.filter((_, position) => position !== editing).map((item) => item.name)}
-          texts={editing === 'new' ? {} : textsOf(translations, value[editing]!.name)}
+          texts={
+            editing === 'new'
+              ? (imported?.texts ?? {})
+              : textsOf(translations, value[editing]!.name)
+          }
           translatable={!!translations && !!onTranslationsChange}
-          onClose={() => setEditing(null)}
+          onClose={() => {
+            setEditing(null);
+            setImported(null);
+          }}
           onSave={(next, texts) => {
             const previous = editing === 'new' ? null : value[editing]!;
             if (editing === 'new') onChange([...value, next]);
@@ -757,6 +857,7 @@ export function CharacterEditor({
                 withCharacterTexts(translations, previous?.name ?? null, next.name, texts),
               );
             setEditing(null);
+            setImported(null);
           }}
         />
       )}

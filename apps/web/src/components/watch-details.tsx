@@ -1,5 +1,5 @@
 'use client';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   Building2,
   Clapperboard,
@@ -11,11 +11,19 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import { WATCH_NOTE_MAX, watchPlaces, type WatchEntry, type WatchPlace } from '@filmary/contracts';
+import { Button, Dialog, Select } from '@filmary/ui';
+import {
+  WATCH_NOTE_MAX,
+  watchPlaces,
+  watchPrecisions,
+  type WatchEntry,
+  type WatchPlace,
+  type WatchPrecision,
+} from '@filmary/contracts';
 import { useActions } from '../lib/hooks';
 import { useI18n } from '../i18n';
 import { useToast } from './toast';
+import { CalendarField } from './fields';
 
 export const placeIcons: Record<WatchPlace, LucideIcon> = {
   CINEMA: Clapperboard,
@@ -107,6 +115,104 @@ export function PlacePicker({
   );
 }
 
+export type ViewingPrecision = WatchPrecision | 'UNKNOWN';
+/**
+ * A viewing date with its precision: an exact day, only a month or a year ("seen in 2021"),
+ * or unknown. `day` always holds an ISO day; for MONTH/YEAR the first day of the period.
+ */
+export function ViewingDateField({
+  id,
+  precision,
+  day,
+  max,
+  allowUnknown = false,
+  onChange,
+}: {
+  id: string;
+  precision: ViewingPrecision;
+  day: string;
+  max: string;
+  allowUnknown?: boolean;
+  onChange: (precision: ViewingPrecision, day: string) => void;
+}) {
+  const { t, f } = useI18n();
+  const year = Number(day.slice(0, 4)) || Number(max.slice(0, 4));
+  const month = Number(day.slice(5, 7)) || 1;
+  const maxYear = Number(max.slice(0, 4));
+  const monthName = f.pattern({ month: 'long', timeZone: 'UTC' });
+  const iso = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}-01`;
+  const [yearText, setYearText] = useState(String(year));
+  useEffect(() => setYearText(String(year)), [year]);
+  return (
+    <div className="viewing-date">
+      <div className="segmented small" role="group" aria-label={t('wdate.precision')}>
+        {[...watchPrecisions, ...(allowUnknown ? (['UNKNOWN'] as const) : [])].map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={precision === value}
+            onClick={() => onChange(value, day)}
+          >
+            {t(`wdate.precision.${value}`)}
+          </button>
+        ))}
+      </div>
+      {precision === 'DAY' && (
+        <div className="field">
+          <label htmlFor={id}>{t('wdate.day')}</label>
+          <CalendarField id={id} max={max} value={day} onValueChange={(v) => onChange('DAY', v)} />
+        </div>
+      )}
+      {precision === 'MONTH' && (
+        <div className="field">
+          <span className="field-label">{t('wdate.month')}</span>
+          <Select
+            label={t('wdate.month')}
+            value={String(month)}
+            onValueChange={(value) => onChange('MONTH', iso(year, Number(value)))}
+          >
+            {Array.from({ length: 12 }, (_, i) => i + 1)
+              .filter((m) => iso(year, m) <= max)
+              .map((m) => (
+                <option key={m} value={m}>
+                  {monthName.format(new Date(Date.UTC(2000, m - 1, 15)))}
+                </option>
+              ))}
+          </Select>
+        </div>
+      )}
+      {(precision === 'MONTH' || precision === 'YEAR') && (
+        <div className="field">
+          <label htmlFor={id + '-year'}>{t('wdate.year')}</label>
+          <input
+            id={id + '-year'}
+            type="number"
+            inputMode="numeric"
+            min={1900}
+            max={maxYear}
+            value={yearText}
+            onChange={(event) => {
+              setYearText(event.target.value);
+              const next = Number(event.target.value);
+              // Only complete, plausible years change the date; typing "20…" stays local.
+              if (!/^\d{4}$/.test(event.target.value) || next < 1900 || next > maxYear) return;
+              onChange(
+                precision,
+                precision === 'YEAR'
+                  ? iso(next, 1)
+                  : iso(next, Math.min(month, next === maxYear ? Number(max.slice(5, 7)) : 12)),
+              );
+            }}
+          />
+        </div>
+      )}
+      {precision !== 'DAY' && precision !== 'UNKNOWN' && (
+        <p className="caption">{t('wdate.hint')}</p>
+      )}
+    </div>
+  );
+}
+
 /** Edits the private place and note of one diary entry (all its grouped viewings). */
 export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: string }) {
   const { t, error } = useI18n();
@@ -115,18 +221,33 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<WatchPlace | null>(item.place ?? null);
   const [note, setNote] = useState(item.note ?? '');
+  const initialPrecision: ViewingPrecision = item.backfill
+    ? 'UNKNOWN'
+    : (item.datePrecision ?? 'DAY');
+  const initialDay = item.watchedAt.slice(0, 10);
+  const [precision, setPrecision] = useState<ViewingPrecision>(initialPrecision);
+  const [day, setDay] = useState(initialDay);
   const [busy, setBusy] = useState(false);
   const has = !!item.place || !!item.note;
+  const today = new Date().toISOString().slice(0, 10);
   function show() {
     setPlace(item.place ?? null);
     setNote(item.note ?? '');
+    setPrecision(initialPrecision);
+    setDay(initialDay);
     setOpen(true);
   }
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     try {
-      await actions.setWatchDetails(item.ids, place, note.trim());
+      const changed = precision !== initialPrecision || day !== initialDay;
+      await actions.setWatchDetails(
+        item.ids,
+        place,
+        note.trim(),
+        !changed ? undefined : precision === 'UNKNOWN' ? null : { day, precision },
+      );
       toast(t('wd.saved'));
       setOpen(false);
     } catch (failure) {
@@ -155,6 +276,20 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
         closeLabel={t('common.close')}
       >
         <form className="watch-details" onSubmit={(event) => void save(event)}>
+          <fieldset className="viewing-date-group">
+            <legend>{t('wdate.when')}</legend>
+            <ViewingDateField
+              id={'watch-date-' + item.id}
+              precision={precision}
+              day={day}
+              max={today}
+              allowUnknown
+              onChange={(nextPrecision, nextDay) => {
+                setPrecision(nextPrecision);
+                setDay(nextDay);
+              }}
+            />
+          </fieldset>
           <PlacePicker value={place} onChange={setPlace} legend={t('wd.where')} />
           <div className="field">
             <label htmlFor="watch-note">{t('wd.note')}</label>

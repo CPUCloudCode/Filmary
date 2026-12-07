@@ -29,6 +29,7 @@ import {
   type TrackingStatus,
   type Visibility,
   type WatchPlace,
+  type WatchPrecision,
 } from '@filmary/contracts';
 import { api } from '../lib/api';
 import { countFromPosition, positionFromCount } from '../lib/episodes';
@@ -41,7 +42,8 @@ import { useToast } from './toast';
 import { useConfirm } from './confirm';
 import { CalendarField, VisibilityPicker } from './fields';
 import { PlanSection } from './plan';
-import { PlaceBadge, PlacePicker, WatchDetailsButton } from './watch-details';
+import { PlaceBadge, PlacePicker, ViewingDateField, WatchDetailsButton } from './watch-details';
+import { viewingDateText } from './watch-label';
 
 /** `status` preselects a status once the entry is loaded (e.g. "planned" from a quick action). */
 type EditorOptions = { status?: TrackingStatus };
@@ -526,9 +528,14 @@ function ListEditor({
     startedAt: string;
   } | null>(null);
   const [watchDate, setWatchDate] = useState(todayIso());
+  const [watchPrecision, setWatchPrecision] = useState<WatchPrecision>('DAY');
   // Private place of the viewing logged here (film) or of newly marked episodes (series).
   const [place, setPlace] = useState<WatchPlace | null>(null);
-  const [pendingWatch, setPendingWatch] = useState<{ date: string; key: string } | null>(null);
+  const [pendingWatch, setPendingWatch] = useState<{
+    date: string;
+    precision: WatchPrecision;
+    key: string;
+  } | null>(null);
   /**
    * "Planned" means not seen yet. Choosing it for a title with viewings resets it to unseen on
    * saving (film viewings removed, series progress to 0, dates cleared) unless switched off;
@@ -702,7 +709,13 @@ function ListEditor({
       // Establish visibility before any viewing events can enter public feeds.
       await actions.save(media.id, { ...value, status: pendingWatch ? 'PLANNING' : value.status });
       if (pendingWatch) {
-        await actions.logMovie(media.id, pendingWatch.date, pendingWatch.key, place);
+        await actions.logMovie(
+          media.id,
+          pendingWatch.date,
+          pendingWatch.key,
+          place,
+          pendingWatch.precision,
+        );
         await actions.save(media.id, value);
       }
       // Planned again: the film's viewings go (series reset their progress below).
@@ -745,9 +758,14 @@ function ListEditor({
   }
   async function logWatch() {
     setError('');
-    setPendingWatch({ date: watchDate || today, key: pendingWatch?.key ?? idempotencyKey() });
+    setPendingWatch({
+      date: watchDate || today,
+      precision: watchPrecision,
+      key: pendingWatch?.key ?? idempotencyKey(),
+    });
     setStatus('COMPLETED');
-    if (!completedAt) setCompletedAt(watchDate || today);
+    // An inexact viewing ("2021") does not invent an exact completion day.
+    if (!completedAt && watchPrecision === 'DAY') setCompletedAt(watchDate || today);
   }
   async function startRewatch() {
     setError('');
@@ -1000,28 +1018,34 @@ function ListEditor({
               </fieldset>
             ) : (
               <div className="field">
-                <label htmlFor="editor-watch-date">{t('editor.logWatch')}</label>
-                <div className="inline-field">
-                  <CalendarField
-                    id="editor-watch-date"
-                    max={today}
-                    value={watchDate}
-                    onValueChange={setWatchDate}
-                  />
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    aria-label={t('editor.addWatch')}
-                    title={t('editor.addWatch')}
-                    onClick={() => void logWatch()}
-                    disabled={busy}
-                  >
-                    <CalendarPlus size={17} />
-                  </Button>
-                </div>
+                <span className="field-label">{t('editor.logWatch')}</span>
+                <ViewingDateField
+                  id="editor-watch-date"
+                  precision={watchPrecision}
+                  day={watchDate || today}
+                  max={today}
+                  onChange={(precision, day) => {
+                    setWatchPrecision(precision as WatchPrecision);
+                    setWatchDate(day);
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  className="editor-add-watch"
+                  onClick={() => void logWatch()}
+                  disabled={busy}
+                >
+                  <CalendarPlus size={17} />
+                  {t('editor.addWatch')}
+                </Button>
                 <p className="field-hint">
                   {pendingWatch
-                    ? t('editor.pendingWatch', { date: f.date(pendingWatch.date) ?? '' })
+                    ? t('editor.pendingWatch', {
+                        date: viewingDateText(
+                          { watchedAt: pendingWatch.date, datePrecision: pendingWatch.precision },
+                          f,
+                        ),
+                      })
                     : unwatch?.on
                       ? t('editor.watchesRemoved')
                       : tracking.data?.watchCount
@@ -1040,7 +1064,7 @@ function ListEditor({
                   <ul className="editor-watches" aria-label={t('editor.recentWatches')}>
                     {tracking.data.events.slice(0, 3).map((item) => (
                       <li key={item.id}>
-                        <span>{f.date(item.watchedAt)}</span>
+                        <span>{item.backfill ? t('wdate.unknown') : viewingDateText(item, f)}</span>
                         {item.place && <PlaceBadge place={item.place} />}
                         <WatchDetailsButton item={item} title={media.title} />
                       </li>

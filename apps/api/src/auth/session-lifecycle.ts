@@ -26,6 +26,8 @@ export type AuthSession = {
   revalidateAt?: number;
   /** Epoch ms of the last successful revalidation (or login); doubles as "last active". */
   validatedAt?: number;
+  /** Set only after an explicit, session-bound MFA challenge. Refresh does not extend it. */
+  staffVerifiedAt?: number;
   /** Epoch ms of the sign-in. */
   createdAt?: number;
   /** Coarse device summary such as "Firefox · Windows" (no raw user agent, no IP address). */
@@ -40,8 +42,20 @@ export const SESSION_RETRY_MS = 60_000;
 export const SESSION_STALE_LIMIT_MS = 24 * 3_600_000;
 /** Staff access never inherits the ordinary 24-hour availability grace period. */
 export const STAFF_FRESHNESS_MS = 10 * 60_000;
+export const STAFF_VERIFICATION_MS = 5 * 60_000;
+export function staffVerificationFresh(
+  session: Pick<AuthSession, 'staffVerifiedAt'>,
+  now = Date.now(),
+) {
+  const at = session.staffVerifiedAt;
+  return typeof at === 'number' && at <= now && now - at <= STAFF_VERIFICATION_MS;
+}
 export function staffSessionFresh(session: Pick<AuthSession, 'validatedAt'>, now = Date.now()) {
-  return typeof session.validatedAt === 'number' && now - session.validatedAt <= STAFF_FRESHNESS_MS;
+  return (
+    typeof session.validatedAt === 'number' &&
+    session.validatedAt <= now &&
+    now - session.validatedAt <= STAFF_FRESHNESS_MS
+  );
 }
 /**
  * Keycloak sessions without "Remember me" end after at most 8 hours; remember-me sessions idle

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import {
   BookOpen,
   BookPlus,
@@ -156,29 +156,7 @@ function Characters({
       {characters.length ? (
         <ul className="character-grid">
           {shown.map((item) => (
-            <li key={item.name} className={'character-tile' + (item.spoiler ? ' is-spoiler' : '')}>
-              <span className="character-tile-image" aria-hidden="true">
-                {item.image ? (
-                  <img src={item.image} alt="" loading="lazy" />
-                ) : (
-                  <span>{item.name.trim()[0]?.toUpperCase()}</span>
-                )}
-              </span>
-              <div className="character-tile-body">
-                <strong>
-                  {item.name}
-                  {item.originalName && <small className="muted"> · {item.originalName}</small>}
-                </strong>
-                {item.description && (
-                  <SpoilerText className="character-tile-text" text={item.description} />
-                )}
-                <span className={'character-tile-role' + (item.role ? '' : ' is-unknown')}>
-                  {item.role
-                    ? t(('books.charRole.' + item.role) as MessageKey)
-                    : t('books.char.roleUnknown')}
-                </span>
-              </div>
-            </li>
+            <CharacterTile key={item.name} item={item} />
           ))}
         </ul>
       ) : (
@@ -192,6 +170,52 @@ function Characters({
         </button>
       )}
     </section>
+  );
+}
+/** One character: portrait at full card height, name and role on top, text shortened. */
+function CharacterTile({ item }: { item: LocalizedCharacter }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  // Long descriptions start as a short preview; the rest opens in place.
+  const long = withoutSpoilers(item.description, '').length > 160;
+  const textId = useId();
+  return (
+    <li className={'character-tile' + (item.spoiler ? ' is-spoiler' : '')}>
+      <span className="character-tile-image" aria-hidden="true">
+        {item.image ? (
+          <img src={item.image} alt="" loading="lazy" />
+        ) : (
+          <span>{item.name.trim()[0]?.toUpperCase()}</span>
+        )}
+      </span>
+      <div className="character-tile-body">
+        <div className="character-tile-head">
+          <strong>{item.name}</strong>
+          {item.originalName && <small className="muted">{item.originalName}</small>}
+          <span className={'character-tile-role' + (item.role ? '' : ' is-unknown')}>
+            {item.role
+              ? t(('books.charRole.' + item.role) as MessageKey)
+              : t('books.char.roleUnknown')}
+          </span>
+        </div>
+        {item.description && (
+          <div id={textId} className={'character-tile-text' + (long && !open ? ' is-clamped' : '')}>
+            <SpoilerText text={item.description} />
+          </div>
+        )}
+        {long && (
+          <button
+            type="button"
+            className="text-button character-tile-more"
+            aria-expanded={open}
+            aria-controls={textId}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? t('detail.less') : t('detail.more')}
+          </button>
+        )}
+      </div>
+    </li>
   );
 }
 /** "Auf Liste": own book lists with a tick per list, plus creating a new one. */

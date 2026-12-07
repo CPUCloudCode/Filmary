@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   permissionsFor,
+  effectiveStaffRoles,
   staffPermissions,
   staffMemberInput,
   ideaInput,
@@ -27,12 +28,16 @@ describe('staff authority boundaries', () => {
     );
   });
   it('rejects owner assignment, duplicate roles and mass-assigned private fields', () => {
-    expect(staffMemberInput.safeParse({ username: 'viewer', roles: ['OWNER'] }).success).toBe(
+    const userId = '435cfd1a-bac0-452d-8059-2bb1861ded45';
+    const target = { userId, previousRoles: [] };
+    expect(staffMemberInput.safeParse({ username: 'viewer', roles: ['SUPPORT'] }).success).toBe(
       false,
     );
-    expect(
-      staffMemberInput.safeParse({ username: 'viewer', roles: ['ADMIN', 'ADMIN'] }).success,
-    ).toBe(false);
+    expect(staffMemberInput.safeParse({ ...target, roles: ['OWNER'] }).success).toBe(false);
+    expect(staffMemberInput.safeParse({ ...target, roles: ['ADMIN', 'ADMIN'] }).success).toBe(
+      false,
+    );
+    expect(staffMemberInput.safeParse({ ...target, roles: ['SUPPORT'] }).success).toBe(true);
     expect(
       ideaInput.safeParse({
         title: 'A great idea',
@@ -40,6 +45,13 @@ describe('staff authority boundaries', () => {
         acceptedAt: new Date(),
       }).success,
     ).toBe(false);
+  });
+  it('combines application roles with the supported Keycloak grants', () => {
+    expect(effectiveStaffRoles(['MODERATOR', 'SUPPORT'], ['moderator', 'admin', 'owner'])).toEqual([
+      'ADMIN',
+      'SUPPORT',
+      'MODERATOR',
+    ]);
   });
   it('requires a revision for updates and a bounded vote', () => {
     expect(ticketUpdateInput.safeParse({ status: 'CLOSED' }).success).toBe(false);

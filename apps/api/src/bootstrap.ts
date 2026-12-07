@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { HttpException, type Type } from '@nestjs/common';
+import { HttpException, RequestMethod, type Type } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import cookieParser from 'cookie-parser';
@@ -26,6 +26,21 @@ export async function startApi(module: Type<unknown>) {
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('x-request-id', randomUUID());
     res.setHeader('cache-control', 'no-store');
+    const machineEndpoint =
+      env.AUTH_COOKIE_NAMESPACE === 'web' &&
+      /^(?:\/api\/oauth\/(?:token|revoke)|\/api\/v1\/me\/(?:library|history)|\/\.well-known\/oauth-authorization-server)$/.test(
+        req.path,
+      );
+    if (machineEndpoint) {
+      res.setHeader('access-control-allow-origin', '*');
+      res.setHeader('access-control-expose-headers', 'WWW-Authenticate, Retry-After');
+      if (req.method === 'OPTIONS') {
+        res.setHeader('access-control-allow-methods', 'GET, HEAD, POST, OPTIONS');
+        res.setHeader('access-control-allow-headers', 'Authorization, Content-Type');
+        res.setHeader('access-control-max-age', '600');
+        return res.status(204).end();
+      }
+    }
     if (['GET', 'HEAD'].includes(req.method) && /^\/api\/health\/(?:live|ready)$/.test(req.path)) {
       if (
         (req.get('content-length') && req.get('content-length') !== '0') ||
@@ -35,20 +50,26 @@ export async function startApi(module: Type<unknown>) {
       return next();
     }
     // Avatars and banners are cached immutably; they get their own, larger budget.
-    const bucket = /^\/api\/auth\/(?:login|callback|delete-login|backchannel)(?:\/|$)/.test(
-      req.path,
-    )
-      ? 'auth'
-      : req.method === 'GET' && /^\/api\/users\/[0-9a-f-]{36}\/images\//.test(req.path)
-        ? 'img'
-        : 'api';
-    const maximum = { auth: 60, img: 900, api: 180 }[bucket];
+    const bucket =
+      /^\/api\/auth\/(?:login|callback|delete-login|staff-verify|backchannel)(?:\/|$)/.test(
+        req.path,
+      )
+        ? 'auth'
+        : machineEndpoint || /^\/api\/oauth\/authorize$/.test(req.path)
+          ? 'developer'
+          : req.method === 'GET' && /^\/api\/users\/[0-9a-f-]{36}\/images\//.test(req.path)
+            ? 'img'
+            : 'api';
+    const maximum = { auth: 60, img: 900, api: 180, developer: 120 }[bucket];
     // Signed-in people get their own budget, so a shared address (household, campus) does not
     // throttle everyone. A four times larger per-address cap still bounds rotating cookies;
     // sign-in itself stays limited per address.
     const cookie: unknown = req.cookies?.[app.get(AuthService).cookieName];
     const session =
-      bucket !== 'auth' && typeof cookie === 'string' && /^[A-Za-z0-9_-]{43}$/.test(cookie)
+      bucket !== 'auth' &&
+      !machineEndpoint &&
+      typeof cookie === 'string' &&
+      /^[A-Za-z0-9_-]{43}$/.test(cookie)
         ? createHash('sha256').update(cookie).digest('base64url').slice(0, 24)
         : null;
     const limits = session
@@ -69,7 +90,13 @@ export async function startApi(module: Type<unknown>) {
         );
         if (exceeded) {
           res.setHeader('retry-after', '60');
-          res.status(429).json({ message: 'Zu viele Anfragen. Bitte kurz warten.' });
+          res
+            .status(429)
+            .json(
+              machineEndpoint
+                ? { error: 'rate_limit_exceeded' }
+                : { message: 'Zu viele Anfragen. Bitte kurz warten.' },
+            );
         } else next();
       })
       .catch(() => res.status(503).json({ message: 'Sitzungsdienst nicht verfügbar.' }));
@@ -106,7 +133,9 @@ export async function startApi(module: Type<unknown>) {
     next(new HttpException(message, status, { cause: error }));
   });
   app.useGlobalFilters(new ErrorFilter(logger));
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api', {
+    exclude: [{ path: '.well-known/oauth-authorization-server', method: RequestMethod.ALL }],
+  });
   const document = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()

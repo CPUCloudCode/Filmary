@@ -245,7 +245,9 @@ test(
       await expect(me.page.getByText('Für diesen Ort hast du noch keine Sichtung')).toBeVisible();
       await me.page.getByRole('group', { name: 'Nach Ort filtern' }).getByText('Überall').click();
       const plain = me.page.locator('.diary-row', { hasText: titles.second });
-      await plain.getByRole('button', { name: 'Ort und Notiz zu „' + titles.second + '“' }).click();
+      await plain
+        .getByRole('button', { name: 'Datum, Ort und Notiz zu „' + titles.second + '“' })
+        .click();
       const dialog = me.page.getByRole('dialog', { name: 'Sichtungsdetails' });
       await dialog.getByText('Zuhause').click();
       await dialog.getByLabel('Notiz').fill('Mit der Familie');
@@ -260,6 +262,28 @@ test(
       await expect(places).toContainText('Wo du geschaut hast');
       await expect(places).toContainText('Kino');
       await expect(places).toContainText('Zuhause');
+      await me.page.goto('/u/' + me.username + '/diary');
+
+      // Inexact date: "seen in 2021" gets its own year group and stays out of day statistics.
+      await plain
+        .getByRole('button', { name: 'Datum, Ort und Notiz zu „' + titles.second + '“' })
+        .click();
+      await dialog.getByRole('button', { name: 'Nur Jahr' }).click();
+      await dialog.getByLabel('Jahr').fill('2021');
+      await dialog.getByRole('button', { name: 'Speichern' }).click();
+      await expect(dialog).toHaveCount(0);
+      const inexact = me.page.locator('.diary-month', {
+        has: me.page.getByRole('heading', { name: '2021', exact: true }),
+      });
+      await expect(inexact.locator('.diary-row')).toContainText(titles.second);
+      await expect(inexact.locator('.diary-day')).toHaveClass(/is-inexact/);
+      const review2021 = await api.get('/api/year-review?year=2021').then((r) => r.json());
+      expect(review2021.totals.movieViews).toBe(1);
+      expect(review2021.totals.activeDays).toBe(0);
+      expect(
+        review2021.weekdays.reduce((sum: number, d: { views: number }) => sum + d.views, 0),
+      ).toBe(0);
+
       expect(errors).toEqual([]);
     } finally {
       await me.context.close();

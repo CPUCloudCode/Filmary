@@ -1381,13 +1381,46 @@ class CatalogController {
   }
   @Get(':id')
   @ApiParam({ name: 'id', format: 'uuid' })
-  async detail(@Req() req: Request, @Param('id') id: string) {
+  @ApiQuery({ name: 'reveal', required: false, description: '1 skips the strict spoiler mode' })
+  async detail(@Req() req: Request, @Param('id') id: string, @Query('reveal') reveal?: string) {
     const session = await this.auth.session(req);
-    return this.catalog.detail(
+    const detail = await this.catalog.detail(
       id,
       requestLanguage(req),
       await this.catalog.regionFor(session?.userId),
     );
+    if (reveal === '1' || detail.type !== 'TV') return detail;
+    const strict = await this.spoilers.strict(session?.userId ?? null, detail.id);
+    if (!strict) return detail;
+    // Strict spoiler mode: what later seasons look like, who joins the cast and how the latest
+    // episode is called stays hidden until the viewer reveals it for this visit.
+    const hidden: NonNullable<typeof detail.spoilerHidden> = [];
+    const later = (season: number) => season > 1 && !strict.started.has(season);
+    const seasons = detail.seasons.map((season) =>
+      later(season.number) && (season.overview || season.posterPath)
+        ? { ...season, overview: '', posterPath: null }
+        : season,
+    );
+    if (detail.trailer || detail.videos.length) hidden.push('videos');
+    if (detail.cast.length) hidden.push('cast');
+    if (seasons.some((season, i) => season !== detail.seasons[i])) hidden.push('seasons');
+    const unseen = (episode: { season: number; number: number } | null) =>
+      !!episode && !strict.seen.has(episode.season + ':' + episode.number);
+    if (unseen(detail.lastEpisode) || detail.nextEpisode?.title) hidden.push('lastEpisode');
+    if (!hidden.length) return detail;
+    return {
+      ...detail,
+      trailer: null,
+      videos: [],
+      cast: [],
+      seasons,
+      lastEpisode:
+        detail.lastEpisode && unseen(detail.lastEpisode)
+          ? { ...detail.lastEpisode, title: '' }
+          : detail.lastEpisode,
+      nextEpisode: detail.nextEpisode ? { ...detail.nextEpisode, title: '' } : null,
+      spoilerHidden: hidden,
+    };
   }
   @Get(':id/episode-ratings')
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -1431,7 +1464,16 @@ class CatalogController {
     @Param('number') number: string,
     @Query('reveal') reveal?: string,
   ) {
-    const season = await this.catalog.season(id, number, requestLanguage(req));
+    const loaded = await this.catalog.season(id, number, requestLanguage(req));
+    const strict =
+      reveal === '1' || loaded.number <= 1
+        ? null
+        : await this.spoilers.strict((await this.auth.session(req))?.userId ?? null, id);
+    // Strict spoiler mode: a season not started yet keeps its name but not text and poster.
+    const season =
+      strict && !strict.started.has(loaded.number)
+        ? { ...loaded, overview: '', posterPath: null }
+        : loaded;
     const hidden = await this.shield(req, id, reveal);
     if (!hidden?.size) return season;
     return {

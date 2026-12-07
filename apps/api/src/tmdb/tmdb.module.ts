@@ -14,7 +14,12 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { tmdbSettingsInput, tmdbRunRequest, tmdbBadgeInput } from '@filmary/contracts';
+import {
+  tmdbSettingsInput,
+  tmdbRunRequest,
+  tmdbBadgeInput,
+  tmdbExtrasInput,
+} from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { TmdbService } from './tmdb.service.js';
@@ -79,6 +84,15 @@ class TmdbController {
     const input = tmdbRunRequest.safeParse(body);
     if (!input.success) throw new BadRequestException('Ungültiger TMDB-Abgleich.');
     return this.tmdb.retry(userId, input.data.runId);
+  }
+  @Get('overview') async overview(@Req() req: Request) {
+    return this.tmdb.overview((await this.auth.require(req)).userId);
+  }
+  @Post('extras') @HttpCode(202) async extras(@Req() req: Request, @Body() body: unknown) {
+    const userId = (await this.auth.require(req)).userId;
+    const input = tmdbExtrasInput.safeParse(body ?? {});
+    if (!input.success) throw new BadRequestException('Ungültige Auswahl.');
+    return this.tmdb.importExtras(userId, input.data);
   }
   @Delete() @HttpCode(204) async disconnect(@Req() req: Request) {
     await this.tmdb.disconnect((await this.auth.require(req)).userId);

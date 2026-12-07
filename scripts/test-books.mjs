@@ -62,18 +62,15 @@ async function rejects(task) {
 }
 try {
   for (let i = 0; i < 4; i++) {
-    const user = await db.user.create({
-      data: {
-        issuer: 'https://test.invalid',
-        subject: fixture + ':' + i,
-        username: 'book_' + fixture.replaceAll('-', '').slice(0, 14) + i,
-        displayName: 'Book backend fixture',
-        // New accounts start private; the public review and library checks need shared profiles.
-        visibility: 'PUBLIC',
-        privacy: contracts.publicPrivacy,
-      },
-    });
-    userIds.push(user.id);
+    const userId = randomUUID();
+    const username = 'book_' + fixture.replaceAll('-', '').slice(0, 14) + i;
+    // Let PostgreSQL supply the restricted staff columns. The library checks use shared profiles.
+    await db.$executeRaw`
+      INSERT INTO "User" (id, issuer, subject, username, "displayName", visibility, privacy, "updatedAt")
+      VALUES (${userId}::uuid, 'https://test.invalid', ${fixture + ':' + i}, ${username},
+        'Book backend fixture', 'PUBLIC', ${JSON.stringify(contracts.publicPrivacy)}::jsonb, now())
+    `;
+    userIds.push(userId);
   }
   const [author, reader, moderator, secondModerator] = userIds;
   const MOD = { admin: false, moderator: true };
@@ -99,7 +96,7 @@ try {
     author,
     contracts.bookContributionInput.parse({
       kind: 'CREATE',
-      fields,
+      fields: { ...fields, series: { name: fixture, position: '1' } },
       edition: { fields: editionFields },
       reason: 'Backend test fixture',
     }),
@@ -126,8 +123,43 @@ try {
   );
   check(byEditionTitle.items[0]?.bookId === book.id);
   check(byEditionTitle.items[0]?.preferredEdition?.id === editionId);
-  const other = await db.bookWork.create({ data: { ...fields, title: 'Other ' + fixture } });
+  const seriesCharacter = {
+    name: 'A character from the series',
+    description: 'Original description',
+    spoiler: true,
+    image: 'https://covers.openlibrary.org/b/id/1-M.jpg',
+  };
+  const translations = {
+    de: contracts.bookTranslation.parse({
+      title: null,
+      description: '',
+      characters: [{ name: seriesCharacter.name, description: 'Übersetzte Beschreibung' }],
+    }),
+  };
+  const other = await db.bookWork.create({
+    data: {
+      ...fields,
+      title: 'Other ' + fixture,
+      seriesName: fixture.toUpperCase(),
+      characters: [seriesCharacter],
+      translations,
+    },
+  });
   workIds.push(other.id);
+  const unrelated = await db.bookWork.create({
+    data: {
+      ...fields,
+      title: 'Unrelated ' + fixture,
+      authors: ['Another writer'],
+      seriesName: fixture,
+      characters: [seriesCharacter],
+    },
+  });
+  workIds.push(unrelated.id);
+  check((await catalog.seriesCharacters(unrelated.id)).length === 0);
+  assert.deepEqual(await catalog.seriesCharacters(book.id), [
+    { bookId: other.id, title: other.title, characters: [seriesCharacter], translations },
+  ]);
   const otherEdition = await db.bookEdition.create({
     data: { ...editionFields, title: 'Other edition ' + fixture, workId: other.id },
   });
@@ -414,6 +446,18 @@ try {
   check((await contributions.ownChangeSet(reader, book.id)).id === draft.id);
   const pending = await contributions.submitDraft(reader, draft.id, draft.revision);
   check(pending.status === 'PENDING');
+  const ticketOf = (id) =>
+    db.supportTicket.findUnique({
+      where: { sourceKey: 'book-proposal:' + id },
+      include: { events: { select: { action: true } } },
+    });
+  check((await ticketOf(pending.id)).status === 'OPEN');
+  await contributions.vote(secondModerator, MOD, pending.id, {
+    verdict: 'APPROVE',
+    comment: 'First review before changes',
+    revision: pending.revision,
+  });
+  check((await ticketOf(pending.id)).status === 'IN_PROGRESS');
   // Authors never review their own proposal, readers cannot review at all.
   await rejects(
     contributions.vote(reader, MOD, pending.id, { verdict: 'APPROVE', comment: 'Own approval' }),
@@ -430,11 +474,6 @@ try {
   });
   check(sentBack.item.status === 'CHANGES_REQUESTED');
   // Every submitted proposal is a support ticket that follows it (waiting while sent back).
-  const ticketOf = (id) =>
-    db.supportTicket.findUnique({
-      where: { sourceKey: 'book-proposal:' + id },
-      include: { events: { select: { action: true } } },
-    });
   const ticket = await ticketOf(pending.id);
   check(
     ticket?.kind === 'SUPPORT' &&
@@ -461,6 +500,15 @@ try {
   });
   const resubmitted = await contributions.submitDraft(reader, revised.id, revised.revision);
   check(resubmitted.status === 'PENDING' && resubmitted.revision > pending.revision);
+  check(resubmitted.decisionReason === null && resubmitted.approvals.moderators === 0);
+  check((await ticketOf(pending.id)).status === 'OPEN');
+  await rejects(
+    contributions.vote(moderator, MOD, pending.id, {
+      verdict: 'REQUEST_CHANGES',
+      comment: 'This review was made on an earlier revision',
+      revision: pending.revision,
+    }),
+  );
   const first = await contributions.vote(moderator, MOD, pending.id, {
     verdict: 'APPROVE',
     comment: 'Checked against the publisher',
@@ -481,6 +529,7 @@ try {
     'Two approvals, data checked',
   );
   check(published.item.status === 'APPROVED');
+  check((await ticketOf(pending.id)).status === 'RESOLVED');
   const withAwards = await catalog.detail(book.id);
   check(
     withAwards.awards.includes('Fixture Award') && withAwards.originalTitle === 'Fixture original',

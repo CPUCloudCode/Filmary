@@ -212,6 +212,7 @@ export function NewTicketPage() {
   const [category, setCategory] = useState<string>('QUESTION');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [notifyOnReply, setNotifyOnReply] = useState(false);
   const faqs = useQuery({
     queryKey: ['support', 'faqs'],
     queryFn: () => api<Faq[]>('/support/faqs'),
@@ -255,7 +256,7 @@ export function NewTicketPage() {
             event.preventDefault();
             void run(
               '/support/tickets',
-              { title, body, category },
+              { title, body, category, notifyOnReply },
               {
                 success: 'Anfrage gesendet. Wir melden uns hier.',
                 done: (data) => navigate('/support/tickets/' + (data as { id: string }).id),
@@ -312,6 +313,14 @@ export function NewTicketPage() {
                 rows={8}
               />
             </Field>
+            <label>
+              <input
+                type="checkbox"
+                checked={notifyOnReply}
+                onChange={(event) => setNotifyOnReply(event.target.checked)}
+              />{' '}
+              Bei Antworten per E-Mail benachrichtigen
+            </label>
             <div className="sp-form-foot">
               <span className="sp-muted">
                 <LockKeyhole size={14} /> Privat: nur du und das Support-Team

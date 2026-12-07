@@ -432,6 +432,12 @@ export class BooksController {
   related(@Param('id') id: string) {
     return this.social.related(id);
   }
+  @Get(':id/series-characters')
+  @ApiOperation({ summary: 'Reusable catalog characters from other volumes of the same series' })
+  async seriesCharacters(@Req() req: Request, @Param('id') id: string) {
+    await this.auth.require(req);
+    return this.catalog.seriesCharacters(id);
+  }
   @Get(':id/library') async entry(@Req() req: Request, @Param('id') id: string) {
     return this.library.own((await this.auth.require(req)).userId, id);
   }
@@ -541,11 +547,14 @@ export class BookModerationController {
   @ApiOperation({ summary: 'Publish once two moderators or one admin approved' })
   async publish(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
     const session = await this.moderator(req);
+    const input = parse(bookPublishInput, body);
     return this.contributions.publish(
       session.userId,
       rolesOf(session.roles),
       id,
-      parse(bookPublishInput, body).reason,
+      input.reason,
+      false,
+      input.revision,
     );
   }
   @Post('contributions/:id/restore')

@@ -184,9 +184,15 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
   const moderator = await member(browser, request, true);
   const admin = await member(browser, request, 'admin');
   const title = 'E2E Quellenbuch ' + randomBytes(3).toString('hex');
+  const supportOrigin = process.env.SUPPORT_ORIGIN ?? 'http://localhost:4185';
+  expect(['localhost', '127.0.0.1']).toContain(new URL(supportOrigin).hostname);
+  const description =
+    'Captain Rhea leads the expedition across the stars. '.repeat(8) + 'This is the last line.';
+  const originalDescription =
+    'Führt die Expedition. '.repeat(12) + '||Stirbt im Finale.|| Ende der Beschreibung.';
   try {
-    const created = await creator.page.request
-      .post('/api/books/contributions', {
+    const publishBook = async (extra: object) => {
+      const created = await creator.page.request.post('/api/books/contributions', {
         headers: creator.headers,
         data: {
           kind: 'CREATE',
@@ -197,17 +203,53 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
             subjects: [],
             firstPublishedYear: 2021,
             coverId: null,
+            series: { name: title, position: '2' },
+            ...extra,
           },
           reason: 'E2E-Fixture für die Bearbeiten-Seite',
         },
-      })
-      .then((response) => response.json());
-    const book = await admin.page.request
-      .post('/api/moderation/books/contributions/' + created.id + '/decision', {
-        headers: admin.headers,
-        data: { action: 'APPROVE', reason: 'E2E-Fixture freigeben' },
-      })
-      .then((response) => response.json());
+      });
+      expect(created.ok()).toBe(true);
+      const proposal = await created.json();
+      const published = await admin.page.request.post(
+        '/api/moderation/books/contributions/' + proposal.id + '/decision',
+        {
+          headers: admin.headers,
+          data: { action: 'APPROVE', reason: 'E2E-Fixture freigeben' },
+        },
+      );
+      expect(published.ok()).toBe(true);
+      return published.json();
+    };
+    const book = await publishBook({});
+    const portrait = await creator.page.request.post('/api/books/covers?kind=character', {
+      headers: { ...creator.headers, 'content-type': 'image/png' },
+      data: png(300, 300),
+    });
+    expect(portrait.status()).toBe(201);
+    const seriesImage = (await portrait.json()).url as string;
+    await publishBook({
+      title: 'Erster Band von ' + title,
+      series: { name: title, position: '1' },
+      characters: [
+        {
+          name: 'Sternenlotse',
+          description: 'Kennt die Route.',
+          role: 'SUPPORTING',
+          spoiler: false,
+          image: seriesImage,
+        },
+      ],
+      translations: {
+        en: {
+          title: null,
+          description: '',
+          characters: [
+            { name: 'Sternenlotse', translatedName: 'Star Pilot', description: 'Knows the route.' },
+          ],
+        },
+      },
+    });
     const bookId = book.bookId as string;
 
     // "Korrektur vorschlagen" opens the full edit page instead of a dialog.
@@ -238,22 +280,34 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     expect((await page.request.get(coverSrc!)).status()).toBe(200);
     // Characters with an inline spoiler in the description.
     await page.getByRole('button', { name: /^Charaktere/ }).click();
-    await addCharacter(
-      page,
-      'Kapitänin Rhea',
-      'Führt die Expedition. ||Stirbt im Finale.||',
-      false,
-      'Protagonist:in',
-    );
-    await expect(page.locator('.character-card').first()).toContainText('Protagonist:in');
-    await expect(page.locator('.character-card')).toContainText('Führt die Expedition.');
+    const copy = page.getByRole('button', { name: 'Aus der Reihe übernehmen' });
+    await copy.click();
+    const series = page.getByRole('dialog', { name: 'Aus der Reihe übernehmen' });
+    await expect(series.getByRole('heading', { name: 'Erster Band von ' + title })).toBeVisible();
+    await series.getByRole('button', { name: 'Sternenlotse' }).click();
+    const copied = page.getByRole('dialog', { name: 'Charakter hinzufügen' });
+    await expect(copied.getByLabel('Name', { exact: true })).toHaveValue('Sternenlotse');
+    await expect(copied.locator('.cover-field-preview img')).toHaveAttribute('src', seriesImage);
+    await copied.getByRole('button', { name: 'Übernehmen' }).click();
+    await expect(page.locator('.character-card')).toContainText('Englisch');
+    await copy.click();
+    await expect(series.getByRole('button', { name: 'Sternenlotse' })).toHaveCount(0);
+    await series.getByRole('button', { name: 'Schließen' }).click();
+    await addCharacter(page, 'Kapitänin Rhea', originalDescription, false, 'Protagonist:in');
+    const rheaCard = page.locator('.character-card').filter({ hasText: 'Kapitänin Rhea' });
+    await expect(rheaCard).toContainText('Protagonist:in');
+    await expect(rheaCard).toContainText('Führt die Expedition.');
+    await expect(rheaCard.locator('.character-card-text')).toHaveCSS('overflow', 'visible');
     await expect(page.locator('.character-card .inline-spoiler')).toHaveCount(1);
     // Translations cover every text, including characters.
     await page.getByRole('button', { name: /^Übersetzungen/ }).click();
     await page.getByRole('button', { name: /^Englisch/ }).click();
-    await page.getByRole('button', { name: 'Übersetzung anlegen' }).click();
     await page.locator('#tr-en-subtitle').fill('A test novel');
-    await page.getByLabel('Name in dieser Sprache').fill('Captain Rhea');
+    const rheaTranslation = page
+      .locator('.translation-characters li')
+      .filter({ hasText: 'Kapitänin Rhea' });
+    await rheaTranslation.getByLabel('Name in dieser Sprache').fill('Captain Rhea');
+    await rheaTranslation.locator('textarea').fill(description);
     await page.getByRole('button', { name: 'Entwurf speichern' }).click();
     await expect(
       page.getByText('Entwurf gespeichert – offiziell hat sich nichts geändert.'),
@@ -278,7 +332,7 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     await page.goto('/books/' + bookId + '/edit');
     await expect(page.getByLabel('Untertitel')).toHaveValue('Ein Testroman');
     await page.getByRole('button', { name: /^Charaktere/ }).click();
-    await expect(page.locator('.character-card')).toContainText('Kapitänin Rhea');
+    await expect(rheaCard.locator('.character-language-chip')).toHaveText('Englisch');
     await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
     const submit = page.getByRole('dialog');
     await submit.getByLabel('Begründung').fill('Angaben vom Verlag geprüft.');
@@ -299,6 +353,8 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     // Moderators can see the not yet public cover.
     expect((await mod.request.get(coverSrc!)).status()).toBe(200);
     await expect(mod.locator('.diff-list')).toContainText('Ein Testroman');
+    await expect(mod.locator('.diff-translations')).toContainText(description);
+    await expect(mod.locator('.diff-translations')).toContainText('Knows the route.');
     await expect(mod.locator('.review-stats')).toContainText('Vorschläge');
     await mod.getByRole('button', { name: /^Vorschau/ }).click();
     await expect(mod.locator('.book-preview .book-subtitle')).toHaveText('Ein Testroman');
@@ -306,7 +362,29 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     await mod.getByLabel('Kommentar').fill('Bitte den Preis mit Jahr und Kategorie angeben.');
     await mod.getByRole('button', { name: 'Änderungen anfragen' }).click();
     await expect(mod.getByText('Zurück an die Person – sie wird benachrichtigt.')).toBeVisible();
+    await expect(mod.getByRole('button', { name: 'Zustimmen' })).toHaveCount(0);
     await mod.screenshot({ path: 'test-results/book-proposal-review.png', fullPage: true });
+
+    // The requester can get back to the exact proposal from the Support app.
+    const supportPage = await author.context.newPage();
+    await supportPage.goto(supportOrigin + '/api/auth/login?returnTo=/');
+    await expect(supportPage).toHaveURL(supportOrigin + '/');
+    const tickets = await supportPage.request
+      .get(supportOrigin + '/api/support/tickets?status=ACTIVE')
+      .then((response) => response.json());
+    const ticket = tickets.items.find((row: { title: string }) => row.title.includes(title));
+    expect(ticket?.status).toBe('WAITING');
+    await supportPage.goto(supportOrigin + '/tickets/' + ticket.id);
+    const proposalLink = supportPage.getByRole('link', { name: 'Vorschlag in Filmary öffnen' });
+    await expect(proposalLink).toHaveAttribute(
+      'href',
+      new URL('/books/proposals/' + own.item.id, page.url()).href,
+    );
+    await proposalLink.click();
+    await expect(
+      supportPage.getByText('Bitte den Preis mit Jahr und Kategorie angeben.'),
+    ).toBeVisible();
+    await supportPage.close();
 
     // The author sees the request on the edit page, adjusts and resubmits.
     await page.goto('/books/' + bookId + '/edit?tab=details');
@@ -331,6 +409,9 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     await boss.locator('#publish-reason').fill('Admin-Freigabe nach Korrektur.');
     await boss.getByRole('button', { name: 'Jetzt veröffentlichen' }).click();
     await expect(boss.getByText('Veröffentlicht – die Person wurde benachrichtigt.')).toBeVisible();
+    await boss.getByRole('button', { name: 'Änderungen', exact: true }).click();
+    await expect(boss.locator('.proposal-fields').first()).toContainText(description);
+    await expect(boss.locator('.proposal-fields del, .proposal-fields ins')).toHaveCount(0);
 
     const published = await page.request
       .get('/api/books/' + bookId)
@@ -340,10 +421,15 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     expect(published.contentWarnings).toEqual(['Krieg']);
     expect(published.coverUrl).toBe(coverSrc);
     expect(published.translations.en.subtitle).toBe('A test novel');
-    expect(published.translations.en.characters[0]).toMatchObject({
-      name: 'Kapitänin Rhea',
-      translatedName: 'Captain Rhea',
-    });
+    expect(published.translations.en.characters).toEqual(
+      expect.arrayContaining([
+        { name: 'Kapitänin Rhea', translatedName: 'Captain Rhea', description },
+        { name: 'Sternenlotse', translatedName: 'Star Pilot', description: 'Knows the route.' },
+      ]),
+    );
+    expect(
+      published.characters.find((item: { name: string }) => item.name === 'Sternenlotse').image,
+    ).toBe(seriesImage);
     // Published covers are public.
     expect((await request.get(coverSrc!)).status()).toBe(200);
     // The history shows the change with the reasons; authors link to their own page.
@@ -365,6 +451,15 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     await page.goto('/books/' + bookId);
     await page.getByRole('button', { name: /^Charaktere/ }).click();
     const rhea = page.locator('.book-characters li').filter({ hasText: 'Kapitänin Rhea' });
+    // Long descriptions start shortened and open completely on request.
+    await expect(rhea.locator('.character-tile-text')).toHaveCSS('overflow', 'hidden');
+    await rhea.getByRole('button', { name: 'Mehr anzeigen' }).click();
+    await expect(rhea.getByRole('button', { name: 'Weniger anzeigen' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(rhea.locator('.character-tile-text')).toContainText('Ende der Beschreibung.');
+    await expect(rhea.locator('.character-tile-text')).toHaveCSS('overflow', 'visible');
     await expect(rhea.locator('.inline-spoiler')).toBeVisible();
     await rhea.getByRole('button', { name: 'Spoiler anzeigen' }).click();
     await expect(rhea.locator('.inline-spoiler.is-open')).toHaveText('Stirbt im Finale.');

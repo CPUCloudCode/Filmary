@@ -25,13 +25,28 @@ Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nich
 
 ## Daten und Grenzen
 
-| Daten                                                                       | TMDB → Filmary                                   | Filmary → TMDB                              |
-| --------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------- |
-| Film-/Serienbewertungen                                                     | Ja, 0,5–10 auf 1–100 umgerechnet                 | Ja, auf halbe TMDB-Punkte gerundet          |
-| Favoriten                                                                   | Ja                                               | Ja                                          |
-| Watchlist                                                                   | Als „Geplant“, ohne aktive Sehstatus zu ersetzen | Ausschließlich der Status „Geplant“         |
-| Eigene öffentliche Rezensionen                                              | Optional als private Entwürfe mit Spoilerschutz  | Kein dokumentierter TMDB-API-Schreibzugriff |
-| Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen, eigene Listen | Keine Übernahme                                  | Keine Übernahme                             |
+| Daten                                                        | TMDB → Filmary                                   | Filmary → TMDB                              |
+| ------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------- |
+| Film-/Serienbewertungen                                      | Ja, 0,5–10 auf 1–100 umgerechnet                 | Ja, auf halbe TMDB-Punkte gerundet          |
+| Favoriten                                                    | Ja                                               | Ja                                          |
+| Watchlist                                                    | Als „Geplant“, ohne aktive Sehstatus zu ersetzen | Ausschließlich der Status „Geplant“         |
+| Eigene öffentliche Rezensionen                               | Optional als private Entwürfe mit Spoilerschutz  | Kein dokumentierter TMDB-API-Schreibzugriff |
+| Eigene TMDB-Listen                                           | Auf Abruf als prüfbarer Import (private Listen)  | Nein (Schreiben bräuchte die v4-API)        |
+| Folgenbewertungen                                            | Auf Abruf als prüfbarer Import, nur gesehene     | Nein                                        |
+| Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen | Keine Übernahme                                  | Keine Übernahme                             |
+
+**Übersicht und Listen/Folgenbewertungen (seit 6. Dezember 2026, ohne Migration):** Die
+Verbindungskarte zeigt auf Wunsch pro Datenart (Bewertungen, Favoriten, Watchlist, eigene Listen,
+Folgenbewertungen), wie viele Einträge das TMDB-Konto und Filmary haben und wie abgeglichen wird
+(`GET /api/tmdb/overview`, erste Seiten der Kontolisten, fünf Minuten zwischengespeichert).
+„Listen und Folgenbewertungen abrufen“ (`POST /api/tmdb/extras`) liest eigene Listen (v3
+`account/{id}/lists`, `list/{id}`, höchstens 100 Listen) und bewertete Folgen
+(`account/{id}/rated/tv/episodes`, ohne Specials) und legt daraus einen normalen Import mit
+Vorschau, Konfliktregel und Rücknahme an (`tmdb-account.json.gz`, intern im Trakt-Format).
+Listen werden private Filmary-Listen mit Reihenfolge und Beschreibung, Folgenbewertungen behalten
+halbe Punkte und gelten nur für bereits gesehene Folgen. Filmary schreibt weder Listen noch
+Folgenbewertungen zu TMDB; das bleibt offen (Listen-Schreiben bräuchte die v4-API mit eigener
+Benutzerfreigabe).
 
 Eine Bewertung erfindet weder Sichtungen noch einen Abgeschlossen-Status. Ein abgeschlossener
 Film ohne ausgewählte Bewertung, Favorit oder Watchlist-Zuordnung hat bei TMDB keinen entsprechenden
@@ -121,7 +136,7 @@ erhält weder persönliche Tabellenrechte noch Sitzungsschlüssel. Verarbeitungs
 instanzübergreifend, werden erneuert und vor Änderungen überprüft. Eine nach einem Absturz
 verwaiste Sperre läuft nach spätestens 60 Sekunden ab.
 
-Optionaler automatischer Abgleich läuft alle sechs Stunden mit den gespeicherten Regeln,
+Optionaler automatischer Abgleich läuft im gewählten Abstand (1, 3, 6, 12 oder 24 Stunden, Standard 6) mit den gespeicherten Regeln,
 nachdem ein erster Lauf manuell bestätigt wurde. Er benötigt keine erneute Bestätigung pro Lauf.
 Abgeschlossene oder beendete Pläne werden nach sieben Tagen entfernt; Verbindungs- und
 Feld-Snapshots bleiben bis zum Trennen bestehen. Alle API-Anfragen teilen das vorhandene globale

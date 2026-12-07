@@ -1,5 +1,6 @@
 import { z } from 'zod';
 export { checkRedisWritable, MAIL_RETENTION_SECONDS, mailRetention } from './health.js';
+export const SUPPORT_REDIS_PREFIX = 'filmary-support:';
 
 const secret = z.string().min(32);
 const schema = z.object({
@@ -19,6 +20,7 @@ const schema = z.object({
   OIDC_CLIENT_ID: z.string().min(1).default('filmary-web'),
   OIDC_CLIENT_SECRET: secret,
   SESSION_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
+  STAFF_STEP_UP_ACR: z.string().trim().max(80).default(''),
   TMDB_ACCESS_TOKEN: z.string().default(''),
   OPEN_LIBRARY_ENABLED: z
     .enum(['true', 'false'])
@@ -42,6 +44,16 @@ const schema = z.object({
   HARDCOVER_OAUTH_CLIENT_ID: z.string().trim().max(200).default(''),
   HARDCOVER_OAUTH_CLIENT_SECRET: z.string().trim().max(500).default(''),
   HARDCOVER_OAUTH_REDIRECT_URI: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url().optional(),
+  ),
+  /**
+   * Trakt account connection (OAuth app at trakt.tv/oauth/applications). Empty values switch it
+   * off. The redirect URI defaults to APP_ORIGIN + /api/me/trakt/callback.
+   */
+  TRAKT_CLIENT_ID: z.string().trim().max(200).default(''),
+  TRAKT_CLIENT_SECRET: z.string().trim().max(500).default(''),
+  TRAKT_REDIRECT_URI: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z.url().optional(),
   ),
@@ -94,7 +106,7 @@ const schema = z.object({
 export type Environment = z.infer<typeof schema>;
 export function parseEnvironment(input: Record<string, unknown>): Environment {
   const config = schema.parse(input);
-  checkMail(config);
+  if (config.AUTH_COOKIE_NAMESPACE === 'web') checkMail(config);
   const origin = new URL(config.APP_ORIGIN);
   if (origin.origin !== config.APP_ORIGIN)
     throw new Error('APP_ORIGIN must be an origin without path');
@@ -106,9 +118,16 @@ export function parseEnvironment(input: Record<string, unknown>): Environment {
     }
     if (!config.LEGAL_NAME || !config.LEGAL_ADDRESS || !config.LEGAL_EMAIL)
       throw new Error('Production requires LEGAL_NAME, LEGAL_ADDRESS and LEGAL_EMAIL');
+    const core = new URL(config.REDIS_URL);
+    if (config.AUTH_COOKIE_NAMESPACE === 'support') {
+      if (core.username !== 'support' || config.CACHE_REDIS_URL)
+        throw new Error('Production support requires the restricted support Redis user');
+      if (!config.STAFF_STEP_UP_ACR || ['0', '1'].includes(config.STAFF_STEP_UP_ACR))
+        throw new Error('Production support requires an MFA authentication level');
+      return config;
+    }
     if (!config.TMDB_ACCESS_TOKEN) throw new Error('Production requires TMDB_ACCESS_TOKEN');
     if (!config.CACHE_REDIS_URL) throw new Error('Production requires a separate CACHE_REDIS_URL');
-    const core = new URL(config.REDIS_URL);
     const cache = new URL(config.CACHE_REDIS_URL);
     if (core.host === cache.host)
       throw new Error('Production cache and durable Redis must use separate instances');

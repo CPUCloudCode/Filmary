@@ -150,9 +150,15 @@ export function SanctionsPage() {
         title="Sperren & Timeouts"
         description="Aktive Einschränkungen von Konten. Timeouts verhindern das Veröffentlichen, Kontosperren den Zugang. Alles wird im Audit-Protokoll festgehalten."
         actions={
-          <button type="button" className="sp-btn sp-btn-primary" onClick={() => setCreating(true)}>
-            <Plus size={17} /> Konto einschränken
-          </button>
+          staff.permissions.includes('reports') && (
+            <button
+              type="button"
+              className="sp-btn sp-btn-primary"
+              onClick={() => setCreating(true)}
+            >
+              <Plus size={17} /> Konto einschränken
+            </button>
+          )
         }
       />
       <div className="sp-toolbar">
@@ -182,73 +188,67 @@ export function SanctionsPage() {
       ) : (
         <>
           <div className="sp-list sp-card">
-            {query.data.items.map((x) => {
-              const mayLift =
-                x.kind === 'MUTE'
-                  ? staff.permissions.includes('reports') || staff.permissions.includes('community')
-                  : staff.permissions.includes('reports');
-              return (
-                <div key={x.id} className={cx('sp-sanction-row', !x.active && 'is-past')}>
-                  <Avatar name={x.user?.displayName ?? '?'} size={36} />
-                  <div className="sp-sanction-main">
-                    <strong>
-                      {x.user ? (
-                        <PortalLink href={'/u/' + x.user.username} target="_blank">
-                          {x.user.displayName} <small>@{x.user.username}</small>{' '}
-                          <ArrowUpRight size={12} />
-                        </PortalLink>
-                      ) : (
-                        'Gelöschtes Konto'
-                      )}
-                    </strong>
-                    <span className="sp-sanction-reason">{x.reason}</span>
-                    <small>
-                      von {x.createdBy?.displayName ?? 'Gelöschtes Konto'} ·{' '}
-                      <Time date={x.createdAt} />
-                      {x.ticketId && (
-                        <>
-                          {' · '}
-                          <PortalLink href={'/staff/reports/' + x.ticketId}>Zur Meldung</PortalLink>
-                        </>
-                      )}
-                      {x.note && <> · Notiz: {x.note}</>}
-                    </small>
-                  </div>
-                  <div className="sp-sanction-state">
-                    <span className={cx('sp-chip', x.active ? 'is-danger' : 'is-muted')}>
-                      {x.kind === 'SUSPEND' && <Ban size={12} />}
-                      {sanctionKindLabels[x.kind]}
-                    </span>
-                    <small>
-                      {x.liftedAt ? (
-                        <>
-                          aufgehoben <Time date={x.liftedAt} relative />
-                        </>
-                      ) : x.endsAt ? (
-                        <>
-                          {x.active ? 'bis ' : 'abgelaufen '}
-                          <Time date={x.endsAt} />
-                        </>
-                      ) : (
-                        'bis zur Aufhebung'
-                      )}
-                    </small>
-                    {x.active && mayLift && (
-                      <ConfirmButton
-                        confirm="Wirklich aufheben?"
-                        onConfirm={() =>
-                          void run('/staff/sanctions/' + x.id + '/lift', undefined, {
-                            success: 'Aufgehoben',
-                          })
-                        }
-                      >
-                        Aufheben
-                      </ConfirmButton>
+            {query.data.items.map((x) => (
+              <div key={x.id} className={cx('sp-sanction-row', !x.active && 'is-past')}>
+                <Avatar name={x.user?.displayName ?? '?'} size={36} />
+                <div className="sp-sanction-main">
+                  <strong>
+                    {x.user ? (
+                      <PortalLink href={'/u/' + x.user.username} target="_blank">
+                        {x.user.displayName} <small>@{x.user.username}</small>{' '}
+                        <ArrowUpRight size={12} />
+                      </PortalLink>
+                    ) : (
+                      'Gelöschtes Konto'
                     )}
-                  </div>
+                  </strong>
+                  <span className="sp-sanction-reason">{x.reason}</span>
+                  <small>
+                    von {x.createdBy?.displayName ?? 'Gelöschtes Konto'} ·{' '}
+                    <Time date={x.createdAt} />
+                    {x.ticketId && (
+                      <>
+                        {' · '}
+                        <PortalLink href={'/staff/reports/' + x.ticketId}>Zur Meldung</PortalLink>
+                      </>
+                    )}
+                    {x.note && <> · Notiz: {x.note}</>}
+                  </small>
                 </div>
-              );
-            })}
+                <div className="sp-sanction-state">
+                  <span className={cx('sp-chip', x.active ? 'is-danger' : 'is-muted')}>
+                    {x.kind === 'SUSPEND' && <Ban size={12} />}
+                    {sanctionKindLabels[x.kind]}
+                  </span>
+                  <small>
+                    {x.liftedAt ? (
+                      <>
+                        aufgehoben <Time date={x.liftedAt} relative />
+                      </>
+                    ) : x.endsAt ? (
+                      <>
+                        {x.active ? 'bis ' : 'abgelaufen '}
+                        <Time date={x.endsAt} />
+                      </>
+                    ) : (
+                      'bis zur Aufhebung'
+                    )}
+                  </small>
+                  {x.active && x.canLift && (
+                    <ConfirmButton
+                      confirm="Wirklich aufheben?"
+                      onConfirm={() =>
+                        void run('/staff/sanctions/' + x.id + '/lift', undefined, {
+                          success: 'Aufgehoben',
+                        })
+                      }
+                    >
+                      Aufheben
+                    </ConfirmButton>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
           <Pager page={page} more={query.data.hasMore} change={setPage} />
         </>

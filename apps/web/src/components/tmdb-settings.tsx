@@ -1,14 +1,24 @@
 'use client';
-import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, useId } from 'react';
-import { ExternalLink, Loader2, RefreshCw, Unlink, ScanEye, Square } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowDownToLine,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  Unlink,
+  ScanEye,
+  Square,
+} from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
 import {
   tmdbSettingsInput,
   type TmdbConnectionInfo,
   type TmdbSettings,
   type TmdbRunInfo,
+  type TmdbOverview,
+  type DataTransfer,
 } from '@filmary/contracts';
 import { api } from '../lib/api';
 import { useI18n, type MessageKey } from '../i18n';
@@ -16,6 +26,13 @@ import { useSession } from './providers';
 import { useToast } from './toast';
 import { useConfirm } from './confirm';
 import { TmdbBadge } from './tmdb-badge';
+import {
+  ConnectionHead,
+  ScheduleFields,
+  Toggle,
+  useCardCollapse,
+  useConnectionResult,
+} from './connection-card';
 
 const results = ['connected', 'denied', 'expired', 'failed', 'taken', 'busy'];
 const fieldKeys = {
@@ -30,40 +47,6 @@ const reasonKeys: Record<string, MessageKey> = {
   REVIEW_LENGTH: 'tmdb.reason.length',
   RETRY_REQUIRED: 'tmdb.reason.retry',
 };
-function Toggle({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange(value: boolean): void;
-}) {
-  const id = useId();
-  return (
-    <label className="switch-row hc-switch">
-      <span>
-        <strong id={id + '-label'}>{label}</strong>
-        {hint && (
-          <span id={id + '-hint'} className="muted small">
-            {hint}
-          </span>
-        )}
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        aria-labelledby={id + '-label'}
-        aria-describedby={hint ? id + '-hint' : undefined}
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span className="switch-track" aria-hidden="true" />
-    </label>
-  );
-}
 function RunPanel({
   run,
   dirty,
@@ -196,10 +179,103 @@ function RunPanel({
   );
 }
 
+/** Per data type: totals on TMDB and in Filmary, plus the reviewable import of the rest. */
+function OverviewPanel({ disabled }: { disabled: boolean }) {
+  const { t, f, error } = useI18n();
+  const { session } = useSession();
+  const cache = useQueryClient();
+  const toast = useToast();
+  const router = useRouter();
+  const [enabled, setEnabled] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const overview = useQuery({
+    queryKey: ['tmdb-overview', session.user?.id],
+    queryFn: () => api<TmdbOverview>('/tmdb/overview'),
+    enabled,
+  });
+  async function fetchExtras() {
+    setBusy(true);
+    try {
+      await api<DataTransfer>(
+        '/tmdb/extras',
+        { method: 'POST', body: JSON.stringify({}) },
+        session.csrfToken,
+      );
+      await cache.invalidateQueries({ queryKey: ['data-transfers'] });
+      toast(t('tmdb.extrasStarted'));
+      router.push('/settings?section=data');
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="tmdb-overview" aria-labelledby="tmdb-overview-title">
+      <div className="tmdb-run-head">
+        <h3 id="tmdb-overview-title">{t('tmdb.overview')}</h3>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled || overview.isFetching}
+          onClick={() => (enabled ? void overview.refetch() : setEnabled(true))}
+        >
+          {overview.isFetching ? (
+            <Loader2 size={14} className="spin" aria-hidden="true" />
+          ) : (
+            <RefreshCw size={14} aria-hidden="true" />
+          )}
+          {t('tmdb.overview.refresh')}
+        </Button>
+      </div>
+      {overview.error && <p className="form-error">{error(overview.error)}</p>}
+      {overview.data && (
+        <>
+          <div className="tmdb-overview-scroll">
+            <table className="tmdb-overview-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('tmdb.overview.kind')}</th>
+                  <th scope="col">TMDB</th>
+                  <th scope="col">Filmary</th>
+                  <th scope="col">{t('tmdb.overview.direction')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {overview.data.items.map((item) => (
+                  <tr key={item.kind}>
+                    <th scope="row">{t(('tmdb.kind.' + item.kind) as MessageKey)}</th>
+                    <td>{f.number(item.tmdb)}</td>
+                    <td>{f.number(item.filmary)}</td>
+                    <td>{t(('tmdb.dir.' + item.direction) as MessageKey)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted small">
+            {t('tmdb.overview.checked', { date: f.relative(overview.data.checkedAt) })}
+          </p>
+        </>
+      )}
+      <p className="field-hint">{t('tmdb.extrasHint')}</p>
+      <div className="settings-actions">
+        <Button variant="secondary" disabled={disabled || busy} onClick={() => void fetchExtras()}>
+          {busy ? (
+            <Loader2 size={14} className="spin" aria-hidden="true" />
+          ) : (
+            <ArrowDownToLine size={14} aria-hidden="true" />
+          )}
+          {t('tmdb.extras')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function TmdbSettingsSection() {
   const { t, f, error } = useI18n();
   const { session } = useSession();
-  const params = useSearchParams();
   const toast = useToast();
   const confirm = useConfirm();
   const cache = useQueryClient();
@@ -230,7 +306,17 @@ export function TmdbSettingsSection() {
         predicate: (query) => query.queryKey[0] !== 'tmdb-connection',
       });
   }, [info?.lastSyncAt, cache]);
-  const result = params.get('tmdb');
+  const returned = useConnectionResult('tmdb', 'tmdb.result.connected');
+  const result = returned.error;
+  const card = useCardCollapse(
+    'tmdb',
+    !!info?.connected,
+    !!result ||
+      returned.justConnected ||
+      !!info?.needsReauth ||
+      !!info?.syncing ||
+      info?.run?.status === 'PREVIEW',
+  );
   const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(info?.settings);
   const set = <K extends keyof TmdbSettings>(key: K, value: TmdbSettings[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
@@ -344,271 +430,280 @@ export function TmdbSettingsSection() {
       className="panel settings-section is-stacked hc-card tmdb-card"
       aria-labelledby="tmdb-title"
     >
-      <header className="hc-head">
-        <span className="tmdb-settings-brand" aria-hidden="true">
-          <img src="/brand/tmdb.svg" width={92} height={12} alt="" />
-        </span>
-        <div className="hc-head-text">
-          <h2 id="tmdb-title">TMDB</h2>
-          <p className="muted">{t('tmdb.intro')}</p>
-        </div>
-        <span className={'hc-status is-' + state}>
-          {info.needsReauth ? t('tmdb.reconnect') : t(('hardcover.state.' + state) as MessageKey)}
-        </span>
-      </header>
-      {result && results.includes(result) && !(result === 'connected' && !info.connected) && (
-        <p className={result === 'connected' ? 'notice small' : 'form-error'} role="status">
-          {t(('tmdb.result.' + result) as MessageKey)}
-        </p>
-      )}
-      {!info.available && <p className="notice small">{t('tmdb.unavailable')}</p>}
-      {!info.connected ? (
-        info.available && (
-          <div className="hc-connect">
-            <p>{t('tmdb.details')}</p>
-            <div className="hc-connect-cta">
-              <Button disabled={busy} onClick={() => void action('connect')}>
-                {busy && <Loader2 size={15} className="spin" />}
-                {t('tmdb.connect')}
-              </Button>
-              <a
-                href="https://www.themoviedb.org"
-                target="_blank"
-                rel="noreferrer"
-                className="text-link small"
-              >
-                themoviedb.org <ExternalLink size={12} aria-hidden="true" />
-              </a>
-            </div>
-            <p className="field-hint">{t('tmdb.hint')}</p>
-          </div>
-        )
-      ) : (
-        <>
-          <div className="hc-account">
-            <div className="hc-account-main">
-              <p className="hc-account-name">
+      <ConnectionHead
+        titleId="tmdb-title"
+        title="TMDB"
+        intro={t('tmdb.intro')}
+        collapsed={card.collapsed}
+        onToggle={card.toggle}
+        bodyId={card.bodyId}
+        brand={
+          <span className="tmdb-settings-brand" aria-hidden="true">
+            <img src="/brand/tmdb.svg" width={92} height={12} alt="" />
+          </span>
+        }
+        status={
+          <span className={'hc-status is-' + state}>
+            {info.needsReauth ? t('tmdb.reconnect') : t(('hardcover.state.' + state) as MessageKey)}
+          </span>
+        }
+      />
+      <div className="hc-body" id={card.bodyId} hidden={card.collapsed}>
+        {result && results.includes(result) && (
+          <p className="form-error" role="status">
+            {t(('tmdb.result.' + result) as MessageKey)}
+          </p>
+        )}
+        {!info.available && <p className="notice small">{t('tmdb.unavailable')}</p>}
+        {!info.connected ? (
+          info.available && (
+            <div className="hc-connect">
+              <p>{t('tmdb.details')}</p>
+              <div className="hc-connect-cta">
+                <Button disabled={busy} onClick={() => void action('connect')}>
+                  {busy && <Loader2 size={15} className="spin" />}
+                  {t('tmdb.connect')}
+                </Button>
                 <a
-                  href={'https://www.themoviedb.org/u/' + encodeURIComponent(info.username ?? '')}
+                  href="https://www.themoviedb.org"
                   target="_blank"
                   rel="noreferrer"
+                  className="text-link small"
                 >
-                  @{info.username}
+                  themoviedb.org <ExternalLink size={12} aria-hidden="true" />
                 </a>
-                <TmdbBadge visible={!!draft?.showBadge && !info.needsReauth} />
-              </p>
-              <p className="muted small">
-                {info.lastSyncAt
-                  ? t('hardcover.lastSync', {
-                      date: f.relative(info.lastSyncAt),
-                      status: t(
-                        ('hardcover.status.' + (info.lastSyncStatus ?? 'OK')) as MessageKey,
-                      ),
-                    })
-                  : t('hardcover.neverSynced')}
-              </p>
+              </div>
+              <p className="field-hint">{t('tmdb.hint')}</p>
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={
-                disabled || dirty || draft?.mode === 'OFF' || !info.available || info.needsReauth
-              }
-              onClick={() => void action('preview')}
-            >
-              <ScanEye size={14} />
-              {t('tmdb.preview')}
-            </Button>
-          </div>
-          {(info.needsReauth || (info.lastError && !info.run)) && (
-            <div>
-              <p className="form-error" role="alert">
-                {info.lastError}
-              </p>
+          )
+        ) : (
+          <>
+            <div className="hc-account">
+              <div className="hc-account-main">
+                <p className="hc-account-name">
+                  <a
+                    href={'https://www.themoviedb.org/u/' + encodeURIComponent(info.username ?? '')}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    @{info.username}
+                  </a>
+                  <TmdbBadge visible={!!draft?.showBadge && !info.needsReauth} />
+                </p>
+                <p className="muted small">
+                  {info.lastSyncAt
+                    ? t('hardcover.lastSync', {
+                        date: f.relative(info.lastSyncAt),
+                        status: t(
+                          ('hardcover.status.' + (info.lastSyncStatus ?? 'OK')) as MessageKey,
+                        ),
+                      })
+                    : t('hardcover.neverSynced')}
+                </p>
+              </div>
               <Button
                 variant="secondary"
-                disabled={disabled || !info.available || !info.needsReauth}
-                onClick={() => void action('connect')}
+                size="sm"
+                disabled={
+                  disabled || dirty || draft?.mode === 'OFF' || !info.available || info.needsReauth
+                }
+                onClick={() => void action('preview')}
               >
-                {t('tmdb.reconnect')}
+                <ScanEye size={14} />
+                {t('tmdb.preview')}
               </Button>
             </div>
-          )}
-          {info.run && (
-            <RunPanel
-              run={info.run}
-              busy={busy}
-              dirty={dirty}
-              needsReauth={info.needsReauth}
-              action={(kind) => void action(kind)}
-            />
-          )}
-          {draft && (
-            <form
-              className="hc-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void action('save');
-              }}
-            >
-              <fieldset className="hc-group" disabled={disabled}>
-                <legend>{t('hardcover.mode')}</legend>
-                <div className="tmdb-select-row">
-                  <Select
-                    label={t('hardcover.mode')}
-                    value={draft.mode}
-                    onValueChange={(value) => set('mode', value as TmdbSettings['mode'])}
-                  >
-                    {(['IMPORT', 'EXPORT', 'TWO_WAY', 'OFF'] as const).map((mode) => (
-                      <option key={mode} value={mode}>
-                        {mode === 'EXPORT'
-                          ? t('tmdb.export')
-                          : t(('hardcover.mode.' + mode) as MessageKey)}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <p className="field-hint">{t('tmdb.twoWayHint')}</p>
-              </fieldset>
-              <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
-                <legend>{t('hardcover.what')}</legend>
-                <div className="tmdb-fields">
-                  {(
-                    [
-                      ['syncRatings', 'ratingsDirection', 'tmdb.ratings'],
-                      ['syncFavorites', 'favoritesDirection', 'tmdb.favorites'],
-                      ['syncWatchlist', 'watchlistDirection', 'tmdb.watchlist'],
-                    ] as const
-                  ).map(([enabled, dir, label]) => (
-                    <div className="tmdb-field" key={enabled}>
-                      <Toggle
-                        label={t(label)}
-                        checked={draft[enabled]}
-                        onChange={(value) => set(enabled, value)}
-                      />
-                      <fieldset disabled={!draft[enabled]} className="tmdb-direction">
-                        {select(
-                          dir,
-                          t('tmdb.directionLabel', { field: t(label) }),
-                          ['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'],
-                          'tmdb.direction.',
-                        )}
-                      </fieldset>
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
-                <legend>{t('tmdb.initial')}</legend>
-                {select(
-                  'initialPolicy',
-                  t('tmdb.initial'),
-                  ['MERGE', 'FILMARY', 'TMDB'],
-                  'tmdb.initial.',
-                )}
-                {select(
-                  'conflictPolicy',
-                  t('tmdb.conflict'),
-                  ['SKIP', 'FILMARY', 'TMDB'],
-                  'tmdb.conflict.',
-                )}
-                <p className="field-hint">{t('tmdb.priorityHint')}</p>
-                <div className="hc-switches">
-                  <Toggle
-                    label={t('tmdb.syncRemovals')}
-                    hint={t('tmdb.removalsHint')}
-                    checked={draft.syncRemovals}
-                    onChange={(value) => set('syncRemovals', value)}
-                  />
-                </div>
-              </fieldset>
-              <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
-                <legend>{t('tmdb.reviews')}</legend>
-                <div className="hc-switches">
-                  <Toggle
-                    label={t('tmdb.importReviews')}
-                    hint={t('tmdb.reviewHint')}
-                    checked={draft.importReviews}
-                    onChange={(value) => set('importReviews', value)}
-                  />
-                </div>
-                {draft.importReviews && (
-                  <>
-                    <div className="tmdb-select-row">
-                      <span className="field-label">{t('tmdb.reviewLanguage')}</span>
-                      <Select
-                        label={t('tmdb.reviewLanguage')}
-                        value={draft.reviewLanguage}
-                        onValueChange={(value) =>
-                          set('reviewLanguage', value as TmdbSettings['reviewLanguage'])
-                        }
-                      >
-                        {(
-                          [
-                            ['de-DE', 'Deutsch'],
-                            ['en-US', 'English'],
-                            ['fr-FR', 'Français'],
-                            ['es-ES', 'Español'],
-                            ['it-IT', 'Italiano'],
-                          ] as const
-                        ).map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                    <div className="hc-switches">
-                      <Toggle
-                        label={t('tmdb.updateReviewDrafts')}
-                        checked={draft.updateReviewDrafts}
-                        onChange={(value) => set('updateReviewDrafts', value)}
-                      />
-                    </div>
-                  </>
-                )}
-              </fieldset>
-              <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
-                <legend>{t('hardcover.schedule')}</legend>
-                {select(
-                  'schedule',
-                  t('hardcover.schedule'),
-                  ['MANUAL', 'AUTO'],
-                  'hardcover.schedule.',
-                )}
-                <p className="field-hint">{t('tmdb.scheduleHint')}</p>
-              </fieldset>
-              <fieldset className="hc-group" disabled={busy}>
-                <legend>{t('hardcover.badgeTitle')}</legend>
-                <div className="hc-switches">
-                  <Toggle
-                    label={t('tmdb.showBadge')}
-                    hint={t('tmdb.badgeHint')}
-                    checked={draft.showBadge}
-                    onChange={(value) => void saveBadge(value)}
-                  />
-                </div>
-              </fieldset>
-              <p className="field-hint">{t('tmdb.details')}</p>
-              <p className="field-hint">{t('tmdb.statusHint')}</p>
-              <div className="hc-actions">
+            {(info.needsReauth || (info.lastError && !info.run)) && (
+              <div>
+                <p className="form-error" role="alert">
+                  {info.lastError}
+                </p>
                 <Button
-                  variant="ghost"
-                  disabled={disabled}
-                  onClick={() => void action('disconnect')}
+                  variant="secondary"
+                  disabled={disabled || !info.available || !info.needsReauth}
+                  onClick={() => void action('connect')}
                 >
-                  <Unlink size={15} />
-                  {t('tmdb.disconnect')}
-                </Button>
-                <span className="muted small">{dirty ? t('hardcover.unsaved') : ''}</span>
-                <Button type="submit" disabled={disabled || !dirty}>
-                  {t('common.save')}
+                  {t('tmdb.reconnect')}
                 </Button>
               </div>
-            </form>
-          )}
-        </>
-      )}
+            )}
+            {info.run && (
+              <RunPanel
+                run={info.run}
+                busy={busy}
+                dirty={dirty}
+                needsReauth={info.needsReauth}
+                action={(kind) => void action(kind)}
+              />
+            )}
+            <OverviewPanel disabled={busy || info.needsReauth} />
+            {draft && (
+              <form
+                className="hc-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void action('save');
+                }}
+              >
+                <fieldset className="hc-group" disabled={disabled}>
+                  <legend>{t('hardcover.mode')}</legend>
+                  <div className="tmdb-select-row">
+                    <Select
+                      label={t('hardcover.mode')}
+                      value={draft.mode}
+                      onValueChange={(value) => set('mode', value as TmdbSettings['mode'])}
+                    >
+                      {(['IMPORT', 'EXPORT', 'TWO_WAY', 'OFF'] as const).map((mode) => (
+                        <option key={mode} value={mode}>
+                          {mode === 'EXPORT'
+                            ? t('tmdb.export')
+                            : t(('hardcover.mode.' + mode) as MessageKey)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <p className="field-hint">{t('tmdb.twoWayHint')}</p>
+                </fieldset>
+                <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
+                  <legend>{t('hardcover.what')}</legend>
+                  <div className="tmdb-fields">
+                    {(
+                      [
+                        ['syncRatings', 'ratingsDirection', 'tmdb.ratings'],
+                        ['syncFavorites', 'favoritesDirection', 'tmdb.favorites'],
+                        ['syncWatchlist', 'watchlistDirection', 'tmdb.watchlist'],
+                      ] as const
+                    ).map(([enabled, dir, label]) => (
+                      <div className="tmdb-field" key={enabled}>
+                        <Toggle
+                          label={t(label)}
+                          checked={draft[enabled]}
+                          onChange={(value) => set(enabled, value)}
+                        />
+                        <fieldset disabled={!draft[enabled]} className="tmdb-direction">
+                          {select(
+                            dir,
+                            t('tmdb.directionLabel', { field: t(label) }),
+                            ['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'],
+                            'tmdb.direction.',
+                          )}
+                        </fieldset>
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
+                  <legend>{t('tmdb.initial')}</legend>
+                  {select(
+                    'initialPolicy',
+                    t('tmdb.initial'),
+                    ['MERGE', 'FILMARY', 'TMDB'],
+                    'tmdb.initial.',
+                  )}
+                  {select(
+                    'conflictPolicy',
+                    t('tmdb.conflict'),
+                    ['SKIP', 'FILMARY', 'TMDB'],
+                    'tmdb.conflict.',
+                  )}
+                  <p className="field-hint">{t('tmdb.priorityHint')}</p>
+                  <div className="hc-switches">
+                    <Toggle
+                      label={t('tmdb.syncRemovals')}
+                      hint={t('tmdb.removalsHint')}
+                      checked={draft.syncRemovals}
+                      onChange={(value) => set('syncRemovals', value)}
+                    />
+                  </div>
+                </fieldset>
+                <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
+                  <legend>{t('tmdb.reviews')}</legend>
+                  <div className="hc-switches">
+                    <Toggle
+                      label={t('tmdb.importReviews')}
+                      hint={t('tmdb.reviewHint')}
+                      checked={draft.importReviews}
+                      onChange={(value) => set('importReviews', value)}
+                    />
+                  </div>
+                  {draft.importReviews && (
+                    <>
+                      <div className="tmdb-select-row">
+                        <span className="field-label">{t('tmdb.reviewLanguage')}</span>
+                        <Select
+                          label={t('tmdb.reviewLanguage')}
+                          value={draft.reviewLanguage}
+                          onValueChange={(value) =>
+                            set('reviewLanguage', value as TmdbSettings['reviewLanguage'])
+                          }
+                        >
+                          {(
+                            [
+                              ['de-DE', 'Deutsch'],
+                              ['en-US', 'English'],
+                              ['fr-FR', 'Français'],
+                              ['es-ES', 'Español'],
+                              ['it-IT', 'Italiano'],
+                            ] as const
+                          ).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <div className="hc-switches">
+                        <Toggle
+                          label={t('tmdb.updateReviewDrafts')}
+                          checked={draft.updateReviewDrafts}
+                          onChange={(value) => set('updateReviewDrafts', value)}
+                        />
+                      </div>
+                    </>
+                  )}
+                </fieldset>
+                <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
+                  <legend>{t('hardcover.schedule')}</legend>
+                  <ScheduleFields
+                    schedule={draft.schedule}
+                    interval={draft.intervalHours}
+                    onSchedule={(value) => set('schedule', value)}
+                    onInterval={(value) => set('intervalHours', value)}
+                    hint={t('tmdb.scheduleHint')}
+                  />
+                </fieldset>
+                <fieldset className="hc-group" disabled={busy}>
+                  <legend>{t('hardcover.badgeTitle')}</legend>
+                  <div className="hc-switches">
+                    <Toggle
+                      label={t('tmdb.showBadge')}
+                      hint={t('tmdb.badgeHint')}
+                      checked={draft.showBadge}
+                      onChange={(value) => void saveBadge(value)}
+                    />
+                  </div>
+                </fieldset>
+                <p className="field-hint">{t('tmdb.details')}</p>
+                <p className="field-hint">{t('tmdb.statusHint')}</p>
+                <div className="hc-actions">
+                  <Button
+                    variant="ghost"
+                    disabled={disabled}
+                    onClick={() => void action('disconnect')}
+                  >
+                    <Unlink size={15} />
+                    {t('tmdb.disconnect')}
+                  </Button>
+                  <span className="muted small">{dirty ? t('hardcover.unsaved') : ''}</span>
+                  <Button type="submit" disabled={disabled || !dirty}>
+                    {t('common.save')}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }

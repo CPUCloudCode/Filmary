@@ -5,6 +5,7 @@ try {
   let current = await readFile('.env', 'utf8');
   for (const name of [
     'SUPPORT_DB_PASSWORD',
+    'SUPPORT_REDIS_PASSWORD',
     'SUPPORT_OIDC_CLIENT_SECRET',
     'SUPPORT_SESSION_ENCRYPTION_KEY',
   ]) {
@@ -31,6 +32,7 @@ try {
       'WORKER_DB_PASSWORD',
       'IDENTITY_DB_PASSWORD',
       'REDIS_PASSWORD',
+      'SUPPORT_REDIS_PASSWORD',
       'OIDC_CLIENT_SECRET',
       'SUPPORT_OIDC_CLIENT_SECRET',
       'SUPPORT_SESSION_ENCRYPTION_KEY',

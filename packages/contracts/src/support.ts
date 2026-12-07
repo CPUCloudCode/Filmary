@@ -9,6 +9,13 @@ export const staffRoles = [
   'EDITOR',
 ] as const;
 export type StaffRole = (typeof staffRoles)[number];
+export function effectiveStaffRoles(appRoles: readonly string[], realmRoles: readonly string[]) {
+  return staffRoles.filter(
+    (role) =>
+      appRoles.includes(role) ||
+      ((role === 'ADMIN' || role === 'MODERATOR') && realmRoles.includes(role.toLowerCase())),
+  );
+}
 export const staffRoleLabels: Record<StaffRole | 'OWNER', string> = {
   OWNER: 'Admin',
   ADMIN: 'Admin',
@@ -176,6 +183,7 @@ export const supportTicketInput = z
     title: z.string().trim().min(4).max(160),
     body: z.string().trim().min(10).max(10000),
     category: z.enum(['ACCOUNT', 'BUG', 'QUESTION', 'OTHER']).default('QUESTION'),
+    notifyOnReply: z.boolean().default(false),
   })
   .strict();
 export const supportReportInput = z
@@ -196,6 +204,7 @@ export const ticketUpdateInput = z
 export const supportMessageInput = z
   .object({ body: z.string().trim().min(1).max(10000), internal: z.boolean().default(false) })
   .strict();
+export const supportReplyMailInput = z.object({ enabled: z.boolean() }).strict();
 export const ideaInput = z
   .object({
     title: z.string().trim().min(4).max(160),
@@ -214,17 +223,20 @@ export const ideaCommentInput = z.object({ body: z.string().trim().min(1).max(30
 export const ideaVoteInput = z
   .object({ value: z.union([z.literal(-1), z.literal(0), z.literal(1)]) })
   .strict();
+export const staffHandleInput = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z][a-z0-9_]{2,23}$/);
+const staffRoleList = z
+  .array(z.enum(staffRoles))
+  .max(6)
+  .refine((roles) => new Set(roles).size === roles.length);
 export const staffMemberInput = z
   .object({
-    username: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .regex(/^[a-z][a-z0-9_]{2,23}$/),
-    roles: z
-      .array(z.enum(staffRoles))
-      .max(6)
-      .refine((r) => new Set(r).size === r.length),
+    userId: z.uuid(),
+    previousRoles: staffRoleList,
+    roles: staffRoleList,
   })
   .strict();
 export const faqInput = z
@@ -304,6 +316,7 @@ export interface UserSanction {
   createdBy: SupportPerson | null;
   liftedBy: SupportPerson | null;
   ticketId: string | null;
+  canLift: boolean;
 }
 /** The signed-in person's own active restriction, shown as a notice in the apps. */
 export interface OwnRestriction {
@@ -384,6 +397,7 @@ export interface StaffMember {
   username: string;
   displayName: string;
   roles: StaffRole[];
+  realmRoles: StaffRole[];
   owner: boolean;
 }
 export interface SupportPerson {
@@ -411,6 +425,7 @@ export interface SupportTicketDetail extends SupportTicket {
   messagePage: number;
   messagesHasMore: boolean;
   body: string;
+  notifyOnReply: boolean | null;
   targetKind: TicketTargetKind | null;
   targetId: string | null;
   /** `images`: pictures the content brings along (uploads of a book proposal), app paths. */

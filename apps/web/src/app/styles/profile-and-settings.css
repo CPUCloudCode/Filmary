@@ -404,6 +404,39 @@
   color: var(--text-3);
   font-weight: 650;
 }
+.diary-day.is-inexact strong {
+  color: var(--text-3);
+}
+.diary-day.is-inexact span {
+  text-align: center;
+  font-size: 10.5px;
+}
+.viewing-date {
+  display: grid;
+  gap: 0.65rem;
+}
+.viewing-date .segmented {
+  justify-self: start;
+  flex-wrap: wrap;
+}
+.viewing-date .caption {
+  margin: 0;
+}
+.viewing-date-group {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.viewing-date-group legend {
+  margin-bottom: 0.4rem;
+  font-weight: 650;
+}
+.editor-add-watch {
+  justify-self: start;
+  margin-top: 0.5rem;
+}
 .diary-cover {
   width: 34px;
   aspect-ratio: 2 / 3;
@@ -649,4 +682,21 @@
     padding: 0;
     justify-content: center;
   }
+}
+
+.strict-spoiler-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.strict-spoiler-notice > svg {
+  flex: none;
+}
+.strict-spoiler-notice > span {
+  flex: 1 1 240px;
+}
+.episode-shield-settings h3 {
+  margin: 8px 0 0;
+  font-size: 15px;
 }

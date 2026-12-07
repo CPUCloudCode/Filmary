@@ -35,6 +35,7 @@ import {
   ArrowDownUp,
   MonitorPlay,
   Link2,
+  Code2,
 } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import { api } from '../lib/api';
@@ -56,6 +57,7 @@ import { TimeZoneSection } from './timezone-settings';
 import { useToast } from './toast';
 import { PrivacySettings, FriendsSettings, QuickAddSettings } from './privacy';
 import { DataTransfersSection } from './data-transfers';
+import { TraktSettingsSection } from './trakt-settings';
 import { DataResetSection } from './data-reset';
 import { BlindRatingsSettings } from './watch-tools';
 import { CriteriaAutoSwitch } from './list-editor';
@@ -66,6 +68,7 @@ import { EpisodeShieldSettings } from './spoiler-gate';
 import { StreamingSettingsSection } from './streaming';
 import { SubscriptionValuePanel } from './subscription-value';
 import { DeleteAccountSection, SessionsSection } from './account';
+import { DeveloperSettings } from './developer-settings';
 
 type Section =
   | 'profile'
@@ -75,6 +78,7 @@ type Section =
   | 'lists'
   | 'streaming'
   | 'connections'
+  | 'developer'
   | 'data'
   | 'account';
 const sections: { id: Section; key: MessageKey; icon: typeof UserRound }[] = [
@@ -85,6 +89,7 @@ const sections: { id: Section; key: MessageKey; icon: typeof UserRound }[] = [
   { id: 'lists', key: 'settings.lists', icon: ListChecks },
   { id: 'streaming', key: 'settings.streaming', icon: MonitorPlay },
   { id: 'connections', key: 'settings.connections', icon: Link2 },
+  { id: 'developer', key: 'developer.title', icon: Code2 },
   { id: 'data', key: 'transfer.title', icon: ArrowDownUp },
   { id: 'account', key: 'settings.account', icon: ShieldCheck },
 ];
@@ -111,7 +116,7 @@ export function SettingsPage() {
           <LoginPrompt
             title={t('settings.title')}
             text={t('settings.loginText')}
-            returnTo="/settings"
+            returnTo={section === 'developer' ? '/settings?section=developer' : '/settings'}
           />
         </div>
       </div>
@@ -219,8 +224,10 @@ export function SettingsPage() {
             <>
               <TmdbSettingsSection />
               <HardcoverSettingsSection />
+              <TraktSettingsSection />
             </>
           )}
+          {section === 'developer' && <DeveloperSettings key={user.id} />}
           {section === 'data' && (
             <>
               <StatsSection />

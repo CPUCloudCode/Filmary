@@ -52,6 +52,9 @@ enum EarlyAccess {
 }
 model User {
   id String @id @default(uuid()) @db.Uuid
+  developerClients DeveloperClient[]
+  developerTesters DeveloperTester[]
+  developerGrants DeveloperGrant[]
   issuer String
   subject String
   username String @unique @db.VarChar(24)
@@ -69,6 +72,9 @@ model User {
   statsLayout Json @default("{}")
   /// Hide titles, descriptions and stills of unseen episodes of own tracked series.
   episodeShield Boolean @default(false)
+  /// Strict spoiler mode: for own unfinished series also hide trailers, cast, later seasons'
+  /// texts/posters and the latest aired episode (revealable per visit).
+  strictSpoilers Boolean @default(false)
   savedViews SavedLibraryView[]
   theoryCapsules TheoryCapsule[]
   seriesBookmarks SeriesBookmark[]
@@ -85,6 +91,7 @@ model User {
   communityBansIssued CommunityBan[] @relation("communityBanIssuer")
   streamingSubscriptions StreamingSubscription[]
   staffRoles String[] @default([])
+  staffRealmRoles String[] @default([])
   staffOwnership StaffOwner?
   supportTickets SupportTicket[] @relation("supportRequester")
   assignedTickets SupportTicket[] @relation("supportAssignee")
@@ -173,6 +180,7 @@ model User {
   bookLists BookList[]
   bookGoals BookGoal[]
   hardcover HardcoverConnection?
+  trakt TraktConnection?
   tmdb TmdbConnection?
   bookProposalReviews BookContributionReview[] @relation("bookProposalReviewer")
   bookCoverUploads BookCoverUpload[] @relation("bookCoverUploads")
@@ -526,6 +534,8 @@ model TmdbConnection {
   sessionToken String
   mode String @default("IMPORT") @db.VarChar(16)
   schedule String @default("MANUAL") @db.VarChar(16)
+  /// Hours between automatic syncs (1, 3, 6, 12 or 24).
+  intervalHours Int @default(6) @db.SmallInt
   syncRatings Boolean @default(true)
   syncFavorites Boolean @default(true)
   syncWatchlist Boolean @default(true)
@@ -599,6 +609,115 @@ model TmdbSyncTask {
   @@index([runId, status, id])
 }
 
+/// Trakt account: adjustable sync (history, ratings, watchlist, favourites) and full imports on
+/// request through the reviewable transfer pipeline.
+model TraktConnection {
+  userId String @id @db.Uuid
+  /// Trakt user uuid; one Filmary account per Trakt account.
+  traktUserId String @unique @db.VarChar(64)
+  username String @db.VarChar(100)
+  accessToken String
+  refreshToken String
+  expiresAt DateTime @db.Timestamptz(3)
+  lastImportAt DateTime? @db.Timestamptz(3)
+  lastTransferId String? @db.Uuid
+  /// OFF | IMPORT (Trakt → Filmary) | EXPORT | TWO_WAY
+  mode String @default("IMPORT") @db.VarChar(16)
+  /// MANUAL | AUTO (every intervalHours after a first confirmed run)
+  schedule String @default("MANUAL") @db.VarChar(16)
+  intervalHours Int @default(6) @db.SmallInt
+  syncHistory Boolean @default(true)
+  syncRatings Boolean @default(true)
+  syncWatchlist Boolean @default(true)
+  syncFavorites Boolean @default(true)
+  historyDirection String @default("INHERIT") @db.VarChar(16)
+  ratingsDirection String @default("INHERIT") @db.VarChar(16)
+  watchlistDirection String @default("INHERIT") @db.VarChar(16)
+  favoritesDirection String @default("INHERIT") @db.VarChar(16)
+  initialPolicy String @default("MERGE") @db.VarChar(16)
+  conflictPolicy String @default("SKIP") @db.VarChar(16)
+  syncRemovals Boolean @default(false)
+  needsReauth Boolean @default(false)
+  /// Trakt history up to this point has been imported; later runs only read newer plays.
+  historyCursor DateTime? @db.Timestamptz(3)
+  lastCompletedAt DateTime? @db.Timestamptz(3)
+  lastSyncAt DateTime? @db.Timestamptz(3)
+  lastSyncStatus String? @db.VarChar(16)
+  lastSyncSummary Json @default("{}")
+  lastError String? @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items TraktSyncItem[]
+  runs TraktSyncRun[]
+  exports TraktHistoryExport[]
+}
+/// State of a title on both sides after the last sync: tells real changes from old values.
+model TraktSyncItem {
+  userId String @db.Uuid
+  mediaId String @db.Uuid
+  snapshot Json
+  connection TraktConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  @@id([userId, mediaId])
+  @@index([mediaId])
+}
+/// One sync: prepared plan (preview), then applied. Automatic runs skip the preview.
+model TraktSyncRun {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  traktUserId String @db.VarChar(64)
+  settings Json
+  status String @default("PREPARING") @db.VarChar(16)
+  automatic Boolean @default(false)
+  summary Json @default("{}")
+  error String? @db.VarChar(500)
+  preparedAt DateTime? @db.Timestamptz(3)
+  /// Compressed Trakt plays Filmary does not have yet; becomes an undoable transfer.
+  historyUpload Bytes?
+  /// Filmary viewings to send to Trakt / already present there (WatchEvent ids).
+  historyExport String[] @default([]) @db.Uuid
+  historyPresent String[] @default([]) @db.Uuid
+  /// Trakt history read up to here (becomes the connection's cursor on success).
+  historyReadAt DateTime? @db.Timestamptz(3)
+  /// Steps done: state pushed to Trakt, history transfer created.
+  progress Json @default("{}")
+  transferId String? @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  connection TraktConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  tasks TraktSyncTask[]
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, updatedAt])
+}
+/// Per title: what changes on which side (rating, watchlist, favourite).
+model TraktSyncTask {
+  id String @id @default(uuid()) @db.Uuid
+  runId String @db.Uuid
+  type MediaType
+  /// TMDB id; Trakt items are addressed by it.
+  externalId String @db.VarChar(24)
+  title String
+  plan Json
+  status String @default("PENDING") @db.VarChar(16)
+  error String? @db.VarChar(500)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  run TraktSyncRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  @@unique([runId, type, externalId])
+  @@index([runId, status, id])
+}
+/// Filmary viewings Trakt knows (sent, already there or unknown to Trakt): never sent twice.
+model TraktHistoryExport {
+  watchEventId String @id @db.Uuid
+  userId String @db.Uuid
+  /// PUSHED | PRESENT | NOT_FOUND
+  result String @db.VarChar(12)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  connection TraktConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  watchEvent WatchEvent @relation(fields: [watchEventId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
 model HardcoverConnection {
   userId String @id @db.Uuid
   hardcoverUserId Int @unique
@@ -615,8 +734,9 @@ model HardcoverConnection {
   scopes String[] @default([])
   /// OFF | IMPORT (Hardcover → Filmary) | TWO_WAY
   mode String @default("IMPORT") @db.VarChar(16)
-  /// MANUAL | AUTO (every six hours)
+  /// MANUAL | AUTO (every intervalHours)
   schedule String @default("AUTO") @db.VarChar(16)
+  intervalHours Int @default(6) @db.SmallInt
   syncReviews Boolean @default(true)
   syncLists Boolean @default(true)
   syncGoals Boolean @default(true)
@@ -661,8 +781,25 @@ model DataTransfer {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   rows ImportRow[]
+  extras ImportExtra[]
   @@index([userId, createdAt(sort: Desc)])
   @@index([status, expiresAt])
+}
+/// Archive restore beyond titles (settings, books, social, planning); applied and undone per item.
+model ImportExtra {
+  id String @id @default(uuid()) @db.Uuid
+  transferId String @db.Uuid
+  position Int
+  /// settings | books | social | planning (selectable at confirmation)
+  area String @db.VarChar(16)
+  kind String @db.VarChar(16)
+  payload Json
+  status String @default("PENDING") @db.VarChar(16)
+  message String?
+  changes Json?
+  transfer DataTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  @@unique([transferId, position])
+  @@index([transferId, status])
 }
 
 model ImportRow {
@@ -752,6 +889,7 @@ model Media {
   watches WatchEvent[]
   listItems CustomListItem[]
   tmdbSyncItems TmdbSyncItem[]
+  traktSyncItems TraktSyncItem[]
   translations MediaTranslation[]
   listActivity ListActivity[]
   reviews Review[]
@@ -973,6 +1111,9 @@ model WatchEvent {
   idempotencyKey String
   batchId String? @db.Uuid
   backfill Boolean @default(false)
+  /// DAY, or MONTH/YEAR for an inexact date ("seen in 2021"): `watchedAt` is the first day of the
+  /// period; day-based statistics leave inexact viewings out.
+  datePrecision String @default("DAY") @db.VarChar(5)
   /// Private viewing detail: CINEMA, HOME, FRIENDS, TRAVEL or EVENT; never in feeds.
   place String? @db.VarChar(12)
   /// Private note on this viewing (max. 500 characters); never in feeds.
@@ -985,6 +1126,7 @@ model WatchEvent {
   @@index([userId, mediaId])
   @@index([userId, batchId])
   reactions ActivityReaction[]
+  traktExport TraktHistoryExport?
 }
 model SavedLibraryView {
   id String @id @default(uuid()) @db.Uuid
@@ -1889,6 +2031,7 @@ model SupportTicket {
   id String @id @default(uuid()) @db.Uuid
   number Int @unique @default(autoincrement())
   kind String @default("SUPPORT") @db.VarChar(16)
+  notifyOnReply Boolean @default(false)
   category String @db.VarChar(24)
   title String @db.VarChar(160)
   body String @db.VarChar(10000)
@@ -1908,10 +2051,18 @@ model SupportTicket {
   messages SupportMessage[]
   watchers SupportWatcher[]
   events SupportEvent[]
+  replyMail SupportReplyMail?
   @@index([kind, status, updatedAt])
   @@index([requesterId, updatedAt])
   @@index([assigneeId, status])
   @@index([targetKind, targetId])
+}
+model SupportReplyMail {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @unique @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  @@index([createdAt])
 }
 model SupportMessage {
   id String @id @default(uuid()) @db.Uuid
@@ -1948,6 +2099,7 @@ model UserSanction {
   id String @id @default(uuid()) @db.Uuid
   userId String @db.Uuid
   kind String @db.VarChar(16)
+  scope String @default("GLOBAL") @db.VarChar(16)
   /// Shown to the affected person.
   reason String @db.VarChar(500)
   /// Team-only reasoning.
@@ -2106,4 +2258,69 @@ model MediaReleaseDate {
   media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   @@id([mediaId, region, kind])
   @@index([region, date])
+}
+
+enum DeveloperEnvironment {
+  DEV
+  PROD
+}
+enum DeveloperClientType {
+  PUBLIC
+  CONFIDENTIAL
+}
+model DeveloperClient {
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @db.Uuid
+  name String @db.VarChar(60)
+  environment DeveloperEnvironment
+  type DeveloperClientType
+  redirectUris String[]
+  scopes String[]
+  secretHash String? @db.VarChar(43)
+  configurationVersion Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  testers DeveloperTester[]
+  grants DeveloperGrant[]
+  @@index([ownerId])
+}
+model DeveloperTester {
+  clientId String @db.Uuid
+  slot Int @db.SmallInt
+  userId String? @db.Uuid
+  inviteHash String? @unique @db.VarChar(43)
+  inviteExpiresAt DateTime? @db.Timestamptz(3)
+  client DeveloperClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([clientId, slot])
+  @@unique([clientId, userId])
+  @@index([userId])
+}
+model DeveloperGrant {
+  id String @id @default(uuid()) @db.Uuid
+  clientId String @db.Uuid
+  userId String @db.Uuid
+  scopes String[]
+  redirectUri String
+  challenge String @db.VarChar(43)
+  codeHash String @unique @db.VarChar(43)
+  codeExpiresAt DateTime @db.Timestamptz(3)
+  codeUsed Boolean @default(false)
+  accessHash String? @unique @db.VarChar(43)
+  accessExpiresAt DateTime? @db.Timestamptz(3)
+  refreshHash String? @unique @db.VarChar(43)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  client DeveloperClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spentRefreshTokens DeveloperSpentRefreshToken[]
+  @@index([clientId, userId, createdAt])
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+model DeveloperSpentRefreshToken {
+  hash String @id @db.VarChar(43)
+  grantId String @db.Uuid
+  grant DeveloperGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  @@index([grantId])
 }
