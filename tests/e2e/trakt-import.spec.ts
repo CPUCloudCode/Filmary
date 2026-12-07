@@ -247,32 +247,36 @@ test(
   },
 );
 
-test('installable app: manifest, icons, offline page and service worker', async ({ page }) => {
-  const manifest = await page.request.get('/manifest.webmanifest');
-  expect(manifest.ok()).toBeTruthy();
-  const data = await manifest.json();
-  expect(data.name).toBe('Filmary');
-  expect(data.display).toBe('standalone');
-  expect(data.icons.some((icon: { purpose?: string }) => icon.purpose === 'maskable')).toBe(true);
-  for (const icon of data.icons as { src: string }[])
-    expect((await page.request.get(icon.src)).ok(), icon.src).toBeTruthy();
-  const offline = await page.request.get('/offline.html');
-  expect(await offline.text()).toContain('Du bist offline');
-  await page.goto('/');
-  expect(await page.locator('link[rel="manifest"]').getAttribute('href')).toContain('manifest');
-  const scope = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.ready;
-    return registration.scope;
+test.describe('installable app', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('manifest, icons, offline page and service worker', async ({ page }) => {
+    const manifest = await page.request.get('/manifest.webmanifest');
+    expect(manifest.ok()).toBeTruthy();
+    const data = await manifest.json();
+    expect(data.name).toBe('Filmary');
+    expect(data.display).toBe('standalone');
+    expect(data.icons.some((icon: { purpose?: string }) => icon.purpose === 'maskable')).toBe(true);
+    for (const icon of data.icons as { src: string }[])
+      expect((await page.request.get(icon.src)).ok(), icon.src).toBeTruthy();
+    const offline = await page.request.get('/offline.html');
+    expect(await offline.text()).toContain('Du bist offline');
+    await page.goto('/');
+    expect(await page.locator('link[rel="manifest"]').getAttribute('href')).toContain('manifest');
+    const scope = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      return registration.scope;
+    });
+    expect(scope).toBe(new URL('/', page.url()).href);
+    // The worker never answers API requests from a cache.
+    const keys = await page.evaluate(async () => {
+      const names = await caches.keys();
+      const entries = await Promise.all(
+        names.map(async (name) => (await (await caches.open(name)).keys()).map((r) => r.url)),
+      );
+      return entries.flat();
+    });
+    expect(keys.some((url) => url.includes('/api/'))).toBe(false);
+    expect(keys.some((url) => url.endsWith('/offline.html'))).toBe(true);
   });
-  expect(scope).toBe(new URL('/', page.url()).href);
-  // The worker never answers API requests from a cache.
-  const keys = await page.evaluate(async () => {
-    const names = await caches.keys();
-    const entries = await Promise.all(
-      names.map(async (name) => (await (await caches.open(name)).keys()).map((r) => r.url)),
-    );
-    return entries.flat();
-  });
-  expect(keys.some((url) => url.includes('/api/'))).toBe(false);
-  expect(keys.some((url) => url.endsWith('/offline.html'))).toBe(true);
 });
