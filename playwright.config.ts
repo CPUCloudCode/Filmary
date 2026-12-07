@@ -8,6 +8,8 @@ export default defineConfig({
   timeout: 60000,
   use: {
     baseURL: process.env.APP_ORIGIN ?? 'http://localhost:4180',
+    // Keep requests and traces for the online journeys under Playwright's control.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     locale: 'de-DE',
   },
