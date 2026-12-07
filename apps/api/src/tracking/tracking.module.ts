@@ -31,6 +31,7 @@ import {
   watchDetailsInput,
   watchPlaces,
   type WatchPlace,
+  type WatchPrecision,
   rewatchCountInput,
   type AiringItem,
   type ContinueItem,
@@ -68,6 +69,14 @@ const episodeSelect = (language: string) =>
     season: { select: { number: true } },
     translations: { where: { language }, select: { title: true } },
   }) as const;
+/** First day of the period of an inexact date (`2021-03-17` → `2021-03-01` / `2021-01-01`). */
+function periodStart(day: string, precision: WatchPrecision) {
+  return precision === 'YEAR'
+    ? day.slice(0, 4) + '-01-01'
+    : precision === 'MONTH'
+      ? day.slice(0, 7) + '-01'
+      : day;
+}
 const eventSelect = (language: string) =>
   ({
     id: true,
@@ -76,6 +85,7 @@ const eventSelect = (language: string) =>
     runtimeMinutes: true,
     batchId: true,
     backfill: true,
+    datePrecision: true,
     episode: { select: episodeSelect(language) },
   }) as const;
 /**
@@ -582,10 +592,13 @@ export class TrackingService {
       throw new BadRequestException('Serien werden über Episoden protokolliert.');
     const timezone = await userTimezone(this.db, userId);
     const today = localDay(timezone);
-    const day = input.watchedAt ?? today;
+    const precision = input.watchedAt ? input.precision : 'DAY';
+    const day = periodStart(input.watchedAt ?? today, precision);
     if (day > today) throw new BadRequestException('Das Datum liegt in der Zukunft.');
-    const watchedAt = day === today ? new Date() : new Date(day + 'T12:00:00.000Z');
-    const date = dayDate(day)!;
+    const watchedAt =
+      day === today && precision === 'DAY' ? new Date() : new Date(day + 'T12:00:00.000Z');
+    // An inexact viewing does not invent an exact completion day.
+    const date = precision === 'DAY' ? dayDate(day)! : null;
     await this.db.$transaction(async (tx) => {
       await tx.watchEvent.upsert({
         where: { userId_idempotencyKey: { userId, idempotencyKey: input.idempotencyKey } },
@@ -596,6 +609,7 @@ export class TrackingService {
           runtimeMinutes: media.runtimeMinutes ?? 0,
           idempotencyKey: input.idempotencyKey,
           place: input.place,
+          datePrecision: precision,
         },
         update: {},
       });
@@ -610,7 +624,7 @@ export class TrackingService {
       }
       const data: { status?: TrackingStatus; completedAt?: Date } = {};
       if (entry.status !== 'COMPLETED') data.status = 'COMPLETED';
-      if (!entry.completedAt && (!entry.startedAt || entry.startedAt <= date))
+      if (date && !entry.completedAt && (!entry.startedAt || entry.startedAt <= date))
         data.completedAt = date;
       if (Object.keys(data).length)
         await tx.userMediaEntry.update({ where: { id: entry.id }, data });
@@ -637,9 +651,27 @@ export class TrackingService {
   /** Place and note of own viewings; other people's ids are ignored like missing ones. */
   async setWatchDetails(userId: string, body: unknown) {
     const input = parse(watchDetailsInput, body);
+    let dated: { watchedAt: Date; backfill: boolean; datePrecision: WatchPrecision } | undefined;
+    if (input.date === null) {
+      // Unknown date: a catch-up entry, like marking a title as completed.
+      const first = await this.db.watchEvent.findFirst({
+        where: { userId, id: { in: input.ids } },
+        select: { watchedAt: true },
+      });
+      if (first) dated = { watchedAt: first.watchedAt, backfill: true, datePrecision: 'DAY' };
+    } else if (input.date) {
+      const today = localDay(await userTimezone(this.db, userId));
+      const day = periodStart(input.date.day, input.date.precision);
+      if (day > today) throw new BadRequestException('Das Datum liegt in der Zukunft.');
+      dated = {
+        watchedAt: new Date(day + 'T12:00:00.000Z'),
+        backfill: false,
+        datePrecision: input.date.precision,
+      };
+    }
     const { count } = await this.db.watchEvent.updateMany({
       where: { userId, id: { in: input.ids } },
-      data: { place: input.place, note: input.note },
+      data: { place: input.place, note: input.note, ...dated },
     });
     if (count === 0) throw new NotFoundException('Sichtung nicht gefunden.');
   }

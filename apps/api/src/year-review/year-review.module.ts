@@ -44,6 +44,8 @@ type Row = {
   episodeId: string | null;
   minutes: number;
   day: string;
+  /** DAY, MONTH or YEAR: inexact viewings count for the year (and month), not for days. */
+  precision: string;
   watchedAt: Date;
   season: number | null;
   number: number | null;
@@ -84,7 +86,8 @@ export class YearReviewService {
       this.db.$queryRaw<Row[]>`
         SELECT w."mediaId", m."type", w."episodeId", w."runtimeMinutes" AS "minutes",
                to_char((w."watchedAt" AT TIME ZONE ${timezone})::date, 'YYYY-MM-DD') AS "day",
-               w."watchedAt", s."number" AS "season", e."number", w."place"
+               w."watchedAt", s."number" AS "season", e."number", w."place",
+               w."datePrecision" AS "precision"
         FROM "WatchEvent" w
         JOIN "Media" m ON m."id" = w."mediaId"
         LEFT JOIN "Episode" e ON e."id" = w."episodeId"
@@ -141,9 +144,16 @@ export class YearReviewService {
         episodeViews++;
         episodes.add(row.episodeId);
       } else movieViews++;
-      const month = months[Number(row.day.slice(5, 7)) - 1]!;
-      month.minutes += value;
-      month.views++;
+      if (row.precision !== 'YEAR') {
+        const month = months[Number(row.day.slice(5, 7)) - 1]!;
+        month.minutes += value;
+        month.views++;
+      }
+      const title = titles.get(row.mediaId) ?? { type: row.type, minutes: 0, views: 0 };
+      title.minutes += value;
+      title.views++;
+      titles.set(row.mediaId, title);
+      if (row.precision !== 'DAY') continue;
       const weekday = weekdays[isoWeekday(row.day) - 1]!;
       weekday.minutes += value;
       weekday.views++;
@@ -151,10 +161,6 @@ export class YearReviewService {
       day.minutes += value;
       day.views++;
       days.set(row.day, day);
-      const title = titles.get(row.mediaId) ?? { type: row.type, minutes: 0, views: 0 };
-      title.minutes += value;
-      title.views++;
-      titles.set(row.mediaId, title);
     }
     let busiestDay: YearReview['busiestDay'] = null;
     for (const [date, value] of days)

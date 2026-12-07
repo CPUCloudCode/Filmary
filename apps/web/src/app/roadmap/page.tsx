@@ -21,7 +21,7 @@ import { getLocale, pageTitle } from '../../i18n/server';
 export const generateMetadata = () => pageTitle('meta.roadmap');
 
 /** Date of the last content review of this page (YYYY-MM-DD). */
-const UPDATED = '2026-11-12';
+const UPDATED = '2026-12-06';
 
 /** Shipped areas; every bullet must describe something that works today. */
 const available: { id: string; icon: LucideIcon; href: string }[] = [

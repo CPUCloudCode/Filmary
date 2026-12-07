@@ -9,8 +9,8 @@ WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'filmary_support') \gexec
 ALTER ROLE filmary_support LOGIN PASSWORD :'support_password';
 GRANT USAGE ON SCHEMA public TO filmary_support;
 
-GRANT SELECT, INSERT ON "User" TO filmary_support;
-GRANT UPDATE ("displayName", "bio", "email", "locale", "staffRoles", "updatedAt")
+GRANT SELECT ON "User" TO filmary_support;
+GRANT UPDATE ("displayName", "bio", "email", "locale", "staffRealmRoles", "updatedAt")
   ON "User" TO filmary_support;
 GRANT SELECT, DELETE ON "UserImage" TO filmary_support;
 GRANT SELECT, INSERT ON "AuditEvent", "StaffAudit", "SupportEvent" TO filmary_support;
@@ -24,7 +24,10 @@ GRANT SELECT, INSERT, UPDATE ON "ImprovementIdea", "ImprovementComment" TO filma
 GRANT SELECT, INSERT, UPDATE, DELETE ON "ImprovementVote" TO filmary_support;
 GRANT SELECT ON "CommunityPost", "CommunityComment", "CommunityReport",
   "Review", "ReviewComment", "ReviewReport", "PersonRating" TO filmary_support;
-GRANT UPDATE ("removedAt") ON "CommunityPost", "CommunityComment" TO filmary_support;
+GRANT UPDATE ("removedAt", "pinnedAt") ON "CommunityPost" TO filmary_support;
+GRANT UPDATE ("removedAt") ON "CommunityComment" TO filmary_support;
+GRANT UPDATE ("postCount", "updatedAt") ON "Community" TO filmary_support;
+GRANT INSERT, SELECT ("id") ON "CommunityModLog" TO filmary_support;
 GRANT UPDATE ("hiddenAt", "updatedAt") ON "Review", "ReviewComment", "PersonRating" TO filmary_support;
 GRANT UPDATE ("status", "resolvedAt") ON "CommunityReport", "ReviewReport" TO filmary_support;
 COMMIT;

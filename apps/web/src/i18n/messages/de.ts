@@ -1,4 +1,5 @@
 import { earlyAccessMessages } from './early-access';
+import { developerMessages } from './developer';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -35,6 +36,9 @@ import { menuMessages } from './menu';
 import { bookMessages } from './books';
 import { mediaNavMessages } from './media-nav';
 import { transferMessages } from './transfers';
+import { watchDateMessages } from './watch-date';
+import { traktConnectionMessages } from './trakt-connection';
+import { traktSyncMessages } from './trakt-sync';
 import { dataResetMessages } from './data-reset';
 import { reviewMessages } from './reviews';
 import { timeZoneMessages } from './timezones';
@@ -56,6 +60,7 @@ import { aboutPageMessages } from './about-page';
 import { privacyPolicyMessages } from './privacy-policy';
 /** German source dictionary. Every other language must provide exactly these keys. */
 export const de = {
+  ...developerMessages.de,
   ...tmdbMessages.de,
   ...earlyAccessMessages.de,
   ...watchToolMessages.de,
@@ -93,6 +98,9 @@ export const de = {
   ...mediaNavMessages.de,
   ...reportingMessages.de,
   ...transferMessages.de,
+  ...watchDateMessages.de,
+  ...traktConnectionMessages.de,
+  ...traktSyncMessages.de,
   ...dataResetMessages.de,
   ...timeZoneMessages.de,
   ...reviewMessages.de,

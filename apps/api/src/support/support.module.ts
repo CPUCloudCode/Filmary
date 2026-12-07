@@ -30,6 +30,7 @@ import {
   openTicketStatuses,
   supportMessageInput,
   supportPageInput,
+  supportReplyMailInput,
   supportTicketInput,
   type Idea,
   type IdeaPage,
@@ -102,6 +103,19 @@ export class SupportController {
   ) {
     return this.support.detail(req, id, parse(pageInput, query).page);
   }
+  @Put('tickets/:id/reply-mail') @HttpCode(204) async replyMail(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const { userId } = await this.support.auth.require(req);
+    const { enabled } = parse(supportReplyMailInput, body);
+    const changed = await this.support.db.supportTicket.updateMany({
+      where: { id: uuid(id), requesterId: userId },
+      data: { notifyOnReply: enabled },
+    });
+    if (!changed.count) throw new NotFoundException('Ticket nicht gefunden.');
+  }
   @Post('tickets/:id/messages') async message(
     @Req() req: Request,
     @Param('id') id: string,
@@ -119,16 +133,22 @@ export class SupportController {
       );
     await this.support.limit(session.userId, 'message', 60);
     await this.support.db.$transaction(async (tx) => {
-      await tx.supportMessage.create({
-        data: { ...input, ticketId: row.id, authorId: session.userId },
-      });
-      await tx.supportTicket.update({
-        where: { id: row.id },
+      const changed = await tx.supportTicket.updateMany({
+        where: { id: row.id, version: row.version, status: { not: 'CLOSED' } },
         data: {
           updatedAt: new Date(),
           version: { increment: 1 },
-          ...(!staff && ['WAITING', 'RESOLVED'].includes(row.status) ? { status: 'OPEN' } : {}),
+          ...(!staff &&
+          row.targetKind !== 'BOOK_PROPOSAL' &&
+          ['WAITING', 'RESOLVED'].includes(row.status)
+            ? { status: 'OPEN' }
+            : {}),
         },
+      });
+      if (!changed.count)
+        throw new ConflictException('Ticket wurde inzwischen geändert. Bitte neu laden.');
+      await tx.supportMessage.create({
+        data: { ...input, ticketId: row.id, authorId: session.userId },
       });
     });
     return { ok: true };

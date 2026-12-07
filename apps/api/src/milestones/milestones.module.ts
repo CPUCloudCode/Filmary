@@ -50,6 +50,7 @@ type Event = {
   watchedAt: Date;
   runtimeMinutes: number;
   backfill: boolean;
+  datePrecision: string;
   media: { type: 'MOVIE' | 'TV' };
 };
 type Measured = { value: number; crossings: Crossings };
@@ -95,7 +96,7 @@ function measure(source: Source): Partial<Record<MilestoneCategory, Measured>> {
   // Catch-up logging has no real date and does not extend streaks.
   const streak = streakCrossings(
     source.events
-      .filter((event) => !event.backfill)
+      .filter((event) => !event.backfill && event.datePrecision === 'DAY')
       .map((event) => ({ day: localDay(source.timezone, event.watchedAt), at: event.watchedAt })),
     t.streak,
   );
@@ -216,6 +217,7 @@ export class MilestonesService {
             watchedAt: true,
             runtimeMinutes: true,
             backfill: true,
+            datePrecision: true,
             media: { select: { type: true } },
           },
         }),

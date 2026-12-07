@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TraktRunInfo, TraktSettings, TraktSyncSummary } from './sync.js';
 
 export const exportSections = [
   'movies',
@@ -17,6 +18,7 @@ export const exportFormatSections = {
   spreadsheet: ['movies', 'series'],
   letterboxd: ['movies', 'lists'],
   simkl: ['movies', 'series'],
+  trakt: ['movies', 'series', 'lists'],
   goodreads: ['books'],
 } as const satisfies Record<string, readonly ExportSection[]>;
 export const exportFormat = z.enum(
@@ -41,14 +43,22 @@ export const exportOptions = z
   });
 export type ExportOptions = z.output<typeof exportOptions>;
 
+/** Import sources: Letterboxd ZIP/CSV, own spreadsheets, Trakt JSON exports, Filmary archives. */
+export const transferSources = ['letterboxd', 'spreadsheet', 'trakt', 'filmary'] as const;
+export type TransferSource = (typeof transferSources)[number];
 export const transferMergePolicy = z.enum(['KEEP', 'OVERWRITE']);
 export const transferOptions = z
   .object({
-    source: z.enum(['letterboxd', 'spreadsheet']).default('letterboxd'),
+    source: z.enum(transferSources).default('letterboxd'),
     ratingScale: z.enum(['5', '10', '100']).default('10'),
     defaultStatus: z.enum(['COMPLETED', 'PLANNING']).default('COMPLETED'),
     visibility: z.enum(['PRIVATE', 'FOLLOWERS', 'PUBLIC']).default('PRIVATE'),
     mergePolicy: transferMergePolicy.default('KEEP'),
+    /**
+     * Set only by the server for scheduled syncs: matched rows are applied without a manual
+     * confirmation, unresolved ones are skipped. Undo stays available. Uploads cannot set it.
+     */
+    autoConfirm: z.boolean().optional(),
     /** Source column -> canonical field. Unknown columns are retained in the source file. */
     columns: z
       .record(
@@ -66,6 +76,8 @@ export const transferOptions = z
           'review',
           'favorite',
           'list',
+          'season',
+          'episode',
           'ignore',
         ]),
       )
@@ -91,8 +103,24 @@ export interface ImportCandidate {
   year: number | null;
 }
 export interface ImportWatch {
+  /** Calendar day (YYYY-MM-DD) of the viewing; null for an undated catch-up viewing. */
   date: string | null;
+  /** Exact viewing time (ISO 8601, UTC) when the source knows it; otherwise noon UTC. */
+  at?: string;
+  /** Inexact date: `date` is the first day of that month or year. */
+  precision?: 'MONTH' | 'YEAR';
   key: string;
+}
+/** One logged episode viewing, identified by regular season and episode number. */
+export interface ImportEpisodeWatch extends ImportWatch {
+  season: number;
+  number: number;
+}
+export interface ImportEpisodeRating {
+  season: number;
+  number: number;
+  /** 1–100 */
+  rating: number;
 }
 export interface ImportPayload {
   title: string;
@@ -109,10 +137,31 @@ export interface ImportPayload {
   providedFields?: ('status' | 'favorite')[];
   reviews: { body: string; date: string | null }[];
   watches: ImportWatch[];
+  /** TV only: episode-level history (Trakt, Filmary archive). */
+  episodes?: ImportEpisodeWatch[];
+  /** TV only: own episode ratings (1–100). */
+  episodeRatings?: ImportEpisodeRating[];
+  /** TV only: own season ratings (1–100) for regular seasons. */
+  seasonRatings?: { season: number; rating: number }[];
   lists: string[];
   listMetadata?: Record<string, { description: string; position: number | null }>;
 }
+/** Archive areas restored beyond the film/TV library, selectable when confirming. */
+export const archiveAreas = ['settings', 'books', 'social', 'planning'] as const;
+export type ArchiveArea = (typeof archiveAreas)[number];
+export interface TransferExtra {
+  id: string;
+  area: ArchiveArea;
+  kind: string;
+  label: string;
+  status: 'PENDING' | 'APPLIED' | 'SKIPPED' | 'UNDONE';
+  message: string | null;
+}
 export interface TransferSummary {
+  /** Archive restore: per area, items found and their outcome. */
+  extras?: Partial<
+    Record<ArchiveArea, { total: number; applied: number; skipped: number; undone: number }>
+  >;
   total: number;
   ready: number;
   review: number;
@@ -142,3 +191,31 @@ export interface ImportPreviewRow {
   message: string | null;
   existingEntry?: { status: ImportPayload['status'] | null; rating: number | null } | null;
 }
+
+/**
+ * Trakt account connection: an adjustable sync (history, ratings, watchlist, favourites) plus a
+ * full import on request through the reviewable transfer pipeline (lists, reviews, dropped shows).
+ */
+export interface TraktConnectionInfo {
+  /** False when TRAKT_CLIENT_ID is missing on this instance. */
+  available: boolean;
+  connected: boolean;
+  username: string | null;
+  lastImportAt: string | null;
+  lastTransferId: string | null;
+  settings: TraktSettings | null;
+  syncing: boolean;
+  needsReauth: boolean;
+  lastSyncAt: string | null;
+  lastSyncStatus: 'OK' | 'PARTIAL' | 'FAILED' | null;
+  lastSyncSummary: TraktSyncSummary | null;
+  lastError: string | null;
+  nextSyncAt: string | null;
+  run: TraktRunInfo | null;
+}
+export const traktImportInput = z
+  .object({
+    visibility: z.enum(['PRIVATE', 'FOLLOWERS', 'PUBLIC']).default('PRIVATE'),
+    mergePolicy: transferMergePolicy.default('KEEP'),
+  })
+  .strict();

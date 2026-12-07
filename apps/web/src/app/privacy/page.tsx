@@ -14,6 +14,7 @@ const sections: { id: string; text?: boolean; points?: boolean }[] = [
   { id: 'stats', text: true, points: true },
   { id: 'cookies', text: true, points: true },
   { id: 'external', text: true, points: true },
+  { id: 'developer', text: true },
   { id: 'emails', text: true },
   { id: 'logs', text: true },
   { id: 'retention', points: true },

@@ -53,6 +53,7 @@ const bookKeys = [
   'book-contributions',
   'book-moderation',
   'book-contribution',
+  'book-series-characters',
   'user-books',
   'book-facets',
   'book-lists',

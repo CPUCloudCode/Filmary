@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/client.js';
 export { Prisma, PrismaClient } from './generated/client.js';
+export type { DeveloperClient } from './generated/client.js';
 export * from './generated/enums.js';
 export function createDatabase(connectionString: string): PrismaClient {
   return new PrismaClient({

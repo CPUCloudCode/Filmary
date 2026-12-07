@@ -62,6 +62,7 @@ export function toProfile(
     blindRatings: boolean;
     criteriaAutoScore: boolean;
     episodeShield: boolean;
+    strictSpoilers: boolean;
     statsLayout: unknown;
   },
 ): Profile {
@@ -76,6 +77,7 @@ export function toProfile(
     blindRatings: user.blindRatings,
     criteriaAutoScore: user.criteriaAutoScore,
     episodeShield: user.episodeShield,
+    strictSpoilers: user.strictSpoilers,
     statsLayout: statsLayoutOf(user.statsLayout),
     accent: accentOf(user.accent),
     scoreFormat: user.scoreFormat,

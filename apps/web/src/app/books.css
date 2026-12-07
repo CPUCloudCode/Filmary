@@ -2754,10 +2754,7 @@
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--text-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .character-card-actions {
   display: flex;
@@ -2955,11 +2952,41 @@
   margin: 0 auto;
 }
 .diff-characters,
-.diff-translations {
+.diff-translations,
+.diff-translation-characters {
   display: grid;
   gap: 4px;
   margin: 0;
   padding-left: 16px;
+}
+.diff-translations {
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.diff-translation-text {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+.diff-translation-text p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.character-language-chip {
+  font-size: 11px;
+}
+.character-series-volumes {
+  display: grid;
+  gap: 16px;
+}
+.character-series-volumes h3 {
+  margin-bottom: 6px;
+}
+.character-series-volumes .character-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
 }
 .book-characters li {
   grid-template-columns: 36px minmax(0, 1fr);
@@ -3238,67 +3265,122 @@
   gap: 4px;
   white-space: nowrap;
 }
-/* Characters like AniList: picture, name, role. */
+/* Characters: portrait at full card height, name and role on top, text shortened. */
 .book-characters .character-grid {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: start;
 }
 .book-characters .character-tile {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  --char-image: 92px;
+  grid-template-columns: var(--char-image) minmax(0, 1fr);
   gap: 0;
   padding: 0;
   overflow: hidden;
-  min-height: 86px;
+  min-height: 132px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: var(--r-lg);
+  /* The picture column keeps its tint when an opened text makes the card taller. */
+  background: linear-gradient(
+    to right,
+    var(--surface-2) var(--char-image),
+    var(--line) var(--char-image),
+    var(--line) calc(var(--char-image) + 1px),
+    var(--surface) calc(var(--char-image) + 1px)
+  );
+  font-size: 13.5px;
+  align-items: stretch;
 }
 .book-characters .character-tile.is-spoiler {
   outline: 0;
   border-style: dashed;
 }
-.character-tile-image {
+.book-characters .character-tile .character-tile-image {
   display: grid;
   place-items: center;
-  background: var(--surface-2);
+  align-self: stretch;
+  min-height: 132px;
+  max-height: 220px;
+  margin-right: 1px;
+}
+.book-characters .character-tile .character-tile-image span {
   color: var(--accent);
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 700;
 }
-.book-characters .character-tile-image span {
-  color: var(--accent);
-  font-size: 22px;
-}
-.character-tile-image img {
+.book-characters .character-tile .character-tile-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 20%;
 }
-.character-tile-body {
+.book-characters .character-tile > .character-tile-body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 9px 12px;
+  gap: 8px;
+  padding: 12px 14px;
   min-width: 0;
 }
-.character-tile-body > strong {
-  font-size: 14px;
+.book-characters .character-tile-head {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
 }
-.book-characters li .character-tile-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.book-characters .character-tile-head strong {
+  font-size: 15px;
+  line-height: 1.3;
 }
-.book-characters li .character-tile-role {
-  margin-top: auto;
+.book-characters .character-tile-head small {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
+  font-weight: 500;
 }
-.book-characters li .character-tile-role.is-unknown {
+.book-characters .character-tile .character-tile-role {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.book-characters .character-tile .character-tile-role.is-unknown {
+  border-color: var(--line);
+  background: transparent;
   color: var(--text-3);
   font-weight: 500;
+}
+.book-characters .character-tile .character-tile-text {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.book-characters .character-tile .character-tile-text .spoiler-text {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.book-characters .character-tile .character-tile-text.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.book-characters .character-tile .character-tile-more {
+  align-self: flex-start;
+  margin-top: -2px;
+  font-size: 12.5px;
+}
+@media (max-width: 480px) {
+  .book-characters .character-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book-characters .character-tile {
+    --char-image: 76px;
+  }
 }
 .character-groups {
   width: auto;
@@ -3638,4 +3720,76 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Collapsible connection cards (TMDB, Hardcover, Trakt). */
+.hc-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  margin: -3px -6px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.hc-toggle:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text);
+}
+.hc-toggle svg {
+  transition: transform 160ms ease;
+}
+.hc-head:not(.is-collapsed) .hc-toggle svg {
+  transform: rotate(180deg);
+}
+.hc-head.is-collapsed {
+  align-items: center;
+}
+.hc-head.is-collapsed .hc-status,
+.hc-head.is-collapsed .hc-toggle {
+  align-self: center;
+}
+.hc-card:has(.hc-head.is-collapsed) {
+  padding-block: 14px;
+}
+.hc-body {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.hc-body[hidden] {
+  display: none;
+}
+/* Trakt mark keeps clear space and is never recoloured (Trakt branding guide). */
+.trakt-brand {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 6px;
+}
+.trakt-brand img {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.trakt-reauth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.trakt-reauth .form-error {
+  flex: 1 1 260px;
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-toggle svg {
+    transition: none;
+  }
 }

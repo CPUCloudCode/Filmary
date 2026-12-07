@@ -183,15 +183,10 @@ export function EpisodeMarkPicker({
   );
 }
 
-/** Settings switch for the personal episode shield. */
+/** Settings switches for the personal episode shield and the strict spoiler mode. */
 export function EpisodeShieldSettings() {
-  const { t, error } = useI18n();
+  const { t } = useI18n();
   const { session } = useSession();
-  const actions = useActions();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const [enabled, setEnabled] = useState(session.user?.episodeShield ?? false);
-  useEffect(() => setEnabled(session.user?.episodeShield ?? false), [session.user?.episodeShield]);
   return (
     <section
       className="panel settings-section is-stacked episode-shield-settings"
@@ -203,28 +198,61 @@ export function EpisodeShieldSettings() {
         </h2>
         <p>{t('spoiler.shieldText')}</p>
       </div>
-      <label className="switch-row setting-switch">
-        <span>{t('spoiler.shieldToggle')}</span>
-        <input
-          role="switch"
-          type="checkbox"
-          checked={enabled}
-          disabled={busy}
-          onChange={(event) => {
-            const episodeShield = event.target.checked;
-            setEnabled(episodeShield);
-            setBusy(true);
-            void actions
-              .preferences({ episodeShield })
-              .catch((failure: unknown) => {
-                setEnabled(!episodeShield);
-                toast(error(failure), 'error');
-              })
-              .finally(() => setBusy(false));
-          }}
-        />
-        <span className="switch-track" aria-hidden="true" />
-      </label>
+      <SpoilerSwitch
+        field="episodeShield"
+        label={t('spoiler.shieldToggle')}
+        value={session.user?.episodeShield ?? false}
+      />
+      <div className="settings-intro">
+        <h3>{t('spoiler.strict')}</h3>
+        <p>{t('spoiler.strictText')}</p>
+      </div>
+      <SpoilerSwitch
+        field="strictSpoilers"
+        label={t('spoiler.strictToggle')}
+        value={session.user?.strictSpoilers ?? false}
+      />
     </section>
+  );
+}
+
+function SpoilerSwitch({
+  field,
+  label,
+  value,
+}: {
+  field: 'episodeShield' | 'strictSpoilers';
+  label: string;
+  value: boolean;
+}) {
+  const { error } = useI18n();
+  const actions = useActions();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [enabled, setEnabled] = useState(value);
+  useEffect(() => setEnabled(value), [value]);
+  return (
+    <label className="switch-row setting-switch">
+      <span>{label}</span>
+      <input
+        role="switch"
+        type="checkbox"
+        checked={enabled}
+        disabled={busy}
+        onChange={(event) => {
+          const next = event.target.checked;
+          setEnabled(next);
+          setBusy(true);
+          void actions
+            .preferences({ [field]: next })
+            .catch((failure: unknown) => {
+              setEnabled(!next);
+              toast(error(failure), 'error');
+            })
+            .finally(() => setBusy(false));
+        }}
+      />
+      <span className="switch-track" aria-hidden="true" />
+    </label>
   );
 }

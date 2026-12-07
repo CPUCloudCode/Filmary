@@ -294,6 +294,18 @@ export function BookEditPage({ id }: { id: string }) {
     setOverride(payload?.override ?? []);
     setReason(payload?.reason ?? '');
   }, [book, own.isPending, own.data, work]);
+  // A review can send the proposal back while the author still has the editor open.
+  useEffect(() => {
+    const current = own.data?.item;
+    if (
+      item?.status === 'PENDING' &&
+      current?.status === 'CHANGES_REQUESTED' &&
+      current.id === item.id &&
+      current.revision === item.revision
+    ) {
+      setItem(current);
+    }
+  }, [item, own.data]);
   const base = useMemo(() => (book ? workValues(book) : null), [book]);
   const normalized = useMemo(
     () => (work ? { ...work, translations: cleanTranslations(work.translations) } : null),
@@ -457,6 +469,7 @@ export function BookEditPage({ id }: { id: string }) {
         failure instanceof ApiError ? describe(failure) : String((failure as Error).message),
         'error',
       );
+      if (failure instanceof ApiError && failure.status === 409) void own.refetch();
     } finally {
       setBusy(false);
     }
@@ -762,6 +775,7 @@ export function BookEditPage({ id }: { id: string }) {
                   onChange={(next) => set('characters', next)}
                   translations={work.translations}
                   onTranslationsChange={(next) => set('translations', next)}
+                  seriesBookId={book.seriesRef || book.series ? book.id : undefined}
                 />
               </Field>
             </div>

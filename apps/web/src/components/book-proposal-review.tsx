@@ -24,12 +24,13 @@ import {
 import { Button } from '@filmary/ui';
 import {
   BOOK_PROPOSAL_RULE,
+  canRequestBookProposalChanges,
   changeSetSize,
   type BookDetail,
   type BookProposalDetail,
   type BookProposalReview,
 } from '@filmary/contracts';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { applyChangeSet, asChangeSet, diff } from '../lib/book-changes';
 import { useBookActions, useBookModeration } from '../lib/books';
 import { useI18n, type MessageKey } from '../i18n';
@@ -40,7 +41,7 @@ import { useToast } from './toast';
 import { useConfirm } from './confirm';
 import { BookCover } from './books';
 import { BookPreview, DiffTable } from './book-preview';
-import { ProposalFields, ProposalStatus } from './book-proposals';
+import { ProposalEditor, ProposalFields, ProposalStatus } from './book-proposals';
 
 type Tab = 'changes' | 'preview' | 'history';
 const verdictIcon = { APPROVE: Check, REQUEST_CHANGES: FilePen, REJECT: X } as const;
@@ -178,9 +179,11 @@ function ReviewEntry({ review }: { review: BookProposalReview }) {
 function ReviewBox({
   detail,
   own,
+  refresh,
 }: {
   detail: BookProposalDetail;
   own: BookProposalReview | null;
+  refresh: () => void;
 }) {
   const { t, error } = useI18n();
   const decide = useBookModeration();
@@ -192,12 +195,16 @@ function ReviewBox({
     void decide('/contributions/' + detail.item.id + '/reviews', {
       verdict,
       comment: comment.trim(),
+      revision: detail.item.revision,
     })
       .then(() => {
         setComment('');
         toast(t(('books.pr.sent.' + verdict) as MessageKey));
       })
-      .catch((failure: unknown) => toast(error(failure), 'error'))
+      .catch((failure: unknown) => {
+        if (failure instanceof ApiError && failure.status === 409) refresh();
+        toast(error(failure), 'error');
+      })
       .finally(() => setBusy(false));
   };
   const short = comment.trim().length < 5;
@@ -224,14 +231,16 @@ function ReviewBox({
           {busy ? <Loader2 size={14} className="spin" /> : <Check size={14} />}{' '}
           {t('books.pr.approve')}
         </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy || short}
-          onClick={() => send('REQUEST_CHANGES')}
-        >
-          <FilePen size={14} /> {t('books.pr.requestChanges')}
-        </Button>
+        {canRequestBookProposalChanges(detail.item.kind) && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy || short}
+            onClick={() => send('REQUEST_CHANGES')}
+          >
+            <FilePen size={14} /> {t('books.pr.requestChanges')}
+          </Button>
+        )}
         <Button size="sm" variant="ghost" disabled={busy || short} onClick={() => send('REJECT')}>
           <X size={14} /> {t('books.pr.reject')}
         </Button>
@@ -255,6 +264,7 @@ export function BookProposalPage({ id }: { id: string }) {
   const confirm = useConfirm();
   const [tab, setTab] = useState<Tab>('changes');
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [publishReason, setPublishReason] = useState('');
   const query = useQuery({
     queryKey: ['book-contribution', 'review', id, session.user?.id],
@@ -303,13 +313,19 @@ export function BookProposalPage({ id }: { id: string }) {
   const isAuthor = detail.author.user.username === session.user.username;
   const publish = () => {
     setBusy(true);
-    void decide('/contributions/' + item.id + '/publish', { reason: publishReason.trim() })
+    void decide('/contributions/' + item.id + '/publish', {
+      reason: publishReason.trim(),
+      revision: item.revision,
+    })
       .then(() => {
         setPublishReason('');
         toast(t('books.pr.publishedToast'));
         void query.refetch();
       })
-      .catch((failure: unknown) => toast(error(failure), 'error'))
+      .catch((failure: unknown) => {
+        if (failure instanceof ApiError && failure.status === 409) void query.refetch();
+        toast(error(failure), 'error');
+      })
       .finally(() => setBusy(false));
   };
   const withdraw = async () => {
@@ -343,6 +359,7 @@ export function BookProposalPage({ id }: { id: string }) {
     { id: 'history', icon: History, label: 'books.pr.history', count: item.reviews.length },
   ];
   const sorted = [...item.reviews].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const activeTab = tab === 'preview' && (!set || !open) ? 'changes' : tab;
   return (
     <div className="container page proposal-review">
       <header className="proposal-review-head">
@@ -393,6 +410,15 @@ export function BookProposalPage({ id }: { id: string }) {
             </header>
             <p>{item.payload.reason || t('books.pr.noReason')}</p>
           </section>
+          {item.status === 'CHANGES_REQUESTED' && item.decisionReason && (
+            <div className="notice edit-notice is-warning">
+              <FilePen size={16} aria-hidden="true" />
+              <div>
+                <strong>{t('books.edit.changesRequested')}</strong>
+                <p>{item.decisionReason}</p>
+              </div>
+            </div>
+          )}
           <div className="segmented review-tabs" role="group">
             {tabs.map((entry) => {
               const Icon = entry.icon;
@@ -400,7 +426,7 @@ export function BookProposalPage({ id }: { id: string }) {
                 <button
                   key={entry.id}
                   type="button"
-                  aria-pressed={tab === entry.id}
+                  aria-pressed={activeTab === entry.id}
                   onClick={() => setTab(entry.id)}
                 >
                   <Icon size={14} aria-hidden="true" /> {t(entry.label)}
@@ -409,7 +435,7 @@ export function BookProposalPage({ id }: { id: string }) {
               );
             })}
           </div>
-          {tab === 'changes' &&
+          {activeTab === 'changes' &&
             (set && open ? (
               bookQuery.error ? (
                 <ErrorState error={bookQuery.error} onRetry={() => void bookQuery.refetch()} />
@@ -452,7 +478,7 @@ export function BookProposalPage({ id }: { id: string }) {
                 <ProposalFields item={item} payload={item.appliedPayload ?? item.payload} />
               </div>
             ))}
-          {tab === 'preview' && preview && (
+          {activeTab === 'preview' && preview && (
             <section aria-label={t('books.edit.preview')}>
               <p className="notice small">
                 <Eye size={14} aria-hidden="true" /> {t('books.pr.previewNote')}
@@ -460,7 +486,7 @@ export function BookProposalPage({ id }: { id: string }) {
               <BookPreview book={preview.book} changed={preview.changed} />
             </section>
           )}
-          {tab === 'history' && (
+          {activeTab === 'history' && (
             <ol className="review-timeline">
               <li className="review-event is-opened">
                 <span className="review-event-icon" aria-hidden="true">
@@ -498,7 +524,7 @@ export function BookProposalPage({ id }: { id: string }) {
           )}
         </div>
         <aside className="proposal-review-side">
-          <Progress detail={detail} />
+          {item.status !== 'CHANGES_REQUESTED' && <Progress detail={detail} />}
           {detail.canPublish && item.status === 'PENDING' && (
             <section className="panel review-side-card review-publish">
               <h2>
@@ -522,7 +548,9 @@ export function BookProposalPage({ id }: { id: string }) {
               </Button>
             </section>
           )}
-          {detail.canReview && <ReviewBox detail={detail} own={mine ?? null} />}
+          {detail.canReview && (
+            <ReviewBox detail={detail} own={mine ?? null} refresh={() => void query.refetch()} />
+          )}
           {reviewer && isAuthor && item.status === 'PENDING' && (
             <p className="notice small">
               <Shield size={14} aria-hidden="true" />{' '}
@@ -547,6 +575,13 @@ export function BookProposalPage({ id }: { id: string }) {
                     </Link>
                   </Button>
                 )}
+                {item.status === 'CHANGES_REQUESTED' &&
+                  item.kind !== 'EDIT_BOOK' &&
+                  canRequestBookProposalChanges(item.kind) && (
+                    <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+                      <FilePen size={14} /> {t('books.pr.editAgain')}
+                    </Button>
+                  )}
                 <Button variant="ghost" size="sm" onClick={withdraw} disabled={busy}>
                   <X size={14} /> {t('books.contrib.withdraw')}
                 </Button>
@@ -569,6 +604,13 @@ export function BookProposalPage({ id }: { id: string }) {
           <AuthorCard detail={detail} />
         </aside>
       </div>
+      {editing && (
+        <ProposalEditor
+          item={item}
+          mode={{ type: 'draft', item }}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

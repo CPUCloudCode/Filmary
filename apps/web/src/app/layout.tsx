@@ -39,6 +39,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: t('meta.default'), template: '%s · Filmary' },
     description: t('meta.description'),
+    applicationName: 'Filmary',
+    appleWebApp: { capable: true, title: 'Filmary', statusBarStyle: 'black-translucent' },
+    // Setting `icons` replaces the automatic link to app/icon.svg, so list the favicon here too.
+    icons: {
+      icon: [
+        { url: '/icon.svg', type: 'image/svg+xml' },
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      apple: '/icons/apple-touch-icon.png',
+    },
   };
 }
 export const viewport: Viewport = {

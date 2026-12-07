@@ -26,6 +26,7 @@ import {
   type BookSearchItem,
   type BookSearchResult,
   type BookSeriesDetail,
+  type BookSeriesCharacters,
   type BookSeriesRef,
   type BookSourceRecord,
   type bookSearchInput,
@@ -534,6 +535,49 @@ export class BookCatalogService {
           : null,
       },
     };
+  }
+  /** Existing catalog characters from other volumes, without contacting metadata providers. */
+  async seriesCharacters(id: string): Promise<BookSeriesCharacters[]> {
+    const sources = { where: { provider: 'hardcover' }, select: { provider: true, payload: true } };
+    const work = await this.db.bookWork.findUnique({
+      where: { id: bookId(id) },
+      include: { sources },
+    });
+    if (!work) throw new NotFoundException('Buch nicht gefunden.');
+    const seriesId = seriesRefOf(work.sources, workCard(work).series)?.id;
+    const sameSeries = seriesId
+      ? {
+          sources: {
+            some: {
+              provider: 'hardcover',
+              payload: { path: ['related', 'seriesId'], equals: seriesId },
+            },
+          },
+        }
+      : null;
+    const sameName =
+      work.seriesName && work.authors.length
+        ? {
+            seriesName: { equals: work.seriesName, mode: 'insensitive' as const },
+            authors: { hasSome: work.authors },
+          }
+        : null;
+    if (!sameSeries && !sameName) return [];
+    const volumes = await this.db.bookWork.findMany({
+      where: {
+        id: { not: work.id },
+        characters: { not: [] },
+        OR: [...(sameSeries ? [sameSeries] : []), ...(sameName ? [sameName] : [])],
+      },
+      include: { sources },
+      orderBy: [{ firstPublishedYear: 'asc' }, { title: 'asc' }, { id: 'asc' }],
+    });
+    return volumes.flatMap((volume) => {
+      const { id: bookId, title, characters, translations, series } = workCard(volume);
+      const volumeSeries = seriesRefOf(volume.sources, series)?.id;
+      if (!characters.length || (seriesId && volumeSeries && seriesId !== volumeSeries)) return [];
+      return [{ bookId, title, characters, translations }];
+    });
   }
   /** Per source the snapshot with the most readers; only unexpired snapshots count. */
   private externalStats(

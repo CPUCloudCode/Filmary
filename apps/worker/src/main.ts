@@ -92,6 +92,7 @@ type MailJob = {
   recipientId?: string;
   /** Personal invitation for someone without an account (PARTY_INVITE). */
   inviteeId?: string;
+  supportTicketId?: string;
   to: string;
   subject: string;
   text: string;
@@ -126,9 +127,19 @@ const mailer = transport
           return;
         }
         if (!job.data.recipientId) return; // Legacy unbound jobs must not disclose private content.
-        const [recipient] = await db.$queryRaw<{ id: string | null }[]>`
-          SELECT filmary_mail_recipient(${to}, ${job.name}) AS id`;
-        if (recipient?.id !== job.data.recipientId) return;
+        if (job.name === 'SUPPORT_REPLY') {
+          if (!job.data.supportTicketId) return;
+          const [recipient] = await db.$queryRaw<{ address: string | null }[]>`
+            SELECT filmary_support_reply_address(
+              ${job.data.supportTicketId}::uuid, ${job.data.recipientId}::uuid
+            ) AS address
+          `;
+          if (recipient?.address !== to) return;
+        } else {
+          const [recipient] = await db.$queryRaw<{ id: string | null }[]>`
+            SELECT filmary_mail_recipient(${to}, ${job.name}) AS id`;
+          if (recipient?.id !== job.data.recipientId) return;
+        }
         await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
       },
       { connection, concurrency: 2, limiter: { max: 20, duration: 1000 } },
@@ -239,7 +250,54 @@ async function seasonNotices() {
  * function stores the in-app notices itself and returns the e-mails to send; the series titles
  * are looked up in the recipient's language.
  */
-const mailQueue = transport ? new Queue('notification-mail', { connection }) : null;
+const mailQueue = transport
+  ? new Queue<MailJob>('notification-mail', { connection: healthConnection })
+  : null;
+const supportReplyCopy = {
+  de: ['Neue Antwort im Filmary-Support', 'Im Support gibt es eine neue Antwort.'],
+  en: ['New reply from Filmary Support', 'A new reply is available in Filmary Support.'],
+  fr: ['Nouvelle réponse de l’assistance Filmary', 'Une nouvelle réponse est disponible.'],
+  es: ['Nueva respuesta del soporte de Filmary', 'Hay una nueva respuesta en el soporte.'],
+  it: ['Nuova risposta dall’assistenza Filmary', 'È disponibile una nuova risposta.'],
+} as const;
+async function queueSupportReplies() {
+  if (!mailQueue) return;
+  const replies = await db.$queryRaw<
+    { id: string; ticketId: string; recipientId: string; email: string; locale: string }[]
+  >`SELECT * FROM filmary_due_support_reply_mail()`;
+  const url = new URL('/support/tickets', env.APP_ORIGIN).href;
+  for (const reply of replies) {
+    const [subject, message] = supportReplyCopy[isLocale(reply.locale) ? reply.locale : 'de'];
+    await mailQueue.add(
+      'SUPPORT_REPLY',
+      {
+        recipientId: reply.recipientId,
+        supportTicketId: reply.ticketId,
+        to: reply.email,
+        subject,
+        text: message + '\n\n' + url,
+        html: '<p>' + message + '</p><p><a href="' + url + '">Filmary Support</a></p>',
+      },
+      {
+        jobId: 'support-reply-' + reply.id,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 30000 },
+        removeOnComplete: { age: MAIL_RETENTION_SECONDS, count: 1000 },
+        removeOnFail: mailRetention,
+      },
+    );
+    await db.$executeRaw`SELECT filmary_ack_support_reply_mail(${reply.id}::uuid)`;
+  }
+}
+let replyDelivery: Promise<void> | undefined;
+const replyTimer = setInterval(() => {
+  replyDelivery ??= queueSupportReplies()
+    .catch(() => log.warn('Support reply mail outbox unavailable'))
+    .finally(() => {
+      replyDelivery = undefined;
+    });
+}, 60_000);
+replyTimer.unref();
 /** BullMQ auto-removal is lazy; periodically enforce retention even on a quiet queue. */
 async function pruneMail() {
   if (!mailQueue) return;
@@ -433,6 +491,8 @@ log.info('Filmary worker ready');
 async function shutdown() {
   clearInterval(timer);
   clearInterval(mailMaintenanceTimer);
+  clearInterval(replyTimer);
+  await replyDelivery;
   await transfers.close();
   await worker.close();
   await mailer?.close();

@@ -1,4 +1,5 @@
 import { earlyAccessMessages } from './early-access';
+import { developerMessages } from './developer';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -35,6 +36,9 @@ import { menuMessages } from './menu';
 import { bookMessages } from './books';
 import { mediaNavMessages } from './media-nav';
 import { transferMessages } from './transfers';
+import { watchDateMessages } from './watch-date';
+import { traktConnectionMessages } from './trakt-connection';
+import { traktSyncMessages } from './trakt-sync';
 import { dataResetMessages } from './data-reset';
 import { reviewMessages } from './reviews';
 import { timeZoneMessages } from './timezones';
@@ -57,6 +61,7 @@ import { privacyPolicyMessages } from './privacy-policy';
 import type { Messages } from './de';
 
 export const es: Messages = {
+  ...developerMessages.es,
   ...tmdbMessages.es,
   ...earlyAccessMessages.es,
   ...watchToolMessages.es,
@@ -94,6 +99,9 @@ export const es: Messages = {
   ...mediaNavMessages.es,
   ...reportingMessages.es,
   ...transferMessages.es,
+  ...watchDateMessages.es,
+  ...traktConnectionMessages.es,
+  ...traktSyncMessages.es,
   ...dataResetMessages.es,
   ...timeZoneMessages.es,
   ...reviewMessages.es,

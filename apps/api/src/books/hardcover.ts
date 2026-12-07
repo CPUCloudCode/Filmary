@@ -43,8 +43,6 @@ import { BookIngestService } from './ingest.js';
 type Connection = Prisma.HardcoverConnectionGetPayload<object>;
 type Status = 'PLANNING' | 'READING' | 'COMPLETED' | 'ON_HOLD' | 'DROPPED' | 'REREADING';
 const HOUR = 3600000;
-/** Automatic syncs run at most every six hours per account. */
-export const HARDCOVER_AUTO_INTERVAL = 6 * HOUR;
 /** Manual syncs: one start per two minutes per account. */
 const MANUAL_PAUSE = 120;
 const statusFrom: Record<number, Status | null> = {
@@ -112,6 +110,7 @@ const emptySummary = (): HardcoverSyncSummary => ({
 const settingsOf = (row: Connection): HardcoverSettings => ({
   mode: row.mode as HardcoverSettings['mode'],
   schedule: row.schedule as HardcoverSettings['schedule'],
+  intervalHours: row.intervalHours as HardcoverSettings['intervalHours'],
   syncReviews: row.syncReviews,
   syncLists: row.syncLists,
   syncGoals: row.syncGoals,
@@ -211,7 +210,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       nextSyncAt:
         row.schedule === 'AUTO' && row.mode !== 'OFF'
           ? new Date(
-              (row.lastSyncAt?.getTime() ?? Date.now()) + HARDCOVER_AUTO_INTERVAL,
+              (row.lastSyncAt?.getTime() ?? Date.now()) + row.intervalHours * HOUR,
             ).toISOString()
           : null,
       syncing,
@@ -353,16 +352,20 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       where: {
         schedule: 'AUTO',
         mode: { not: 'OFF' },
-        OR: [
-          { lastSyncAt: null },
-          { lastSyncAt: { lt: new Date(Date.now() - HARDCOVER_AUTO_INTERVAL) } },
-        ],
+        OR: [{ lastSyncAt: null }, { lastSyncAt: { lt: new Date(Date.now() - HOUR) } }],
       },
       orderBy: { lastSyncAt: { sort: 'asc', nulls: 'first' } },
-      select: { userId: true },
-      take: 5,
+      select: { userId: true, intervalHours: true, lastSyncAt: true },
+      take: 50,
     });
-    for (const row of due) await this.run(row.userId).catch(() => undefined);
+    // Each account keeps its own interval (1–24 hours); a few start per round.
+    const ready = due
+      .filter(
+        (row) =>
+          !row.lastSyncAt || row.lastSyncAt.getTime() < Date.now() - row.intervalHours * HOUR,
+      )
+      .slice(0, 5);
+    for (const row of ready) await this.run(row.userId).catch(() => undefined);
   }
 
   /* ───────────── Sync ───────────── */

@@ -1,5 +1,7 @@
 # Filmary · Architektur und Grenzen
 
+Das [Entwicklerpanel](DEVELOPER.md) registriert externe OAuth-Clients am Filmary-Origin. Externe Grants erlauben den lesenden Zugriff auf die eigene Bibliothek und den Sichtungsverlauf über `/api/v1/me`. Filmarys Anmeldung bleibt bei Keycloak.
+
 TMDB-Kontoverbindungen ergänzen die Metadaten-Anbindung um verschlüsselte v3-Sitzungen und
 einen optionalen Import/Zwei-Wege-Abgleich für Bewertungen, Favoriten und Watchlist.
 Authentifizierung, Datenschutz, Konfliktregeln und Grenzen: [TMDB-Konten](TMDB_ACCOUNTS.md).

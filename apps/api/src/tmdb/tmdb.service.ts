@@ -16,9 +16,14 @@ import {
   tmdbSyncSummarySchema,
   tmdbSettingsInput,
   type TmdbConnectionInfo,
+  type TmdbOverview,
   type TmdbSettings,
 } from '@filmary/contracts';
-import { TmdbAccountClient, tmdbGate } from '@filmary/metadata';
+import { TmdbAccountClient, TmdbError, tmdbGate } from '@filmary/metadata';
+import { gzipSync } from 'node:zlib';
+import { createTransfer } from '../transfers/transfers.module.js';
+import { extrasSnapshot, remoteCounts } from './extras.js';
+import { direction } from './merge.js';
 import { decrypt, encrypt } from '../auth/auth.service.js';
 import {
   CACHE,
@@ -32,14 +37,16 @@ import {
 import { ACTIVE_RUNS, BUSY_RUNS, previewLifetime, TmdbSyncEngine } from './sync-engine.js';
 
 type Connection = Prisma.TmdbConnectionGetPayload<object>;
-const INTERVAL = 6 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 const pendingSchema = z.object({ userId: z.uuid(), sessionHash: z.string(), token: z.string() });
 const fingerprint = (value: string) => createHash('sha256').update(value).digest('hex');
 export const settingsOf = (row: Connection): TmdbSettings => tmdbSettingsInput.strip().parse(row);
 const ruleKey = (settings: TmdbSettings) =>
   JSON.stringify(
     Object.fromEntries(
-      Object.entries(settings).filter(([key]) => key !== 'showBadge' && key !== 'schedule'),
+      Object.entries(settings).filter(
+        ([key]) => key !== 'showBadge' && key !== 'schedule' && key !== 'intervalHours',
+      ),
     ),
   );
 
@@ -255,6 +262,133 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
       await this.unlock(userId, lock);
     }
   }
+  /** Connected account and its session, for read-only account requests. */
+  private async readable(userId: string) {
+    if (!this.configured)
+      throw new ServiceUnavailableException('Die TMDB-Verbindung ist nicht eingerichtet.');
+    const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
+    if (!row) throw new NotFoundException('Kein TMDB-Konto verbunden.');
+    if (row.needsReauth) throw new ConflictException('Bitte TMDB erneut verbinden.');
+    return { row, session: decrypt(row.sessionToken, this.env.SESSION_ENCRYPTION_KEY) };
+  }
+  private async remote<T>(userId: string, run: () => Promise<T>): Promise<T> {
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof TmdbError && [401, 403].includes(error.status)) {
+        await this.db.tmdbConnection.updateMany({ where: { userId }, data: { needsReauth: true } });
+        throw new ConflictException('Bitte TMDB erneut verbinden.');
+      }
+      throw new ServiceUnavailableException('TMDB ist gerade nicht erreichbar.');
+    }
+  }
+  /** Per data type: totals on TMDB and in Filmary (cached for five minutes). */
+  async overview(userId: string): Promise<TmdbOverview> {
+    const cached = await this.redis.get('tmdb:overview:' + userId).catch(() => null);
+    if (cached) return JSON.parse(cached) as TmdbOverview;
+    const { row, session } = await this.readable(userId);
+    const remote = await this.remote(userId, () =>
+      remoteCounts(this.client(), row.tmdbUserId, session),
+    );
+    const [ratings, favorites, watchlist, lists, episodeRatings] = await Promise.all([
+      this.db.userMediaEntry.count({ where: { userId, rating: { not: null } } }),
+      this.db.userMediaEntry.count({ where: { userId, favorite: true } }),
+      this.db.userMediaEntry.count({ where: { userId, status: 'PLANNING' } }),
+      this.db.customList.count({ where: { userId } }),
+      this.db.episodeProgress.count({ where: { userId, rating: { not: null } } }),
+    ]);
+    const settings = settingsOf(row);
+    const result: TmdbOverview = {
+      items: [
+        {
+          kind: 'ratings',
+          tmdb: remote.ratings,
+          filmary: ratings,
+          direction: direction(settings, 'rating'),
+        },
+        {
+          kind: 'favorites',
+          tmdb: remote.favorites,
+          filmary: favorites,
+          direction: direction(settings, 'favorite'),
+        },
+        {
+          kind: 'watchlist',
+          tmdb: remote.watchlist,
+          filmary: watchlist,
+          direction: direction(settings, 'watchlist'),
+        },
+        { kind: 'lists', tmdb: remote.lists, filmary: lists, direction: 'REVIEW' },
+        {
+          kind: 'episodeRatings',
+          tmdb: remote.episodeRatings,
+          filmary: episodeRatings,
+          direction: 'REVIEW',
+        },
+      ],
+      checkedAt: new Date().toISOString(),
+    };
+    await this.redis
+      .set('tmdb:overview:' + userId, JSON.stringify(result), 'EX', 300)
+      .catch(() => undefined);
+    return result;
+  }
+  /**
+   * Own lists and episode ratings: read from TMDB and handed to the transfer pipeline as a
+   * reviewable import (preview, conflicts, undo). Nothing is written to TMDB.
+   */
+  async importExtras(userId: string, wanted: { lists: boolean; episodeRatings: boolean }) {
+    if (!wanted.lists && !wanted.episodeRatings)
+      throw new BadRequestException('Bitte mindestens eine Datenart wählen.');
+    const { row, session } = await this.readable(userId);
+    if (
+      await this.db.dataTransfer.count({
+        where: {
+          userId,
+          status: { in: ['QUEUED', 'MATCHING', 'PREVIEW', 'IMPORTING', 'UNDOING'] },
+          expiresAt: { gt: new Date() },
+        },
+      })
+    )
+      throw new ConflictException(
+        'Eine Übertragung ist noch offen. Bitte abschließen oder abbrechen.',
+      );
+    if ((await this.redis.set('tmdb:extras:' + userId, '1', 'EX', 120, 'NX')) !== 'OK')
+      throw new ConflictException('Bitte warte kurz, bevor du TMDB erneut abrufst.');
+    const snapshot = await this.remote(userId, () =>
+      extrasSnapshot(this.client(true), row.tmdbUserId, session, wanted),
+    ).catch(async (error: unknown) => {
+      await this.redis.del('tmdb:extras:' + userId).catch(() => undefined);
+      throw error;
+    });
+    const found = Object.entries(snapshot).some(
+      ([key, rows]) => key !== 'lists' && rows.length > 0,
+    );
+    if (!found)
+      throw new BadRequestException(
+        'Auf TMDB gibt es keine eigenen Listen oder Folgenbewertungen.',
+      );
+    const upload = gzipSync(Buffer.from(JSON.stringify(snapshot)));
+    if (upload.length > 10 * 1024 * 1024)
+      throw new BadRequestException('Die TMDB-Daten sind für einen Abruf zu groß.');
+    const options = {
+      source: 'trakt' as const,
+      ratingScale: '10' as const,
+      defaultStatus: 'COMPLETED' as const,
+      columns: {},
+      visibility: 'PRIVATE' as const,
+      mergePolicy: 'KEEP' as const,
+    };
+    return createTransfer(
+      this.db,
+      userId,
+      'IMPORT',
+      'tmdb-account.json.gz',
+      options,
+      new Uint8Array(upload),
+      createHash('sha256').update(upload).update(JSON.stringify(options)).digest('hex'),
+    );
+  }
   private async connection(userId: string) {
     if (!this.configured)
       throw new ServiceUnavailableException('Die TMDB-Verbindung ist nicht eingerichtet.');
@@ -389,13 +523,17 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
         mode: { not: 'OFF' },
         needsReauth: false,
         lastCompletedAt: { not: null },
-        lastSyncAt: { lt: new Date(Date.now() - INTERVAL) },
+        lastSyncAt: { lt: new Date(Date.now() - HOUR) },
         runs: { none: { status: { in: ACTIVE_RUNS } } },
       },
-      take: 5,
+      take: 50,
       orderBy: { lastSyncAt: 'asc' },
-      select: { userId: true },
+      select: { userId: true, intervalHours: true, lastSyncAt: true },
     });
-    for (const row of rows) await this.preview(row.userId, true).catch(() => undefined);
+    // Each account keeps its own interval (1–24 hours); a few start per round.
+    const due = rows
+      .filter((row) => row.lastSyncAt!.getTime() < Date.now() - row.intervalHours * HOUR)
+      .slice(0, 5);
+    for (const row of due) await this.preview(row.userId, true).catch(() => undefined);
   }
 }

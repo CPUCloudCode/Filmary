@@ -31,11 +31,84 @@ import {
   cx,
 } from './ui';
 
-function MemberEditor({ member, onClose }: { member: StaffMember | null; onClose: () => void }) {
+function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void }) {
+  const { session } = useSupport();
+  const staff = useStaff();
+  const [handle, setHandle] = useState('');
+  const [submitted, setSubmitted] = useState('');
+  const lookup = useQuery({
+    queryKey: ['staff', 'team-lookup', submitted],
+    queryFn: () => api<StaffMember>('/staff/team/account/' + encodeURIComponent(submitted)),
+    enabled: !!submitted,
+    retry: false,
+  });
+  const member = lookup.data;
+  const protectedAccount =
+    member &&
+    (member.owner ||
+      member.id === session.user?.id ||
+      (!staff.owner && (member.roles.includes('ADMIN') || member.realmRoles.includes('ADMIN'))));
+  return (
+    <div className="sp-form">
+      <form
+        className="sp-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const username = handle.trim().replace(/^@/, '').toLowerCase();
+          if (username === submitted) void lookup.refetch();
+          else setSubmitted(username);
+        }}
+      >
+        <Field
+          label="Filmary-Benutzername"
+          hint="Das Konto muss sich bereits bei Filmary angemeldet haben."
+        >
+          <input
+            value={handle}
+            onChange={(event) => {
+              setHandle(event.target.value);
+              setSubmitted('');
+            }}
+            required
+            autoComplete="off"
+            maxLength={25}
+            pattern="@?[A-Za-z][A-Za-z0-9_]{2,23}"
+          />
+        </Field>
+        <button type="submit" className="sp-btn sp-btn-secondary">
+          Konto suchen
+        </button>
+      </form>
+      {lookup.isFetching && <Loading compact />}
+      {lookup.isError && <ErrorState error={lookup.error} />}
+      {member && !lookup.isError && (
+        <div className="sp-team-row">
+          <Avatar name={member.displayName} size={36} />
+          <div className="sp-team-name">
+            <strong>{member.displayName}</strong>
+            <PortalLink href={'/u/' + member.username} target="_blank" rel="noreferrer">
+              @{member.username}
+            </PortalLink>
+          </div>
+          <button
+            type="button"
+            className="sp-btn sp-btn-primary"
+            disabled={!!protectedAccount}
+            onClick={() => onSelect(member)}
+          >
+            {protectedAccount ? 'Geschützt' : 'Konto bestätigen'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () => void }) {
   const { run, busy } = useSupport();
-  const [username, setUsername] = useState(member?.username ?? '');
-  const [roles, setRoles] = useState<StaffRole[]>(member?.roles ?? []);
-  const permissions = permissionsFor(roles);
+  const staff = useStaff();
+  const [roles, setRoles] = useState<StaffRole[]>(member.roles);
+  const permissions = permissionsFor([...roles, ...member.realmRoles]);
   return (
     <form
       className="sp-form"
@@ -43,31 +116,19 @@ function MemberEditor({ member, onClose }: { member: StaffMember | null; onClose
         event.preventDefault();
         void run(
           '/staff/team',
-          { username: username.trim().replace(/^@/, ''), roles },
+          { userId: member.id, previousRoles: member.roles, roles },
           {
             method: 'PUT',
-            success: roles.length ? 'Rollen gespeichert' : 'Staff-Zugang entfernt',
+            success: 'Filmary-Rollen gespeichert',
             done: onClose,
           },
         );
       }}
     >
       <fieldset disabled={busy}>
-        <Field
-          label="Filmary-Benutzername"
-          hint="Das Konto muss sich bereits einmal bei Filmary angemeldet haben."
-        >
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            readOnly={!!member}
-            required
-            minLength={3}
-            maxLength={25}
-            placeholder="z. B. cinemafan"
-            autoComplete="off"
-          />
-        </Field>
+        <p>
+          <strong>{member.displayName}</strong> · @{member.username}
+        </p>
         <div className="sp-field">
           <span className="sp-field-label">Rollen (kombinierbar)</span>
           <div className="sp-role-grid">
@@ -76,6 +137,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember | null; onClose
                 <input
                   type="checkbox"
                   checked={roles.includes(r)}
+                  disabled={r === 'ADMIN' && !staff.owner}
                   onChange={(e) =>
                     setRoles(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r))
                   }
@@ -104,19 +166,22 @@ function MemberEditor({ member, onClose }: { member: StaffMember | null; onClose
             )}
           </div>
         </div>
+        {member.realmRoles.length > 0 && (
+          <p className="sp-muted sp-small">
+            Keycloak: {member.realmRoles.map((role) => staffRoleLabels[role]).join(', ')}. Diese
+            Rollen werden im Identitätsdienst verwaltet.
+          </p>
+        )}
         <div className="sp-form-foot">
           <button type="button" className="sp-btn sp-btn-ghost" onClick={onClose}>
             Abbrechen
           </button>
           <button
             type="submit"
-            className={cx(
-              'sp-btn',
-              roles.length || !member ? 'sp-btn-primary' : 'sp-btn-danger-solid',
-            )}
-            disabled={!member && !roles.length}
+            className={cx('sp-btn', roles.length ? 'sp-btn-primary' : 'sp-btn-danger-solid')}
+            disabled={!roles.length && !member.roles.length}
           >
-            {member ? (roles.length ? 'Rollen speichern' : 'Zugang entfernen') : 'Hinzufügen'}
+            {roles.length ? 'Rollen speichern' : 'Filmary-Rollen entfernen'}
           </button>
         </div>
       </fieldset>
@@ -126,6 +191,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember | null; onClose
 
 export function TeamPage() {
   const { session } = useSupport();
+  const staff = useStaff();
   const [editing, setEditing] = useState<StaffMember | 'new' | null>(null);
   const team = useQuery({
     queryKey: ['staff', 'team'],
@@ -151,6 +217,10 @@ export function TeamPage() {
         <div className="sp-list sp-card sp-team">
           {team.data.map((m) => {
             const self = m.id === session.user?.id;
+            const protectedAccount =
+              m.owner ||
+              self ||
+              (!staff.owner && (m.roles.includes('ADMIN') || m.realmRoles.includes('ADMIN')));
             return (
               <div key={m.id} className="sp-team-row">
                 <Avatar name={m.displayName} size={38} />
@@ -174,12 +244,17 @@ export function TeamPage() {
                     .map((r) => (
                       <RoleBadge key={r} role={r} />
                     ))}
+                  {m.realmRoles.map((role) => (
+                    <span key={role} className="sp-chip sp-accent">
+                      Keycloak · {staffRoleLabels[role]}
+                    </span>
+                  ))}
                 </div>
                 <div className="sp-row-actions">
-                  {m.owner || self ? (
+                  {protectedAccount ? (
                     <span
                       className="sp-muted sp-small"
-                      title="Eigene Rollen und die Inhaber-Bindung sind geschützt"
+                      title="Dieses Konto ist vor Rollenänderungen geschützt"
                     >
                       <ShieldCheck size={14} /> Geschützt
                     </span>
@@ -199,8 +274,8 @@ export function TeamPage() {
         </div>
       )}
       <p className="sp-muted sp-small sp-note">
-        Rollen aus dem Identitätsdienst (Keycloak-Rollen „admin“ und „moderator“) gelten weiterhin,
-        werden aber dort verwaltet und erscheinen nicht in dieser Liste.
+        Die Liste zeigt die zuletzt von Keycloak bestätigten Rollen. Sie werden bei der nächsten
+        erfolgreichen Anmeldung oder Sitzungsprüfung aktualisiert.
       </p>
       <section className="sp-section">
         <div className="sp-section-head">
@@ -257,12 +332,12 @@ export function TeamPage() {
         }
         size="lg"
       >
-        {editing && (
-          <MemberEditor
-            key={editing === 'new' ? 'new' : editing.id}
-            member={editing === 'new' ? null : editing}
-            onClose={() => setEditing(null)}
-          />
+        {editing === 'new' ? (
+          <MemberLookup onSelect={setEditing} />
+        ) : (
+          editing && (
+            <MemberEditor key={editing.id} member={editing} onClose={() => setEditing(null)} />
+          )
         )}
       </Dialog>
     </>

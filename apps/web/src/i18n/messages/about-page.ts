@@ -1,5 +1,7 @@
 /** The about page (/about), in all five locales. No "|" in texts: it separates plural forms. */
 const de = {
+  'aboutPage.traktNotice':
+    'Filmary nutzt Trakt, wird aber nicht von Trakt unterstützt oder zertifiziert.',
   'aboutPage.title': 'Über Filmary',
   'aboutPage.headline': 'Für alle, die Filme und Serien lieben und den Überblick behalten wollen.',
   'aboutPage.lead':
@@ -120,6 +122,7 @@ const de = {
 type Messages = Record<keyof typeof de, string>;
 
 const en: Messages = {
+  'aboutPage.traktNotice': 'Filmary uses Trakt but is not endorsed or certified by Trakt.',
   'aboutPage.title': 'About Filmary',
   'aboutPage.headline': 'For everyone who loves films and series and wants to keep track.',
   'aboutPage.lead':
@@ -236,6 +239,7 @@ const en: Messages = {
 };
 
 const fr: Messages = {
+  'aboutPage.traktNotice': 'Filmary utilise Trakt mais n’est ni approuvé ni certifié par Trakt.',
   'aboutPage.title': 'À propos de Filmary',
   'aboutPage.headline':
     'Pour tous ceux qui aiment les films et les séries et veulent garder une vue d’ensemble.',
@@ -358,6 +362,7 @@ const fr: Messages = {
 };
 
 const es: Messages = {
+  'aboutPage.traktNotice': 'Filmary usa Trakt, pero no está respaldado ni certificado por Trakt.',
   'aboutPage.title': 'Acerca de Filmary',
   'aboutPage.headline':
     'Para quienes aman las películas y las series y quieren no perder la cuenta.',
@@ -477,6 +482,7 @@ const es: Messages = {
 };
 
 const it: Messages = {
+  'aboutPage.traktNotice': 'Filmary usa Trakt ma non è approvato né certificato da Trakt.',
   'aboutPage.title': 'Informazioni su Filmary',
   'aboutPage.headline': 'Per chi ama film e serie e vuole tenere tutto sotto controllo.',
   'aboutPage.lead':

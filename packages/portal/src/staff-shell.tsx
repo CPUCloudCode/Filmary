@@ -258,6 +258,7 @@ function Gate({ children }: { children: ReactNode }) {
     enabled: !!session.user,
     retry: false,
     staleTime: 30000,
+    refetchInterval: 30000,
   });
   if (!ready || (session.user && identity.isPending))
     return (

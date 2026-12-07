@@ -109,13 +109,26 @@ try {
   failures.push('Application database configuration is incomplete');
 }
 try {
+  const appRedis = new URL(api.REDIS_URL);
+  const supportRedis = new URL(support.REDIS_URL);
   check(
-    new URL(api.REDIS_URL).host !== new URL(api.CACHE_REDIS_URL).host,
+    appRedis.host !== new URL(api.CACHE_REDIS_URL).host,
     'TMDB cache must use a separate Redis instance',
+  );
+  check(
+    supportRedis.username === 'support' &&
+      Boolean(supportRedis.password) &&
+      supportRedis.password !== appRedis.password &&
+      !support.CACHE_REDIS_URL,
+    'Support API must use its own restricted Redis login and password',
   );
 } catch {
   failures.push('Redis connection configuration is incomplete');
 }
+check(
+  Boolean(support.STAFF_STEP_UP_ACR) && !['0', '1'].includes(support.STAFF_STEP_UP_ACR),
+  'Support API requires a staff MFA level',
+);
 check(
   config.services.identity?.command?.includes('--optimized'),
   'Keycloak optimized production mode is missing',

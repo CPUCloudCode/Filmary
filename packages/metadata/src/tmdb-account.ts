@@ -40,6 +40,44 @@ const accountStateSchema = z.object({
   rated: z.union([z.literal(false), z.object({ value: z.number().min(0.5).max(10) })]),
 });
 
+const pageOf = <T extends z.ZodType>(item: T) =>
+  z.object({
+    page: z.number().int().positive(),
+    total_pages: z.number().int().nonnegative(),
+    total_results: z.number().int().nonnegative(),
+    results: z.array(item),
+  });
+export const tmdbOwnListsSchema = pageOf(
+  z.object({
+    id: z.union([z.number().int().positive(), z.string().min(1).max(40)]),
+    name: z.string().max(500),
+    description: z.string().max(5000).nullable().optional(),
+    item_count: z.number().int().nonnegative().optional(),
+  }),
+);
+export const tmdbListSchema = z.object({
+  page: z.number().int().positive().optional(),
+  total_pages: z.number().int().nonnegative().optional(),
+  items: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      media_type: z.string().optional(),
+      title: z.string().optional(),
+      name: z.string().optional(),
+      release_date: z.string().nullable().optional(),
+      first_air_date: z.string().nullable().optional(),
+    }),
+  ),
+});
+export const tmdbRatedEpisodesSchema = pageOf(
+  z.object({
+    show_id: z.number().int().positive(),
+    season_number: z.number().int().nonnegative(),
+    episode_number: z.number().int().nonnegative(),
+    rating: z.number().min(0.5).max(10),
+  }),
+);
+
 /** Personal responses are never cached; errors never contain URLs, sessions or response bodies. */
 export class TmdbAccountClient {
   constructor(
@@ -153,6 +191,32 @@ export class TmdbAccountClient {
   ) {
     return tmdbAccountPageSchema.parse(
       await this.request(`account/${accountId}/${category}/${type}`, 'GET', undefined, {
+        session_id: session,
+        page: String(page),
+        sort_by: 'created_at.asc',
+      }),
+    );
+  }
+  /** Own lists of the account (v3, read-only for Filmary). */
+  async lists(accountId: number, session: string, page: number) {
+    return tmdbOwnListsSchema.parse(
+      await this.request(`account/${accountId}/lists`, 'GET', undefined, {
+        session_id: session,
+        page: String(page),
+      }),
+    );
+  }
+  async list(listId: number | string, session: string, page: number) {
+    return tmdbListSchema.parse(
+      await this.request(`list/${encodeURIComponent(String(listId))}`, 'GET', undefined, {
+        session_id: session,
+        page: String(page),
+      }),
+    );
+  }
+  async ratedEpisodes(accountId: number, session: string, page: number) {
+    return tmdbRatedEpisodesSchema.parse(
+      await this.request(`account/${accountId}/rated/tv/episodes`, 'GET', undefined, {
         session_id: session,
         page: String(page),
         sort_by: 'created_at.asc',

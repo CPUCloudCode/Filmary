@@ -40,7 +40,7 @@ Der Betreiber ordnet den Owner einmalig anhand des verifizierten Issuers und der
 | Community Expert | Globale Community-Moderation und Community-Meldungen    |
 | Redaktion        | FAQ, Ideen, Roadmap                                     |
 
-Rollen lassen sich kombinieren. Nur Admin/Owner weisen anderen bestehenden Konten Rollen zu; eigene Rollen und die Owner-Bindung sind geschützt. Die Datenbankrollen werden bei jeder authentifizierten API-Anfrage neu eingelesen. Entzug wirkt auf bestehende Sitzungen ohne erneute Anmeldung. Vorhandene Keycloak-Rollen `admin` und `moderator` bleiben gültig; solche IdP-Zuweisungen werden weiterhin im IdP verwaltet. App-Rollen und Owner erscheinen als Profilabzeichen.
+Rollen lassen sich kombinieren. Admins weisen Fachrollen zu, der Owner verwaltet zusätzlich Filmary-Admins. Nach der Suche per Handle wird das gefundene Konto bestätigt und die Zuweisung an dessen interne ID gebunden. Die App-Berechtigungen werden pro Anfrage ermittelt. Staff-Rechte setzen eine erfolgreiche Keycloak-Prüfung innerhalb der letzten zehn Minuten voraus. Für Rollenänderungen, Sperren, deren Aufhebung und Profil-Resets fordert der produktive Support eine frische OTP-Bestätigung an. Die Teamliste zeigt vorhandene Keycloak-Rollen `admin` und `moderator` mit eigener Kennzeichnung nach der zuletzt erfolgreichen Anmeldung oder Sitzungsprüfung.
 
 ## Tickets und Meldungen
 
@@ -52,13 +52,13 @@ Community- und Review-Meldungen werden durch Datenbanktrigger aus den etablierte
 
 Die Warteschlangen sind paginiert und lassen sich nach Status (Standard: aktiv), Priorität, Titel/Nummer, Zuständigkeit und Beobachtung filtern. Das Panel aktualisiert offene Ticketansichten regelmäßig. Die Ticketansicht zeigt Status, Priorität, Bearbeiter und Beobachter in einer Seitenleiste; Nachrichten und Änderungen erscheinen in einem gemeinsamen Verlauf. Antworten können das Ticket direkt auf „Wartet auf Antwort“ setzen.
 
-Beobachter lassen sich für sich selbst und für andere Teammitglieder mit Zugriff auf das Ticket festlegen (`PUT /api/staff/tickets/:id/watchers/:userId`); jede Änderung erscheint im Verlauf. Wer zugewiesen wird, beobachtet das Ticket automatisch. `GET /api/staff/overview` liefert die Zähler der Übersicht und die zugewiesenen offenen Vorgänge, jeweils nur für die eigenen Berechtigungen. Beobachter dienen als persönliche Warteschlange; Ticket-E-Mail-Benachrichtigungen und Anhänge sind noch nicht implementiert.
+Beobachter lassen sich für sich selbst und für andere Teammitglieder mit Ticketzugriff festlegen. Jede Änderung erscheint im Verlauf. Wer zugewiesen wird, beobachtet das Ticket automatisch. Anfragende können pro Ticket eine E-Mail bei öffentlichen Antworten einschalten. Die Nachricht enthält einen allgemeinen Hinweis und den Link zu den eigenen Anfragen. Der Versand prüft die bestätigte Adresse und die Einstellung erneut. Anhänge sind geplant.
 
 ### Melden
 
 Gemeldet werden können Profile, Community-Beiträge und -Kommentare, Rezensionen und Rezensionskommentare (in der Hauptapp) sowie Ideen und Ideenkommentare (im Support). Private Direktnachrichten gibt es nicht. Alle Stellen nutzen dieselben Gründe zum Antippen (`reportReasons` in `packages/contracts/src/support.ts`): Spam, Belästigung, Hass, unmarkierter Spoiler, unangemessene Inhalte, Fake-Profil (nur Profile) und „Etwas anderes“ (dann mit Pflichtbeschreibung). Gespeichert wird der deutsche Grund plus optionale Details, damit die Moderation unabhängig von der Oberflächensprache dieselbe Angabe liest. Profile werden direkt im Profilmenü der Hauptapp gemeldet; dafür bietet die Haupt-API `POST /api/support/reports/users/:username` an. Eine erneute Profilmeldung derselben Person öffnet die bestehende Meldung mit dem neuen Grund wieder.
 
-Meldungen aus Community und Rezensionen erhalten lesbare Titel („Meldung: Community-Beitrag“). Die Moderation sieht in der Meldung alle weiteren Meldungen zum selben Inhalt. Bei der Entscheidung erhalten alle offenen Meldungen zu diesem Inhalt eine öffentliche Rückmeldung an die meldende Person (entfernt bzw. kein Verstoß); die interne Begründung bleibt intern. Entscheidungen in den bisherigen Moderationswarteschlangen der Hauptapp schließen die Meldungen weiterhin, senden aber keine Rückmeldung.
+Meldungen aus Community und Rezensionen erhalten lesbare Titel („Meldung: Community-Beitrag“). Die Moderation sieht weitere Meldungen zum selben Inhalt. Die Hauptapp und das Staff-Panel schreiben beim Abschluss dieselbe öffentliche Rückmeldung an die meldenden Personen. Interne Begründungen bleiben im Audit und im Ticketverlauf. Community Experts können Timeouts aus Community-Meldungen verhängen und eigene Community-Timeouts aufheben. Die globale Sanktionshistorie ist Moderation und Admins vorbehalten.
 
 ### Anwesenheit im Staff-Panel
 
@@ -103,3 +103,7 @@ Für reine Support-Wartung reichen `docker compose build support-api support sta
 `pnpm env:init` ergänzt bei bestehenden Umgebungen ausschließlich fehlende Support-Einstellungen und unabhängige Zufallsgeheimnisse. Die bisherigen Geheimnisse bleiben unverändert. Testidentitäten werden zusätzlich unter `.local/support-e2e-subjects.json` protokolliert, damit gezielte Bereinigung auch nach einem abgebrochenen Testlauf möglich bleibt.
 
 Der private Kontoexport enthält eigene Tickets, öffentliche Antworten, eigene Ideen, Stimmen und Kommentare. Interne Notizen und interne Quellschlüssel sind ausgeschlossen. `tests/database/support.sql` prüft diese Grenzen und die eingeschränkten Tabellenrechte mit anschließendem Rollback.
+
+Sperrgründe werden nach der Anmeldung über eine kurzlebige HttpOnly-Berechtigung angezeigt. Bei konfigurierter Kontaktadresse gibt es einen direkten Link für den Einspruch per E-Mail. Externe Bilder in Buchvorschlägen lädt das Panel erst nach Freigabe durch die prüfende Person.
+
+Für den Betrieb vor dem öffentlichen Start Aufbewahrungsfristen für geschlossene Vorgänge, interne Notizen und Audit festlegen und das Löschverfahren mit einem Restore prüfen. Tickettexte können auch nach dem Entfernen der Kontozuordnung personenbezogene Angaben enthalten.

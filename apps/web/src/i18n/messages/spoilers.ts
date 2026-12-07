@@ -25,6 +25,14 @@ const de = {
   'spoiler.shieldText':
     'Blendet Titel, Beschreibungen und Bilder von Folgen aus, die du noch nicht gesehen hast – bei Serien in deiner Bibliothek, auch im Kalender und im Kalender-Abo. Abgeschlossene Serien sind ausgenommen.',
   'spoiler.shieldToggle': 'Ungesehene Folgen verbergen',
+  'spoiler.strict': 'Strenger Spoiler-Modus',
+  'spoiler.strictText':
+    'Für eigene Serien, die noch nicht abgeschlossen sind, zusätzlich Trailer, Besetzung, Beschreibung und Poster noch nicht begonnener Staffeln sowie den Titel der neuesten Folge verbergen. Auf der Titelseite lässt sich alles für den Besuch aufdecken.',
+  'spoiler.strictToggle': 'Streng verbergen',
+  'spoiler.strictHidden':
+    'Strenger Spoiler-Modus: Trailer, Besetzung und spätere Staffeln sind ausgeblendet, bis du weiter bist.',
+  'spoiler.strictReveal': 'Für diesen Besuch aufdecken',
+  'spoiler.strictCast': 'Die Besetzung ist im strengen Spoiler-Modus ausgeblendet.',
   'spoiler.shieldedEpisode': 'Folge {number}',
   'spoiler.shieldedHint': 'Titel verborgen, bis du die Folge gesehen hast',
   'spoiler.revealSeason': 'Alle Titel dieser Staffel anzeigen',
@@ -58,6 +66,14 @@ const en: Messages = {
   'spoiler.shieldText':
     'Hides titles, descriptions and stills of episodes you have not seen yet – for series in your library, also in the calendar and the calendar subscription. Completed series are excluded.',
   'spoiler.shieldToggle': 'Hide unseen episodes',
+  'spoiler.strict': 'Strict spoiler mode',
+  'spoiler.strictText':
+    'For your own series that are not completed, also hide trailers, the cast, descriptions and posters of seasons you have not started and the title of the latest episode. On the title page you can reveal everything for the visit.',
+  'spoiler.strictToggle': 'Hide strictly',
+  'spoiler.strictHidden':
+    'Strict spoiler mode: trailers, cast and later seasons are hidden until you get further.',
+  'spoiler.strictReveal': 'Reveal for this visit',
+  'spoiler.strictCast': 'The cast is hidden in strict spoiler mode.',
   'spoiler.shieldedEpisode': 'Episode {number}',
   'spoiler.shieldedHint': 'Title hidden until you have seen the episode',
   'spoiler.revealSeason': 'Show all titles of this season',
@@ -90,6 +106,14 @@ const fr: Messages = {
   'spoiler.shieldText':
     'Masque les titres, résumés et images des épisodes que tu n’as pas encore vus – pour les séries de ta bibliothèque, aussi dans le calendrier et l’abonnement au calendrier. Les séries terminées sont exclues.',
   'spoiler.shieldToggle': 'Masquer les épisodes non vus',
+  'spoiler.strict': 'Mode anti-spoiler strict',
+  'spoiler.strictText':
+    'Pour vos séries non terminées, masquer aussi les bandes-annonces, la distribution, les descriptions et affiches des saisons pas encore commencées et le titre du dernier épisode. Sur la page du titre, vous pouvez tout afficher pour la visite.',
+  'spoiler.strictToggle': 'Masquer strictement',
+  'spoiler.strictHidden':
+    'Mode anti-spoiler strict : bandes-annonces, distribution et saisons suivantes sont masquées tant que vous n’avez pas avancé.',
+  'spoiler.strictReveal': 'Afficher pour cette visite',
+  'spoiler.strictCast': 'La distribution est masquée en mode anti-spoiler strict.',
   'spoiler.shieldedEpisode': 'Épisode {number}',
   'spoiler.shieldedHint': 'Titre masqué jusqu’à ce que tu aies vu l’épisode',
   'spoiler.revealSeason': 'Afficher tous les titres de cette saison',
@@ -122,6 +146,14 @@ const es: Messages = {
   'spoiler.shieldText':
     'Oculta títulos, descripciones e imágenes de episodios que aún no has visto, en las series de tu biblioteca, también en el calendario y en la suscripción al calendario. Las series completadas quedan excluidas.',
   'spoiler.shieldToggle': 'Ocultar episodios no vistos',
+  'spoiler.strict': 'Modo antispoiler estricto',
+  'spoiler.strictText':
+    'En tus series sin terminar, oculta también tráileres, el reparto, descripciones y pósteres de temporadas no empezadas y el título del episodio más reciente. En la página del título puedes mostrarlo todo para la visita.',
+  'spoiler.strictToggle': 'Ocultar estrictamente',
+  'spoiler.strictHidden':
+    'Modo antispoiler estricto: tráileres, reparto y temporadas posteriores están ocultos hasta que avances.',
+  'spoiler.strictReveal': 'Mostrar en esta visita',
+  'spoiler.strictCast': 'El reparto está oculto en el modo antispoiler estricto.',
   'spoiler.shieldedEpisode': 'Episodio {number}',
   'spoiler.shieldedHint': 'Título oculto hasta que hayas visto el episodio',
   'spoiler.revealSeason': 'Mostrar todos los títulos de esta temporada',
@@ -154,6 +186,14 @@ const it: Messages = {
   'spoiler.shieldText':
     'Nasconde titoli, descrizioni e immagini degli episodi che non hai ancora visto, per le serie nella tua libreria, anche nel calendario e nell’abbonamento al calendario. Le serie completate sono escluse.',
   'spoiler.shieldToggle': 'Nascondi episodi non visti',
+  'spoiler.strict': 'Modalità anti-spoiler rigorosa',
+  'spoiler.strictText':
+    'Per le tue serie non completate nascondi anche trailer, cast, descrizioni e poster delle stagioni non ancora iniziate e il titolo dell’ultimo episodio. Nella pagina del titolo puoi mostrare tutto per la visita.',
+  'spoiler.strictToggle': 'Nascondi rigorosamente',
+  'spoiler.strictHidden':
+    'Modalità anti-spoiler rigorosa: trailer, cast e stagioni successive restano nascosti finché non vai avanti.',
+  'spoiler.strictReveal': 'Mostra per questa visita',
+  'spoiler.strictCast': 'Il cast è nascosto nella modalità anti-spoiler rigorosa.',
   'spoiler.shieldedEpisode': 'Episodio {number}',
   'spoiler.shieldedHint': 'Titolo nascosto finché non hai visto l’episodio',
   'spoiler.revealSeason': 'Mostra tutti i titoli di questa stagione',

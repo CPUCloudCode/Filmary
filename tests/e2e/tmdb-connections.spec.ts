@@ -132,6 +132,16 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
       });
     });
     await user.page.goto('/settings?section=connections');
+    // Connected cards start collapsed; the choice is remembered on this device.
+    const toggle = section.getByRole('button', { name: 'TMDB ausklappen', exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeHidden();
+    await user.page.screenshot({ path: 'test-results/connections-collapsed.png', fullPage: true });
+    await toggle.click();
+    await expect(
+      section.getByRole('button', { name: 'TMDB einklappen', exact: true }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    await user.page.reload();
     await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeVisible();
     await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeChecked();
     await section.getByRole('switch', { name: 'Bewertungen', exact: true }).click();

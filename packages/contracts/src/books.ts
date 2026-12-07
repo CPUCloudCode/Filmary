@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { UserRef, Visibility } from './index.js';
 import { criteriaFit, criteriaValues, type TitleCriteria } from './criteria.js';
+import { syncInterval } from './sync.js';
 
 export const openLibraryWorkId = z.string().regex(/^OL[1-9][0-9]{0,11}W$/);
 export const openLibraryEditionId = z.string().regex(/^OL[1-9][0-9]{0,11}M$/);
@@ -164,6 +165,12 @@ export const bookTranslation = z
   .strict();
 export type BookTranslation = z.infer<typeof bookTranslation>;
 export type BookCharacterTranslation = z.infer<typeof bookCharacterTranslation>;
+export type BookSeriesCharacters = {
+  bookId: string;
+  title: string;
+  characters: BookCharacter[];
+  translations: BookTranslations;
+};
 /** Whether a translation contains anything (empty ones are dropped before saving). */
 export function hasTranslation(value: BookTranslation | undefined): boolean {
   return !!(
@@ -419,10 +426,14 @@ export function changeSetSize(input: BookContributionInput) {
   );
 }
 /** Reviews of a submitted change set (pull-request style). */
+export const canRequestBookProposalChanges = (kind: string) =>
+  kind !== 'EDIT_AUTHOR' && kind !== 'RESTORE';
+
 export const bookProposalVoteInput = z
   .object({
     verdict: z.enum(['APPROVE', 'REQUEST_CHANGES', 'REJECT']),
     comment: text(2000).default(''),
+    revision: z.number().int().positive().optional(),
   })
   .strict()
   .refine((value) => value.comment.length >= 5, {
@@ -430,7 +441,9 @@ export const bookProposalVoteInput = z
     message: 'Bitte kurz begründen (mindestens 5 Zeichen).',
   });
 /** Publishing and restoring are decisions too: always with a reason, visible in the history. */
-export const bookPublishInput = z.object({ reason: text(2000).min(5) }).strict();
+export const bookPublishInput = z
+  .object({ reason: text(2000).min(5), revision: z.number().int().positive().optional() })
+  .strict();
 export const bookRestoreInput = z.object({ reason: text(2000).min(5) }).strict();
 /** One published change in the public history of a book or author page. */
 export interface BookHistoryItem {
@@ -624,6 +637,7 @@ export const hardcoverSettingsInput = z
   .object({
     mode: z.enum(['OFF', 'IMPORT', 'TWO_WAY']),
     schedule: z.enum(['MANUAL', 'AUTO']),
+    intervalHours: syncInterval.default(6),
     syncReviews: z.boolean(),
     syncLists: z.boolean(),
     syncGoals: z.boolean(),

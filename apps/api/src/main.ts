@@ -18,6 +18,7 @@ import { CommunityModule } from './community/community.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { LegalModule } from './legal/legal.module.js';
 import { TransfersModule } from './transfers/transfers.module.js';
+import { TraktModule } from './trakt/trakt.module.js';
 import { WatchToolsModule } from './watch-tools/watch-tools.module.js';
 import { StreamingModule } from './streaming/streaming.module.js';
 import { AccountModule } from './account/account.module.js';
@@ -30,6 +31,7 @@ import { ShareModule } from './share/share.module.js';
 import { ForYouModule } from './for-you/for-you.module.js';
 import { PersonRatingsModule } from './people/person-ratings.module.js';
 import { PartiesModule } from './parties/parties.module.js';
+import { DeveloperModule } from './developer/developer.module.js';
 @Controller('health')
 class HealthController {
   constructor(
@@ -65,6 +67,7 @@ class HealthController {
     AnalyticsModule,
     LegalModule,
     TransfersModule,
+    TraktModule,
     WatchToolsModule,
     StreamingModule,
     AccountModule,
@@ -77,6 +80,7 @@ class HealthController {
     ForYouModule,
     PersonRatingsModule,
     PartiesModule,
+    DeveloperModule,
   ],
   controllers: [HealthController],
 })

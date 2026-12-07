@@ -690,6 +690,40 @@
   gap: 0.6rem;
   margin-top: 0.75rem;
 }
+.transfer-archive {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.transfer-archive legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+.transfer-archive-area p {
+  margin: 0.15rem 0 0;
+}
+.transfer-archive-area .small {
+  padding-left: 1.65rem;
+}
+.transfer-archive summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.transfer-archive-items {
+  display: grid;
+  gap: 0.3rem;
+  max-height: 14rem;
+  overflow: auto;
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+.transfer-archive-items li span + span {
+  margin-left: 0.5rem;
+}
 .transfer-warnings ul {
   max-height: 12rem;
   overflow: auto;

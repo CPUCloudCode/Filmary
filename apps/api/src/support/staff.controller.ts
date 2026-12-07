@@ -21,11 +21,14 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import {
   faqInput,
+  effectiveStaffRoles,
   ideaUpdateInput,
   permissionsFor,
   reportResolutionInput,
   roadmapItemInput,
   staffMemberInput,
+  staffHandleInput,
+  staffRoles,
   openTicketStatuses,
   supportPageInput,
   ticketPriorityLabels,
@@ -35,6 +38,7 @@ import {
   staffPresenceInput,
   manualSanctionInput,
   type StaffIdentity,
+  type StaffMember,
   type StaffOverview,
 } from '@filmary/contracts';
 import { Prisma } from '@filmary/database';
@@ -150,37 +154,67 @@ export class StaffController {
   @Get('team') async team(@Req() req: Request) {
     await this.support.staff(req);
     const rows = await this.support.db.user.findMany({
-      where: { OR: [{ staffRoles: { isEmpty: false } }, { staffOwnership: { isNot: null } }] },
-      select: { ...personSelect, staffRoles: true, staffOwnership: true },
+      where: {
+        OR: [
+          { staffRoles: { isEmpty: false } },
+          { staffRealmRoles: { isEmpty: false } },
+          { staffOwnership: { isNot: null } },
+        ],
+      },
+      select: { ...personSelect, staffRoles: true, staffRealmRoles: true, staffOwnership: true },
       orderBy: { username: 'asc' },
     });
-    return rows.map((r) => ({
-      id: r.id,
-      username: r.username,
-      displayName: r.displayName,
-      roles: r.staffRoles,
-      owner: !!r.staffOwnership,
-    }));
+    return rows.map((row) => this.member(row));
   }
-  @Put('team') async setMember(@Req() req: Request, @Body() body: unknown) {
+  private member(row: {
+    id: string;
+    username: string;
+    displayName: string;
+    staffRoles: string[];
+    staffRealmRoles: string[];
+    staffOwnership: unknown;
+  }): StaffMember {
+    return {
+      id: row.id,
+      username: row.username,
+      displayName: row.displayName,
+      roles: row.staffRoles.filter((role): role is StaffMember['roles'][number] =>
+        staffRoles.some((known) => known === role),
+      ),
+      realmRoles: effectiveStaffRoles([], row.staffRealmRoles),
+      owner: !!row.staffOwnership,
+    };
+  }
+  @Get('team/account/:username') async findMember(
+    @Req() req: Request,
+    @Param('username') username: string,
+  ) {
     const actor = await this.support.staff(req, 'team');
-    const input = parse(staffMemberInput, body);
+    await this.support.limit(actor.userId, 'team-lookup', 120);
     const target = await this.support.db.user.findUnique({
-      where: { username: input.username },
-      include: { staffOwnership: true },
+      where: { username: parse(staffHandleInput, username) },
+      select: { ...personSelect, staffRoles: true, staffRealmRoles: true, staffOwnership: true },
     });
     if (!target) throw new NotFoundException('Das Konto muss sich zuerst bei Filmary anmelden.');
-    if (target.staffOwnership)
-      throw new ForbiddenException('Die Owner-Bindung kann nicht über das Panel geändert werden.');
-    if (target.id === actor.userId)
-      throw new ForbiddenException('Die eigenen Rollen können hier nicht geändert werden.');
-    await this.support.db.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: target.id }, data: { staffRoles: input.roles } });
-      await this.support.audit(tx, actor.userId, 'team.roles', target.id, {
-        before: target.staffRoles,
-        after: input.roles,
-      });
-    });
+    return this.member(target);
+  }
+  @Put('team') async setMember(@Req() req: Request, @Body() body: unknown) {
+    const session = await this.support.staffSession(req, 'team');
+    const input = parse(staffMemberInput, body);
+    this.support.auth.assertStaffVerification(session);
+    const [result] = await this.support.db.$queryRaw<{ status: string }[]>`
+      SELECT public.filmary_set_staff_roles(
+        ${session.userId}::uuid,
+        ${input.userId}::uuid,
+        ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(input.previousRoles)}::jsonb)),
+        ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(input.roles)}::jsonb))
+      ) AS status
+    `;
+    if (result?.status === 'missing') throw new NotFoundException('Konto nicht gefunden.');
+    if (result?.status === 'changed')
+      throw new ConflictException('Die Rollen wurden inzwischen geändert. Bitte neu laden.');
+    if (result?.status !== 'ok')
+      throw new ForbiddenException('Diese Rollenänderung ist geschützt.');
     return { ok: true };
   }
   @Get('tickets') async tickets(@Req() req: Request, @Query() query: unknown) {
@@ -233,6 +267,8 @@ export class StaffController {
   ) {
     const { row, session, identity } = await this.support.ticket(req, id, true);
     const { version, ...input } = parse(ticketUpdateInput, body);
+    if (row.targetKind === 'BOOK_PROPOSAL' && input.status && input.status !== row.status)
+      throw new BadRequestException('Der Status folgt der Prüfung des Buchvorschlags in Filmary.');
     let assigneeLabel = 'Nicht zugewiesen';
     if (
       row.kind === 'REPORT' &&
@@ -251,7 +287,10 @@ export class StaffController {
         !(
           input.assigneeId === session.userId
             ? identity.permissions
-            : permissionsFor(target.staffRoles, !!target.staffOwnership)
+            : permissionsFor(
+                effectiveStaffRoles(target.staffRoles, target.staffRealmRoles),
+                !!target.staffOwnership,
+              )
         ).includes(row.kind === 'REPORT' ? reportPermission(row.targetKind) : 'tickets')
       )
         throw new BadRequestException('Diese Person hat keinen Zugriff auf dieses Ticket.');
@@ -316,7 +355,12 @@ export class StaffController {
     if (!target) throw new NotFoundException('Konto nicht gefunden.');
     if (watching) {
       const needed = row.kind === 'REPORT' ? reportPermission(row.targetKind) : 'tickets';
-      if (!permissionsFor(target.staffRoles, !!target.staffOwnership).includes(needed))
+      if (
+        !permissionsFor(
+          effectiveStaffRoles(target.staffRoles, target.staffRealmRoles),
+          !!target.staffOwnership,
+        ).includes(needed)
+      )
         throw new BadRequestException('Diese Person hat keinen Zugriff auf dieses Ticket.');
       await this.support.db.supportWatcher.upsert({
         where: { ticketId_userId: { ticketId: row.id, userId: target.id } },
@@ -358,46 +402,57 @@ export class StaffController {
       query,
     );
     const rows = await this.support.db.userSanction.findMany({
-      where:
-        active === '1'
+      where: {
+        ...this.support.sanctionScope(actor),
+        ...(active === '1'
           ? { liftedAt: null, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }
-          : {},
+          : {}),
+      },
       include: sanctionInclude,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 31,
       skip: (page - 1) * 30,
     });
     return {
-      items: rows.slice(0, 30).map((r) => this.support.serializeSanction(r)),
+      items: rows.slice(0, 30).map((r) => this.support.serializeSanction(r, actor)),
       page,
       hasMore: rows.length > 30,
     };
   }
   @Post('sanctions') async sanction(@Req() req: Request, @Body() body: unknown) {
-    const actor = await this.support.staff(req);
+    const session = await this.support.staffSession(req, 'reports');
     const input = parse(manualSanctionInput, body);
+    if (input.kind === 'SUSPEND') this.support.auth.assertStaffVerification(session);
     const user = await this.support.db.user.findUnique({
       where: { username: input.username },
       select: { id: true },
     });
     if (!user) throw new NotFoundException('Konto nicht gefunden.');
-    await this.support.assertSanctionAllowed(actor, input.kind, user.id);
     const sanction = {
       kind: input.kind,
       hours: input.hours,
       reason: input.reason,
       note: input.note,
     };
-    const row = await this.support.db.$transaction((tx) =>
-      this.support.createSanction(tx, actor.userId, user.id, sanction, null),
-    );
+    const row = await this.support.db.$transaction(async (tx) => {
+      await this.support.assertSanctionAllowed(tx, session.staff, input.kind, user.id);
+      return this.support.createSanction(tx, session.userId, user.id, sanction, null);
+    });
     return { id: row.id };
   }
   @Post('sanctions/:id/lift') async lift(@Req() req: Request, @Param('id') id: string) {
-    const actor = await this.support.staff(req);
-    const row = await this.support.db.userSanction.findUnique({ where: { id: uuid(id) } });
+    const session = await this.support.staffSession(req);
+    const { staff: actor } = session;
+    const global = actor.permissions.includes('reports');
+    if (!global && !actor.permissions.includes('community'))
+      throw new ForbiddenException('Kein Zugriff auf Kontomaßnahmen.');
+    const row = await this.support.db.userSanction.findFirst({
+      where: { id: uuid(id), ...this.support.sanctionScope(actor) },
+    });
     if (!row) throw new NotFoundException();
-    await this.support.assertSanctionAllowed(actor, row.kind as 'MUTE' | 'SUSPEND', row.userId);
+    if (row.userId === actor.userId || (!global && row.createdById !== actor.userId))
+      throw new ForbiddenException('Diese Maßnahme kannst du nicht aufheben.');
+    if (row.kind === 'SUSPEND') this.support.auth.assertStaffVerification(session);
     await this.support.db.$transaction(async (tx) => {
       const changed = await tx.userSanction.updateMany({
         where: { id: row.id, liftedAt: null },

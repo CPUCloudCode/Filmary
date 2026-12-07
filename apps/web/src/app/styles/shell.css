@@ -447,17 +447,29 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
-  .tmdb-card .hc-head {
+  /* Connection cards: mark, status and toggle in one row, the text below at full width. */
+  .hc-head.is-collapsible {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto 1fr auto auto;
+    row-gap: 10px;
   }
-  .tmdb-card .hc-head-text {
+  .hc-head.is-collapsible > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hc-head.is-collapsible .hc-status {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+  }
+  .hc-head.is-collapsible .hc-toggle {
+    grid-column: 4;
+    grid-row: 1;
+    align-self: center;
+  }
+  .hc-head.is-collapsible .hc-head-text {
     grid-column: 1 / -1;
     grid-row: 2;
-  }
-  .tmdb-card .hc-status {
-    grid-column: 2;
-    grid-row: 1;
   }
   .tmdb-card .hc-account-main {
     flex-basis: 100%;
@@ -1078,4 +1090,40 @@
   .palette-footer span {
     display: none;
   }
+}
+.tmdb-overview {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.tmdb-overview h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.tmdb-overview-scroll {
+  overflow-x: auto;
+}
+.tmdb-overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.tmdb-overview-table th,
+.tmdb-overview-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.tmdb-overview-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tmdb-overview-table td:nth-child(2),
+.tmdb-overview-table td:nth-child(3) {
+  font-variant-numeric: tabular-nums;
+}
+.tmdb-overview-table tbody th {
+  font-weight: 550;
 }

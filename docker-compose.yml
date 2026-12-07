@@ -27,6 +27,9 @@ x-app-env: &app-env
   HARDCOVER_OAUTH_CLIENT_ID: ${HARDCOVER_OAUTH_CLIENT_ID:-}
   HARDCOVER_OAUTH_CLIENT_SECRET: ${HARDCOVER_OAUTH_CLIENT_SECRET:-}
   HARDCOVER_OAUTH_REDIRECT_URI: ${HARDCOVER_OAUTH_REDIRECT_URI:-}
+  TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID:-}
+  TRAKT_CLIENT_SECRET: ${TRAKT_CLIENT_SECRET:-}
+  TRAKT_REDIRECT_URI: ${TRAKT_REDIRECT_URI:-}
   # Operator details for the privacy policy; empty values are shown as missing on /privacy.
   LEGAL_NAME: ${LEGAL_NAME:-}
   LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
@@ -101,14 +104,24 @@ services:
       target: support-api
     image: ${FILMARY_IMAGE_PREFIX:-filmary}-support-api:${FILMARY_VERSION:-local}
     environment:
-      <<: *app-env
+      NODE_ENV: development
       PORT: 4001
       DATABASE_URL: postgresql://filmary_support:${SUPPORT_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
+      REDIS_URL: redis://support:${SUPPORT_REDIS_PASSWORD:?Run pnpm env:init}@redis:6379
       APP_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+      SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
       AUTH_COOKIE_NAMESPACE: support
+      OIDC_ISSUER: ${IDENTITY_ORIGIN:-http://localhost:4181}/realms/filmary
+      OIDC_INTERNAL_ORIGIN: http://identity:8080
       OIDC_CLIENT_ID: filmary-support
       OIDC_CLIENT_SECRET: ${SUPPORT_OIDC_CLIENT_SECRET:?Run pnpm env:init}
       SESSION_ENCRYPTION_KEY: ${SUPPORT_SESSION_ENCRYPTION_KEY:?Run pnpm env:init}
+      STAFF_STEP_UP_ACR: ${STAFF_STEP_UP_ACR:-}
+      LEGAL_NAME: ${LEGAL_NAME:-}
+      LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+      LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+      BETA_GATE: ${BETA_GATE:-off}
+      OPEN_BETA: ${OPEN_BETA:-off}
     depends_on:
       support-db-access: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -339,13 +352,12 @@ services:
     image: redis:8.2.11-alpine@sha256:da23c2478319ceb4903857d77a2fd7aa5137d9e9d4c8165dafbacedac6403e95
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Run pnpm env:init}
-    command:
-      [
-        sh,
-        -c,
-        'exec redis-server --appendonly yes --appendfsync everysec --maxmemory ${REDIS_MAXMEMORY:-512mb} --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"',
-      ]
-    volumes: [redis-data:/data]
+      SUPPORT_REDIS_PASSWORD: ${SUPPORT_REDIS_PASSWORD:?Run pnpm env:init}
+      REDIS_MAXMEMORY: ${REDIS_MAXMEMORY:-512mb}
+    command: [sh, /usr/local/bin/filmary-redis.sh]
+    volumes:
+      - redis-data:/data
+      - ./infrastructure/docker/redis.sh:/usr/local/bin/filmary-redis.sh:ro
     restart: unless-stopped
     healthcheck:
       test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']

@@ -1,17 +1,21 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Upload, LoaderCircle } from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
 import {
+  archiveAreas,
   exportFormat,
   exportFormatSections,
+  type ArchiveArea,
   type ExportOptions,
   type ExportSection,
 } from '@filmary/contracts';
 import type {
   DataTransfer,
   ImportPreviewRow,
+  TransferExtra,
   TransferOptions,
   TransferState,
 } from '@filmary/contracts';
@@ -37,6 +41,8 @@ const fields = [
   'review',
   'favorite',
   'list',
+  'season',
+  'episode',
 ] as const;
 
 function ExportForm({
@@ -131,6 +137,13 @@ function ExportForm({
   );
 }
 
+const fileHints = {
+  letterboxd: 'transfer.fileHintLetterboxd',
+  spreadsheet: 'transfer.fileHintSpreadsheet',
+  trakt: 'transfer.fileHintTrakt',
+  filmary: 'transfer.fileHintFilmary',
+} as const satisfies Record<TransferOptions['source'], MessageKey>;
+
 export function DataTransfersSection() {
   const { session } = useSession();
   const { t, error: describe, f } = useI18n();
@@ -148,6 +161,7 @@ export function DataTransfersSection() {
   const [page, setPage] = useState(1);
   const [reviewOnly, setReviewOnly] = useState(true);
   const [skipUnresolved, setSkipUnresolved] = useState(false);
+  const [areas, setAreas] = useState<ArchiveArea[]>([...archiveAreas]);
   const requestedExport = useRef<string | null>(null);
   const jobHeading = useRef<HTMLHeadingElement>(null);
   const transfers = useQuery({
@@ -170,6 +184,7 @@ export function DataTransfersSection() {
   useEffect(() => {
     setPage(1);
     setSkipUnresolved(false);
+    setAreas([...archiveAreas]);
     setVisibility(job?.visibility ?? 'PRIVATE');
     setMergePolicy(job?.mergePolicy ?? 'KEEP');
   }, [job?.id]);
@@ -185,6 +200,9 @@ export function DataTransfersSection() {
         predicate: (q) => q.queryKey[0] !== 'data-transfers' && q.queryKey[0] !== 'transfer-rows',
       });
   }, [job?.status, client]);
+  const extrasSelected = Object.entries(job?.summary.extras ?? {}).some(
+    ([area, counts]) => areas.includes(area as ArchiveArea) && counts.total > 0,
+  );
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setError('');
@@ -236,6 +254,13 @@ export function DataTransfersSection() {
     setSelected(created.id);
   }
   const state = (status: TransferState) => t(('transfer.state.' + status) as MessageKey);
+  // Transfers created by the account connections carry a readable name instead of a file name.
+  const named: Record<string, MessageKey> = {
+    'trakt-sync.json.gz': 'transfer.name.traktSync',
+    'trakt-account.json.gz': 'transfer.name.traktAccount',
+    'tmdb-account.json.gz': 'transfer.name.tmdbAccount',
+  };
+  const title = (filename: string) => (named[filename] ? t(named[filename]) : filename);
   const visibilityLabel = (value: TransferOptions['visibility']) =>
     t(
       value === 'PRIVATE'
@@ -276,7 +301,9 @@ export function DataTransfersSection() {
             onValueChange={(value) => setSource(value as TransferOptions['source'])}
           >
             <option value="letterboxd">Letterboxd</option>
+            <option value="trakt">Trakt</option>
             <option value="spreadsheet">{t('transfer.spreadsheet')}</option>
+            <option value="filmary">{t('transfer.filmaryArchive')}</option>
           </Select>
         </label>
         {source === 'spreadsheet' && (
@@ -324,16 +351,23 @@ export function DataTransfersSection() {
           </>
         )}
       </div>
+      {source === 'trakt' && (
+        <p className="small muted">
+          <Link href="/settings?section=connections" className="text-link">
+            {t('traktc.orConnect')}
+          </Link>
+        </p>
+      )}
       <ImportFileInput
         file={file}
         disabled={busy || !!active}
-        hint={t(
-          source === 'letterboxd' ? 'transfer.fileHintLetterboxd' : 'transfer.fileHintSpreadsheet',
-        )}
+        hint={t(fileHints[source])}
         onChange={(chosen) => {
           setFile(chosen);
           setError('');
           if (chosen && /\.xlsx$/i.test(chosen.name)) setSource('spreadsheet');
+          else if (chosen && /^filmary(-export)?\.(zip|json)$/i.test(chosen.name))
+            setSource('filmary');
         }}
       />
       <div className="transfer-visibility">
@@ -368,6 +402,7 @@ export function DataTransfersSection() {
       <details className="transfer-format-help">
         <summary>{t('transfer.formatHelp')}</summary>
         <p className="muted small">{t('transfer.formats')}</p>
+        <p className="muted small">{t('transfer.formatsMore')}</p>
       </details>
       <div className="settings-actions">
         <Button
@@ -390,7 +425,7 @@ export function DataTransfersSection() {
           <Select label={t('transfer.history')} value={job?.id ?? ''} onValueChange={setSelected}>
             {items.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.filename} · {state(item.status)}
+                {title(item.filename)} · {state(item.status)}
               </option>
             ))}
           </Select>
@@ -400,7 +435,7 @@ export function DataTransfersSection() {
         <div className="transfer-job">
           <div className="transfer-job-heading">
             <h3 ref={jobHeading} tabIndex={-1}>
-              {job.filename}
+              {title(job.filename)}
             </h3>
             <span role="status">
               {running.includes(job.status) && <LoaderCircle size={15} className="spin" />}
@@ -446,6 +481,14 @@ export function DataTransfersSection() {
                       : (job.summary.applied ?? 0)
                   }
                   aria-label={t('transfer.progress')}
+                />
+              )}
+              {job.summary.extras && (
+                <ArchiveExtras
+                  job={job}
+                  areas={areas}
+                  onChange={setAreas}
+                  disabled={busy || job.status !== 'PREVIEW'}
                 />
               )}
               {!!job.summary.warnings?.length && (
@@ -530,14 +573,25 @@ export function DataTransfersSection() {
               )}
               <p className="small muted">{t('transfer.confirmHint')}</p>
               <Button
-                disabled={busy || !job.summary.ready || (job.summary.review > 0 && !skipUnresolved)}
+                disabled={
+                  busy ||
+                  (!job.summary.ready && !extrasSelected) ||
+                  (job.summary.review > 0 && !skipUnresolved)
+                }
                 onClick={() =>
                   void run(() =>
-                    send(job.id + '/confirm', 'POST', { skipUnresolved, visibility, mergePolicy }),
+                    send(job.id + '/confirm', 'POST', {
+                      skipUnresolved,
+                      visibility,
+                      mergePolicy,
+                      ...(job.summary.extras ? { areas } : {}),
+                    }),
                   )
                 }
               >
-                {t('transfer.confirm', { count: job.summary.ready })}
+                {job.summary.ready
+                  ? t('transfer.confirm', { count: job.summary.ready })
+                  : t('transfer.archive.confirmOnly')}
               </Button>
             </>
           )}
@@ -570,7 +624,8 @@ export function DataTransfersSection() {
             )}
             {job.kind === 'IMPORT' &&
               ['COMPLETED', 'FAILED', 'CANCELLED'].includes(job.status) &&
-              job.summary.applied > 0 && (
+              (job.summary.applied > 0 ||
+                Object.values(job.summary.extras ?? {}).some((area) => area.applied > 0)) && (
                 <details className="transfer-undo">
                   <summary>{t('transfer.undo')}</summary>
                   <p className="small muted">{t('transfer.undoHint')}</p>
@@ -589,6 +644,85 @@ export function DataTransfersSection() {
     </section>
   );
 }
+/** Archive areas beyond titles: choose before the import, outcome afterwards. */
+function ArchiveExtras({
+  job,
+  areas,
+  onChange,
+  disabled,
+}: {
+  job: DataTransfer;
+  areas: ArchiveArea[];
+  onChange: (areas: ArchiveArea[]) => void;
+  disabled: boolean;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const preview = job.status === 'PREVIEW';
+  const items = useQuery({
+    queryKey: ['transfer-extras', job.id, job.status, job.summary.extras],
+    enabled: open,
+    queryFn: () => api<{ items: TransferExtra[] }>(`/me/transfers/${job.id}/extras`),
+  });
+  const present = archiveAreas.filter((area) => (job.summary.extras?.[area]?.total ?? 0) > 0);
+  return (
+    <fieldset className="transfer-archive">
+      <legend>{t('transfer.archive.title')}</legend>
+      {preview && <p className="small muted">{t('transfer.archive.hint')}</p>}
+      {present.map((area) => {
+        const counts = job.summary.extras![area]!;
+        return (
+          <div key={area} className="transfer-archive-area">
+            {preview ? (
+              <label className="transfer-checkbox">
+                <input
+                  type="checkbox"
+                  checked={areas.includes(area)}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    onChange(e.target.checked ? [...areas, area] : areas.filter((a) => a !== area))
+                  }
+                />
+                <span>
+                  <strong>{t(`transfer.archive.area.${area}`)}</strong> ·{' '}
+                  {t('transfer.archive.count', { count: counts.total })}
+                </span>
+              </label>
+            ) : (
+              <p>
+                <strong>{t(`transfer.archive.area.${area}`)}</strong> ·{' '}
+                {t('transfer.archive.result', {
+                  applied: counts.applied,
+                  skipped: counts.skipped,
+                })}
+                {counts.undone > 0 &&
+                  ' · ' + t('transfer.archive.undone', { count: counts.undone })}
+              </p>
+            )}
+            {preview && <p className="small muted">{t(`transfer.archive.area.${area}.hint`)}</p>}
+          </div>
+        );
+      })}
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>{t('transfer.archive.details')}</summary>
+        <ul className="transfer-archive-items">
+          {items.data?.items.map((item) => (
+            <li key={item.id}>
+              <span>
+                {item.kind === 'SETTINGS' ? t('transfer.archive.area.settings') : item.label}
+              </span>
+              <span className="muted small">
+                {t(`transfer.archive.status.${item.status}`)}
+                {item.message ? ' – ' + item.message : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </fieldset>
+  );
+}
+
 function PreviewRow({
   row,
   disabled,
@@ -629,6 +763,16 @@ function PreviewRow({
             </>
           )}
         </p>
+        {!!(row.payload.episodes?.length || row.payload.episodeRatings?.length) && (
+          <p className="small muted">
+            {t('transfer.episodeSummary', {
+              episodes: new Set(row.payload.episodes?.map((e) => e.season + 'x' + e.number)).size,
+              ratings:
+                (row.payload.episodeRatings?.length ?? 0) +
+                (row.payload.seasonRatings?.length ?? 0),
+            })}
+          </p>
+        )}
         {row.existingEntry && (
           <p className="transfer-existing small">
             {t('transfer.existingEntry', {

@@ -44,6 +44,11 @@ export function Providers({ children, locale }: { children: ReactNode; locale: L
     () =>
       new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }),
   );
+  useEffect(() => {
+    // Installable app with an offline page; the worker caches no personal data (public/sw.js).
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  }, []);
   return (
     <QueryClientProvider client={client}>
       <SessionProvider locale={locale}>

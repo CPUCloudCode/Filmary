@@ -8,7 +8,7 @@ import {
   type ExceptionFilter,
   type ArgumentsHost,
 } from '@nestjs/common';
-import { parseEnvironment, type Environment } from '@filmary/config';
+import { parseEnvironment, SUPPORT_REDIS_PREFIX, type Environment } from '@filmary/config';
 import { createDatabase, type PrismaClient } from '@filmary/database';
 import { Redis } from 'ioredis';
 import pino, { type Logger } from 'pino';
@@ -50,6 +50,7 @@ class Connections implements OnModuleDestroy {
       inject: [ENV, LOG],
       useFactory: (env: Environment, log: Logger) => {
         const redis = new Redis(env.REDIS_URL, {
+          keyPrefix: env.AUTH_COOKIE_NAMESPACE === 'support' ? SUPPORT_REDIS_PREFIX : '',
           maxRetriesPerRequest: 1,
           connectTimeout: 5000,
           commandTimeout: 4000,
