@@ -109,6 +109,34 @@ export class SpoilerService {
   }
 
   /**
+   * Strict spoiler mode: for a series in the own library that is not completed, the seasons
+   * the viewer has started and the regular episodes seen (`season:number`). Null when the
+   * switch is off or nothing is hidden.
+   */
+  async strict(
+    viewerId: string | null,
+    mediaId: string,
+  ): Promise<{ started: Set<number>; seen: Set<string> } | null> {
+    if (!viewerId) return null;
+    const [user, entry] = await Promise.all([
+      this.db.user.findUnique({ where: { id: viewerId }, select: { strictSpoilers: true } }),
+      this.db.userMediaEntry.findUnique({
+        where: { userId_mediaId: { userId: viewerId, mediaId } },
+        select: { status: true },
+      }),
+    ]);
+    if (!user?.strictSpoilers || !entry?.status || entry.status === 'COMPLETED') return null;
+    const rows = await this.db.episodeProgress.findMany({
+      where: { userId: viewerId, episode: { mediaId } },
+      select: { episode: { select: { number: true, season: { select: { number: true } } } } },
+    });
+    return {
+      started: new Set(rows.map((row) => row.episode.season.number)),
+      seen: new Set(rows.map((row) => row.episode.season.number + ':' + row.episode.number)),
+    };
+  }
+
+  /**
    * Episode shield: unseen episodes of a series the viewer tracks (any status), when the
    * personal switch is on. Returns the episode ids to redact, or null when nothing is hidden.
    */

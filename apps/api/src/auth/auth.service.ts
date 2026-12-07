@@ -6,6 +6,7 @@ import {
   Inject,
   UnauthorizedException,
   ForbiddenException,
+  HttpException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import * as oidc from 'openid-client';
@@ -23,6 +24,8 @@ import {
   type Logger,
 } from '../platform.js';
 import { safeReturnPath } from '@filmary/utils';
+import { effectiveStaffRoles, permissionsFor, type StaffIdentity } from '@filmary/contracts';
+import { SUPPORT_REDIS_PREFIX } from '@filmary/config';
 import { imageSelect, toProfile } from '../users/access.js';
 import { deviceLabel } from './device.js';
 import {
@@ -36,6 +39,7 @@ import {
   sessionLifetime,
   sessionMatchesClient,
   staffSessionFresh,
+  staffVerificationFresh,
 } from './session-lifecycle.js';
 import { activeRestriction, activeSanction } from '../users/sanctions.js';
 export type { AuthSession };
@@ -46,9 +50,11 @@ type Transaction = {
   verifier: string;
   returnTo: string;
   /** Keycloak application-initiated action instead of a normal sign-in. */
-  action?: 'delete_account';
+  action?: 'delete_account' | 'staff_verify';
+  sessionHash?: string;
 };
 const REFRESH_LOCK_SECONDS = 15;
+const AUTH_TRANSACTION_SECONDS = 600;
 export function sessionHash(value: string) {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -57,42 +63,48 @@ export function sessionHash(value: string) {
  * logout, `user-sessions:<userId>` lists an account's sessions (devices).
  */
 class RedisSessionStore implements SessionStore {
-  constructor(private readonly redis: Redis) {}
+  constructor(
+    private readonly redis: Redis,
+    private readonly prefix = '',
+  ) {}
   async read(hash: string) {
-    const raw = await this.redis.get('session:' + hash);
+    const raw = await this.redis.get(this.prefix + 'session:' + hash);
     return raw ? (JSON.parse(raw) as AuthSession) : null;
   }
   /** Adds to an index set and never shortens its lifetime below another member's. */
   private async index(key: string, hash: string, ttl: number) {
+    key = this.prefix + key;
     await this.redis.sadd(key, hash);
     if (!(await this.redis.expire(key, ttl, 'GT'))) await this.redis.expire(key, ttl, 'NX');
   }
   async write(hash: string, session: AuthSession, ttl: number | 'keep') {
     const value = JSON.stringify(session);
+    const key = this.prefix + 'session:' + hash;
     const stored =
       ttl === 'keep'
-        ? await this.redis.set('session:' + hash, value, 'KEEPTTL', 'XX')
-        : await this.redis.set('session:' + hash, value, 'EX', ttl, 'XX');
+        ? await this.redis.set(key, value, 'KEEPTTL', 'XX')
+        : await this.redis.set(key, value, 'EX', ttl, 'XX');
     if (stored && ttl !== 'keep') {
-      if (session.sid) await this.redis.expire('sid:' + sessionHash(session.sid), ttl, 'GT');
+      if (session.sid)
+        await this.redis.expire(this.prefix + 'sid:' + sessionHash(session.sid), ttl, 'GT');
       // Also picks up sessions created before the device index existed.
       await this.index('user-sessions:' + session.userId, hash, ttl);
     }
     return stored === 'OK';
   }
   async create(hash: string, session: AuthSession, ttl: number) {
-    await this.redis.set('session:' + hash, JSON.stringify(session), 'EX', ttl);
+    await this.redis.set(this.prefix + 'session:' + hash, JSON.stringify(session), 'EX', ttl);
     await this.index('user-sessions:' + session.userId, hash, ttl);
     if (session.sid) await this.index('sid:' + sessionHash(session.sid), hash, ttl);
   }
   async remove(hash: string, session: AuthSession) {
-    await this.redis.del('session:' + hash);
-    await this.redis.srem('user-sessions:' + session.userId, hash);
-    if (session.sid) await this.redis.srem('sid:' + sessionHash(session.sid), hash);
+    await this.redis.del(this.prefix + 'session:' + hash);
+    await this.redis.srem(this.prefix + 'user-sessions:' + session.userId, hash);
+    if (session.sid) await this.redis.srem(this.prefix + 'sid:' + sessionHash(session.sid), hash);
   }
   /** Live sessions of an account; expired entries are pruned from the index. */
   async forUser(userId: string) {
-    const key = 'user-sessions:' + userId;
+    const key = this.prefix + 'user-sessions:' + userId;
     const hashes = await this.redis.smembers(key);
     const found: { hash: string; session: AuthSession }[] = [];
     for (const hash of hashes) {
@@ -105,7 +117,7 @@ class RedisSessionStore implements SessionStore {
   async lock(hash: string) {
     const token = randomBytes(16).toString('hex');
     const acquired = await this.redis.set(
-      'session-refresh:' + hash,
+      this.prefix + 'session-refresh:' + hash,
       token,
       'EX',
       REFRESH_LOCK_SECONDS,
@@ -118,7 +130,7 @@ class RedisSessionStore implements SessionStore {
     await this.redis.eval(
       "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0",
       1,
-      'session-refresh:' + hash,
+      this.prefix + 'session-refresh:' + hash,
       token,
     );
   }
@@ -146,7 +158,9 @@ export class AuthService {
   readonly secure: boolean;
   readonly cookieName: string;
   readonly transactionName: string;
+  readonly suspensionName: string;
   private readonly sessions: RedisSessionStore;
+  private readonly supportSessions?: RedisSessionStore;
   constructor(
     @Inject(ENV) readonly env: Environment,
     @Inject(DB) readonly db: PrismaClient,
@@ -157,7 +171,10 @@ export class AuthService {
     const name = env.AUTH_COOKIE_NAMESPACE === 'support' ? 'filmary_support' : 'filmary';
     this.cookieName = this.secure ? '__Host-' + name : name + '_session';
     this.transactionName = this.secure ? '__Host-' + name + '_tx' : name + '_tx';
+    this.suspensionName = this.secure ? '__Host-' + name + '_suspension' : name + '_suspension';
     this.sessions = new RedisSessionStore(redis);
+    if (env.AUTH_COOKIE_NAMESPACE === 'web')
+      this.supportSessions = new RedisSessionStore(redis, SUPPORT_REDIS_PREFIX);
   }
   readonly fetchOidc: typeof fetch = async (input, init) => {
     const url = new URL(input instanceof globalThis.Request ? input.url : String(input));
@@ -251,7 +268,12 @@ export class AuthService {
       ttl: sessionLifetime(tokens.refresh_expires_in).ttl,
     };
   }
-  async login(req: Request, res: Response, action?: Transaction['action']) {
+  async login(
+    req: Request,
+    res: Response,
+    action?: Transaction['action'],
+    currentSessionHash?: string,
+  ) {
     const configuration = await this.configuration();
     const handle = randomBytes(32).toString('base64url');
     const transaction: Transaction = {
@@ -261,9 +283,18 @@ export class AuthService {
       verifier: oidc.randomPKCECodeVerifier(),
       returnTo: safeReturnPath(req.query.returnTo),
       ...(action ? { action } : {}),
+      ...(currentSessionHash ? { sessionHash: currentSessionHash } : {}),
     };
-    await this.redis.set('oidc:' + sessionHash(handle), JSON.stringify(transaction), 'EX', 600);
-    res.cookie(this.transactionName, handle, { ...this.cookieOptions(), maxAge: 600000 });
+    await this.redis.set(
+      'oidc:' + sessionHash(handle),
+      JSON.stringify(transaction),
+      'EX',
+      AUTH_TRANSACTION_SECONDS,
+    );
+    res.cookie(this.transactionName, handle, {
+      ...this.cookieOptions(),
+      maxAge: AUTH_TRANSACTION_SECONDS * 1000,
+    });
     const url = oidc.buildAuthorizationUrl(configuration, {
       redirect_uri: this.env.APP_ORIGIN + '/api/auth/callback',
       scope: 'openid profile email',
@@ -274,7 +305,15 @@ export class AuthService {
       // Opens Keycloak's registration form directly (OIDC prompt=create).
       ...(req.query.register === '1' && !action ? { prompt: 'create' } : {}),
       // Keycloak asks for its own confirmation before running the action.
-      ...(action ? { kc_action: action } : {}),
+      ...(action === 'delete_account' ? { kc_action: action } : {}),
+      ...(action === 'staff_verify'
+        ? {
+            max_age: '0',
+            claims: JSON.stringify({
+              id_token: { acr: { essential: true, values: [this.env.STAFF_STEP_UP_ACR] } },
+            }),
+          }
+        : {}),
       ui_locales: requestLocale(req),
     });
     res.redirect(url.href);
@@ -285,6 +324,27 @@ export class AuthService {
    */
   deleteLogin(req: Request, res: Response) {
     return this.login(req, res, 'delete_account');
+  }
+  async staffVerify(req: Request, res: Response) {
+    if (this.env.AUTH_COOKIE_NAMESPACE !== 'support' || !this.env.STAFF_STEP_UP_ACR)
+      throw new ForbiddenException('Die Staff-Bestätigung steht hier nicht zur Verfügung.');
+    const session = await this.require(req);
+    const hash = this.currentSessionHash(req);
+    if (!hash || !session.staff.permissions.length)
+      throw new ForbiddenException('Diese Staff-Berechtigung fehlt.');
+    return this.login(req, res, 'staff_verify', hash);
+  }
+  assertStaffVerification(session: AuthSession) {
+    if (this.env.STAFF_STEP_UP_ACR && !staffVerificationFresh(session))
+      throw new HttpException('Bitte bestätige diese Aktion mit deinem zweiten Faktor.', 428);
+  }
+  async suspension(req: Request) {
+    const value: unknown = req.cookies?.[this.suspensionName];
+    if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value))
+      return { restriction: null, contact: this.env.LEGAL_EMAIL || null };
+    const userId = await this.redis.get('suspension:' + sessionHash(value));
+    const restriction = userId ? await activeRestriction(this.db, userId, 'SUSPEND') : null;
+    return { restriction, contact: this.env.LEGAL_EMAIL || null };
   }
   async callback(req: Request, res: Response) {
     const handle = req.cookies?.[this.transactionName] as string | undefined;
@@ -318,9 +378,12 @@ export class AuthService {
           expectedState: tx.state,
           expectedNonce: tx.nonce,
           idTokenExpected: true,
+          ...(tx.action === 'staff_verify' ? { maxAge: 0 } : {}),
         },
       );
     } catch {
+      if (tx.action === 'staff_verify')
+        throw new ForbiddenException('Die Staff-Bestätigung konnte nicht abgeschlossen werden.');
       throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
     }
     const claims = tokens.claims();
@@ -328,17 +391,38 @@ export class AuthService {
     const payload = await this.verifyTokens(configuration, tokens);
     if (payload.sub !== claims.sub)
       throw new UnauthorizedException('Die Token-Identitäten stimmen nicht überein.');
+    const verification = tx.action === 'staff_verify';
+    const previous = verification ? await this.session(req) : null;
+    if (
+      verification &&
+      (!this.env.STAFF_STEP_UP_ACR ||
+        claims.acr !== this.env.STAFF_STEP_UP_ACR ||
+        !previous?.staff.permissions.length ||
+        previous.subject !== claims.sub ||
+        !tx.sessionHash ||
+        this.currentSessionHash(req) !== tx.sessionHash)
+    )
+      throw new ForbiddenException('Die Staff-Bestätigung benötigt dieselbe Identität und MFA.');
+    const roles = realmRoles(payload);
     const user = await this.provision(claims.sub, claims.preferred_username, claims.given_name, {
       email: verifiedEmail(claims.email, claims.email_verified),
       locale: requestLocale(req),
+      staffRealmRoles: roles,
     });
     const suspension = await activeRestriction(this.db, user.id, 'SUSPEND');
     if (suspension) {
-      const target = new URLSearchParams({
-        reason: suspension.reason,
-        ...(suspension.endsAt ? { until: suspension.endsAt } : {}),
+      const handle = randomBytes(32).toString('base64url');
+      await this.redis.set(
+        'suspension:' + sessionHash(handle),
+        user.id,
+        'EX',
+        AUTH_TRANSACTION_SECONDS,
+      );
+      res.cookie(this.suspensionName, handle, {
+        ...this.cookieOptions(),
+        maxAge: AUTH_TRANSACTION_SECONDS * 1000,
       });
-      return res.redirect('/account-suspended?' + target);
+      return res.redirect('/account-suspended');
     }
     const key = this.env.SESSION_ENCRYPTION_KEY;
     const { ttl, persistent } = sessionLifetime(tokens.refresh_expires_in);
@@ -348,7 +432,7 @@ export class AuthService {
       clientId: this.env.OIDC_CLIENT_ID,
       userId: user.id,
       csrf: randomBytes(32).toString('base64url'),
-      roles: realmRoles(payload),
+      roles,
       idToken: encrypt(tokens.id_token, key),
       sid: typeof payload.sid === 'string' ? payload.sid : null,
       subject: claims.sub,
@@ -356,10 +440,13 @@ export class AuthService {
       persistent,
       revalidateAt: now + SESSION_REVALIDATE_MS,
       validatedAt: now,
+      ...(verification ? { staffVerifiedAt: now } : {}),
       createdAt: now,
       device: deviceLabel(req.get('user-agent')),
     };
     await this.sessions.create(sessionHash(value), session, ttl);
+    if (previous && tx.sessionHash) await this.sessions.remove(tx.sessionHash, previous);
+    res.clearCookie(this.suspensionName, this.cookieOptions());
     this.setSessionCookie(res, value, persistent, ttl);
     res.redirect(tx.returnTo);
   }
@@ -368,7 +455,7 @@ export class AuthService {
     subject: string,
     preferredUsername: unknown,
     givenName: unknown,
-    contact: { email: string | null; locale: string },
+    contact: { email: string | null; locale: string; staffRealmRoles: string[] },
   ) {
     const identity = { issuer: this.env.OIDC_ISSUER, subject };
     const initial = initialProfileIdentity(
@@ -381,31 +468,33 @@ export class AuthService {
         attempt === 0
           ? initial.username
           : initial.username.slice(0, 15) + '_' + randomBytes(4).toString('hex');
-      try {
-        return await this.db.user.upsert({
-          where: { issuer_subject: identity },
-          update: contact,
-          create: {
-            ...identity,
-            ...contact,
-            id: randomUUID(),
-            username,
-            displayName: initial.displayName,
-            // Set once: the launch phase stays with the account even after the phase ends.
-            earlyAccess: earlyAccessFor(this.env),
-            audit: { create: { action: 'identity.provisioned' } },
-          },
+      const user = await this.db.$transaction(async (tx) => {
+        const [existing] = await tx.user.updateManyAndReturn({
+          where: identity,
+          data: contact,
+          select: { id: true },
         });
-      } catch (error) {
-        if (
-          attempt === 2 ||
-          !error ||
-          typeof error !== 'object' ||
-          !('code' in error) ||
-          error.code !== 'P2002'
-        )
-          throw error;
-      }
+        if (existing) return existing;
+        // Name the writable columns so Prisma's array defaults never initialize privileged roles.
+        const [created] = await tx.$queryRaw<{ id: string }[]>`
+          INSERT INTO "User" (
+            id, issuer, subject, username, "displayName", email, locale,
+            "staffRealmRoles", "earlyAccess", "updatedAt"
+          ) VALUES (
+            ${randomUUID()}::uuid, ${identity.issuer}, ${subject}, ${username},
+            ${initial.displayName}, ${contact.email}, ${contact.locale},
+            ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(contact.staffRealmRoles)}::jsonb)),
+            ${earlyAccessFor(this.env)}::"EarlyAccess", now()
+          ) ON CONFLICT DO NOTHING RETURNING id
+        `;
+        if (created)
+          await tx.auditEvent.create({
+            data: { userId: created.id, action: 'identity.provisioned' },
+            select: { id: true },
+          });
+        return created;
+      });
+      if (user) return user;
     }
     throw new ServiceUnavailableException('Das Profil konnte nicht angelegt werden.');
   }
@@ -432,6 +521,15 @@ export class AuthService {
         // Slide the persistent cookie together with the server-side lifetime.
         if (result.session.persistent && req.res && !req.res.headersSent)
           this.setSessionCookie(req.res, value, true, result.ttl);
+        await this.db.user
+          .updateMany({
+            where: {
+              id: result.session.userId,
+              NOT: { staffRealmRoles: { equals: result.session.roles } },
+            },
+            data: { staffRealmRoles: result.session.roles },
+          })
+          .catch(() => this.log.warn('Keycloak staff role inventory update failed'));
         return result.session;
       case 'unchanged':
         return result.session;
@@ -449,7 +547,7 @@ export class AuthService {
         return null;
     }
   }
-  async session(req: Request): Promise<AuthSession | null> {
+  async session(req: Request): Promise<(AuthSession & { staff: StaffIdentity }) | null> {
     const session = await this.rawSession(req);
     if (!session) return null;
     const user = await this.db.user.findUnique({
@@ -469,13 +567,18 @@ export class AuthService {
         req.res.clearCookie(this.cookieName, this.cookieOptions());
       return null;
     }
-    const roles = new Set<string>();
-    if (staffSessionFresh(session)) {
-      for (const role of session.roles) roles.add(role);
-      for (const role of user.staffRoles) roles.add(role.toLowerCase());
-      if (user.staffOwnership || user.staffRoles.includes('ADMIN')) roles.add('admin');
-    }
-    return { ...session, roles: [...roles] };
+    const fresh = staffSessionFresh(session);
+    const owner = fresh && !!user.staffOwnership;
+    const roles = fresh ? effectiveStaffRoles(user.staffRoles, session.roles) : [];
+    const staff: StaffIdentity = {
+      userId: session.userId,
+      owner,
+      roles,
+      permissions: permissionsFor(roles, owner),
+    };
+    const effectiveRoles = roles.map((role) => role.toLowerCase());
+    if (owner && !effectiveRoles.includes('admin')) effectiveRoles.push('admin');
+    return { ...session, roles: effectiveRoles, staff };
   }
   async require(req: Request) {
     const session = await this.session(req);
@@ -524,8 +627,24 @@ export class AuthService {
     return value && /^[A-Za-z0-9_-]{43}$/.test(value) ? sessionHash(value) : null;
   }
   /** All live sessions (devices) of an account. */
-  listSessions(userId: string) {
-    return this.sessions.forUser(userId);
+  async listSessions(userId: string) {
+    const [current, support] = await Promise.all([
+      this.sessions.forUser(userId),
+      this.supportSessions?.forUser(userId) ?? [],
+    ]);
+    return [
+      ...current.filter(({ session }) =>
+        sessionMatchesClient(session, this.env.OIDC_CLIENT_ID, !!this.supportSessions),
+      ),
+      ...support.filter(({ session }) => session.clientId === 'filmary-support'),
+    ];
+  }
+  removeSession(hash: string, session: AuthSession) {
+    const store =
+      session.clientId === 'filmary-support'
+        ? (this.supportSessions ?? this.sessions)
+        : this.sessions;
+    return store.remove(hash, session);
   }
   /**
    * Ends app sessions and revokes their refresh tokens at Keycloak (best effort), so the device
@@ -534,11 +653,15 @@ export class AuthService {
   async endSessions(userId: string, hashes: string[]) {
     const configuration = await this.configuration().catch(() => null);
     let ended = 0;
-    for (const { hash, session } of await this.sessions.forUser(userId)) {
+    for (const { hash, session } of await this.listSessions(userId)) {
       if (!hashes.includes(hash)) continue;
-      await this.sessions.remove(hash, session);
+      await this.removeSession(hash, session);
       ended++;
-      if (configuration && session.refreshToken)
+      if (
+        configuration &&
+        session.refreshToken &&
+        sessionMatchesClient(session, this.env.OIDC_CLIENT_ID, !!this.supportSessions)
+      )
         await oidc
           .tokenRevocation(
             configuration,

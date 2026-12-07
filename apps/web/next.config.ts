@@ -5,7 +5,13 @@ const config: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
     return process.env.API_INTERNAL_URL
-      ? [{ source: '/api/:path*', destination: process.env.API_INTERNAL_URL + '/api/:path*' }]
+      ? [
+          { source: '/api/:path*', destination: process.env.API_INTERNAL_URL + '/api/:path*' },
+          {
+            source: '/.well-known/oauth-authorization-server',
+            destination: process.env.API_INTERNAL_URL + '/.well-known/oauth-authorization-server',
+          },
+        ]
       : [];
   },
   async headers() {
@@ -24,6 +30,13 @@ const config: NextConfig = {
             value:
               "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https:; font-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
           },
+        ],
+      },
+      {
+        source: '/oauth/:path*',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'no-store' },
         ],
       },
     ];

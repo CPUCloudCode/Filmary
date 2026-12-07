@@ -306,6 +306,7 @@ function Footer() {
         { href: '/privacy', key: 'footer.privacy' },
         { href: '/copyright', key: 'footer.copyright' },
         { href: '/roadmap', key: 'footer.roadmap' },
+        { href: '/developers', key: 'developer.title' },
         { href: '/support', key: 'menu.support' },
         { href: '/rankings', key: 'nav.rankings' },
         { href: '/site-stats', key: 'nav.siteStats' },

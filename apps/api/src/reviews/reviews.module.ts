@@ -48,6 +48,7 @@ import {
 import { threadContext } from './thread.js';
 import { reviewPreview } from './preview.js';
 import { assertCanPublish } from '../users/sanctions.js';
+import { lockReportTarget, publishReportOutcome } from '../support/report-outcome.js';
 import { SpoilersModule, SpoilerService } from '../spoilers/spoilers.module.js';
 
 const uuid = (value: string) => {
@@ -861,6 +862,22 @@ class ReviewModerationController {
     const report = await this.db.reviewReport.findUnique({ where: { id: uuid(id) } });
     if (!report || report.status !== 'OPEN') throw new NotFoundException();
     await this.db.$transaction(async (tx) => {
+      const target = {
+        targetKind: report.commentId ? ('REVIEW_COMMENT' as const) : ('REVIEW' as const),
+        targetId: report.commentId ?? report.reviewId,
+      };
+      await lockReportTarget(tx, target);
+      const current = await tx.reviewReport.findUnique({
+        where: { id: report.id },
+        select: { status: true },
+      });
+      if (current?.status !== 'OPEN') throw new NotFoundException();
+      await publishReportOutcome(
+        tx,
+        target,
+        session.userId,
+        parsed.data.action === 'hide' ? 'remove' : 'dismiss',
+      );
       if (parsed.data.action === 'hide') {
         if (report.commentId)
           await tx.reviewComment.update({

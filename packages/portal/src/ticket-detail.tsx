@@ -168,6 +168,7 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
           !internal &&
           waiting &&
           ticket.kind === 'SUPPORT' &&
+          ticket.targetKind !== 'BOOK_PROPOSAL' &&
           ticket.status !== 'WAITING'
         ) {
           const fresh = await api<SupportTicketDetail>('/support/tickets/' + ticket.id);
@@ -218,7 +219,10 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
         }
       />
       <div className="sp-composer-foot">
-        {staff && !internal && ticket.kind === 'SUPPORT' ? (
+        {staff &&
+        !internal &&
+        ticket.kind === 'SUPPORT' &&
+        ticket.targetKind !== 'BOOK_PROPOSAL' ? (
           <label className="sp-check">
             <input
               type="checkbox"
@@ -267,7 +271,7 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
         : 'reports'
       : 'tickets';
   const eligible = (team.data ?? []).filter((m) =>
-    permissionsFor(m.roles, m.owner).includes(needed),
+    permissionsFor([...m.roles, ...m.realmRoles], m.owner).includes(needed),
   );
   const me: SupportPerson = {
     id: session.user!.id,
@@ -332,18 +336,22 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
         </button>
       </div>
       <SideRow label="Status">
-        <Dropdown
-          label="Status"
-          value={ticket.status}
-          onChange={(value) => update({ status: value }, 'Status geändert')}
-          options={ticketStatuses
-            .filter((s) => !isReport || done || !['RESOLVED', 'CLOSED'].includes(s))
-            .map((s) => ({
-              value: s,
-              label: ticketStatusLabels[s],
-              icon: <ToneDot tone={toneOfTicket(s)} />,
-            }))}
-        />
+        {ticket.targetKind === 'BOOK_PROPOSAL' ? (
+          <TicketStatusBadge status={ticket.status} />
+        ) : (
+          <Dropdown
+            label="Status"
+            value={ticket.status}
+            onChange={(value) => update({ status: value }, 'Status geändert')}
+            options={ticketStatuses
+              .filter((s) => !isReport || done || !['RESOLVED', 'CLOSED'].includes(s))
+              .map((s) => ({
+                value: s,
+                label: ticketStatusLabels[s],
+                icon: <ToneDot tone={toneOfTicket(s)} />,
+              }))}
+          />
+        )}
       </SideRow>
       <SideRow label="Priorität">
         <Dropdown
@@ -493,13 +501,15 @@ function ProposalImage({ path }: { path: string }) {
   if (!src) return null;
   return (
     <a href={src} target="_blank" rel="noreferrer" className="sp-proposal-image">
-      <img src={src} alt="" loading="lazy" />
+      <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" />
     </a>
   );
 }
 /** Book proposals are reviewed in the Filmary app; the ticket shows what and links there. */
 function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
   const images = ticket.target?.images ?? [];
+  const [showExternal, setShowExternal] = useState(false);
+  const visibleImages = images.filter((path) => showExternal || path.startsWith('/'));
   return (
     <section className="sp-card sp-report-card sp-proposal-card">
       <h2>
@@ -515,10 +525,19 @@ function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
                 Freigabe prüfen:
               </p>
               <div>
-                {images.map((path) => (
+                {visibleImages.map((path) => (
                   <ProposalImage key={path} path={path} />
                 ))}
               </div>
+              {visibleImages.length < images.length && (
+                <button
+                  type="button"
+                  className="sp-btn sp-btn-secondary sp-btn-sm"
+                  onClick={() => setShowExternal(true)}
+                >
+                  Externe Bilder laden
+                </button>
+              )}
             </div>
           )}
           <p className="sp-muted">
@@ -790,7 +809,7 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
 }
 
 export function TicketDetailPage({ id, staff = false }: { id: string; staff?: boolean }) {
-  const { session, ready } = useSupport();
+  const { session, ready, run, busy } = useSupport();
   const [page, setPage] = useState(1);
   const [tab, setTab] = useState<'all' | 'messages' | 'history'>('all');
   const query = useTicket(id, page);
@@ -828,7 +847,7 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
         <div className="sp-ticket-main">
           {staff && <CoworkerBanner ticketId={t.id} />}
           {staff && t.kind === 'REPORT' && <Moderation ticket={t} />}
-          {staff && t.targetKind === 'BOOK_PROPOSAL' && <BookProposalCard ticket={t} />}
+          {staff && t.targetKind === 'BOOK_PROPOSAL' && <BookProposalCard key={t.id} ticket={t} />}
           <article className="sp-card sp-ticket-description">
             <header>
               <Avatar name={t.requester?.displayName ?? '?'} size={34} />
@@ -844,6 +863,23 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
               <ReportReasonText text={t.body} />
             ) : (
               <div className="sp-prose">{t.body}</div>
+            )}
+            {!staff && t.notifyOnReply !== null && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={t.notifyOnReply}
+                  disabled={busy}
+                  onChange={(event) =>
+                    void run(
+                      '/support/tickets/' + id + '/reply-mail',
+                      { enabled: event.target.checked },
+                      { method: 'PUT', success: 'E-Mail-Einstellung gespeichert' },
+                    )
+                  }
+                />{' '}
+                Bei Antworten per E-Mail benachrichtigen
+              </label>
             )}
           </article>
           <section className="sp-activity" aria-label="Verlauf">
@@ -917,9 +953,16 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
             <div className="sp-card sp-side-card">
               <h2 className="sp-side-title">Bearbeitungsstand</h2>
               <RequesterProgress status={t.status} />
+              {t.targetKind === 'BOOK_PROPOSAL' && t.target && (
+                <PortalLink href={t.target.href} className="sp-btn sp-btn-secondary sp-btn-sm">
+                  Vorschlag in Filmary öffnen <ArrowUpRight size={14} />
+                </PortalLink>
+              )}
               {t.status === 'WAITING' && (
                 <p className="sp-callout is-accent">
-                  Das Team wartet auf deine Antwort. Schreib einfach unten weiter.
+                  {t.targetKind === 'BOOK_PROPOSAL'
+                    ? 'Die Moderation bittet um Änderungen. In Filmary findest du die Begründung und kannst deinen Vorschlag erneut einreichen.'
+                    : 'Das Team wartet auf deine Antwort. Schreib einfach unten weiter.'}
                 </p>
               )}
               <SideRow label={t.kind === 'REPORT' ? 'Zuständig' : 'Bearbeitet von'}>

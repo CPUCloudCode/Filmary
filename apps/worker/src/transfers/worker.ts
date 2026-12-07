@@ -25,6 +25,24 @@ export async function updateSummary(db: PrismaClient, transferId: string, warnin
     where: { id: transferId },
     select: { summary: true },
   });
+  const extraCounts = await db.importExtra.groupBy({
+    by: ['area', 'status'],
+    where: { transferId },
+    _count: true,
+  });
+  const extras: NonNullable<TransferSummary['extras']> = {};
+  for (const row of extraCounts) {
+    const area = (extras[row.area as keyof typeof extras] ??= {
+      total: 0,
+      applied: 0,
+      skipped: 0,
+      undone: 0,
+    });
+    area.total += row._count;
+    if (row.status === 'APPLIED') area.applied += row._count;
+    if (row.status === 'SKIPPED') area.skipped += row._count;
+    if (row.status === 'UNDONE') area.undone += row._count;
+  }
   const summary: TransferSummary = {
     total: counts.reduce((sum, row) => sum + row._count, 0),
     ready: count('READY'),
@@ -33,6 +51,7 @@ export async function updateSummary(db: PrismaClient, transferId: string, warnin
     applied: count('APPLIED'),
     processed: counts.reduce((sum, row) => sum + (row.status === 'PENDING' ? 0 : row._count), 0),
     warnings: warnings ?? (job.summary as unknown as TransferSummary).warnings ?? [],
+    ...(extraCounts.length ? { extras } : {}),
   };
   await db.dataTransfer.update({ where: { id: transferId }, data: { summary: json(summary) } });
 }
@@ -72,6 +91,16 @@ export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, 
           payload: json(payload),
         })),
       });
+      if (parsed.extras?.length)
+        await tx.importExtra.createMany({
+          data: parsed.extras.map((extra, position) => ({
+            transferId: id,
+            position,
+            area: extra.area,
+            kind: extra.kind,
+            payload: json(extra.payload),
+          })),
+        });
     });
     await updateSummary(db, id, parsed.warnings);
   }
@@ -101,6 +130,11 @@ export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, 
             })
           : null;
         const matchId = matched?.references[0]?.externalId;
+        const payload = row.payload as unknown as ImportPayload;
+        const missing =
+          result.mediaId && matchId && payload.type === 'TV'
+            ? await matcher.ensureEpisodes(result.mediaId, matchId, payload)
+            : 0;
         await db.importRow.update({
           where: { id: row.id },
           data: {
@@ -120,7 +154,9 @@ export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, 
                 : result.candidates,
             ),
             message: result.mediaId
-              ? null
+              ? missing
+                ? `${missing} Episoden sind bei TMDB unter dieser Staffel/Nummer nicht bekannt und werden übersprungen.`
+                : null
               : 'Keine eindeutige Zuordnung. Bitte TMDB-Titel auswählen.',
           },
         });
@@ -135,12 +171,56 @@ export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, 
       await updateSummary(db, id);
     }
     await updateSummary(db, id);
+    if (transferOptions.parse(job.options).autoConfirm) {
+      // Scheduled syncs: apply what matched, skip what needs a decision (undo stays possible).
+      await db.$transaction(async (tx) => {
+        await tx.importRow.updateMany({
+          where: { transferId: id, status: { in: ['PENDING', 'REVIEW'] } },
+          data: {
+            status: 'SKIPPED',
+            message: 'Beim automatischen Abgleich nicht eindeutig zugeordnet.',
+          },
+        });
+        const ready = await tx.importRow.count({ where: { transferId: id, status: 'READY' } });
+        await tx.dataTransfer.updateMany({
+          where: { id, status: 'MATCHING' },
+          data: ready ? { status: 'IMPORTING' } : { status: 'COMPLETED', upload: null },
+        });
+      });
+      await updateSummary(db, id);
+      if (await db.dataTransfer.count({ where: { id, status: 'IMPORTING' } }))
+        await processTransfer(db, matcher, id);
+      return;
+    }
     await db.dataTransfer.updateMany({
       where: { id, status: 'MATCHING' },
       data: { status: 'PREVIEW' },
     });
   } else if (job.status === 'IMPORTING' || job.status === 'UNDOING') {
     const undo = job.status === 'UNDOING';
+    const state = job.status;
+    // Restored extras may refer to restored titles: apply them after, undo them before the rows.
+    const extras = async () => {
+      for (;;) {
+        if (
+          !(await db.dataTransfer.findFirst({
+            where: { id, status: state, expiresAt: { gt: new Date() } },
+            select: { id: true },
+          }))
+        )
+          return false;
+        const extra = await db.importExtra.findFirst({
+          where: { transferId: id, status: undo ? 'APPLIED' : 'PENDING' },
+          orderBy: { position: undo ? 'desc' : 'asc' },
+          select: { id: true },
+        });
+        if (!extra) return true;
+        if (undo) await db.$queryRaw`SELECT filmary_transfer_undo_extra(${extra.id}::uuid)::text`;
+        else await db.$queryRaw`SELECT filmary_transfer_apply_extra(${extra.id}::uuid)::text`;
+        await updateSummary(db, id);
+      }
+    };
+    if (undo && !(await extras())) return;
     for (;;) {
       if (
         !(await db.dataTransfer.findFirst({
@@ -158,6 +238,7 @@ export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, 
       else await db.$queryRaw`SELECT filmary_transfer_apply(${row.id}::uuid)::text`;
       await updateSummary(db, id);
     }
+    if (!undo && !(await extras())) return;
     await db.dataTransfer.updateMany({
       where: { id, status: job.status },
       data: { status: undo ? 'UNDONE' : 'COMPLETED', upload: null },

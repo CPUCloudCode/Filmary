@@ -1,4 +1,4 @@
-import type { WatchEntry, WatchEpisode } from '@filmary/contracts';
+import type { WatchEntry, WatchEpisode, WatchPrecision } from '@filmary/contracts';
 import { localDay } from './progress.js';
 
 export type EventRow = {
@@ -8,6 +8,7 @@ export type EventRow = {
   runtimeMinutes: number;
   batchId: string | null;
   backfill: boolean;
+  datePrecision?: string;
   episode: {
     id: string;
     number: number;
@@ -41,6 +42,7 @@ export function groupEvents(events: EventRow[], timezone: string): WatchEntry[] 
       !!event.episode &&
       !!head.episode &&
       head.mediaId === event.mediaId &&
+      (head.datePrecision ?? 'DAY') === (event.datePrecision ?? 'DAY') &&
       (head.batchId ? head.batchId === event.batchId : !event.batchId && last.day === day);
     if (joins) last!.events.push(event);
     else groups.push({ events: [event], day });
@@ -60,6 +62,7 @@ export function groupEvents(events: EventRow[], timezone: string): WatchEntry[] 
           ? { count: episodes.length, first: sorted[0]!, last: sorted.at(-1)! }
           : null,
       backfill: items.every((item) => item.backfill),
+      datePrecision: (head.datePrecision ?? 'DAY') as WatchPrecision,
     };
   });
 }

@@ -1,10 +1,14 @@
 import { transferUploadMessages } from './transfer-upload';
 import { transferMergeMessages } from './transfer-merge';
 import { transferExportMessages } from './transfer-export';
+import { transferTraktMessages } from './transfer-trakt';
+import { transferArchiveMessages } from './transfer-archive';
 const de = {
   ...transferExportMessages.de,
   ...transferUploadMessages.de,
   ...transferMergeMessages.de,
+  ...transferTraktMessages.de,
+  ...transferArchiveMessages.de,
   'transfer.title': 'Import & Export',
   'transfer.lead':
     'Nimm deine Filmgeschichte mit. Prüfe die Zuordnung, bevor deine Bibliothek ergänzt wird.',
@@ -15,7 +19,7 @@ const de = {
   'transfer.defaultStatus': 'Status ohne Statusspalte',
   'transfer.mapping': 'Eigene Spalten zuordnen',
   'transfer.mappingHint':
-    'Eine Zuordnung pro Zeile, z. B. Filmtitel=title. Übliche deutsche und englische Spalten werden automatisch erkannt. Datum: JJJJ-MM-TT oder TT.MM.JJJJ. Excel: alle Tabellenblätter.',
+    'Eine Zuordnung pro Zeile, z. B. Filmtitel=title. Übliche deutsche und englische Spalten werden automatisch erkannt. Datum: JJJJ-MM-TT oder TT.MM.JJJJ. Episoden: Spalten Staffel und Folge (oder S01E02 in Folge); die Wertung einer Episodenzeile gilt für die Folge, ohne Folge für die Staffel. Excel: alle Tabellenblätter.',
   'transfer.mappingError': 'Spaltenzuordnung prüfen: Spaltenname=Feld.',
   'transfer.rules':
     'Ohne echtes Sichtungsdatum wird keine datierte Sichtung erfunden. Große Importe laufen im Hintergrund; du kannst diese Seite verlassen.',
@@ -62,6 +66,8 @@ const en: Messages = {
   ...transferExportMessages.en,
   ...transferUploadMessages.en,
   ...transferMergeMessages.en,
+  ...transferTraktMessages.en,
+  ...transferArchiveMessages.en,
   'transfer.title': 'Import & export',
   'transfer.lead': 'Bring your film history. Check the matches before adding to your library.',
   'transfer.source': 'Source',
@@ -71,7 +77,7 @@ const en: Messages = {
   'transfer.defaultStatus': 'Status when no status column is provided',
   'transfer.mapping': 'Map custom columns',
   'transfer.mappingHint':
-    'One mapping per line, e.g. Film title=title. Common German and English columns are recognized automatically. Dates: YYYY-MM-DD or DD.MM.YYYY. Excel: all worksheets.',
+    'One mapping per line, e.g. Film title=title. Common German and English columns are recognized automatically. Dates: YYYY-MM-DD or DD.MM.YYYY. Episodes: Season and Episode columns (or S01E02 in Episode); the rating of an episode row belongs to the episode, without an episode to the season. Excel: all worksheets.',
   'transfer.mappingError': 'Check column mapping: Column name=field.',
   'transfer.rules':
     'Unknown viewing dates stay unknown. Large imports run in the background; you can leave this page.',
@@ -117,6 +123,8 @@ const fr: Messages = {
   ...transferExportMessages.fr,
   ...transferUploadMessages.fr,
   ...transferMergeMessages.fr,
+  ...transferTraktMessages.fr,
+  ...transferArchiveMessages.fr,
   'transfer.title': 'Importation et exportation',
   'transfer.lead':
     'Retrouvez votre histoire cinéphile. Vérifiez les correspondances avant de compléter votre bibliothèque.',
@@ -127,7 +135,7 @@ const fr: Messages = {
   'transfer.defaultStatus': 'Statut sans colonne de statut',
   'transfer.mapping': 'Associer vos colonnes',
   'transfer.mappingHint':
-    'Une association par ligne : Titre du film=title. Colonnes allemandes et anglaises reconnues automatiquement. Dates : AAAA-MM-JJ ou JJ.MM.AAAA. Excel : toutes les feuilles.',
+    'Une association par ligne : Titre du film=title. Colonnes allemandes et anglaises reconnues automatiquement. Dates : AAAA-MM-JJ ou JJ.MM.AAAA. Épisodes : colonnes Season et Episode (ou S01E02 dans Episode) ; la note d’une ligne d’épisode vaut pour l’épisode, sans épisode pour la saison. Excel : toutes les feuilles.',
   'transfer.mappingError': 'Vérifiez les associations : Nom de colonne=champ.',
   'transfer.rules':
     'Les dates inconnues restent inconnues. Le traitement continue en arrière-plan.',
@@ -173,6 +181,8 @@ const es: Messages = {
   ...transferExportMessages.es,
   ...transferUploadMessages.es,
   ...transferMergeMessages.es,
+  ...transferTraktMessages.es,
+  ...transferArchiveMessages.es,
   'transfer.title': 'Importar y exportar',
   'transfer.lead':
     'Trae tu historia de cine. Revisa las coincidencias antes de ampliar tu biblioteca.',
@@ -183,7 +193,7 @@ const es: Messages = {
   'transfer.defaultStatus': 'Estado sin columna de estado',
   'transfer.mapping': 'Asignar columnas propias',
   'transfer.mappingHint':
-    'Una asignación por línea: Título=title. Se reconocen columnas habituales en alemán e inglés. Fechas: AAAA-MM-DD o DD.MM.AAAA. Excel: todas las hojas.',
+    'Una asignación por línea: Título=title. Se reconocen columnas habituales en alemán e inglés. Fechas: AAAA-MM-DD o DD.MM.AAAA. Episodios: columnas Season y Episode (o S01E02 en Episode); la puntuación de una fila de episodio es del episodio, sin episodio de la temporada. Excel: todas las hojas.',
   'transfer.mappingError': 'Revisa las asignaciones: Nombre de columna=campo.',
   'transfer.rules': 'Las fechas desconocidas siguen así. El proceso continúa en segundo plano.',
   'transfer.formats':
@@ -228,6 +238,8 @@ const it: Messages = {
   ...transferExportMessages.it,
   ...transferUploadMessages.it,
   ...transferMergeMessages.it,
+  ...transferTraktMessages.it,
+  ...transferArchiveMessages.it,
   'transfer.title': 'Importa ed esporta',
   'transfer.lead':
     'Porta la tua storia di cinema. Controlla gli abbinamenti prima di ampliare la biblioteca.',
@@ -238,7 +250,7 @@ const it: Messages = {
   'transfer.defaultStatus': 'Stato senza colonna dedicata',
   'transfer.mapping': 'Associa colonne personalizzate',
   'transfer.mappingHint':
-    'Una associazione per riga: Titolo=title. Le colonne comuni tedesche e inglesi sono riconosciute. Date: AAAA-MM-GG o GG.MM.AAAA. Excel: tutti i fogli.',
+    'Una associazione per riga: Titolo=title. Le colonne comuni tedesche e inglesi sono riconosciute. Date: AAAA-MM-GG o GG.MM.AAAA. Episodi: colonne Season ed Episode (o S01E02 in Episode); il voto di una riga episodio vale per l’episodio, senza episodio per la stagione. Excel: tutti i fogli.',
   'transfer.mappingError': 'Controlla le associazioni: Nome colonna=campo.',
   'transfer.rules': 'Le date sconosciute restano tali. Il processo continua in sottofondo.',
   'transfer.formats':

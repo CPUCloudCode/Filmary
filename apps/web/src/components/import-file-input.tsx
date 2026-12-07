@@ -28,7 +28,7 @@ export function ImportFileInput({
       setError(t('transfer.oneFile'));
       return;
     }
-    if (!/\.(zip|csv|xlsx)$/i.test(selected.name)) {
+    if (!/\.(zip|csv|xlsx|json)$/i.test(selected.name)) {
       setError(t('transfer.invalidFile'));
       return;
     }
@@ -69,7 +69,7 @@ export function ImportFileInput({
         className="transfer-file-native"
         hidden
         type="file"
-        accept=".zip,.csv,.xlsx"
+        accept=".zip,.csv,.xlsx,.json"
         aria-label={t('transfer.file')}
         aria-describedby={id + '-hint'}
         tabIndex={-1}

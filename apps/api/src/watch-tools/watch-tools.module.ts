@@ -327,7 +327,7 @@ class WatchToolsController {
       JOIN "Episode" e ON e."id" = w."episodeId"
       JOIN "Season" s ON s."id" = e."seasonId"
       WHERE w."userId" = ${userId}::uuid AND w."mediaId" = ANY(${mediaIds}::uuid[])
-        AND w."backfill" = false AND s."number" > 0
+        AND w."backfill" = false AND w."datePrecision" = 'DAY' AND s."number" > 0
       ORDER BY w."mediaId", w."watchedAt" DESC, s."number" DESC, e."number" DESC`;
     return new Map(rows.map((row) => [row.mediaId, row]));
   }

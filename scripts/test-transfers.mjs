@@ -525,6 +525,354 @@ try {
   assert(!('UserMediaEntry' in selected.data));
   assert(!('WatchParty' in selected.data));
   assert(!('Media' in selected.data));
+  // Episode-level imports (Trakt, Filmary archive): viewings, progress, ratings, undo.
+  const show = await db.media.create({
+    data: {
+      type: 'TV',
+      title: 'Transfer fixture show',
+      originalTitle: 'Transfer fixture show',
+      runtimeMinutes: 45,
+      language: 'de-DE',
+      region: 'DE',
+      productionStatus: 'Ended',
+      releaseDate: new Date('2019-01-01'),
+    },
+  });
+  mediaIds.push(show.id);
+  const season = await db.season.create({
+    data: {
+      mediaId: show.id,
+      number: 1,
+      name: 'Staffel 1',
+      episodeCount: 2,
+      episodesImportedAt: new Date(),
+    },
+  });
+  const [firstEpisode, secondEpisode] = await Promise.all(
+    [1, 2].map((number) =>
+      db.episode.create({
+        data: {
+          seasonId: season.id,
+          mediaId: show.id,
+          number,
+          title: 'Episode ' + number,
+          airDate: new Date('2019-01-0' + number),
+          runtimeMinutes: 50 + number,
+        },
+      }),
+    ),
+  );
+  await db.userMediaEntry.create({
+    data: { userId: owner.id, mediaId: show.id, status: 'PLANNING', visibility: 'PRIVATE' },
+  });
+  const showPayload = {
+    title: 'Transfer fixture show',
+    year: 2019,
+    type: 'TV',
+    sourceKey: marker + '-show',
+    status: 'WATCHING',
+    favorite: false,
+    notes: '',
+    providedFields: [],
+    reviews: [],
+    watches: [],
+    lists: [],
+    episodes: [
+      {
+        season: 1,
+        number: 1,
+        date: '2024-06-01',
+        at: '2024-06-01T21:15:00.000Z',
+        key: 'S1E1:2024-06-01:1',
+      },
+      { season: 1, number: 2, date: null, key: 'S1E2:undated:1' },
+      { season: 1, number: 9, date: '2024-06-02', key: 'S1E9:2024-06-02:1' },
+    ],
+    episodeRatings: [{ season: 1, number: 1, rating: 80 }],
+    seasonRatings: [{ season: 1, rating: 70 }],
+  };
+  const episodesJob = await makeJob(owner.id, 'IMPORT', 'IMPORTING');
+  await db.importRow.create({
+    data: {
+      transferId: episodesJob.id,
+      position: 0,
+      payload: showPayload,
+      status: 'READY',
+      mediaId: show.id,
+    },
+  });
+  await processTransfer(db, matcher, episodesJob.id);
+  const episodeWatches = await db.watchEvent.findMany({
+    where: { userId: owner.id, mediaId: show.id },
+    orderBy: { watchedAt: 'asc' },
+  });
+  assert.equal(episodeWatches.length, 2, 'Unknown episode numbers are skipped');
+  const datedEpisode = episodeWatches.find((watch) => watch.episodeId === firstEpisode.id);
+  assert.equal(datedEpisode.watchedAt.toISOString(), '2024-06-01T21:15:00.000Z', 'Exact time kept');
+  assert.equal(datedEpisode.runtimeMinutes, 51, 'Episode runtime is frozen');
+  assert(episodeWatches.find((watch) => watch.episodeId === secondEpisode.id).backfill);
+  const progressRows = await db.episodeProgress.findMany({ where: { userId: owner.id } });
+  assert.equal(progressRows.length, 2);
+  assert.equal(progressRows.find((row) => row.episodeId === firstEpisode.id).rating, 80);
+  assert.equal(
+    (await db.seasonRating.findFirstOrThrow({ where: { userId: owner.id, mediaId: show.id } }))
+      .rating,
+    70,
+  );
+  assert.equal(
+    (await db.userMediaEntry.findFirstOrThrow({ where: { userId: owner.id, mediaId: show.id } }))
+      .status,
+    'COMPLETED',
+    'Planned + all aired episodes of an ended show = completed',
+  );
+  const episodesAgain = await makeJob(owner.id, 'IMPORT', 'IMPORTING');
+  await db.importRow.create({
+    data: {
+      transferId: episodesAgain.id,
+      position: 0,
+      payload: showPayload,
+      status: 'READY',
+      mediaId: show.id,
+    },
+  });
+  await processTransfer(db, matcher, episodesAgain.id);
+  assert.equal(
+    await db.watchEvent.count({ where: { userId: owner.id, mediaId: show.id } }),
+    2,
+    'Repeated episode import is idempotent',
+  );
+  const traktJob = await makeJob(owner.id, 'EXPORT', 'QUEUED', {
+    format: 'trakt',
+    sections: ['movies', 'series', 'lists'],
+  });
+  await processTransfer(db, matcher, traktJob.id);
+  const traktFiles = unzipSync(
+    (await db.dataTransfer.findUniqueOrThrow({ where: { id: traktJob.id } })).download,
+  );
+  const traktHistory = JSON.parse(strFromU8(traktFiles['trakt/watched/history.json']));
+  assert.deepEqual(
+    traktHistory.filter((item) => item.type === 'episode').map((item) => item.episode),
+    [{ season: 1, number: 1 }],
+    'Trakt history lists dated episode viewings only',
+  );
+  const traktShows = JSON.parse(strFromU8(traktFiles['trakt/watched/watched-shows.json']));
+  assert.equal(traktShows[0].seasons[0].episodes.length, 2);
+  assert.equal(
+    JSON.parse(strFromU8(traktFiles['trakt/ratings/ratings-seasons.json']))[0].rating,
+    7,
+  );
+  const sheetJob = await makeJob(owner.id, 'EXPORT', 'QUEUED', {
+    format: 'spreadsheet',
+    sections: ['movies', 'series'],
+  });
+  await processTransfer(db, matcher, sheetJob.id);
+  const sheetFiles = unzipSync(
+    (await db.dataTransfer.findUniqueOrThrow({ where: { id: sheetJob.id } })).download,
+  );
+  const sheet = strFromU8(sheetFiles['library.csv']).replace(/^\uFEFF/, '');
+  const sheetLines = sheet.split(/\r?\n/);
+  assert(sheetLines[0].endsWith('List,Season,Episode'), 'Spreadsheet has episode columns');
+  const showLines = sheetLines
+    .map((line) => line.replaceAll('"', ''))
+    .filter((line) => line.startsWith('Transfer fixture show,'));
+  assert(
+    showLines.some((line) => line.includes(',80,2024-06-01,') && line.endsWith(',1,1')),
+    'Episode row carries the episode rating and day',
+  );
+  assert(
+    showLines.some((line) => /,70,.*,1,$/.test(line)),
+    'Season rating row without episode',
+  );
+  await db.dataTransfer.update({ where: { id: episodesJob.id }, data: { status: 'UNDOING' } });
+  await processTransfer(db, matcher, episodesJob.id);
+  assert.equal(await db.watchEvent.count({ where: { userId: owner.id, mediaId: show.id } }), 0);
+  assert.equal(await db.episodeProgress.count({ where: { userId: owner.id } }), 0);
+  assert.equal(await db.seasonRating.count({ where: { userId: owner.id } }), 0);
+  assert.equal(
+    (await db.userMediaEntry.findFirstOrThrow({ where: { userId: owner.id, mediaId: show.id } }))
+      .status,
+    'PLANNING',
+    'Undo restores the planned entry',
+  );
+  // Inexact viewing dates survive the import ("seen in 2021").
+  const inexactMovie = await db.media.create({
+    data: {
+      type: 'MOVIE',
+      title: 'Transfer fixture inexact',
+      originalTitle: 'Transfer fixture inexact',
+      runtimeMinutes: 100,
+      language: 'de-DE',
+      region: 'DE',
+      releaseDate: new Date('2010-01-01'),
+    },
+  });
+  mediaIds.push(inexactMovie.id);
+  const inexactJob = await makeJob(owner.id, 'IMPORT', 'IMPORTING');
+  await db.importRow.create({
+    data: {
+      transferId: inexactJob.id,
+      position: 0,
+      payload: {
+        ...payload,
+        sourceKey: marker + '-inexact',
+        reviews: [],
+        lists: [],
+        listMetadata: {},
+        watches: [{ date: '2021-01-01', precision: 'YEAR', key: '2021-01-01:1' }],
+      },
+      status: 'READY',
+      mediaId: inexactMovie.id,
+    },
+  });
+  await processTransfer(db, matcher, inexactJob.id);
+  const inexactWatch = await db.watchEvent.findFirstOrThrow({
+    where: { userId: owner.id, mediaId: inexactMovie.id },
+  });
+  assert.equal(inexactWatch.datePrecision, 'YEAR');
+  assert.equal(inexactWatch.backfill, false);
+  assert.equal(inexactWatch.watchedAt.toISOString(), '2021-01-01T12:00:00.000Z');
+  // Archive restore beyond titles: settings, books, social, planning; conditional undo.
+  const publicPeer = await db.user.create({
+    data: {
+      issuer: 'https://transfer-test.invalid',
+      subject: marker + '-public',
+      username: 't_' + randomUUID().replaceAll('-', '').slice(0, 20),
+      displayName: 'Transfer fixture public',
+      visibility: 'PUBLIC',
+    },
+  });
+  users.push(publicPeer);
+  const restoreWork = await db.bookWork.create({
+    data: { title: 'Restore fixture book', authors: [], subjects: [] },
+  });
+  bookIds.push(restoreWork.id);
+  const ownerBefore = await db.user.findUniqueOrThrow({ where: { id: owner.id } });
+  const extrasJob = await makeJob(owner.id, 'IMPORT', 'IMPORTING');
+  await db.importRow.create({
+    data: {
+      transferId: extrasJob.id,
+      position: 0,
+      payload: { ...showPayload, sourceKey: marker + '-plan', episodes: [], status: 'PLANNING' },
+      status: 'READY',
+      mediaId: show.id,
+    },
+  });
+  const extras = [
+    [
+      'settings',
+      'SETTINGS',
+      {
+        accent: 'green',
+        timezone: 'America/New_York',
+        blindRatings: true,
+        bio: 'Restored bio',
+        visibility: 'PUBLIC',
+      },
+    ],
+    ['books', 'BOOK', { workId: restoreWork.id, status: 'READING', rating: 80, pagesRead: 12 }],
+    ['books', 'BOOK', { workId: randomUUID(), isbns: ['9999999999999'], status: 'COMPLETED' }],
+    [
+      'books',
+      'BOOK_LIST',
+      {
+        name: 'Restored reading list',
+        items: [{ workId: restoreWork.id, position: 0 }, { workId: randomUUID() }],
+      },
+    ],
+    ['social', 'FOLLOW', { username: publicPeer.username }],
+    ['social', 'FOLLOW', { username: peer.username }],
+    ['social', 'BLOCK', { username: peer.username }],
+    [
+      'planning',
+      'PLAN',
+      {
+        sourceKey: marker + '-plan',
+        priority: 3,
+        tags: ['cozy'],
+        snoozedUntil: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+      },
+    ],
+    ['planning', 'PLAN', { sourceKey: 'missing', priority: 2 }],
+    ['planning', 'SUBSCRIPTION', { providerId: 8, name: 'Fixture stream' }],
+    ['planning', 'VIEW', { name: 'Restored view', version: 1, filters: { type: 'MOVIE' } }],
+    ['planning', 'MUTE_GENRE', { key: 'tmdb:MOVIE:27' }],
+  ];
+  await db.importExtra.createMany({
+    data: extras.map(([area, kind, payload], position) => ({
+      transferId: extrasJob.id,
+      position,
+      area,
+      kind,
+      payload: { label: kind, ...payload },
+    })),
+  });
+  await processTransfer(db, matcher, extrasJob.id);
+  const restoredUser = await db.user.findUniqueOrThrow({ where: { id: owner.id } });
+  assert.equal(restoredUser.accent, 'green');
+  assert.equal(restoredUser.timezone, 'America/New_York');
+  assert.equal(restoredUser.blindRatings, true);
+  assert.equal(restoredUser.visibility, ownerBefore.visibility, 'Restores never change visibility');
+  const statusOf = async (position) =>
+    (
+      await db.importExtra.findFirstOrThrow({
+        where: { transferId: extrasJob.id, position },
+      })
+    ).status;
+  assert.equal(await statusOf(2), 'SKIPPED', 'Book outside the catalog is skipped');
+  assert.equal(await statusOf(5), 'SKIPPED', 'Private profiles are not followed');
+  assert.equal(await statusOf(8), 'SKIPPED', 'Plans need their restored title');
+  assert.equal(
+    (await db.bookEntry.findFirstOrThrow({ where: { userId: owner.id, workId: restoreWork.id } }))
+      .pagesRead,
+    12,
+  );
+  const restoredList = await db.bookList.findFirstOrThrow({
+    where: { ownerId: owner.id, name: 'Restored reading list' },
+    include: { items: true },
+  });
+  assert.equal(restoredList.items.length, 1);
+  assert.equal(restoredList.visibility, 'PRIVATE');
+  assert.equal(
+    await db.follow.count({ where: { followerId: owner.id, followingId: publicPeer.id } }),
+    1,
+  );
+  assert.equal(await db.block.count({ where: { blockerId: owner.id, blockedId: peer.id } }), 1);
+  const plannedEntry = await db.userMediaEntry.findFirstOrThrow({
+    where: { userId: owner.id, mediaId: show.id },
+  });
+  assert.equal(plannedEntry.priority, 3);
+  assert.deepEqual(plannedEntry.tags, ['cozy']);
+  assert(plannedEntry.snoozedUntil);
+  assert.equal(await db.streamingSubscription.count({ where: { userId: owner.id } }), 1);
+  assert.equal(await db.savedLibraryView.count({ where: { userId: owner.id } }), 1);
+  assert.equal(await db.forYouMute.count({ where: { userId: owner.id } }), 1);
+  const extrasSummary = (await db.dataTransfer.findUniqueOrThrow({ where: { id: extrasJob.id } }))
+    .summary.extras;
+  assert.deepEqual(extrasSummary.books, { total: 3, applied: 2, skipped: 1, undone: 0 });
+  // A later own change survives the undo of the restored value.
+  await db.user.update({ where: { id: owner.id }, data: { accent: 'red' } });
+  await db.dataTransfer.update({ where: { id: extrasJob.id }, data: { status: 'UNDOING' } });
+  await processTransfer(db, matcher, extrasJob.id);
+  const reverted = await db.user.findUniqueOrThrow({ where: { id: owner.id } });
+  assert.equal(reverted.accent, 'red', 'Own later change is kept');
+  assert.equal(reverted.timezone, ownerBefore.timezone);
+  assert.equal(reverted.blindRatings, ownerBefore.blindRatings);
+  assert.equal(
+    await db.bookEntry.count({ where: { userId: owner.id, workId: restoreWork.id } }),
+    0,
+  );
+  assert.equal(await db.bookList.count({ where: { id: restoredList.id } }), 0);
+  assert.equal(await db.follow.count({ where: { followerId: owner.id } }), 0);
+  assert.equal(await db.block.count({ where: { blockerId: owner.id } }), 0);
+  const unplanned = await db.userMediaEntry.findFirstOrThrow({
+    where: { userId: owner.id, mediaId: show.id },
+  });
+  assert.equal(unplanned.priority, 0);
+  assert.deepEqual(unplanned.tags, []);
+  assert.equal(unplanned.snoozedUntil, null);
+  assert.equal(await db.streamingSubscription.count({ where: { userId: owner.id } }), 0);
+  assert.equal(await db.savedLibraryView.count({ where: { userId: owner.id } }), 0);
+  assert.equal(await db.forYouMute.count({ where: { userId: owner.id } }), 0);
   const permissions =
     await db.$queryRaw`SELECT has_table_privilege('filmary_worker','"User"','SELECT') personal,
     has_table_privilege('filmary_worker','"WatchEvent"','INSERT') watches,
@@ -538,7 +886,7 @@ try {
   await db.dataTransfer.update({ where: { id: expired.id }, data: { expiresAt: new Date(0) } });
   await assert.rejects(db.$queryRaw`SELECT filmary_transfer_export(${expired.id}::uuid)`);
   console.log(
-    'Transfer integration checks passed: preview isolation, merging, idempotency, same-day rewatches, conditional undo, complete export, expiry and restricted worker permissions.',
+    'Transfer integration checks passed: preview isolation, merging, idempotency, same-day rewatches, episode imports with ratings, inexact viewing dates, archive extras (apply and undo), conditional undo, complete, spreadsheet and Trakt export, expiry and restricted worker permissions.',
   );
 } finally {
   await db.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });

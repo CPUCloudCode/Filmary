@@ -3,12 +3,12 @@
   admin off
 }
 # Closed beta: one shared password in front of every public host (BETA_GATE=off opens them).
-# Only Keycloak's account API may receive Bearer credentials instead of the beta password.
-# It validates the token itself. A Bearer-shaped header never unlocks the other routes.
-# Server-to-server traffic (token exchange, back-channel logout) stays on the internal network.
+# Keycloak's account API and Filmary's dedicated OAuth machine endpoints authenticate
+# their own requests. Browser login, client registration and consent stay behind the gate.
 # Guest invitations and calendar subscriptions carry their own 43-character capability token.
 # On the app host they, the anonymous session probe, avatars (the API applies profile
-# visibility), fonts, build assets and static app-install files stay reachable; nothing else opens. Matchers see the
+# visibility), fonts, build assets and the static app-install files (manifest, service worker,
+# offline page, icons) stay reachable; nothing else opens. Matchers see the
 # cleaned, decoded path, so dot segments cannot reach a locked route.
 (beta_gate) {
   # Background page prefetches of a guest must not open a password dialog. The rewrite only
@@ -31,12 +31,29 @@
       host {$APP_HOST}
       path_regexp beta_capability ^/(?:invite/[A-Za-z0-9_-]{43}|api/invites/[A-Za-z0-9_-]{43}(?:/response|/ics)?|api/calendar/ical/[A-Za-z0-9_-]{43}\.ics|api/auth/session|api/users/[0-9a-f-]{36}/images/avatar|_beta/prefetch-locked|icon\.svg|manifest\.webmanifest|sw\.js|offline\.html|icons/[a-z0-9-]+\.png|fonts/[a-z0-9-]+\.woff2|_next/static/(?:[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*/)*[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*)$
     }
+    not {
+      host {$APP_HOST}
+      method POST OPTIONS
+      path /api/oauth/token /api/oauth/revoke
+    }
+    not {
+      host {$APP_HOST}
+      method GET HEAD OPTIONS
+      path /api/v1/me/library /api/v1/me/history /.well-known/oauth-authorization-server
+    }
   }
   basic_auth @beta_locked bcrypt "Filmary Beta" {
     {$BETA_USER:beta} {$BETA_PASSWORD_HASH}
   }
   # The gate's credentials are not meant for the apps behind it.
-  @beta_basic header Authorization "Basic *"
+  @beta_basic {
+    header Authorization "Basic *"
+    not {
+      host {$APP_HOST}
+      method POST
+      path /api/oauth/token /api/oauth/revoke
+    }
+  }
   request_header @beta_basic -Authorization
   header @beta_locked X-Robots-Tag "noindex, nofollow"
 }
@@ -44,7 +61,8 @@
   import beta_gate
   encode zstd gzip
   header Strict-Transport-Security "max-age=31536000"
-  handle /api/* {
+  @api path /api/* /.well-known/oauth-authorization-server
+  handle @api {
     request_body {
       max_size 11MB
     }

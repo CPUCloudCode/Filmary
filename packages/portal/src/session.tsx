@@ -11,7 +11,8 @@ import {
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import type { Session, StaffIdentity } from '@filmary/contracts';
-import { api } from './api';
+import { api, ApiError } from './api';
+import { Dialog } from '@filmary/ui';
 import { PortalLinksProvider, type PortalApp } from './links';
 import { useAccent } from './theme';
 
@@ -55,6 +56,7 @@ function SessionProvider({ children }: { children: ReactNode }) {
   const session = query.data ?? anonymous;
   useAccent(session.user?.accent);
   const [busy, setBusy] = useState(false);
+  const [verification, setVerification] = useState(false);
   const busyRef = useRef(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toast = useCallback((text: string, kind: Toast['kind'] = 'success') => {
@@ -84,6 +86,10 @@ function SessionProvider({ children }: { children: ReactNode }) {
         options.done?.(data);
         return true;
       } catch (failure) {
+        if (failure instanceof ApiError && failure.status === 428) {
+          setVerification(true);
+          return false;
+        }
         toast(
           failure instanceof Error ? failure.message : 'Die Anfrage ist fehlgeschlagen.',
           'error',
@@ -103,6 +109,32 @@ function SessionProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={value}>
       {children}
+      <Dialog
+        open={verification}
+        onOpenChange={setVerification}
+        title="Identität bestätigen"
+        description="Bestätige deinen zweiten Faktor bei Keycloak. Führe die Aktion danach erneut aus."
+      >
+        {verification && (
+          <div className="sp-form-foot">
+            <button
+              type="button"
+              className="sp-btn sp-btn-ghost"
+              onClick={() => setVerification(false)}
+            >
+              Abbrechen
+            </button>
+            <a
+              className="sp-btn sp-btn-primary"
+              href={
+                '/api/auth/staff-verify?returnTo=' + encodeURIComponent(window.location.pathname)
+              }
+            >
+              Zu Keycloak
+            </a>
+          </div>
+        )}
+      </Dialog>
       <div className="sp-toasts" aria-live="polite">
         {toasts.map((t) => (
           <div

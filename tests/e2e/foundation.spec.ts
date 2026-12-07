@@ -348,7 +348,7 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
     await page.locator('.transfer-dropzone').dispatchEvent('drop', { dataTransfer: invalidDrop });
     await invalidDrop.dispose();
     await expect(page.locator('.transfer-file-field [role="alert"]')).toContainText(
-      'ZIP-, CSV- oder XLSX-Datei',
+      'ZIP-, CSV-, XLSX- oder JSON-Datei',
     );
     const drop = await page.evaluateHandle((body) => {
       const data = new DataTransfer();

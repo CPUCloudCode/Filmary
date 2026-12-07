@@ -50,7 +50,9 @@ Entfernen: in Keycloak unter „Identity Providers“ den Anbieter `google` lös
 
 App-Postgres, Identity-Postgres und Redis haben eigene Volumes. Der Migrationsdienst läuft mit DDL-Rolle; die API mit einer Rolle ohne CREATE/SUPERUSER. Der Worker erhält Metadatenrechte, Aggregatansichten und eng begrenzte Funktionen für Transfers, Kalender und Mail; keinen direkten Zugriff auf Nutzertabellen. Initialisierungsrollen werden nur beim ersten Start einer leeren App-DB angelegt. Eine spätere Passwortänderung in der Env ändert keine bestehenden PostgreSQL-Rollen.
 
-`support-db-access` richtet nach der Migration das separate Login `filmary_support` samt Berechtigungen für das Support-Portal ein. Bei einem Upgrade `SUPPORT_DB_PASSWORD` als neues, unabhängiges Geheimnis setzen. Der Dienst übernimmt es beim Start und die Support-API verwendet nur dieses Login. Für einen Restore auf einer vorbereiteten Instanz muss die Rolle vor dem Einspielen vorhanden sein. Auf neuen Volumes legt die Initialisierung sie an. Anschließend die Berechtigungen mit `tests/database/support.sql` prüfen.
+`support-db-access` richtet nach der Migration das separate Login `filmary_support` samt Berechtigungen für das Support-Portal ein. Für einen Restore muss die Rolle vor dem Einspielen vorhanden sein. Auf neuen Volumes legt die Initialisierung sie an. Die Staff-Rollen lassen sich über die Support-API nur über die dafür vorgesehene Datenbankfunktion ändern. Die Funktion speichert den Audit-Eintrag atomar mit der Rollenänderung. Beim Hinzufügen neuer `User`-Spalten prüfen, welche Spaltenrechte die App-Rollen dafür benötigen. Die Berechtigungen mit `tests/database/support.sql` prüfen.
+
+`SUPPORT_REDIS_PASSWORD` bei einem Upgrade unabhängig von `REDIS_PASSWORD` erzeugen. Das Redis-Startskript bindet den Support-Benutzer an den Schlüsselbereich `filmary-support:*`. Redis übernimmt die ACL beim Neustart mit dem vorhandenen Volume. Die Hauptapp kann weiterhin geräteübergreifend beide Sitzungstypen abmelden. Beim Wechsel in den neuen Redis-Schlüsselbereich erzeugt der Support per Keycloak-SSO eine neue Support-Sitzung.
 
 Neue Migrationen gegen eine separate Entwicklungsdatenbank erzeugen und SQL prüfen; keine `db push`-Deployments. `migrate deploy` läuft vor API und Worker. Für zurückzurollende Releases zuerst prüfen, ob das alte Binary das neue Schema lesen kann; destruktive Migrationen separat planen.
 
@@ -86,15 +88,12 @@ Sitzungen, Rate-Limits und BullMQ bleiben im persistenten Redis mit `noeviction`
 
 Bestehende Owner-Zuordnungen bleiben beim Upgrade erhalten. Bei einer neuen Installation zuerst ein kontrolliertes Konto in Keycloak anlegen, E-Mail bestätigen, MFA aktivieren und sich einmal bei Filmary anmelden. Den Issuer und die unveränderliche Benutzer-ID (`sub`) in der Keycloak-Administration verifizieren.
 
-Mit dem PostgreSQL-Administrationszugang im Filmary-Compose-Projekt verbinden, z. B. lokal mit `docker compose exec postgres psql -U postgres -d filmary`. In `psql` die beiden Platzhalter über die verifizierten Werte ersetzen:
-
-```sql
-\set owner_issuer 'https://identity.example.com/realms/filmary'
-\set owner_subject 'ID-AUS-KEYCLOAK'
-
-INSERT INTO "StaffOwner" (id, "userId")
-SELECT 'owner', id FROM "User" WHERE issuer = :'owner_issuer' AND subject = :'owner_subject'
-ON CONFLICT (id) DO NOTHING;
+```powershell
+Get-Content -Raw -Encoding utf8 scripts/staff-owner.sql |
+  docker compose exec -T postgres psql -X -U postgres -d filmary `
+    -v owner_issuer='http://localhost:4181/realms/filmary' -v owner_subject='ID-AUS-KEYCLOAK'
 ```
 
-`INSERT 0 1` bestätigt die Erstanlage. Bei `INSERT 0 0` die Anmeldedaten oder bestehende Zuordnung prüfen. Danach im Staff-Panel anmelden und mit `/api/staff/me` die Rechte prüfen. Die App-Datenbankrolle hat für die Owner-Zuordnung Leserechte. Die Konsole benötigt für die Erstanlage Administratorrechte.
+Das Skript prüft das verifizierte Profil, ordnet einmalig zu und protokolliert die Änderung. Bei einem geplanten Wechsel oder Verlust des Kontos mit `-v previous_owner_id='BISHERIGE-FILMARY-USER-ID'` die erwartete Zuordnung ausdrücklich angeben. Danach im Staff-Panel mit dem neuen Konto `/api/staff/me` und einen MFA-geschützten Vorgang prüfen. Das alte Konto in Keycloak abmelden, bei einem Sicherheitsvorfall sperren und gegebenenfalls separate Admin-Rollen entziehen.
+
+Für den produktiven Support-Client den MFA-Flow mit `STAFF_STEP_UP_ACR=2` über `scripts/configure-support-identity.mjs` einrichten. Ein kurzlebiges `KEYCLOAK_ADMIN_ACCESS_TOKEN` über den gesicherten Admin-Zugang verwenden. Den Flow mit einem Staff-Konto mit eingerichtetem OTP prüfen. Den zweiten Faktor für das Owner-Konto und die Wiederherstellung des Keycloak-Zugangs getrennt absichern.

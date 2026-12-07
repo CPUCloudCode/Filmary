@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { PrismaClient } from '@filmary/database';
-import { TmdbProvider, persistTitle, type ProviderTitle } from '@filmary/metadata';
+import {
+  TmdbError,
+  TmdbProvider,
+  persistSeason,
+  persistTitle,
+  type ProviderTitle,
+} from '@filmary/metadata';
 import type { Redis } from 'ioredis';
 import type { ImportCandidate, ImportPayload } from '@filmary/contracts';
 import { normalizeTitle } from './parse.js';
@@ -60,6 +66,44 @@ export class ImportMatcher {
     return (
       await persistTitle(this.db, row.type, title, this.language, this.region, { full: true })
     ).id;
+  }
+  /**
+   * Imports the seasons an episode history refers to (episodes are loaded on demand elsewhere)
+   * and returns how many referenced episodes TMDB does not know under that season/number.
+   */
+  async ensureEpisodes(mediaId: string, tmdbId: string, row: ImportPayload) {
+    const wanted = new Map<number, Set<number>>();
+    for (const item of [...(row.episodes ?? []), ...(row.episodeRatings ?? [])])
+      (wanted.get(item.season) ?? wanted.set(item.season, new Set()).get(item.season)!).add(
+        item.number,
+      );
+    for (const item of row.seasonRatings ?? [])
+      if (!wanted.has(item.season)) wanted.set(item.season, new Set());
+    if (!wanted.size) return 0;
+    const seasons = await this.db.season.findMany({
+      where: { mediaId, number: { in: [...wanted.keys()] } },
+      select: { number: true, episodesImportedAt: true },
+    });
+    for (const number of wanted.keys()) {
+      if (seasons.find((season) => season.number === number)?.episodesImportedAt) continue;
+      try {
+        const data = await this.cached(['season', tmdbId, number], () =>
+          this.provider.season(tmdbId, number),
+        );
+        await persistSeason(this.db, mediaId, data);
+      } catch (error) {
+        if (!(error instanceof TmdbError && error.status === 404)) throw error;
+      }
+    }
+    const known = await this.db.episode.findMany({
+      where: { mediaId, season: { number: { in: [...wanted.keys()] } } },
+      select: { number: true, season: { select: { number: true } } },
+    });
+    const have = new Set(known.map((episode) => episode.season.number + 'x' + episode.number));
+    let missing = 0;
+    for (const [season, numbers] of wanted)
+      for (const number of numbers) if (!have.has(season + 'x' + number)) missing++;
+    return missing;
   }
   async match(row: ImportPayload) {
     if (row.tmdbId) return { mediaId: await this.ensure(row, row.tmdbId), candidates: [] };

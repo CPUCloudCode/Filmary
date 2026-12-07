@@ -1,12 +1,31 @@
 const de = {
+  'tmdb.overview': 'Übersicht pro Datenart',
+  'tmdb.overview.kind': 'Datenart',
+  'tmdb.overview.direction': 'Abgleich',
+  'tmdb.overview.checked': 'Stand: {date}',
+  'tmdb.overview.refresh': 'Übersicht laden',
+  'tmdb.kind.ratings': 'Bewertungen',
+  'tmdb.kind.favorites': 'Favoriten',
+  'tmdb.kind.watchlist': 'Watchlist / Geplant',
+  'tmdb.kind.lists': 'Eigene Listen',
+  'tmdb.kind.episodeRatings': 'Folgenbewertungen',
+  'tmdb.dir.OFF': 'Aus',
+  'tmdb.dir.IMPORT': 'TMDB → Filmary',
+  'tmdb.dir.EXPORT': 'Filmary → TMDB',
+  'tmdb.dir.TWO_WAY': 'Beide Richtungen',
+  'tmdb.dir.REVIEW': 'Import mit Vorschau',
+  'tmdb.extras': 'Listen und Folgenbewertungen abrufen',
+  'tmdb.extrasHint':
+    'Eigene TMDB-Listen werden zu privaten Filmary-Listen, Folgenbewertungen zu Bewertungen der jeweiligen Folge. Du prüfst alles unter „Daten“, bevor etwas übernommen wird; ein Import lässt sich rückgängig machen. Filmary schreibt keine Listen oder Folgenbewertungen zu TMDB.',
+  'tmdb.extrasStarted': 'TMDB-Daten abgerufen. Prüfe die Vorschau unter „Daten“.',
   'tmdb.statusHint':
     'TMDB hat keinen passenden „Abgeschlossen“-Sehstatus. Ohne ausgewählte Bewertung, Favorit oder Watchlist-Eintrag wird ein Titel dort nicht als gesehen übertragen.',
   'tmdb.details':
-    'Neue Einträge sind privat. Sichtungen, Folgenfortschritt, Notizen und eigene Listen werden nicht übertragen. Aktive Sehstatus bleiben erhalten. Präzise Filmary-Bewertungen bleiben lokal erhalten; TMDB verwendet halbe Punkte auf einer Zehnerskala.',
+    'Neue Einträge sind privat. Sichtungen, Folgenfortschritt und Notizen werden nicht übertragen; eigene Listen und Folgenbewertungen lassen sich oben als prüfbarer Import abrufen. Aktive Sehstatus bleiben erhalten. Präzise Filmary-Bewertungen bleiben lokal erhalten; TMDB verwendet halbe Punkte auf einer Zehnerskala.',
   'tmdb.twoWayHint':
     'Jeder Export überträgt auch ausgewählte private Werte an TMDB. Dort gelten deine TMDB-Sichtbarkeitseinstellungen. Vor manuellen Übertragungen siehst du eine Vorschau.',
   'tmdb.scheduleHint':
-    'Automatisch alle sechs Stunden, nachdem du einen ersten Lauf manuell bestätigt hast. Automatische Läufe verwenden deine gespeicherten Regeln und brauchen keine erneute Bestätigung.',
+    'Automatisch im gewählten Abstand, nachdem du einen ersten Lauf manuell bestätigt hast. Automatische Läufe verwenden deine gespeicherten Regeln und brauchen keine erneute Bestätigung.',
   'tmdb.hint':
     'Du erteilst die Freigabe direkt bei TMDB. Danach wählst du Daten, Richtungen und Prioritäten und prüfst die Vorschau.',
   'tmdb.result.connected':
@@ -74,14 +93,33 @@ const de = {
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
+  'tmdb.overview': 'Overview by data type',
+  'tmdb.overview.kind': 'Data type',
+  'tmdb.overview.direction': 'Alignment',
+  'tmdb.overview.checked': 'As of {date}',
+  'tmdb.overview.refresh': 'Load overview',
+  'tmdb.kind.ratings': 'Ratings',
+  'tmdb.kind.favorites': 'Favourites',
+  'tmdb.kind.watchlist': 'Watchlist / planned',
+  'tmdb.kind.lists': 'Own lists',
+  'tmdb.kind.episodeRatings': 'Episode ratings',
+  'tmdb.dir.OFF': 'Off',
+  'tmdb.dir.IMPORT': 'TMDB → Filmary',
+  'tmdb.dir.EXPORT': 'Filmary → TMDB',
+  'tmdb.dir.TWO_WAY': 'Both ways',
+  'tmdb.dir.REVIEW': 'Import with preview',
+  'tmdb.extras': 'Fetch lists and episode ratings',
+  'tmdb.extrasHint':
+    'Own TMDB lists become private Filmary lists, episode ratings become ratings of that episode. You review everything under “Data” before anything is applied; an import can be undone. Filmary writes no lists or episode ratings to TMDB.',
+  'tmdb.extrasStarted': 'TMDB data fetched. Check the preview under “Data”.',
   'tmdb.statusHint':
     'TMDB has no matching Completed watch status. Without a selected rating, favorite or watchlist entry, a title cannot be transferred as watched.',
   'tmdb.details':
-    'New entries are private. Viewings, episode progress, notes and custom lists are not transferred. Active watch statuses are preserved. Precise Filmary ratings stay local; TMDB uses half points on a ten-point scale.',
+    'New entries are private. Viewings, episode progress and notes are not transferred; own lists and episode ratings can be fetched above as a reviewable import. Active watch statuses are preserved. Precise Filmary ratings stay local; TMDB uses half points on a ten-point scale.',
   'tmdb.twoWayHint':
     'Every export also sends selected private values to TMDB, where your TMDB visibility settings apply. Manual transfers start with a preview.',
   'tmdb.scheduleHint':
-    'Automatically every six hours after you manually approve a first run. Automatic runs follow your saved rules without further confirmation.',
+    'Automatically at the chosen interval after you manually approve a first run. Automatic runs follow your saved rules without further confirmation.',
   'tmdb.hint':
     'Approve access directly on TMDB, then choose data, directions and priorities and review the preview.',
   'tmdb.result.connected': 'TMDB is connected. Choose your rules and create a preview first.',
@@ -147,14 +185,33 @@ const en: Messages = {
   'tmdb.planChanged': 'Settings changed: save and create a new preview.',
 };
 const fr: Messages = {
+  'tmdb.overview': 'Aperçu par type de données',
+  'tmdb.overview.kind': 'Type de données',
+  'tmdb.overview.direction': 'Synchronisation',
+  'tmdb.overview.checked': 'État : {date}',
+  'tmdb.overview.refresh': 'Charger l’aperçu',
+  'tmdb.kind.ratings': 'Notes',
+  'tmdb.kind.favorites': 'Favoris',
+  'tmdb.kind.watchlist': 'Liste à voir / prévu',
+  'tmdb.kind.lists': 'Listes personnelles',
+  'tmdb.kind.episodeRatings': 'Notes d’épisodes',
+  'tmdb.dir.OFF': 'Désactivé',
+  'tmdb.dir.IMPORT': 'TMDB → Filmary',
+  'tmdb.dir.EXPORT': 'Filmary → TMDB',
+  'tmdb.dir.TWO_WAY': 'Dans les deux sens',
+  'tmdb.dir.REVIEW': 'Import avec aperçu',
+  'tmdb.extras': 'Récupérer listes et notes d’épisodes',
+  'tmdb.extrasHint':
+    'Les listes TMDB deviennent des listes Filmary privées, les notes d’épisodes des notes de l’épisode concerné. Vous vérifiez tout sous « Données » avant toute reprise ; un import peut être annulé. Filmary n’écrit ni listes ni notes d’épisodes sur TMDB.',
+  'tmdb.extrasStarted': 'Données TMDB récupérées. Vérifiez l’aperçu sous « Données ».',
   'tmdb.statusHint':
     'TMDB n’a pas de statut Terminé équivalent. Sans note, favori ou entrée à voir sélectionnés, un titre ne peut pas être transféré comme vu.',
   'tmdb.details':
-    'Les nouvelles entrées sont privées. Visionnages, progression, notes personnelles et listes ne sont pas transférés. Les statuts actifs sont conservés. Les notes précises restent dans Filmary ; TMDB utilise des demi-points sur dix.',
+    'Les nouvelles entrées sont privées. Visionnages, progression et notes personnelles ne sont pas transférés ; listes et notes d’épisodes peuvent être récupérées ci-dessus comme import vérifiable. Les statuts actifs sont conservés. Les notes précises restent dans Filmary ; TMDB utilise des demi-points sur dix.',
   'tmdb.twoWayHint':
     'Chaque export envoie aussi les valeurs privées sélectionnées à TMDB, selon ta visibilité sur TMDB. Les transferts manuels commencent par un aperçu.',
   'tmdb.scheduleHint':
-    'Automatiquement toutes les six heures après validation manuelle d’un premier transfert. Les transferts automatiques suivent tes règles sans nouvelle confirmation.',
+    'Automatiquement à l’intervalle choisi après validation manuelle d’un premier transfert. Les transferts automatiques suivent tes règles sans nouvelle confirmation.',
   'tmdb.hint':
     'Autorise l’accès sur TMDB, puis choisis les données, sens et priorités et vérifie l’aperçu.',
   'tmdb.result.connected': 'TMDB est connecté. Choisis tes règles et crée d’abord un aperçu.',
@@ -220,14 +277,33 @@ const fr: Messages = {
   'tmdb.planChanged': 'Réglages modifiés : enregistre et crée un nouvel aperçu.',
 };
 const es: Messages = {
+  'tmdb.overview': 'Resumen por tipo de datos',
+  'tmdb.overview.kind': 'Tipo de datos',
+  'tmdb.overview.direction': 'Sincronización',
+  'tmdb.overview.checked': 'Estado: {date}',
+  'tmdb.overview.refresh': 'Cargar resumen',
+  'tmdb.kind.ratings': 'Valoraciones',
+  'tmdb.kind.favorites': 'Favoritos',
+  'tmdb.kind.watchlist': 'Pendientes / planeado',
+  'tmdb.kind.lists': 'Listas propias',
+  'tmdb.kind.episodeRatings': 'Valoraciones de episodios',
+  'tmdb.dir.OFF': 'Desactivado',
+  'tmdb.dir.IMPORT': 'TMDB → Filmary',
+  'tmdb.dir.EXPORT': 'Filmary → TMDB',
+  'tmdb.dir.TWO_WAY': 'En ambos sentidos',
+  'tmdb.dir.REVIEW': 'Importación con vista previa',
+  'tmdb.extras': 'Traer listas y valoraciones de episodios',
+  'tmdb.extrasHint':
+    'Las listas de TMDB se convierten en listas privadas de Filmary y las valoraciones de episodios en valoraciones de ese episodio. Lo revisas todo en «Datos» antes de aplicar nada; una importación se puede deshacer. Filmary no escribe listas ni valoraciones de episodios en TMDB.',
+  'tmdb.extrasStarted': 'Datos de TMDB obtenidos. Revisa la vista previa en «Datos».',
   'tmdb.statusHint':
     'TMDB no tiene un estado Completado equivalente. Sin valoración, favorito o entrada pendiente seleccionados, un título no se transfiere como visto.',
   'tmdb.details':
-    'Las entradas nuevas son privadas. No se transfieren visionados, progreso, notas ni listas propias. Se conservan los estados activos. Filmary mantiene tus notas precisas; TMDB usa medios puntos sobre diez.',
+    'Las entradas nuevas son privadas. No se transfieren visionados, progreso ni notas; las listas propias y las valoraciones de episodios se pueden traer arriba como importación revisable. Se conservan los estados activos. Filmary mantiene tus notas precisas; TMDB usa medios puntos sobre diez.',
   'tmdb.twoWayHint':
     'Cada exportación también envía los valores privados elegidos a TMDB, según tu visibilidad en TMDB. Las transferencias manuales empiezan con una vista previa.',
   'tmdb.scheduleHint':
-    'Automáticamente cada seis horas tras aprobar un primer envío manual. Los envíos automáticos siguen tus reglas sin nueva confirmación.',
+    'Automáticamente con el intervalo elegido tras aprobar un primer envío manual. Los envíos automáticos siguen tus reglas sin nueva confirmación.',
   'tmdb.hint':
     'Autoriza el acceso en TMDB y después elige datos, direcciones y prioridades y revisa la vista previa.',
   'tmdb.result.connected': 'TMDB está conectado. Elige tus reglas y crea primero una vista previa.',
@@ -292,14 +368,33 @@ const es: Messages = {
   'tmdb.planChanged': 'Ajustes modificados: guarda y crea otra vista previa.',
 };
 const it: Messages = {
+  'tmdb.overview': 'Panoramica per tipo di dati',
+  'tmdb.overview.kind': 'Tipo di dati',
+  'tmdb.overview.direction': 'Sincronizzazione',
+  'tmdb.overview.checked': 'Aggiornato: {date}',
+  'tmdb.overview.refresh': 'Carica panoramica',
+  'tmdb.kind.ratings': 'Valutazioni',
+  'tmdb.kind.favorites': 'Preferiti',
+  'tmdb.kind.watchlist': 'Watchlist / pianificati',
+  'tmdb.kind.lists': 'Liste personali',
+  'tmdb.kind.episodeRatings': 'Voti degli episodi',
+  'tmdb.dir.OFF': 'Disattivato',
+  'tmdb.dir.IMPORT': 'TMDB → Filmary',
+  'tmdb.dir.EXPORT': 'Filmary → TMDB',
+  'tmdb.dir.TWO_WAY': 'In entrambe le direzioni',
+  'tmdb.dir.REVIEW': 'Importazione con anteprima',
+  'tmdb.extras': 'Recupera liste e voti degli episodi',
+  'tmdb.extrasHint':
+    'Le liste TMDB diventano liste Filmary private, i voti degli episodi diventano voti di quell’episodio. Controlli tutto in «Dati» prima di applicare qualcosa; un’importazione si può annullare. Filmary non scrive liste né voti degli episodi su TMDB.',
+  'tmdb.extrasStarted': 'Dati TMDB recuperati. Controlla l’anteprima in «Dati».',
   'tmdb.statusHint':
     'TMDB non ha uno stato Completato equivalente. Senza voto, preferito o voce da vedere selezionati, un titolo non viene trasferito come visto.',
   'tmdb.details':
-    'Le nuove voci sono private. Visioni, progressi, note e liste personali non vengono trasferiti. Gli stati attivi restano. Filmary conserva i voti precisi; TMDB usa mezzi punti su dieci.',
+    'Le nuove voci sono private. Visioni, progressi e note non vengono trasferiti; liste personali e voti degli episodi si possono recuperare sopra come importazione verificabile. Gli stati attivi restano. Filmary conserva i voti precisi; TMDB usa mezzi punti su dieci.',
   'tmdb.twoWayHint':
     'Ogni esportazione invia anche i valori privati scelti a TMDB, secondo la tua visibilità TMDB. I trasferimenti manuali iniziano con un’anteprima.',
   'tmdb.scheduleHint':
-    'Automaticamente ogni sei ore dopo aver approvato manualmente il primo trasferimento. I successivi seguono le regole salvate senza nuova conferma.',
+    'Automaticamente all’intervallo scelto dopo aver approvato manualmente il primo trasferimento. I successivi seguono le regole salvate senza nuova conferma.',
   'tmdb.hint':
     'Autorizza l’accesso su TMDB, poi scegli dati, direzioni e priorità e controlla l’anteprima.',
   'tmdb.result.connected': 'TMDB è collegato. Scegli le regole e crea prima un’anteprima.',

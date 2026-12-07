@@ -19,7 +19,7 @@ writeFileSync(
   config,
   '{\n admin off\n auto_https off\n}\n' +
     source.slice(begin, end) +
-    '\nhttp://:8080 {\n import beta_gate\n handle /realms/* {\n reverse_proxy identity:8080\n }\n handle {\n respond "Private fixture {path}" 200\n }\n}\n',
+    '\nhttp://:8080 {\n import beta_gate\n handle /realms/* {\n reverse_proxy identity:8080\n }\n @oauthFixture {\n method POST\n path /api/oauth/token /api/oauth/revoke\n }\n handle @oauthFixture {\n respond "OAuth fixture {http.request.header.Authorization}" 200\n }\n handle {\n respond "Private fixture {path}" 200\n }\n}\n',
 );
 const docker = (args) =>
   execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -50,14 +50,14 @@ const hash = docker([
 ]);
 const credentials = 'Basic ' + Buffer.from('beta:' + password).toString('base64');
 
-function get(port, host, path, authorization, extra = {}) {
+function get(port, host, path, authorization, extra = {}, method = 'GET') {
   return new Promise((resolveResponse, reject) => {
     const request = httpRequest(
       {
         hostname: '127.0.0.1',
         port,
         path,
-        method: 'GET',
+        method,
         headers: {
           Host: host,
           Accept: 'application/json',
@@ -174,6 +174,42 @@ for (const gate of ['on', 'off']) {
       '/_next/static/chunks/app/invite/%5Btoken%5D/page-0a1b2c.js',
       '/_next/static/css/app-0a1b2c.css',
     ];
+    for (const [path, method] of [
+      ['/api/oauth/token', 'POST'],
+      ['/api/oauth/revoke', 'POST'],
+      ['/api/oauth/token', 'OPTIONS'],
+      ['/api/v1/me/library', 'GET'],
+      ['/api/v1/me/history', 'OPTIONS'],
+      ['/.well-known/oauth-authorization-server', 'GET'],
+    ]) {
+      assert.equal(
+        (await get(port, 'app.validation.invalid', path, undefined, {}, method)).status,
+        200,
+      );
+      assert.equal(
+        (await get(port, 'support.validation.invalid', path, undefined, {}, method)).status,
+        401,
+      );
+    }
+    const clientCredential =
+      'Basic ' + Buffer.from('oauth-client:fixture-secret').toString('base64');
+    const tokenResponse = await get(
+      port,
+      'app.validation.invalid',
+      '/api/oauth/token',
+      clientCredential,
+      {},
+      'POST',
+    );
+    assert.equal(tokenResponse.body, 'OAuth fixture ' + clientCredential);
+    for (const path of [
+      '/api/oauth/authorize',
+      '/api/oauth/consent',
+      '/api/oauth/token',
+      '/api/developer/apps',
+    ]) {
+      assert.equal((await get(port, 'app.validation.invalid', path)).status, 401);
+    }
     for (const path of capabilities) {
       const open = await get(port, 'app.validation.invalid', path);
       assert.equal(open.status, 200, path + ': capability link must pass the beta gate');

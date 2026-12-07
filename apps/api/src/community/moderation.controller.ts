@@ -27,6 +27,11 @@ import { AuthService, type AuthSession } from '../auth/auth.service.js';
 import { refSelect, toRef } from '../users/access.js';
 import { excerpt, PINNED_MAX } from './ranking.js';
 import { CommunityService } from './community.service.js';
+import {
+  lockReportTarget,
+  publishReportOutcome,
+  removeCommunityContent,
+} from '../support/report-outcome.js';
 
 const uuid = z.uuid();
 
@@ -56,6 +61,10 @@ export class ModerationController {
         : await this.forum.canModerate(row.communityId, session);
     if (!allowed) throw new ForbiddenException('Nur Moderation darf das.');
     const now = new Date();
+    if (action === 'remove') {
+      await this.removeContent('COMMUNITY_POST', id, session.userId, now);
+      return;
+    }
     if (action === 'pin') {
       const pinned = await this.db.communityPost.count({
         where: { communityId: row.communityId, pinnedAt: { not: null }, id: { not: id } },
@@ -72,15 +81,8 @@ export class ModerationController {
             ? { lockedAt: now }
             : action === 'unlock'
               ? { lockedAt: null }
-              : action === 'remove'
-                ? { removedAt: row.removedAt ?? now, pinnedAt: null }
-                : { removedAt: null };
-    const counts =
-      action === 'remove' && !row.removedAt && !row.deletedAt
-        ? -1
-        : action === 'restore' && row.removedAt && !row.deletedAt
-          ? 1
-          : 0;
+              : { removedAt: null };
+    const counts = action === 'restore' && row.removedAt && !row.deletedAt ? 1 : 0;
     await this.db.$transaction([
       this.db.communityPost.update({ where: { id }, data }),
       ...(counts
@@ -88,14 +90,6 @@ export class ModerationController {
             this.db.community.update({
               where: { id: row.communityId },
               data: { postCount: { increment: counts } },
-            }),
-          ]
-        : []),
-      ...(action === 'remove'
-        ? [
-            this.db.communityReport.updateMany({
-              where: { targetKey: 'post:' + id, status: 'OPEN' },
-              data: { status: 'RESOLVED', resolvedAt: now },
             }),
           ]
         : []),
@@ -126,20 +120,15 @@ export class ModerationController {
     const row = await this.forum.commentRow(id, session, true);
     if (!(await this.forum.canModerateContent(row.post.communityId, session)))
       throw new ForbiddenException('Nur Moderation darf das.');
-    const now = new Date();
+    if (parsed.data.action === 'remove') {
+      await this.removeContent('COMMUNITY_COMMENT', id, session.userId, new Date());
+      return;
+    }
     await this.db.$transaction([
       this.db.communityComment.update({
         where: { id },
-        data: { removedAt: parsed.data.action === 'remove' ? (row.removedAt ?? now) : null },
+        data: { removedAt: null },
       }),
-      ...(parsed.data.action === 'remove'
-        ? [
-            this.db.communityReport.updateMany({
-              where: { targetKey: 'comment:' + id, status: 'OPEN' },
-              data: { status: 'RESOLVED', resolvedAt: now },
-            }),
-          ]
-        : []),
       this.db.auditEvent.create({
         data: {
           userId: session.userId,
@@ -157,6 +146,27 @@ export class ModerationController {
         },
       }),
     ]);
+  }
+
+  private async removeContent(
+    targetKind: 'COMMUNITY_POST' | 'COMMUNITY_COMMENT',
+    targetId: string,
+    actorId: string,
+    now: Date,
+  ) {
+    const target = { targetKind, targetId };
+    await this.db.$transaction(async (tx) => {
+      await lockReportTarget(tx, target);
+      await removeCommunityContent(tx, targetKind, targetId, actorId, now);
+      await publishReportOutcome(tx, target, actorId, 'remove');
+      await tx.communityReport.updateMany({
+        where: {
+          targetKey: (targetKind === 'COMMUNITY_COMMENT' ? 'comment:' : 'post:') + targetId,
+          status: 'OPEN',
+        },
+        data: { status: 'RESOLVED', resolvedAt: now },
+      });
+    });
   }
 
   private async report(
@@ -211,7 +221,7 @@ export class ModerationController {
   @Get('reports')
   async reports(@Req() req: Request): Promise<{ items: ForumReport[] }> {
     const session = await this.auth.require(req);
-    const global = session.roles.some((role) => role === 'admin' || role === 'moderator');
+    const global = session.staff.permissions.includes('community');
     const moderated = global
       ? null
       : (
@@ -277,19 +287,36 @@ export class ModerationController {
     if (parsed.data.action === 'remove') {
       if (report.commentId) await this.moderateComment(req, report.commentId, { action: 'remove' });
       else if (report.postId) await this.moderatePost(req, report.postId, { action: 'remove' });
+      return;
     }
-    await this.db.communityReport.updateMany({
-      where: { targetKey: report.targetKey, status: 'OPEN' },
-      data: {
-        status: parsed.data.action === 'remove' ? 'RESOLVED' : 'DISMISSED',
-        resolvedAt: new Date(),
-      },
-    });
-    if (parsed.data.action === 'dismiss')
-      await this.forum.log(report.communityId, session.userId, 'report_dismissed', {
-        ...(report.postId ? { postId: report.postId } : {}),
-        ...(report.commentId ? { commentId: report.commentId } : {}),
+    const targetId = report.commentId ?? report.postId;
+    if (!targetId) throw new NotFoundException('Inhalt nicht gefunden.');
+    const target = {
+      targetKind: report.commentId ? ('COMMUNITY_COMMENT' as const) : ('COMMUNITY_POST' as const),
+      targetId,
+    };
+    await this.db.$transaction(async (tx) => {
+      await lockReportTarget(tx, target);
+      const current = await tx.communityReport.findUnique({
+        where: { id },
+        select: { status: true },
       });
+      if (current?.status !== 'OPEN') throw new NotFoundException('Meldung nicht gefunden.');
+      await publishReportOutcome(tx, target, session.userId, 'dismiss');
+      await tx.communityReport.updateMany({
+        where: { targetKey: report.targetKey, status: 'OPEN' },
+        data: { status: 'DISMISSED', resolvedAt: new Date() },
+      });
+      await tx.communityModLog.create({
+        data: {
+          communityId: report.communityId,
+          actorId: session.userId,
+          action: 'report_dismissed',
+          postId: report.postId,
+          commentId: report.commentId,
+        },
+      });
+    });
   }
 
   /** What moderators did in this community, newest first (moderators and app staff only). */

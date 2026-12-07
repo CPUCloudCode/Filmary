@@ -24,6 +24,12 @@ class AuthController {
   @Get('delete-login') deleteLogin(@Req() req: Request, @Res() res: Response) {
     return this.auth.deleteLogin(req, res);
   }
+  @Get('staff-verify') staffVerify(@Req() req: Request, @Res() res: Response) {
+    return this.auth.staffVerify(req, res);
+  }
+  @Get('suspension') suspension(@Req() req: Request) {
+    return this.auth.suspension(req);
+  }
   @Get('account') account(@Res() res: Response) {
     res.redirect(this.auth.env.OIDC_ISSUER + '/account');
   }

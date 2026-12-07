@@ -57,8 +57,9 @@ const de = {
     'Theorie-Zeitkapseln: Vermutung versiegeln, nach einer späteren Folge öffnen',
   'roadmapPage.a.tools.2': 'Blind bewerten: Community-Wertungen erst nach deiner eigenen',
   'roadmapPage.a.tools.3':
-    'Import aus Letterboxd, CSV und Excel mit Vorschau und Rückgängig binnen 7 Tagen',
-  'roadmapPage.a.tools.4': 'Vollständiger Kontoexport als JSON und CSV',
+    'Import aus Letterboxd, Trakt (Datei oder Kontoverbindung), TMDB-Listen, CSV und Excel – mit Episoden, Vorschau und Rückgängig binnen 7 Tagen',
+  'roadmapPage.a.tools.4':
+    'Kontoexport als JSON, CSV und für Trakt – inklusive Bücher, Social, Planung und Einstellungen wiederherstellbar',
   'roadmapPage.a.privacy.title': 'Privatsphäre & Konto',
   'roadmapPage.a.privacy.text': 'Du entscheidest, wer was sieht.',
   'roadmapPage.a.privacy.1':
@@ -162,8 +163,10 @@ const en: typeof de = {
   'roadmapPage.a.tools.text': 'Small ideas that make Filmary its own.',
   'roadmapPage.a.tools.1': 'Theory time capsules: seal a guess, open it after a later episode',
   'roadmapPage.a.tools.2': 'Blind rating: community scores only after your own',
-  'roadmapPage.a.tools.3': 'Import from Letterboxd, CSV and Excel with preview and 7-day undo',
-  'roadmapPage.a.tools.4': 'Full account export as JSON and CSV',
+  'roadmapPage.a.tools.3':
+    'Import from Letterboxd, Trakt (file or account connection), TMDB lists, CSV and Excel – with episodes, preview and 7-day undo',
+  'roadmapPage.a.tools.4':
+    'Account export as JSON, CSV and for Trakt – restorable including books, social, planning and settings',
   'roadmapPage.a.privacy.title': 'Privacy & account',
   'roadmapPage.a.privacy.text': 'You decide who sees what.',
   'roadmapPage.a.privacy.1':
@@ -271,8 +274,9 @@ const fr: typeof de = {
     'Capsules à théories : scelle une hypothèse, ouvre-la après un épisode ultérieur',
   'roadmapPage.a.tools.2': 'Notation à l’aveugle : notes de la communauté après la tienne',
   'roadmapPage.a.tools.3':
-    'Import depuis Letterboxd, CSV et Excel avec aperçu et annulation sous 7 jours',
-  'roadmapPage.a.tools.4': 'Export complet du compte en JSON et CSV',
+    'Import depuis Letterboxd, Trakt (fichier ou connexion du compte), listes TMDB, CSV et Excel – avec épisodes, aperçu et annulation sous 7 jours',
+  'roadmapPage.a.tools.4':
+    'Export du compte en JSON, CSV et pour Trakt – restaurable avec livres, social, planification et réglages',
   'roadmapPage.a.privacy.title': 'Confidentialité & compte',
   'roadmapPage.a.privacy.text': 'Tu décides qui voit quoi.',
   'roadmapPage.a.privacy.1':
@@ -377,8 +381,9 @@ const es: typeof de = {
     'Cápsulas de teorías: sella una hipótesis y ábrela tras un episodio posterior',
   'roadmapPage.a.tools.2': 'Valoración a ciegas: notas de la comunidad después de la tuya',
   'roadmapPage.a.tools.3':
-    'Importación desde Letterboxd, CSV y Excel con vista previa y deshacer en 7 días',
-  'roadmapPage.a.tools.4': 'Exportación completa de la cuenta en JSON y CSV',
+    'Importación desde Letterboxd, Trakt (archivo o conexión de cuenta), listas de TMDB, CSV y Excel, con episodios, vista previa y deshacer en 7 días',
+  'roadmapPage.a.tools.4':
+    'Exportación de la cuenta en JSON, CSV y para Trakt, restaurable con libros, social, planificación y ajustes',
   'roadmapPage.a.privacy.title': 'Privacidad y cuenta',
   'roadmapPage.a.privacy.text': 'Tú decides quién ve qué.',
   'roadmapPage.a.privacy.1':
@@ -485,8 +490,9 @@ const it: typeof de = {
     'Capsule delle teorie: sigilla un’ipotesi e aprila dopo un episodio successivo',
   'roadmapPage.a.tools.2': 'Valutazione alla cieca: voti della community dopo il tuo',
   'roadmapPage.a.tools.3':
-    'Importazione da Letterboxd, CSV ed Excel con anteprima e annullamento entro 7 giorni',
-  'roadmapPage.a.tools.4': 'Esportazione completa dell’account in JSON e CSV',
+    'Importazione da Letterboxd, Trakt (file o collegamento dell’account), liste TMDB, CSV ed Excel, con episodi, anteprima e annullamento entro 7 giorni',
+  'roadmapPage.a.tools.4':
+    'Esportazione dell’account in JSON, CSV e per Trakt, ripristinabile con libri, social, pianificazione e impostazioni',
   'roadmapPage.a.privacy.title': 'Privacy e account',
   'roadmapPage.a.privacy.text': 'Decidi tu chi vede cosa.',
   'roadmapPage.a.privacy.1':

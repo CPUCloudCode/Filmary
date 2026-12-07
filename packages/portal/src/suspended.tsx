@@ -1,6 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { OwnRestriction } from '@filmary/contracts';
 import { Ban, ShieldAlert } from 'lucide-react';
+import { api } from './api';
 import { PortalLink } from './links';
 import { useSupport } from './session';
 
@@ -21,24 +23,32 @@ function untilText(endsAt: string | null | undefined, zone = 'Europe/Berlin') {
 
 /** Landing page after a sign-in attempt with a suspended account (support and staff). */
 export function AccountSuspendedPage() {
-  const [info, setInfo] = useState<{ reason: string; until: string | null } | null>(null);
-  useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
-    setInfo({ reason: (query.get('reason') ?? '').slice(0, 500), until: query.get('until') });
-  }, []);
+  const query = useQuery({
+    queryKey: ['auth', 'suspension'],
+    queryFn: () =>
+      api<{ restriction: OwnRestriction | null; contact: string | null }>('/auth/suspension'),
+    retry: false,
+  });
+  const info = query.data?.restriction;
+  const contact = query.data?.contact;
   return (
     <div className="sp-login-card">
       <span className="sp-empty-icon is-danger">
         <Ban size={22} />
       </span>
-      <strong>Dein Konto ist gesperrt</strong>
-      <p>
-        Die Moderation hat dein Konto {untilText(info?.until)} gesperrt. Solange kannst du dich
-        weder bei Filmary noch im Support anmelden.
-      </p>
-      {info?.reason && (
+      <strong>{info ? 'Dein Konto ist gesperrt' : 'Kontostatus'}</strong>
+      {info ? (
+        <>
+          <p>Die Moderation hat dein Konto {untilText(info.endsAt)} gesperrt.</p>
+          <p>
+            <b>Grund:</b> {info.reason}
+          </p>
+        </>
+      ) : (
         <p>
-          <b>Grund:</b> {info.reason}
+          {query.isPending
+            ? 'Kontostatus wird geladen …'
+            : 'Melde dich an, um deinen aktuellen Kontostatus zu prüfen.'}
         </p>
       )}
       <p className="sp-muted sp-small">
@@ -46,6 +56,24 @@ export function AccountSuspendedPage() {
         Datenschutzerklärung.
       </p>
       <div className="sp-inline-actions">
+        {contact && (
+          <a
+            className="sp-btn sp-btn-primary"
+            href={
+              'mailto:' +
+              contact +
+              '?subject=' +
+              encodeURIComponent('Einspruch gegen eine Kontosperre')
+            }
+          >
+            Einspruch per E-Mail
+          </a>
+        )}
+        {!info && !query.isPending && (
+          <a className="sp-btn sp-btn-primary" href="/api/auth/login">
+            Anmelden
+          </a>
+        )}
         <PortalLink className="sp-btn sp-btn-secondary" href="/guidelines">
           Community-Richtlinien
         </PortalLink>

@@ -3,6 +3,7 @@ export * from './books.js';
 export * from './book-sources.js';
 export * from './watch-tools.js';
 export * from './transfers.js';
+export * from './sync.js';
 export * from './streaming.js';
 export * from './account.js';
 export * from './calendar.js';
@@ -312,6 +313,7 @@ export const preferencesInput = z
     criteriaAutoScore: z.boolean().optional(),
     statsLayout: statsLayoutInput.optional(),
     episodeShield: z.boolean().optional(),
+    strictSpoilers: z.boolean().optional(),
     privacy: privacySettings.optional(),
     visibility: visibility.optional(),
   })
@@ -428,12 +430,21 @@ export const seasonRatingInput = episodeRatingInput;
 export const watchPlaces = ['CINEMA', 'HOME', 'FRIENDS', 'TRAVEL', 'EVENT'] as const;
 export type WatchPlace = (typeof watchPlaces)[number];
 export const WATCH_NOTE_MAX = 500;
+/** How exact a viewing date is: a day, or only the month or year ("seen in 2021"). */
+export const watchPrecisions = ['DAY', 'MONTH', 'YEAR'] as const;
+export type WatchPrecision = (typeof watchPrecisions)[number];
+/** A viewing date: for MONTH/YEAR the server keeps the first day of the period. */
+export const viewingDate = z
+  .object({ day: isoDate, precision: z.enum(watchPrecisions).default('DAY') })
+  .strict();
 /** Sets place and note of own viewings (a diary entry may group several episodes). */
 export const watchDetailsInput = z
   .object({
     ids: z.array(z.uuid()).min(1).max(1000),
     place: z.enum(watchPlaces).nullable(),
     note: z.string().trim().max(WATCH_NOTE_MAX),
+    /** Optional new date; null = unknown (catch-up entry without date). Omitted = unchanged. */
+    date: viewingDate.nullable().optional(),
   })
   .strict();
 export const removeWatchesInput = z.object({ ids: z.array(z.uuid()).min(1).max(1000) }).strict();
@@ -459,7 +470,12 @@ export const rewatchCountInput = z
   .object({ count: z.number().int().min(0).max(999), idempotencyKey })
   .strict();
 export const movieWatchInput = z
-  .object({ watchedAt: isoDate.nullable().default(null), idempotencyKey, place: loggedPlace })
+  .object({
+    watchedAt: isoDate.nullable().default(null),
+    precision: z.enum(watchPrecisions).default('DAY'),
+    idempotencyKey,
+    place: loggedPlace,
+  })
   .strict();
 export type ProfileInput = z.infer<typeof profileInput>;
 export type LibraryInput = z.input<typeof libraryInput>;
@@ -476,6 +492,8 @@ export interface Profile {
   /** Derive the overall score from own criteria (asks before replacing an existing one). */
   criteriaAutoScore: boolean;
   episodeShield: boolean;
+  /** Strict spoiler mode (trailers, cast, later seasons) for own unfinished series. */
+  strictSpoilers: boolean;
   /** Own statistics page, overview summaries and type colours. */
   statsLayout: StatsLayout;
   accent: UserAccent;
@@ -1059,6 +1077,8 @@ export interface MediaDetail extends MediaCard {
   collection: EntityRef | null;
   /** Series only: Scripted, Miniseries, Documentary, Reality, … */
   seriesType: string | null;
+  /** Strict spoiler mode hid these parts for the viewer (reveal with `?reveal=1`). */
+  spoilerHidden?: ('videos' | 'cast' | 'seasons' | 'lastEpisode')[];
   links: {
     wikidata: string | null;
     facebook: string | null;
@@ -1236,6 +1256,8 @@ export interface WatchEntry {
   range: { count: number; first: WatchEpisode; last: WatchEpisode } | null;
   /** Catch-up logging when a series was marked as completed. */
   backfill: boolean;
+  /** DAY, or MONTH/YEAR for an inexact date; `watchedAt` is then the start of the period. */
+  datePrecision?: WatchPrecision;
   media?: MediaCard;
   /** Own diary only (never in feeds): where it was watched; null when unset or mixed. */
   place?: WatchPlace | null;
@@ -2049,3 +2071,4 @@ export interface SiteStats {
 }
 export * from './support.js';
 export * from './tmdb.js';
+export * from './developer.js';

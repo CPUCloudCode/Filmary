@@ -295,9 +295,55 @@ test(
       await viewer.page.getByRole('button', { name: 'Alle Titel dieser Staffel anzeigen' }).click();
       await expect(viewer.page.locator('.episode.is-shielded')).toHaveCount(0);
 
+      // Strict spoiler mode: trailers, cast and seasons not started are hidden as well.
+      const plainDetail = await viewer.page.request
+        .get('/api/catalog/' + show.id)
+        .then((r) => r.json());
+      expect(plainDetail.spoilerHidden).toBeUndefined();
+      expect(
+        (
+          await viewer.page.request.patch('/api/me/preferences', {
+            headers: viewer.headers,
+            data: { strictSpoilers: true },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const strictDetail = await viewer.page.request
+        .get('/api/catalog/' + show.id)
+        .then((r) => r.json());
+      expect(strictDetail.spoilerHidden).toEqual(expect.arrayContaining(['cast']));
+      expect(strictDetail.cast).toEqual([]);
+      expect(strictDetail.videos).toEqual([]);
+      expect(strictDetail.trailer).toBeNull();
+      const laterSeason = strictDetail.seasons.find(
+        (season: { number: number }) => season.number === 2,
+      );
+      expect(laterSeason).toMatchObject({ overview: '', posterPath: null });
+      const strictSeason = await viewer.page.request
+        .get('/api/catalog/' + show.id + '/seasons/2')
+        .then((r) => r.json());
+      expect(strictSeason).toMatchObject({ overview: '', posterPath: null });
+      const revealedDetail = await viewer.page.request
+        .get('/api/catalog/' + show.id + '?reveal=1')
+        .then((r) => r.json());
+      expect(revealedDetail.spoilerHidden).toBeUndefined();
+      expect(revealedDetail.cast.length).toBeGreaterThan(0);
+      const guestDetail = await request.get('/api/catalog/' + show.id).then((r) => r.json());
+      expect(guestDetail.cast.length).toBeGreaterThan(0);
+
+      await viewer.page.goto('/media/' + show.id);
+      const strictNotice = viewer.page.locator('.strict-spoiler-notice');
+      await expect(strictNotice).toContainText('Strenger Spoiler-Modus');
+      await viewer.page.screenshot({ path: 'test-results/spoiler-strict-detail.png' });
+      await strictNotice.getByRole('button', { name: 'Für diesen Besuch aufdecken' }).click();
+      await expect(strictNotice).toHaveCount(0);
+
       await viewer.page.goto('/settings?section=lists');
       const setting = viewer.page.locator('section[aria-labelledby="episode-shield-title"]');
-      await expect(setting.getByRole('switch')).toBeChecked();
+      await expect(
+        setting.getByRole('switch', { name: 'Ungesehene Folgen verbergen' }),
+      ).toBeChecked();
+      await expect(setting.getByRole('switch', { name: 'Streng verbergen' })).toBeChecked();
       await setting.scrollIntoViewIfNeeded();
       await viewer.page.screenshot({ path: 'test-results/spoiler-shield-setting.png' });
       expect(errors).toEqual([]);

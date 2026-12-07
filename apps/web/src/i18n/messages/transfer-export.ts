@@ -12,9 +12,9 @@ const de = {
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph & Hardcover (CSV)',
   'transfer.hint.archive':
-    'Das ZIP enthält die ausgewählten Daten. Ein vollständiger Kontoimport aus JSON ist derzeit nicht verfügbar.',
+    'Das ZIP enthält die ausgewählten Daten. Filme und Serien samt Episodenverlauf lassen sich mit der Quelle „Filmary-Archiv“ wiederherstellen; Bücher, Social-Daten und Einstellungen bleiben archiviert.',
   'transfer.hint.spreadsheet':
-    'Film- und Serieneinträge, Bewertungen und Sichtungen auf Titelebene. In Filmary mit „Eigene Tabelle“ und Skala 100 importierbar.',
+    'Film- und Serieneinträge, Bewertungen, Sichtungen sowie Folgen und Staffelwertungen (Spalten Season/Episode). In Filmary mit „Eigene Tabelle“ und Skala 100 importierbar.',
   'transfer.hint.letterboxd':
     'Filmtagebuch, Watchlist und Filmlisten als separate CSVs. Bewertungen werden auf halbe Sterne gerundet. Öffentliche Rezensionen ohne Spoiler werden übernommen.',
   'transfer.hint.simkl':
@@ -55,9 +55,9 @@ const en: Messages = {
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph & Hardcover (CSV)',
   'transfer.hint.archive':
-    'The ZIP contains the selected data. Full account restore from JSON is currently unavailable.',
+    'The ZIP contains the selected data. Films and TV shows, including episode history, can be restored with the “Filmary archive” source; books, social data and settings stay archived.',
   'transfer.hint.spreadsheet':
-    'Film and TV entries, ratings and title-level viewings. Import into Filmary using Spreadsheet and scale 100.',
+    'Film and TV entries, ratings, viewings plus episodes and season ratings (Season/Episode columns). Import into Filmary using Spreadsheet and scale 100.',
   'transfer.hint.letterboxd':
     'Separate CSVs for film diary, watchlist and film lists. Ratings round to half stars. Includes public reviews without spoilers.',
   'transfer.hint.simkl':
@@ -96,9 +96,9 @@ const fr: Messages = {
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph et Hardcover (CSV)',
   'transfer.hint.archive':
-    'Le ZIP contient les données choisies. La restauration complète depuis le JSON est actuellement indisponible.',
+    'Le ZIP contient les données choisies. Films et séries, historique des épisodes compris, se restaurent avec la source « Archive Filmary » ; livres, données sociales et réglages restent archivés.',
   'transfer.hint.spreadsheet':
-    'Films, séries, notes et visionnages par titre. Dans Filmary, choisissez Tableur et l’échelle 100.',
+    'Films, séries, notes, visionnages ainsi qu’épisodes et notes de saisons (colonnes Season/Episode). Dans Filmary, choisissez Tableur et l’échelle 100.',
   'transfer.hint.letterboxd':
     'CSV distincts pour le journal, la liste à voir et les listes de films. Notes arrondies au demi-point. Inclut les critiques publiques sans spoilers.',
   'transfer.hint.simkl':
@@ -137,9 +137,9 @@ const es: Messages = {
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph y Hardcover (CSV)',
   'transfer.hint.archive':
-    'El ZIP contiene los datos seleccionados. La restauración completa desde JSON aún no está disponible.',
+    'El ZIP contiene los datos seleccionados. Películas y series, con el historial de episodios, se restauran con la fuente «Archivo de Filmary»; libros, datos sociales y ajustes quedan archivados.',
   'transfer.hint.spreadsheet':
-    'Películas, series, valoraciones y visionados por título. En Filmary usa Tabla y escala 100.',
+    'Películas, series, valoraciones, visionados y también episodios y puntuaciones de temporadas (columnas Season/Episode). En Filmary usa Tabla y escala 100.',
   'transfer.hint.letterboxd':
     'CSV separados para diario, pendientes y listas de películas. Las notas se redondean a media estrella. Incluye reseñas públicas sin spoilers.',
   'transfer.hint.simkl':
@@ -179,9 +179,9 @@ const it: Messages = {
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph e Hardcover (CSV)',
   'transfer.hint.archive':
-    'Lo ZIP contiene i dati scelti. Il ripristino completo da JSON non è ancora disponibile.',
+    'Lo ZIP contiene i dati scelti. Film e serie, cronologia degli episodi inclusa, si ripristinano con la fonte «Archivio Filmary»; libri, dati social e impostazioni restano archiviati.',
   'transfer.hint.spreadsheet':
-    'Film, serie, valutazioni e visioni per titolo. In Filmary usa Tabella e scala 100.',
+    'Film, serie, valutazioni, visioni e inoltre episodi e voti delle stagioni (colonne Season/Episode). In Filmary usa Tabella e scala 100.',
   'transfer.hint.letterboxd':
     'CSV distinti per diario, lista da vedere ed elenchi di film. Voti arrotondati a mezza stella. Include recensioni pubbliche senza spoiler.',
   'transfer.hint.simkl':

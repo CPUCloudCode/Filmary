@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ArrowRight,
   FilePen,
@@ -39,7 +39,7 @@ import {
   ItemListField,
   TranslationEditor,
   cleanTranslations,
-  withoutSpoilers,
+  SpoilerText,
 } from './book-fields';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
@@ -158,7 +158,15 @@ function changed<T extends object>(next: T, previous: T): Partial<T> {
     ),
   ) as Partial<T>;
 }
-function WorkFieldset({ value, onChange }: { value: WorkForm; onChange: (v: WorkForm) => void }) {
+function WorkFieldset({
+  value,
+  onChange,
+  seriesBookId,
+}: {
+  value: WorkForm;
+  onChange: Dispatch<SetStateAction<WorkForm>>;
+  seriesBookId?: string;
+}) {
   const { t } = useI18n();
   const set = (key: keyof WorkForm) => (event: { target: { value: string } }) =>
     onChange({ ...value, [key]: event.target.value });
@@ -256,7 +264,12 @@ function WorkFieldset({ value, onChange }: { value: WorkForm; onChange: (v: Work
         <legend className="field-label">{t('books.characters')}</legend>
         <CharacterEditor
           value={value.characters}
-          onChange={(characters) => onChange({ ...value, characters })}
+          onChange={(characters) => onChange((current) => ({ ...current, characters }))}
+          translations={value.translations}
+          onTranslationsChange={(translations) =>
+            onChange((current) => ({ ...current, translations }))
+          }
+          seriesBookId={seriesBookId}
         />
       </fieldset>
       <fieldset className="field contribution-wide">
@@ -447,6 +460,7 @@ export function ContributionDialog({
   const original = mode.type === 'propose' ? null : mode.item.payload;
   const [start] = useState(() => initial(target, original));
   const [work, setWork] = useState(start.work);
+  const [draft, setDraft] = useState(mode.type === 'draft' ? mode.item : null);
   const [editionValue, setEditionValue] = useState(start.editionValue);
   const [withEdition, setWithEdition] = useState(start.withEdition);
   const [reason, setReason] = useState(start.reason);
@@ -518,14 +532,11 @@ export function ContributionDialog({
     setProblem('');
     try {
       if (action === 'draft') {
-        await actions.saveDraft(
-          mode.type === 'draft' ? mode.item.id : null,
-          mode.type === 'draft' ? mode.item.revision : null,
-          value,
-        );
+        await actions.saveDraft(draft?.id ?? null, draft?.revision ?? null, value);
         toast(t('books.contrib.draftSaved'));
-      } else if (mode.type === 'draft') {
-        const saved = await actions.saveDraft(mode.item.id, mode.item.revision, value);
+      } else if (draft) {
+        const saved = await actions.saveDraft(draft.id, draft.revision, value);
+        setDraft(saved);
         await actions.submitDraft(saved.id, saved.revision);
         toast(t('books.contrib.sent'));
       } else {
@@ -559,7 +570,13 @@ export function ContributionDialog({
         }}
       >
         <p className="notice small">{t('books.contrib.reviewNotice')}</p>
-        {showWork && <WorkFieldset value={work} onChange={setWork} />}
+        {showWork && (
+          <WorkFieldset
+            value={work}
+            onChange={setWork}
+            seriesBookId={book?.seriesRef || book?.series ? book.id : undefined}
+          />
+        )}
         {target.kind === 'CREATE' && (
           <label className="check-row">
             <input
@@ -696,7 +713,12 @@ export function useShow() {
                 <strong>{item.name}</strong>
                 {item.role && ' · ' + t(('books.charRole.' + item.role) as MessageKey)}
                 {item.spoiler && ' (' + t('books.char.spoilerChip') + ')'}
-                {item.description && <> – {withoutSpoilers(item.description, '▒▒▒')}</>}
+                {item.description && (
+                  <>
+                    {' '}
+                    – <SpoilerText text={item.description} />
+                  </>
+                )}
               </span>
             </li>
           ))}
@@ -716,35 +738,47 @@ export function useShow() {
           {Object.entries(value as BookTranslations).map(([language, item]) =>
             item ? (
               <li key={language}>
-                <strong>{names.of(language) ?? language}</strong>
-                {': '}
-                {[
-                  item.title && t('books.field.title') + ' „' + item.title + '“',
-                  item.subtitle && t('books.field.subtitle') + ' „' + item.subtitle + '“',
-                  item.series && t('books.field.series') + ' „' + item.series + '“',
-                  item.description.trim() &&
-                    t('books.field.description') +
-                      ' „' +
-                      item.description.trim().slice(0, 140) +
-                      (item.description.trim().length > 140 ? '…' : '') +
-                      '“',
-                  item.subjects.length &&
-                    t('books.field.subjects') + ': ' + item.subjects.join(', '),
-                  item.contentWarnings.length &&
-                    t('books.field.contentWarnings') + ': ' + item.contentWarnings.join(', '),
-                  item.awards.length && t('books.field.awards') + ': ' + item.awards.join(', '),
-                  item.characters.length &&
-                    t('books.characters') +
-                      ': ' +
-                      item.characters
-                        .map(
-                          (row) =>
-                            row.name + (row.translatedName ? ' → ' + row.translatedName : ''),
-                        )
-                        .join(', '),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                <span className="chip character-language-chip">
+                  {names.of(language) ?? language}
+                </span>
+                <div lang={language} className="diff-translation-text">
+                  {(
+                    [
+                      ['title', item.title],
+                      ['subtitle', item.subtitle],
+                      ['series', item.series],
+                      ['description', item.description],
+                      ['subjects', item.subjects.join(', ')],
+                      ['contentWarnings', item.contentWarnings.join(', ')],
+                      ['awards', item.awards.join(', ')],
+                    ] as const
+                  ).map(([field, text]) =>
+                    text?.trim() ? (
+                      <p key={field}>
+                        <strong>{t(('books.field.' + field) as MessageKey)}</strong>
+                        {' · '}
+                        {text}
+                      </p>
+                    ) : null,
+                  )}
+                  {item.characters.length > 0 && (
+                    <ul className="diff-translation-characters" aria-label={t('books.characters')}>
+                      {item.characters.map((row) => (
+                        <li key={row.name}>
+                          <strong>{row.translatedName || row.name}</strong>
+                          {row.translatedName && row.translatedName !== row.name && (
+                            <span className="muted"> · {row.name}</span>
+                          )}
+                          {row.description && (
+                            <p>
+                              <SpoilerText text={row.description} />
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </li>
             ) : null,
           )}
@@ -805,7 +839,7 @@ export function ProposalFields({
           : payload.kind === 'RESTORE'
             ? []
             : [{ fields: payload.fields as Record<string, unknown> }];
-  const current = payload === item.payload ? item.current : null;
+  const current = payload === item.payload && !item.resolvedAt ? item.current : null;
   return (
     <>
       {groups.map((group, index) => (

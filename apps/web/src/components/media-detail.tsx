@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   ChevronDown,
   ExternalLink,
+  EyeOff,
   Heart,
   Loader2,
   Pencil,
@@ -312,9 +313,11 @@ export function MediaDetail({ id }: { id: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();
+  // Strict spoiler mode: hidden parts can be revealed for this visit only.
+  const [reveal, setReveal] = useState(false);
   const media = useQuery({
-    queryKey: ['media', id],
-    queryFn: () => api<Detail>('/catalog/' + id),
+    queryKey: ['media', id, reveal],
+    queryFn: () => api<Detail>('/catalog/' + id + (reveal ? '?reveal=1' : '')),
   });
   const tracking = useQuery({
     queryKey: ['tracking', id, session.user?.id],
@@ -614,6 +617,15 @@ export function MediaDetail({ id }: { id: string }) {
         </aside>
         <div className="detail-content">
           {!title.extrasAvailable && <p className="notice">{t('detail.extrasMissing')}</p>}
+          {!!title.spoilerHidden?.length && (
+            <p className="notice strict-spoiler-notice">
+              <EyeOff size={16} aria-hidden="true" />
+              <span>{t('spoiler.strictHidden')}</span>
+              <button type="button" className="text-button" onClick={() => setReveal(true)}>
+                {t('spoiler.strictReveal')}
+              </button>
+            </p>
+          )}
           {tab === 'overview' && (
             <>
               {title.type === 'TV' && session.user && (
@@ -725,7 +737,11 @@ export function MediaDetail({ id }: { id: string }) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="muted">{t('detail.noCast')}</p>
+                  <p className="muted">
+                    {title.spoilerHidden?.includes('cast')
+                      ? t('spoiler.strictCast')
+                      : t('detail.noCast')}
+                  </p>
                 )}
               </section>
               {title.crew.length > 0 && (

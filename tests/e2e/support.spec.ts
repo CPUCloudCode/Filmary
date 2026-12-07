@@ -7,13 +7,14 @@ import {
   type BrowserContext,
   type Page,
 } from './fixtures';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { APP_VERSION } from '../../packages/contracts/src/index.js';
 
 const appOrigin = process.env.APP_ORIGIN ?? 'http://localhost:4180';
 const origin = process.env.SUPPORT_ORIGIN ?? 'http://localhost:4185';
 const identity = process.env.IDENTITY_ORIGIN ?? 'http://localhost:4181';
+const stepUpEnabled = process.env.STAFF_STEP_UP_ACR === '2';
 const subjects: string[] = [];
 let adminToken = '';
 let adminExpiresAt = 0;
@@ -24,6 +25,7 @@ type Member = {
   appHeaders: Record<string, string>;
   id: string;
   username: string;
+  verifyStaff?: () => Promise<void>;
 };
 async function adminHeaders(request: APIRequestContext) {
   if (!adminToken || Date.now() >= adminExpiresAt) {
@@ -49,6 +51,7 @@ async function member(
 ): Promise<Member> {
   const username = 'sp_' + randomBytes(6).toString('hex');
   const password = randomBytes(24).toString('hex');
+  const otpSecret = admin && stepUpEnabled ? randomBytes(20).toString('hex') : undefined;
   const created = await request.post(identity + '/admin/realms/filmary/users', {
     headers: await adminHeaders(request),
     data: {
@@ -56,7 +59,24 @@ async function member(
       email: username + '@example.test',
       emailVerified: true,
       enabled: true,
-      credentials: [{ type: 'password', value: password, temporary: false }],
+      credentials: [
+        { type: 'password', value: password, temporary: false },
+        ...(otpSecret
+          ? [
+              {
+                type: 'otp',
+                secretData: JSON.stringify({ value: otpSecret }),
+                credentialData: JSON.stringify({
+                  subType: 'totp',
+                  digits: 6,
+                  counter: 0,
+                  period: 30,
+                  algorithm: 'HmacSHA1',
+                }),
+              },
+            ]
+          : []),
+      ],
     },
   });
   expect(created.status()).toBe(201);
@@ -91,10 +111,26 @@ async function member(
     viewport: { width: 1440, height: 1000 },
   });
   const page = await context.newPage();
+  let lastOtp = -1;
+  const submitOtp = async () => {
+    if (!otpSecret) return;
+    await expect(page.locator('#otp')).toBeVisible({ timeout: 10000 });
+    const now = Date.now();
+    if (Math.floor(now / 30_000) === lastOtp)
+      await new Promise((resolve) => setTimeout(resolve, 30_100 - (now % 30_000)));
+    lastOtp = Math.floor(Date.now() / 30_000);
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(lastOtp));
+    const digest = createHmac('sha1', otpSecret).update(counter).digest();
+    const code = (digest.readUInt32BE(digest[19]! & 15) & 0x7fffffff) % 1_000_000;
+    await page.locator('#otp').fill(String(code).padStart(6, '0'));
+    await page.locator('#otp').press('Enter');
+  };
   await page.goto(appOrigin + '/api/auth/login?returnTo=/');
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
+  if (otpSecret) await submitOtp();
   await expect(page).toHaveURL(appOrigin + '/');
   const appSession = await page.request.get(appOrigin + '/api/auth/session').then((r) => r.json());
   await publishFixtureProfile({
@@ -133,13 +169,36 @@ async function member(
       sameSite: 'Lax',
     },
   ]);
+  const headers = { Origin: origin, 'x-csrf-token': session.csrfToken as string };
   return {
     context,
     page,
     username,
     id: session.user.id,
-    headers: { Origin: origin, 'x-csrf-token': session.csrfToken },
+    headers,
     appHeaders: { Origin: appOrigin, 'x-csrf-token': appSession.csrfToken },
+    ...(otpSecret
+      ? {
+          verifyStaff: async () => {
+            await page.goto(origin + '/api/auth/staff-verify?returnTo=/staff/team');
+            const passwordInput = page.locator('#password');
+            await expect(passwordInput.or(page.locator('#otp'))).toBeVisible({ timeout: 10000 });
+            if (await passwordInput.isVisible()) {
+              const usernameInput = page.locator('#username');
+              if ((await usernameInput.isVisible()) && (await usernameInput.isEditable()))
+                await usernameInput.fill(username);
+              await passwordInput.fill(password);
+              await page.locator('#kc-login').click();
+            }
+            await submitOtp();
+            await expect(page).toHaveURL(origin + '/staff/team');
+            const verified = await page.request
+              .get(origin + '/api/auth/session')
+              .then((r) => r.json());
+            headers['x-csrf-token'] = verified.csrfToken as string;
+          },
+        }
+      : {}),
   };
 }
 
@@ -189,6 +248,8 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     });
   const put = (m: Member, path: string, data: unknown) =>
     m.page.request.put('/api' + path, { headers: m.headers, data });
+  const setRoles = (m: Member, target: Member, roles: string[], previousRoles: string[] = []) =>
+    put(m, '/staff/team', { userId: target.id, previousRoles, roles });
   try {
     expect((await ana.page.request.get(origin + '/api/staff/me')).status()).toBe(403);
     expect(
@@ -199,11 +260,11 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
         })
       ).status(),
     ).toBe(403);
-    expect(
-      (
-        await put(staff, '/staff/team', { username: expert.username, roles: ['COMMUNITY_EXPERT'] })
-      ).ok(),
-    ).toBe(true);
+    if (staff.verifyStaff) {
+      expect((await setRoles(staff, expert, ['COMMUNITY_EXPERT'])).status()).toBe(428);
+      await staff.verifyStaff();
+    }
+    expect((await setRoles(staff, expert, ['COMMUNITY_EXPERT'])).ok()).toBe(true);
     expect(
       (await expert.page.request.get(origin + '/api/staff/me').then((r) => r.json())).permissions,
     ).toEqual(['community']);
@@ -214,12 +275,9 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
           .then((r) => r.json())
       ).items,
     ).toEqual([]);
-    expect(
-      (await put(expert, '/staff/team', { username: ana.username, roles: ['ADMIN'] })).status(),
-    ).toBe(403);
-    expect(
-      (await put(staff, '/staff/team', { username: ana.username, roles: ['OWNER'] })).status(),
-    ).toBe(400);
+    expect((await setRoles(expert, ana, ['ADMIN'])).status()).toBe(403);
+    expect((await setRoles(staff, ana, ['OWNER'])).status()).toBe(400);
+    expect((await setRoles(staff, ana, ['ADMIN'])).status()).toBe(403);
 
     const ticketResponse = await post(ana, '/support/tickets', {
       title: 'E2E Supportanfrage',
@@ -554,17 +612,15 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     await expect(
       ana.page.getByRole('link', { name: 'E2E bessere Listenfilter' }).first(),
     ).toBeVisible();
-    expect(
-      (await put(staff, '/staff/team', { username: ana.username, roles: ['ADMIN'] })).ok(),
-    ).toBe(true);
+    expect((await setRoles(staff, ana, ['SUPPORT'])).ok()).toBe(true);
     await ana.page.setViewportSize({ width: 1440, height: 1000 });
     await ana.page.goto(appOrigin + '/u/' + ana.username);
     const meta = ana.page.locator('.profile-identity-meta');
-    await expect(meta.getByText('Admin', { exact: true })).toBeVisible();
+    await expect(meta.getByText('Support', { exact: true })).toBeVisible();
     const visibility = await meta
       .getByText('Öffentlich', { exact: true })
       .boundingBox({ timeout: 5000 });
-    const badge = await meta.getByText('Admin', { exact: true }).boundingBox({ timeout: 5000 });
+    const badge = await meta.getByText('Support', { exact: true }).boundingBox({ timeout: 5000 });
     expect(badge!.x).toBeGreaterThanOrEqual(visibility!.x + visibility!.width);
     await ana.page.screenshot({ path: 'test-results/profile-admin-placement.png', fullPage: true });
     // Profiles are reported from the profile menu inside the app, with a reason to choose.
@@ -651,19 +707,15 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
       (await ben.page.request.get(appOrigin + '/api/auth/session').then((r) => r.json())).user,
     ).toBeNull();
     await ben.page.goto(origin + '/api/auth/login?returnTo=/');
-    await expect(ben.page).toHaveURL(/\/account-suspended\?/);
+    await expect(ben.page).toHaveURL(origin + '/account-suspended');
     await expect(ben.page.getByText('E2E Kontosperre.')).toBeVisible();
     expect((await post(staff, '/staff/sanctions/' + suspension.id + '/lift', {})).ok()).toBe(true);
     const legacy = await ana.page.request.get(appOrigin + '/support/ideas/' + idea.id, {
       maxRedirects: 0,
     });
     expect(legacy.headers().location).toBe(origin + '/ideas/' + idea.id);
-    expect((await put(staff, '/staff/team', { username: ana.username, roles: [] })).ok()).toBe(
-      true,
-    );
-    expect((await put(staff, '/staff/team', { username: expert.username, roles: [] })).ok()).toBe(
-      true,
-    );
+    expect((await setRoles(staff, ana, [], ['SUPPORT'])).ok()).toBe(true);
+    expect((await setRoles(staff, expert, [], ['COMMUNITY_EXPERT'])).ok()).toBe(true);
     expect((await expert.page.request.get(origin + '/api/staff/me')).status()).toBe(403);
   } finally {
     for (const e of editorial)

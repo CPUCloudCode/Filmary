@@ -22,6 +22,7 @@ import type { Request, Response } from 'express';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import {
+  archiveAreas,
   exportOptions,
   transferOptions,
   transferMergePolicy,
@@ -74,6 +75,48 @@ function id(value: string) {
   if (!z.uuid().safeParse(value).success) throw new BadRequestException('Ungültige ID.');
   return value;
 }
+/** Creates an import or export job (rate limit: ten per hour, one open transfer). */
+export async function createTransfer(
+  db: PrismaClient,
+  userId: string,
+  kind: string,
+  filename: string,
+  options: object,
+  upload: Uint8Array | null,
+  fingerprint: string,
+) {
+  try {
+    return await db.$transaction(async (tx) => {
+      // Expiry must not leave the partial unique index occupied until the next sweep.
+      await tx.dataTransfer.deleteMany({ where: { userId, expiresAt: { lte: new Date() } } });
+      const recent = await tx.dataTransfer.count({
+        where: { userId, createdAt: { gt: new Date(Date.now() - 3600000) } },
+      });
+      if (recent >= 10) throw new ConflictException('Maximal zehn Übertragungen pro Stunde.');
+      return toTransfer(
+        await tx.dataTransfer.create({
+          data: {
+            userId,
+            kind,
+            filename,
+            options,
+            upload: upload ? new Uint8Array(upload) : null,
+            fingerprint,
+            summary,
+            expiresAt: new Date(Date.now() + 7 * 86400000),
+          },
+          select,
+        }),
+      );
+    });
+  } catch (error) {
+    if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002')
+      throw new ConflictException(
+        'Eine Übertragung ist noch offen. Bitte abschließen oder abbrechen.',
+      );
+    throw error;
+  }
+}
 @ApiTags('Data transfers')
 @ApiCookieAuth()
 @Controller('me/transfers')
@@ -107,7 +150,15 @@ class TransfersController {
     const options = exportOptions.safeParse(input === undefined ? {} : input);
     if (!options.success) throw new BadRequestException('Ungültige Exportauswahl.');
     const suffix = options.data.format === 'archive' ? 'export' : options.data.format;
-    return this.create(session.userId, 'EXPORT', `filmary-${suffix}.zip`, options.data, null, '');
+    return createTransfer(
+      this.db,
+      session.userId,
+      'EXPORT',
+      `filmary-${suffix}.zip`,
+      options.data,
+      null,
+      '',
+    );
   }
   @Post('import')
   @HttpCode(202)
@@ -125,7 +176,7 @@ class TransfersController {
       .string()
       .min(1)
       .max(160)
-      .regex(/^[^/\\]+\.(zip|csv|xlsx)$/i)
+      .regex(/^[^/\\]+\.(zip|csv|xlsx|json)$/i)
       .refine((name) =>
         [...name].every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127),
       )
@@ -136,7 +187,8 @@ class TransfersController {
     } catch {
       throw new BadRequestException('Ungültige Importoptionen.');
     }
-    const options = transferOptions.safeParse(input);
+    // autoConfirm is reserved for server-side syncs; an upload always ends in a preview.
+    const options = transferOptions.omit({ autoConfirm: true }).strict().safeParse(input);
     if (!filename.success || !options.success)
       throw new BadRequestException('Dateiname oder Importoptionen ungültig.');
     const fingerprint = createHash('sha256')
@@ -153,7 +205,8 @@ class TransfersController {
       select,
     });
     if (duplicate) return toTransfer(duplicate);
-    return this.create(
+    return createTransfer(
+      this.db,
       session.userId,
       'IMPORT',
       filename.data,
@@ -161,46 +214,6 @@ class TransfersController {
       new Uint8Array(body),
       fingerprint,
     );
-  }
-  private async create(
-    userId: string,
-    kind: string,
-    filename: string,
-    options: object,
-    upload: Uint8Array | null,
-    fingerprint: string,
-  ) {
-    try {
-      return await this.db.$transaction(async (tx) => {
-        // Expiry must not leave the partial unique index occupied until the next sweep.
-        await tx.dataTransfer.deleteMany({ where: { userId, expiresAt: { lte: new Date() } } });
-        const recent = await tx.dataTransfer.count({
-          where: { userId, createdAt: { gt: new Date(Date.now() - 3600000) } },
-        });
-        if (recent >= 10) throw new ConflictException('Maximal zehn Übertragungen pro Stunde.');
-        return toTransfer(
-          await tx.dataTransfer.create({
-            data: {
-              userId,
-              kind,
-              filename,
-              options,
-              upload: upload ? new Uint8Array(upload) : null,
-              fingerprint,
-              summary,
-              expiresAt: new Date(Date.now() + 7 * 86400000),
-            },
-            select,
-          }),
-        );
-      });
-    } catch (error) {
-      if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002')
-        throw new ConflictException(
-          'Eine Übertragung ist noch offen. Bitte abschließen oder abbrechen.',
-        );
-      throw error;
-    }
   }
   @Get(':id/rows') async rows(
     @Req() req: Request,
@@ -251,6 +264,22 @@ class TransfersController {
       })),
       total,
       page: page.data,
+    };
+  }
+  /** Archive restore items beyond titles, with their outcome after import or undo. */
+  @Get(':id/extras') async extras(@Req() req: Request, @Param('id') transferId: string) {
+    await this.owned(req, transferId);
+    const rows = await this.db.importExtra.findMany({
+      where: { transferId },
+      orderBy: { position: 'asc' },
+      take: 1000,
+      select: { id: true, area: true, kind: true, payload: true, status: true, message: true },
+    });
+    return {
+      items: rows.map(({ payload, ...row }) => ({
+        ...row,
+        label: String((payload as Record<string, unknown>).label ?? '').slice(0, 200),
+      })),
     };
   }
   @Patch(':id/rows/:rowId') async resolve(
@@ -304,10 +333,13 @@ class TransfersController {
         skipUnresolved: z.boolean().default(false),
         visibility: visibility.optional(),
         mergePolicy: transferMergePolicy.optional(),
+        /** Archive restore: areas beyond the film/TV library to restore (default: all). */
+        areas: z.array(z.enum(archiveAreas)).max(archiveAreas.length).optional(),
       })
       .strict()
       .safeParse(body ?? {});
     if (!parsed.success) throw new BadRequestException('Ungültige Bestätigung.');
+    const areas: readonly string[] = parsed.data.areas ?? archiveAreas;
     return this.db.$transaction(async (tx) => {
       const claimed = await tx.dataTransfer.updateMany({
         where: { id: job.id, status: 'PREVIEW' },
@@ -328,7 +360,14 @@ class TransfersController {
         throw new ConflictException(
           'Offene Zuordnungen bitte prüfen oder ausdrücklich überspringen.',
         );
-      if (!(await tx.importRow.count({ where: { transferId, status: 'READY' } })))
+      await tx.importExtra.updateMany({
+        where: { transferId, status: 'PENDING', area: { notIn: [...areas] } },
+        data: { status: 'SKIPPED', message: 'Nicht zur Wiederherstellung ausgewählt.' },
+      });
+      if (
+        !(await tx.importRow.count({ where: { transferId, status: 'READY' } })) &&
+        !(await tx.importExtra.count({ where: { transferId, status: 'PENDING' } }))
+      )
         throw new ConflictException('Keine zugeordneten Titel vorhanden.');
       await tx.importRow.updateMany({
         where: { transferId, status: { in: ['PENDING', 'REVIEW'] } },

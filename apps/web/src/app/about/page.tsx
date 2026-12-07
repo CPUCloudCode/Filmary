@@ -241,6 +241,12 @@ export default async function Page() {
             </a>
             <span>{t('aboutPage.tmdbNotice')}</span>
           </p>
+          <p className="about-notice">
+            <a href="https://trakt.tv" target="_blank" rel="noreferrer" className="trakt-logo">
+              <img src="/brand/trakt-mark.svg" alt="Trakt" width={24} height={24} />
+            </a>
+            <span>{t('aboutPage.traktNotice')}</span>
+          </p>
         </section>
 
         <section className="about-section about-reveal" aria-labelledby="about-privacy">

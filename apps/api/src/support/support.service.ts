@@ -9,9 +9,8 @@ import {
 import type { Request } from 'express';
 import { z } from 'zod';
 import {
-  permissionsFor,
-  staffRoles,
   ticketCategoryLabels,
+  effectiveStaffRoles,
   type StaffIdentity,
   type StaffPermission,
   type StaffPresence,
@@ -22,6 +21,7 @@ import {
   sanctionDurations,
   sanctionKindLabels,
   type TicketTargetKind,
+  reportKinds,
   type SupportTicket,
   type SupportTicketDetail,
 } from '@filmary/contracts';
@@ -31,6 +31,11 @@ import { Redis } from 'ioredis';
 import { AuthService, type AuthSession } from '../auth/auth.service.js';
 import { canView, refSelect } from '../users/access.js';
 import { proposalImages } from '../books/proposal-tickets.js';
+import {
+  lockReportTarget,
+  publishReportOutcome,
+  removeCommunityContent,
+} from './report-outcome.js';
 
 export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
@@ -59,15 +64,6 @@ const PRESENCE_KEY = 'support:staff-presence';
 const PRESENCE_TTL = 45_000;
 type PresenceEntry = Omit<StaffPresence, 'at'> & { at: number; scope: StaffPermission | null };
 const reasonInput = z.object({ reason: z.string().trim().min(5).max(1000) }).strict();
-/** Public note to everyone who reported the content; the internal reasoning stays internal. */
-const resolutionNotice = {
-  remove:
-    'Danke für deine Meldung. Wir haben den Inhalt geprüft und entfernt, weil er gegen die Community-Richtlinien verstößt.',
-  dismiss:
-    'Danke für deine Meldung. Wir haben den Inhalt geprüft und keinen Verstoß gegen die Community-Richtlinien festgestellt. Er bleibt deshalb sichtbar.',
-  sanction:
-    'Danke für deine Meldung. Wir haben den Fall geprüft und Maßnahmen gegen das Konto ergriffen. Details dazu geben wir aus Datenschutzgründen nicht weiter.',
-};
 export const sanctionInclude = {
   user: { select: personSelect },
   createdBy: { select: personSelect },
@@ -83,33 +79,15 @@ export class SupportService {
     @Inject(CACHE) private readonly cache: Redis,
   ) {}
 
-  async identity(session: AuthSession): Promise<StaffIdentity> {
-    const user = await this.db.user.findUnique({
-      where: { id: session.userId },
-      select: { staffRoles: true, staffOwnership: true },
-    });
-    const roles = new Set(
-      user?.staffRoles.filter((r): r is (typeof staffRoles)[number] =>
-        staffRoles.includes(r as (typeof staffRoles)[number]),
-      ) ?? [],
-    );
-    // Preserve existing IdP administrator/moderator grants.
-    if (session.roles.includes('admin')) roles.add('ADMIN');
-    if (session.roles.includes('moderator')) roles.add('MODERATOR');
-    const owner = !!user?.staffOwnership;
-    return {
-      userId: session.userId,
-      owner,
-      roles: [...roles],
-      permissions: permissionsFor([...roles], owner),
-    };
-  }
   async staff(req: Request, permission?: StaffPermission) {
+    return (await this.staffSession(req, permission)).staff;
+  }
+  async staffSession(req: Request, permission?: StaffPermission) {
     const session = await this.auth.require(req);
-    const identity = await this.identity(session);
+    const { staff: identity } = session;
     if (!identity.permissions.length || (permission && !identity.permissions.includes(permission)))
       throw new ForbiddenException('Diese Staff-Berechtigung fehlt.');
-    return identity;
+    return session;
   }
   async limit(userId: string, action: string, maximum = 20) {
     const count = Number(
@@ -210,7 +188,7 @@ export class SupportService {
       include: ticketInclude,
     });
     if (!row) throw new NotFoundException('Ticket nicht gefunden.');
-    const identity = await this.identity(session);
+    const identity = session.staff;
     const allowed = identity.permissions.includes(
       row.kind === 'REPORT' ? reportPermission(row.targetKind) : 'tickets',
     );
@@ -238,7 +216,7 @@ export class SupportService {
     };
   }
   async detail(req: Request, id: string, page = 1): Promise<SupportTicketDetail> {
-    const { row, session, staff } = await this.ticket(req, id);
+    const { row, session, identity, staff } = await this.ticket(req, id);
     const subjectId =
       staff && row.kind === 'REPORT' && row.targetKind && row.targetId
         ? await this.subjectOf(row.targetKind, row.targetId)
@@ -259,8 +237,10 @@ export class SupportService {
             take: 100,
           })
         : [],
-      staff && row.targetKind && row.targetId
-        ? this.target(row.targetKind as TicketTargetKind, row.targetId)
+      row.targetKind && row.targetId && (staff || row.targetKind === 'BOOK_PROPOSAL')
+        ? this.target(row.targetKind as TicketTargetKind, row.targetId).then((target) =>
+            staff || !target ? target : { text: '', href: target.href },
+          )
         : null,
       staff && row.kind === 'REPORT' && row.targetKind && row.targetId
         ? this.db.supportTicket.findMany({
@@ -287,7 +267,12 @@ export class SupportService {
             where: { id: subjectId },
             select: {
               ...personSelect,
-              sanctions: { include: sanctionInclude, orderBy: { createdAt: 'desc' }, take: 10 },
+              sanctions: {
+                where: this.sanctionScope(identity),
+                include: sanctionInclude,
+                orderBy: { createdAt: 'desc' },
+                take: 10,
+              },
             },
           })
         : null,
@@ -295,6 +280,7 @@ export class SupportService {
     return {
       ...this.serialize(row, session.userId, staff),
       body: row.body,
+      notifyOnReply: row.requesterId === session.userId ? row.notifyOnReply : null,
       messagePage: page,
       messagesHasMore: messages.length > 50,
       targetKind: row.targetKind as TicketTargetKind | null,
@@ -322,7 +308,7 @@ export class SupportService {
             id: subject.id,
             username: subject.username,
             displayName: subject.displayName,
-            sanctions: subject.sanctions.map((x) => this.serializeSanction(x)),
+            sanctions: subject.sanctions.map((x) => this.serializeSanction(x, identity)),
           }
         : null,
       related: related.map((r) => ({
@@ -410,7 +396,7 @@ export class SupportService {
             bookAuthor: { select: { name: true } },
           },
         });
-        if (!p) return null;
+        if (!p || p.status === 'DRAFT') return null;
         const subject = p.work
           ? p.work.title + (p.work.authors.length ? ' – ' + p.work.authors.join(', ') : '')
           : (p.bookAuthor?.name ?? '');
@@ -531,13 +517,17 @@ export class SupportService {
         return null;
     }
   }
-  serializeSanction(row: SanctionRow): UserSanction {
+  sanctionScope(identity: StaffIdentity): Prisma.UserSanctionWhereInput {
+    return identity.permissions.includes('reports') ? {} : { scope: 'COMMUNITY', kind: 'MUTE' };
+  }
+  serializeSanction(row: SanctionRow, identity: StaffIdentity): UserSanction {
     const now = Date.now();
+    const global = identity.permissions.includes('reports');
     return {
       id: row.id,
       kind: row.kind as SanctionKind,
       reason: row.reason,
-      note: row.note,
+      note: global || row.createdById === identity.userId ? row.note : '',
       createdAt: row.createdAt.toISOString(),
       endsAt: row.endsAt?.toISOString() ?? null,
       liftedAt: row.liftedAt?.toISOString() ?? null,
@@ -546,34 +536,47 @@ export class SupportService {
       createdBy: row.createdBy,
       liftedBy: row.liftedBy,
       ticketId: row.ticketId,
+      canLift:
+        row.userId !== identity.userId &&
+        (global ||
+          (row.scope === 'COMMUNITY' &&
+            row.kind === 'MUTE' &&
+            row.createdById === identity.userId)),
     };
   }
-  /**
-   * Timeouts may be given by anyone who moderates reports or communities; suspensions and
-   * profile resets only by moderators/admins. The owner and one's own account are protected.
-   */
   async assertSanctionAllowed(
+    tx: Prisma.TransactionClient,
     identity: StaffIdentity,
     kind: SanctionKind | 'RESET',
     userId: string,
+    communityReport = false,
   ) {
     const allowed =
-      kind === 'MUTE'
-        ? identity.permissions.includes('reports') || identity.permissions.includes('community')
-        : identity.permissions.includes('reports');
+      identity.permissions.includes('reports') ||
+      (kind === 'MUTE' && communityReport && identity.permissions.includes('community'));
     if (!allowed)
       throw new ForbiddenException(
         kind === 'MUTE'
-          ? 'Timeouts vergibt die Moderation.'
+          ? 'Für diesen Timeout fehlt dir der Zugriff auf den Moderationsbereich.'
           : 'Kontosperren und Profil-Zurücksetzungen sind Moderation und Admins vorbehalten.',
       );
     if (userId === identity.userId)
       throw new BadRequestException('Gegen das eigene Konto sind keine Maßnahmen möglich.');
-    const owner = await this.db.staffOwner.findFirst({
+    const [target] = await tx.$queryRaw<{ staffRoles: string[]; staffRealmRoles: string[] }[]>`
+      SELECT "staffRoles", "staffRealmRoles" FROM "User" WHERE id = ${userId}::uuid FOR UPDATE
+    `;
+    if (!target) throw new NotFoundException('Konto nicht gefunden.');
+    const owner = await tx.staffOwner.findUnique({
       where: { userId },
-      select: { userId: true },
+      select: { id: true },
     });
     if (owner) throw new ForbiddenException('Das Inhaberkonto ist geschützt.');
+    const roles = effectiveStaffRoles(target.staffRoles, target.staffRealmRoles);
+    if (
+      (roles.includes('ADMIN') && !identity.owner) ||
+      (roles.length > 0 && !identity.owner && !identity.roles.includes('ADMIN'))
+    )
+      throw new ForbiddenException('Dieses Teamkonto ist geschützt.');
   }
   async createSanction(
     tx: Prisma.TransactionClient,
@@ -581,11 +584,13 @@ export class SupportService {
     userId: string,
     input: { kind: SanctionKind; hours: number | null; reason: string; note?: string },
     ticketId: string | null,
+    scope: 'GLOBAL' | 'COMMUNITY' = 'GLOBAL',
   ) {
     const row = await tx.userSanction.create({
       data: {
         userId,
         kind: input.kind,
+        scope,
         reason: input.reason,
         note: input.note ?? '',
         ticketId,
@@ -612,7 +617,8 @@ export class SupportService {
   async resolve(req: Request, id: string, input: z.infer<typeof reportResolutionInput>) {
     const { action, note } = input;
     const { row, session, identity } = await this.ticket(req, id, true);
-    if (row.kind !== 'REPORT' || !row.targetKind || !row.targetId)
+    const targetKind = reportKinds.find((kind) => kind === row.targetKind);
+    if (row.kind !== 'REPORT' || !targetKind || !row.targetId)
       throw new BadRequestException('Kein Report.');
     if (action === 'remove' && row.targetKind === 'USER')
       throw new BadRequestException(
@@ -626,39 +632,32 @@ export class SupportService {
       throw new ConflictException('Meldung wurde bereits abgeschlossen.');
     const sanction = action === 'dismiss' ? null : input.sanction;
     const reset = action === 'sanction' && input.resetProfile;
-    const subjectId = sanction || reset ? await this.subjectOf(row.targetKind, row.targetId) : null;
+    const subjectId = sanction || reset ? await this.subjectOf(targetKind, row.targetId) : null;
     if ((sanction || reset) && !subjectId)
       throw new BadRequestException('Zu diesem Inhalt gibt es kein Konto mehr.');
-    if (sanction) await this.assertSanctionAllowed(identity, sanction.kind, subjectId!);
-    if (reset) await this.assertSanctionAllowed(identity, 'RESET', subjectId!);
+    if (sanction?.kind === 'SUSPEND' || reset) this.auth.assertStaffVerification(session);
     const now = new Date();
-    const targetKind = row.targetKind;
     const targetId = row.targetId;
+    const target = { targetKind, targetId };
+    const communityReport = reportPermission(targetKind) === 'community';
     const outcome = action === 'dismiss' ? 'dismiss' : action === 'remove' ? 'remove' : 'sanction';
     await this.db.$transaction(async (tx) => {
-      const reports = await tx.supportTicket.findMany({
-        where: {
-          kind: 'REPORT',
-          targetKind,
-          targetId,
-          status: { notIn: ['RESOLVED', 'CLOSED'] },
-        },
-        select: { id: true },
-      });
-      const changed = await tx.supportTicket.updateMany({
-        where: { id: row.id, version: row.version },
-        data: { status: 'RESOLVED', version: { increment: 1 } },
-      });
-      if (!changed.count)
+      await lockReportTarget(tx, target);
+      const current = await tx.$queryRaw<{ version: number }[]>`
+        SELECT version FROM "SupportTicket" WHERE id = ${row.id}::uuid FOR UPDATE
+      `;
+      if (current[0]?.version !== row.version)
         throw new ConflictException('Ticket wurde inzwischen geändert. Bitte neu laden.');
+      if (sanction && subjectId)
+        await this.assertSanctionAllowed(tx, identity, sanction.kind, subjectId, communityReport);
+      if (reset && subjectId) await this.assertSanctionAllowed(tx, identity, 'RESET', subjectId);
+      await publishReportOutcome(tx, target, session.userId, outcome);
       if (action === 'remove') {
         const where = { id: targetId };
         switch (targetKind) {
           case 'COMMUNITY_POST':
-            await tx.communityPost.updateMany({ where, data: { removedAt: now } });
-            break;
           case 'COMMUNITY_COMMENT':
-            await tx.communityComment.updateMany({ where, data: { removedAt: now } });
+            await removeCommunityContent(tx, targetKind, targetId, session.userId, now);
             break;
           case 'REVIEW':
             await tx.review.updateMany({ where, data: { hiddenAt: now } });
@@ -679,7 +678,14 @@ export class SupportService {
       }
       if (reset) await this.resetProfile(tx, session.userId, subjectId!);
       if (sanction)
-        await this.createSanction(tx, session.userId, subjectId!, { ...sanction, note }, row.id);
+        await this.createSanction(
+          tx,
+          session.userId,
+          subjectId!,
+          { ...sanction, note },
+          row.id,
+          communityReport ? 'COMMUNITY' : 'GLOBAL',
+        );
       // Close all reports about this target, including the established moderation queues.
       const closed = { status: action === 'dismiss' ? 'DISMISSED' : 'RESOLVED', resolvedAt: now };
       if (targetKind.startsWith('COMMUNITY_'))
@@ -696,25 +702,8 @@ export class SupportService {
             targetKind === 'REVIEW_COMMENT'
               ? { commentId: targetId }
               : { reviewId: targetId, commentId: null },
-          data: closed,
+          data: { ...closed, status: action === 'dismiss' ? 'DISMISSED' : 'ACTIONED' },
         });
-      await tx.supportTicket.updateMany({
-        where: {
-          kind: 'REPORT',
-          targetKind,
-          targetId,
-          status: { notIn: ['RESOLVED', 'CLOSED'] },
-        },
-        data: { status: 'RESOLVED', version: { increment: 1 } },
-      });
-      await tx.supportMessage.createMany({
-        data: reports.map((r) => ({
-          ticketId: r.id,
-          authorId: session.userId,
-          body: resolutionNotice[outcome],
-          internal: false,
-        })),
-      });
       const measures = [
         ...(action === 'remove' ? ['Inhalt ausgeblendet'] : []),
         ...(reset ? ['Profil zurückgesetzt'] : []),

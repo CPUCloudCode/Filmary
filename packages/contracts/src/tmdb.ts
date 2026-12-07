@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { syncInterval } from './sync.js';
 
 export const tmdbSettingsInput = z
   .object({
     mode: z.enum(['OFF', 'IMPORT', 'EXPORT', 'TWO_WAY']),
     schedule: z.enum(['MANUAL', 'AUTO']),
+    intervalHours: syncInterval.default(6),
     syncRatings: z.boolean(),
     syncFavorites: z.boolean(),
     syncWatchlist: z.boolean(),
@@ -71,3 +73,21 @@ export interface TmdbRunInfo {
     reason: string | null;
   }[];
 }
+export type TmdbDataKind = 'ratings' | 'favorites' | 'watchlist' | 'lists' | 'episodeRatings';
+/** Per data type: what the TMDB account holds, what Filmary holds and how it is aligned. */
+export interface TmdbOverview {
+  items: {
+    kind: TmdbDataKind;
+    tmdb: number;
+    filmary: number;
+    /** Sync direction; lists and episode ratings are imported on request (REVIEW). */
+    direction: 'OFF' | 'IMPORT' | 'EXPORT' | 'TWO_WAY' | 'REVIEW';
+  }[];
+  checkedAt: string;
+}
+export const tmdbExtrasInput = z
+  .object({
+    lists: z.boolean().default(true),
+    episodeRatings: z.boolean().default(true),
+  })
+  .strict();

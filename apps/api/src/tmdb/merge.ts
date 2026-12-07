@@ -30,7 +30,24 @@ export const remoteRating = (value: number | null) =>
   value === null ? null : tmdbRating(value)! * 10;
 export const sameState = (a: AccountState, b: AccountState) =>
   fields.every((key) => a[key] === b[key]);
-export function direction(settings: TmdbSettings, field: Field) {
+/**
+ * Rules shared by the TMDB and Trakt syncs. `TMDB` in the policies stands for the remote side;
+ * the Trakt settings are translated with `traktRules`.
+ */
+export type MergeRules = Pick<
+  TmdbSettings,
+  | 'mode'
+  | 'syncRatings'
+  | 'syncFavorites'
+  | 'syncWatchlist'
+  | 'ratingsDirection'
+  | 'favoritesDirection'
+  | 'watchlistDirection'
+  | 'initialPolicy'
+  | 'conflictPolicy'
+  | 'syncRemovals'
+>;
+export function direction(settings: MergeRules, field: Field) {
   if (settings.mode === 'OFF') return 'OFF';
   const [enabled, selected] =
     field === 'rating'
@@ -41,19 +58,21 @@ export function direction(settings: TmdbSettings, field: Field) {
   return !enabled ? 'OFF' : selected === 'INHERIT' ? settings.mode : selected;
 }
 const has = (value: unknown) => value !== null && value !== false;
-const equal = (field: Field, a: unknown, b: unknown) =>
-  field === 'rating'
-    ? remoteRating(a as number | null) === remoteRating(b as number | null)
-    : a === b;
+/** Ratings count as equal when the remote side cannot tell them apart (TMDB: half points). */
+type RatingScale = (value: number | null) => number | null;
+const equalWith = (scale: RatingScale) => (field: Field, a: unknown, b: unknown) =>
+  field === 'rating' ? scale(a as number | null) === scale(b as number | null) : a === b;
 
 /** No timestamps are invented: TMDB v3 has no comparable per-field edit time. */
 export function planAccountState(
   local: AccountState,
   remote: AccountState,
   previous: Snapshot | null,
-  settings: TmdbSettings,
+  settings: MergeRules,
   protectedStatus = false,
+  scale: RatingScale = remoteRating,
 ) {
+  const equal = equalWith(scale);
   const next = { ...local };
   const push: Partial<AccountState> = {};
   const conflicts: Field[] = [];

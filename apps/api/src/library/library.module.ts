@@ -430,6 +430,7 @@ export class LibraryService {
           runtimeMinutes: true,
           watchedAt: true,
           backfill: true,
+          datePrecision: true,
           media: { select: { type: true } },
         },
       }),
@@ -561,13 +562,15 @@ export class LibraryService {
       Sun: 6,
     };
     // Catch-up logging (a series set to completed) has no real date and stays out of dated charts.
+    // Inexact dates count for their month (MONTH) but never for a single day or weekday.
     for (const event of events.filter((item) => !item.backfill)) {
       const day = localDay(timezone, event.watchedAt);
-      const month = monthly.get(day.slice(0, 7));
+      const month = event.datePrecision === 'YEAR' ? undefined : monthly.get(day.slice(0, 7));
       if (month) {
         month.views += 1;
         month.minutes += event.runtimeMinutes;
       }
+      if (event.datePrecision !== 'DAY') continue;
       const date = daily.get(day);
       if (date) {
         date.views += 1;

@@ -14,6 +14,7 @@ import {
   bookContributionInput,
   bookEditionFields,
   bookWorkFields,
+  canRequestBookProposalChanges,
   changeSetSize,
   emptyEditionFields,
   emptyWorkFields,
@@ -210,9 +211,9 @@ export class BookContributionsService {
   ) {}
   /** Mirrors a proposal into its support ticket; a failure never blocks the proposal itself. */
   private async ticket(id: string, actorId: string | null, action: string) {
-    await syncProposalTicket(this.db, id, { actorId, action }).catch(() =>
-      this.log.warn('Book proposal ticket sync deferred'),
-    );
+    await this.db
+      .$transaction((tx) => syncProposalTicket(tx, id, { actorId, action }))
+      .catch(() => this.log.warn('Book proposal ticket sync failed'));
   }
   /** Submissions (not draft saves) count towards 20 per account and day. */
   private async countSubmission(userId: string) {
@@ -383,6 +384,7 @@ export class BookContributionsService {
         status: 'PENDING',
         submittedAt: draft.submittedAt ?? new Date(),
         revision: { increment: 1 },
+        decisionReason: null,
       },
     });
     if (!changed.count) throw new ConflictException('Der Entwurf wurde inzwischen geändert.');
@@ -515,12 +517,19 @@ export class BookContributionsService {
     if (!roles.admin && !roles.moderator)
       throw new ForbiddenException('Moderationsrolle erforderlich.');
     await this.db.$transaction(async (tx) => {
-      const row = await tx.bookContribution.findUnique({ where: { id: bookId(id) } });
+      await tx.$queryRaw`SELECT id FROM "BookContribution" WHERE id = ${bookId(id)}::uuid FOR UPDATE`;
+      const row = await tx.bookContribution.findUnique({ where: { id } });
       if (!row || row.status === 'DRAFT') throw new NotFoundException('Vorschlag nicht gefunden.');
       if (row.status !== 'PENDING')
         throw new ConflictException('Der Vorschlag ist gerade nicht in Prüfung.');
       if (row.authorId === reviewerId && !roles.admin)
         throw new ForbiddenException('Eigene Vorschläge prüfen andere.');
+      if (input.revision !== undefined && input.revision !== row.revision)
+        throw new ConflictException('Der Vorschlag wurde inzwischen geändert. Bitte neu laden.');
+      if (input.verdict === 'REQUEST_CHANGES' && !canRequestBookProposalChanges(row.kind))
+        throw new BadRequestException(
+          'Dieser Vorschlag kann nur angenommen oder abgelehnt werden.',
+        );
       await tx.bookContributionReview.upsert({
         where: {
           contributionId_reviewerId_revision: {
@@ -582,15 +591,27 @@ export class BookContributionsService {
     return this.detail(reviewerId, roles, id);
   }
   /** After enough approvals a moderator or admin publishes; the author is notified. */
-  async publish(userId: string, roles: Roles, id: string, reason: string, override = false) {
+  async publish(
+    userId: string,
+    roles: Roles,
+    id: string,
+    reason: string,
+    override = false,
+    revision?: number,
+  ) {
     if (!roles.admin && !roles.moderator)
       throw new ForbiddenException('Moderationsrolle erforderlich.');
     try {
       await this.db.$transaction(
         async (tx) => {
-          const row = await tx.bookContribution.findUnique({ where: { id: bookId(id) }, include });
+          await tx.$queryRaw`SELECT id FROM "BookContribution" WHERE id = ${bookId(id)}::uuid FOR UPDATE`;
+          const row = await tx.bookContribution.findUnique({ where: { id }, include });
           if (!row || row.status !== 'PENDING')
             throw new ConflictException('Der Vorschlag ist nicht zur Veröffentlichung bereit.');
+          if (revision !== undefined && revision !== row.revision)
+            throw new ConflictException(
+              'Der Vorschlag wurde inzwischen geändert. Bitte neu laden.',
+            );
           if (!tally(row).ready)
             throw new ConflictException(
               'Für die Veröffentlichung fehlen noch Freigaben (2 Moderator:innen oder 1 Admin).',
@@ -675,7 +696,16 @@ export class BookContributionsService {
       comment: decision.reason,
     });
     if (decision.action === 'APPROVE' && detail.item.ready)
-      return (await this.publish(reviewerId, roles, id, decision.reason, decision.override)).item;
+      return (
+        await this.publish(
+          reviewerId,
+          roles,
+          id,
+          decision.reason,
+          decision.override,
+          detail.item.revision,
+        )
+      ).item;
     return detail.item;
   }
 

@@ -25,7 +25,7 @@ import {
 } from '@filmary/contracts';
 import { CACHE, DB, LOG, type Logger, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
-import { AuthService, sessionHash } from '../auth/auth.service.js';
+import { AuthService } from '../auth/auth.service.js';
 import { purgeMailJobs } from '../notifications/mail-jobs.js';
 import { TmdbModule } from '../tmdb/tmdb.module.js';
 import { TmdbService } from '../tmdb/tmdb.service.js';
@@ -105,10 +105,7 @@ export class AccountService {
     }
     // App sessions only: the Keycloak session stays, so its deletion step needs no new login.
     await Promise.allSettled(
-      sessions.map(async ({ hash, session }) => {
-        await this.redis.del('session:' + hash);
-        if (session.sid) await this.redis.srem('sid:' + sessionHash(session.sid), hash);
-      }),
+      sessions.map(({ hash, session }) => this.auth.removeSession(hash, session)),
     );
     // The deleted DB identity immediately invalidates every app session. A Redis outage must
     // not prevent the browser from continuing to Keycloak's deletion confirmation.

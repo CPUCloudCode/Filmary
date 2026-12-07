@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import type {
   CustomListInput,
   WatchPlace,
+  WatchPrecision,
   DataResetResult,
   CustomListSummary,
   FavoriteEntityItem,
@@ -146,9 +147,11 @@ export function useActions() {
         watchedAt: string | null,
         key = idempotencyKey(),
         place: WatchPlace | null = null,
+        precision: WatchPrecision = 'DAY',
       ) =>
         send<TrackingState>('/tracking/' + mediaId + '/watches', 'POST', {
           watchedAt,
+          precision,
           idempotencyKey: key,
           place,
         }),
@@ -157,8 +160,19 @@ export function useActions() {
         send<TrackingState>('/tracking/' + mediaId + '/watches/clear', 'POST', {}),
       removeWatch: (id: string) => send<void>('/tracking/watches/' + id, 'DELETE'),
       removeWatches: (ids: string[]) => send<void>('/tracking/watches/remove', 'POST', { ids }),
-      setWatchDetails: (ids: string[], place: WatchPlace | null, note: string) =>
-        send<void>('/tracking/watches/details', 'POST', { ids, place, note }),
+      /** `date`: omitted = unchanged, null = unknown, otherwise a (possibly inexact) date. */
+      setWatchDetails: (
+        ids: string[],
+        place: WatchPlace | null,
+        note: string,
+        date?: { day: string; precision: WatchPrecision } | null,
+      ) =>
+        send<void>('/tracking/watches/details', 'POST', {
+          ids,
+          place,
+          note,
+          ...(date !== undefined ? { date } : {}),
+        }),
       rateEpisode: (mediaId: string, episodeId: string, rating: number | null) =>
         send<TrackingState>('/tracking/' + mediaId + '/episodes/' + episodeId + '/rating', 'PUT', {
           rating,
@@ -186,7 +200,7 @@ export function useActions() {
         ),
       preferences: async (value: import('zod').z.infer<typeof preferencesInput>) => {
         const profile = await send<Profile>('/me/preferences', 'PATCH', value);
-        if ('blindRatings' in value || 'episodeShield' in value) {
+        if ('blindRatings' in value || 'episodeShield' in value || 'strictSpoilers' in value) {
           client.setQueryData(['session'], { ...session, user: profile });
           await client.resetQueries({ predicate: (query) => query.queryKey[0] !== 'session' });
         }
