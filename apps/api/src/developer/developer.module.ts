@@ -21,6 +21,7 @@ import {
   developerClientInput,
   developerClientSettings,
   developerTesterLimit,
+  developerTokenInput,
 } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
@@ -115,6 +116,27 @@ class DeveloperController {
     await this.developers.acceptInvite(
       (await this.auth.require(req)).userId,
       validate(proof, invite),
+    );
+  }
+
+  @Get('tokens') async tokens(@Req() req: Request) {
+    return this.developers.tokens((await this.auth.require(req)).userId);
+  }
+
+  @Post('tokens') async createToken(@Req() req: Request, @Body() body: unknown) {
+    const { userId } = await this.auth.require(req);
+    return this.developers.createToken(
+      userId,
+      validate(developerTokenInput, body, 'Prüfe Name, Laufzeit und Berechtigungen.'),
+    );
+  }
+
+  @Delete('tokens/:id')
+  @HttpCode(204)
+  async revokeToken(@Req() req: Request, @Param('id') id: string) {
+    await this.developers.revokeToken(
+      (await this.auth.require(req)).userId,
+      validate(clientId, id),
     );
   }
 

@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, Check, ChevronDown, Copy, Plus, Trash2, UserPlus } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Plus, Trash2, UserPlus } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import {
   developerClientInput,
@@ -24,6 +24,8 @@ import { useSession } from './providers';
 import { ErrorState } from './states';
 import { useToast } from './toast';
 import { scopeHint, scopeLabel } from './developer-scopes';
+import { Badge, CopyField } from './developer-copy';
+import { DeveloperTokens } from './developer-tokens';
 import '../app/styles/developer.css';
 
 const testerSlots = developerTesterLimit - 1;
@@ -36,59 +38,6 @@ type Confirmation = {
   detail: MessageKey;
   run: () => Promise<unknown>;
 };
-
-function CopyField({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  const { t } = useI18n();
-  const toast = useToast();
-  const field = useId();
-  const input = useRef<HTMLInputElement>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      toast(t('developer.copied'));
-    } catch {
-      // The selected field can still be copied with the browser's native controls.
-      input.current?.select();
-    }
-  }
-  return (
-    <div className="field developer-copy-field">
-      <label htmlFor={field}>{label}</label>
-      <span className="developer-copy">
-        <input
-          id={field}
-          ref={input}
-          dir="ltr"
-          readOnly
-          value={value}
-          spellCheck={false}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <Button
-          type="button"
-          size="icon"
-          aria-label={t('developer.copy') + ' · ' + label}
-          variant="secondary"
-          onClick={() => void copy()}
-        >
-          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-        </Button>
-      </span>
-      {hint && <p className="field-hint">{hint}</p>}
-    </div>
-  );
-}
-
-function Badge({ children, tone }: { children: ReactNode; tone?: 'prod' | 'dev' }) {
-  return <span className={'developer-badge' + (tone ? ' is-' + tone : '')}>{children}</span>;
-}
 
 function Choice<T extends string>({
   name,
@@ -745,6 +694,8 @@ export function DeveloperSettings() {
           </p>
         )}
       </section>
+
+      <DeveloperTokens />
 
       <section className="panel developer-panel" aria-labelledby="developer-connections">
         <header className="developer-head">

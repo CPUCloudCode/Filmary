@@ -887,14 +887,26 @@ class LibraryController {
    * follows the overall rating. Never computed for anyone else.
    */
   @Get('criteria')
-  @ApiQuery({ name: 'type', required: false, enum: ['MOVIE', 'TV'] })
+  @ApiQuery({ name: 'type', required: false, enum: ['MOVIE', 'TV', 'BOOK'] })
   async criteria(
     @Req() req: Request,
     @Query('type') typeParam: unknown,
   ): Promise<CriteriaInsights> {
     const session = await this.auth.require(req);
-    const type = z.enum(['MOVIE', 'TV']).optional().safeParse(typeParam);
+    const type = z.enum(['MOVIE', 'TV', 'BOOK']).optional().safeParse(typeParam);
     if (!type.success) throw new BadRequestException('Ungültiger Medientyp.');
+    if (type.data === 'BOOK') {
+      // Books keep their own criteria set in the separate reading library.
+      const books = await this.db.bookEntry.findMany({
+        where: { userId: session.userId, NOT: { criteria: { equals: {} } } },
+        select: { criteria: true, rating: true },
+        take: 10000,
+      });
+      return criteriaInsights(
+        'BOOK',
+        books.map((row) => ({ criteria: criteriaOf(row.criteria), rating: row.rating })),
+      );
+    }
     const rows = await this.db.userMediaEntry.findMany({
       where: {
         userId: session.userId,

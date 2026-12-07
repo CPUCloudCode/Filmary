@@ -14,6 +14,7 @@ Das Entwicklerpanel liegt unter **Einstellungen → Entwickler**. Die öffentlic
 - **Neue App** öffnet einen Dialog mit Auswahlkarten für Umgebung und Client-Typ. Callback-URLs werden zeilenweise geprüft (`developerRedirectProblem` in `@filmary/contracts`), bevor etwas gesendet wird. Nach dem Anlegen zeigt ein Dialog Client-ID und gegebenenfalls das einmalige Secret mit Link zum Quickstart.
 - Jede App-Karte zeigt Erstellungsdatum, Anzahl verbundener Mitglieder, Umgebung und Typ. Aufgeklappt: Zugangsdaten mit vorbefüllter Beispiel-Autorisierungs-URL, Konfiguration (Lesansicht, Bearbeiten mit Hinweis, wie viele Mitglieder nach einer Callback- oder Scope-Änderung erneut zustimmen müssen), Testkonten mit Platzanzeige und das Löschen.
 - **Verbundene Apps** zeigt je Freigabe Besitzer, Scopes, „freigegeben am“, „zuletzt aktiv“ und das Ende des Grants. „Zuletzt aktiv“ leitet sich aus der jüngsten Access-Token-Ausgabe ab (`accessExpiresAt` minus zehn Minuten); es gibt keine zusätzliche Protokollierung einzelner API-Aufrufe.
+- **Persönliche Zugriffstokens** stehen als eigener Bereich zwischen Apps und Verbundenen Apps (siehe unten).
 - `/developers` ist die öffentliche Doku mit Quickstart, Parameter-, Fehler- und Limit-Tabellen und kopierbaren Beispielen (cURL, JavaScript). Inhalte sind englisch, der Seitentitel folgt der App-Sprache.
 
 ## OAuth 2.0
@@ -42,7 +43,16 @@ Beide Routen erfordern `Authorization: Bearer <access_token>` und leiten die Kon
 
 Katalogsuche, Titel, Bilder, TMDB-IDs, Provider-Rohdaten, private Freitextnotizen und Daten anderer Konten liegen außerhalb des API-Vertrags. Externe Katalognutzung benötigt eine eigene passende Lizenz. Die TMDB-FAQ beschreibt die nichtkommerzielle Nutzung mit Attribution. Die öffentlich wiedergegebenen Bedingungen beschränken die Unterlizenzierung von API-Zugriff und Inhalten. Für eine Metadaten-Weitergabe ist eine explizite Klärung mit TMDB ein eigener Schritt. [TMDB Developer FAQ](https://developer.themoviedb.org/docs/faq) · [Wiedergabe der TMDB-API-Bedingungen](https://apis.io/api-terms/tmdb/tmdb-terms-of-service/#redistribution)
 
-OAuth eignet sich für Apps, die im Auftrag von Filmary-Mitgliedern arbeiten. Für spätere persönliche Automatisierung kommen ablaufende, einzeln widerrufbare und auf Scopes begrenzte persönliche Tokens infrage. Öffentliche API-Keys für den Zugriff auf einen Katalog haben eine andere Aufgabe und sind für diesen Umfang nicht erforderlich.
+OAuth eignet sich für Apps, die im Auftrag von Filmary-Mitgliedern arbeiten. Öffentliche API-Keys für den Zugriff auf einen Katalog haben eine andere Aufgabe und sind für diesen Umfang nicht erforderlich.
+
+## Persönliche Zugriffstokens
+
+Für eigene Skripte gibt es seit Migration `202612110001_developer_tokens` persönliche Zugriffstokens (`DeveloperToken`). Sie lesen ausschließlich die Daten des eigenen Kontos über dieselben Endpunkte `/api/v1/me/*`.
+
+- Format `fpat_` plus 43 Zeichen. Gespeichert werden nur der SHA-256-Hash, die ersten sechs Zeichen als Erkennungshilfe, Scopes, Ablauf und `lastUsedAt`. Der Token erscheint einmal nach dem Erstellen.
+- Laufzeit 7, 30, 90 oder 365 Tage, nie unbefristet. Höchstens zehn aktive Tokens je Konto; abgelaufene werden beim Anlegen und stündlich entfernt.
+- `GET/POST /api/developer/tokens`, `DELETE /api/developer/tokens/:id` (Sitzung und CSRF wie das übrige Panel). Der Bearer-Pfad in `OAuthService.resource` erkennt das Präfix, prüft Ablauf, Kontosperre und Scope und schreibt `lastUsedAt` höchstens alle fünf Minuten.
+- Widerruf wirkt sofort. Die Datenschutzerklärung nennt die Tokens im Abschnitt „Verbundene Entwickler-Apps“.
 
 ## Betrieb
 

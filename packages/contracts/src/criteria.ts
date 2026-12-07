@@ -67,7 +67,7 @@ export interface CriteriaInsightItem {
   correlation: number | null;
 }
 export interface CriteriaInsights {
-  type: 'MOVIE' | 'TV' | null;
+  type: CriteriaKind | null;
   /** Titles with at least one criterion. */
   titles: number;
   items: CriteriaInsightItem[];
@@ -96,7 +96,7 @@ function pearson(pairs: [number, number][]) {
  * Only criteria that were actually rated appear; nothing is derived from empty criteria.
  */
 export function criteriaInsights(
-  type: 'MOVIE' | 'TV' | null,
+  type: CriteriaKind | null,
   rows: { criteria: TitleCriteria; rating: number | null }[],
 ): CriteriaInsights {
   const rated = rows.filter((row) => Object.keys(row.criteria).length > 0);

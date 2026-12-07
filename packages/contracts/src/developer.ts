@@ -114,3 +114,26 @@ export interface DeveloperConsent {
   redirectUri: string;
   scopes: DeveloperScope[];
 }
+
+/** Personal access tokens: the own data via the developer API, read-only and always expiring. */
+export const developerTokenLimit = 10;
+export const developerTokenPrefix = 'fpat_';
+export const developerTokenLifetimes = [7, 30, 90, 365] as const;
+export const developerTokenInput = z
+  .object({
+    name: developerClientSettings.shape.name,
+    scopes: developerClientSettings.shape.scopes,
+    days: z.literal(developerTokenLifetimes),
+  })
+  .strict();
+export type DeveloperTokenInput = z.infer<typeof developerTokenInput>;
+export interface DeveloperTokenView {
+  id: string;
+  name: string;
+  scopes: DeveloperScope[];
+  /** First characters after the prefix, to tell tokens apart. */
+  hint: string;
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+}

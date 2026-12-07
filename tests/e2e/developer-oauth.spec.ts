@@ -324,3 +324,60 @@ test('PROD client requires TLS callbacks and a confidential secret, with immedia
     ).status(),
   ).toBe(204);
 });
+
+test('personal access tokens read only the own scoped data until revoked', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  const owner = await member(browser, request);
+  const page = owner.page;
+  expect(
+    (
+      await page.request.post('/api/developer/tokens', {
+        headers: owner.headers,
+        data: { name: 'Forever', scopes: ['library:read'], days: 3650 },
+      })
+    ).status(),
+  ).toBe(400);
+
+  await page.goto('/settings?section=developer');
+  await page.getByRole('button', { name: 'Neuer Token' }).click();
+  const form = page.getByRole('dialog', { name: 'Neuer Token' });
+  await form.getByLabel('Name').fill('Backup script');
+  await form.getByRole('radio', { name: '7 Tage' }).check();
+  await form.getByRole('checkbox', { name: /Bibliothek, Bewertungen/ }).check();
+  await form.getByRole('button', { name: 'Token erstellen' }).click();
+  const shown = page.getByRole('dialog', { name: 'Token erstellt' });
+  const token = await shown.getByLabel('Zugriffstoken', { exact: true }).inputValue();
+  expect(token).toMatch(/^fpat_[A-Za-z0-9_-]{43}$/);
+  await page.keyboard.press('Escape');
+
+  const bearer = { Authorization: 'Bearer ' + token };
+  const library = await request.get('/api/v1/me/library?userId=other', { headers: bearer });
+  expect(library.status()).toBe(200);
+  expect(await library.json()).toEqual({ items: [], next_cursor: null });
+  const history = await request.get('/api/v1/me/history', { headers: bearer });
+  expect(history.status()).toBe(403);
+  expect(history.headers()['www-authenticate']).toContain('insufficient_scope');
+  expect((await request.get('/api/library', { headers: bearer })).status()).toBe(401);
+
+  const listed = await page.request.get('/api/developer/tokens');
+  const [view] = await listed.json();
+  expect(view).toMatchObject({ name: 'Backup script', scopes: ['library:read'] });
+  expect(view.lastUsedAt).not.toBeNull();
+  expect(JSON.stringify(view)).not.toContain(token.slice(5));
+  const lifetime = new Date(view.expiresAt).getTime() - new Date(view.createdAt).getTime();
+  expect(Math.round(lifetime / 86_400_000)).toBe(7);
+
+  await page.reload();
+  const row = page.locator('.developer-tokens li', { hasText: 'Backup script' });
+  await expect(row).toContainText('Zuletzt aktiv');
+  await row.getByRole('button', { name: 'Widerrufen' }).click();
+  await page
+    .getByRole('dialog', { name: 'Widerrufen' })
+    .getByRole('button', { name: 'Widerrufen' })
+    .click();
+  await expect(page.getByText('Du hast keine aktiven Zugriffstokens.')).toBeVisible();
+  expect((await request.get('/api/v1/me/library', { headers: bearer })).status()).toBe(401);
+});

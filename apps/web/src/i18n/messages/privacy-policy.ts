@@ -44,7 +44,7 @@ const de = {
   'policy.external.title': 'Externe Inhalte',
   'policy.developer.title': 'Verbundene Entwickler-Apps',
   'policy.developer.text':
-    'Wenn du einer externen App Zugriff erteilst, kann deren Betreiber die freigegebenen Bibliotheks- oder Sichtungsdaten lesen. Das umfasst auch private Einträge innerhalb der gewählten Bereiche. Unter Einstellungen → Entwickler → Verbundene Apps kannst du den künftigen Zugriff widerrufen. Für Daten, die eine App bereits erhalten hat, gelten die Datenschutzinformationen ihres Betreibers.',
+    'Wenn du einer externen App Zugriff erteilst, kann deren Betreiber die freigegebenen Bibliotheks- oder Sichtungsdaten lesen. Das umfasst auch private Einträge innerhalb der gewählten Bereiche. Unter Einstellungen → Entwickler → Verbundene Apps kannst du den künftigen Zugriff widerrufen. Für Daten, die eine App bereits erhalten hat, gelten die Datenschutzinformationen ihres Betreibers. Persönliche Zugriffstokens, die du selbst erstellst, lesen dieselben Bereiche für deine eigenen Skripte. Filmary speichert davon nur einen Hash, den Zeitpunkt der letzten Nutzung und das Ablaufdatum; du kannst sie dort jederzeit widerrufen.',
   'policy.external.text':
     'Einige Inhalte lädt dein Browser direkt von anderen Anbietern. Dabei erhält der jeweilige Anbieter technisch bedingt deine IP-Adresse und Browserinformationen:',
   'policy.external.points':
@@ -111,7 +111,7 @@ const en: Messages = {
   'policy.external.title': 'External content',
   'policy.developer.title': 'Connected developer apps',
   'policy.developer.text':
-    'When you authorise an external app, its operator can read the library or watch history data you selected, including private entries in those areas. You can revoke future access in Settings → Developer → Connected apps. The app operator’s privacy information applies to data the app has already received.',
+    'When you authorise an external app, its operator can read the library or watch history data you selected, including private entries in those areas. You can revoke future access in Settings → Developer → Connected apps. The app operator’s privacy information applies to data the app has already received. Personal access tokens you create yourself read the same areas for your own scripts. Filmary stores only a hash, the time of last use and the expiry date; you can revoke them there at any time.',
   'policy.external.text':
     'Some content is loaded by your browser directly from other providers, which technically receive your IP address and browser information:',
   'policy.external.points':
@@ -178,7 +178,7 @@ const fr: Messages = {
   'policy.external.title': 'Contenus externes',
   'policy.developer.title': 'Applications développeur connectées',
   'policy.developer.text':
-    'Lorsque vous autorisez une application externe, son éditeur peut lire les données de bibliothèque ou d’historique que vous avez choisies, y compris les entrées privées concernées. Vous pouvez révoquer les accès futurs dans Paramètres → Développeurs → Applications connectées. Pour les données déjà reçues par l’application, consultez les informations de confidentialité de son éditeur.',
+    'Lorsque vous autorisez une application externe, son éditeur peut lire les données de bibliothèque ou d’historique que vous avez choisies, y compris les entrées privées concernées. Vous pouvez révoquer les accès futurs dans Paramètres → Développeurs → Applications connectées. Pour les données déjà reçues par l’application, consultez les informations de confidentialité de son éditeur. Les jetons d’accès personnels que vous créez lisent les mêmes catégories pour vos propres scripts. Filmary n’en conserve qu’une empreinte, la date de dernière utilisation et la date d’expiration ; vous pouvez les révoquer à tout moment au même endroit.',
   'policy.external.text':
     'Certains contenus sont chargés par ton navigateur directement auprès d’autres fournisseurs, qui reçoivent techniquement ton adresse IP et des informations sur ton navigateur :',
   'policy.external.points':
@@ -245,7 +245,7 @@ const es: Messages = {
   'policy.external.title': 'Contenido externo',
   'policy.developer.title': 'Aplicaciones de desarrolladores conectadas',
   'policy.developer.text':
-    'Cuando autorizas una aplicación externa, su operador puede leer los datos seleccionados de tu biblioteca o historial, incluidas las entradas privadas correspondientes. Puedes revocar el acceso futuro en Ajustes → Desarrolladores → Aplicaciones conectadas. Los datos que la aplicación ya recibió se rigen por la información de privacidad de su operador.',
+    'Cuando autorizas una aplicación externa, su operador puede leer los datos seleccionados de tu biblioteca o historial, incluidas las entradas privadas correspondientes. Puedes revocar el acceso futuro en Ajustes → Desarrolladores → Aplicaciones conectadas. Los datos que la aplicación ya recibió se rigen por la información de privacidad de su operador. Los tokens de acceso personales que creas tú mismo leen las mismas áreas para tus propios scripts. Filmary solo guarda un hash, la fecha del último uso y la de caducidad; puedes revocarlos allí en cualquier momento.',
   'policy.external.text':
     'Tu navegador carga algunos contenidos directamente de otros proveedores, que reciben por razones técnicas tu dirección IP y datos del navegador:',
   'policy.external.points':
@@ -311,7 +311,7 @@ const it: Messages = {
   'policy.external.title': 'Contenuti esterni',
   'policy.developer.title': 'App per sviluppatori collegate',
   'policy.developer.text':
-    'Quando autorizzi un’app esterna, il suo gestore può leggere i dati selezionati della raccolta o della cronologia, inclusi gli elementi privati delle aree scelte. Puoi revocare l’accesso futuro in Impostazioni → Sviluppatori → App collegate. Per i dati già ricevuti dall’app valgono le informazioni sulla privacy del suo gestore.',
+    'Quando autorizzi un’app esterna, il suo gestore può leggere i dati selezionati della raccolta o della cronologia, inclusi gli elementi privati delle aree scelte. Puoi revocare l’accesso futuro in Impostazioni → Sviluppatori → App collegate. Per i dati già ricevuti dall’app valgono le informazioni sulla privacy del suo gestore. I token di accesso personali che crei tu leggono le stesse aree per i tuoi script. Filmary conserva solo un hash, la data dell’ultimo utilizzo e la scadenza; puoi revocarli lì in qualsiasi momento.',
   'policy.external.text':
     'Alcuni contenuti vengono caricati dal tuo browser direttamente da altri fornitori, che per motivi tecnici ricevono il tuo indirizzo IP e informazioni sul browser:',
   'policy.external.points':
