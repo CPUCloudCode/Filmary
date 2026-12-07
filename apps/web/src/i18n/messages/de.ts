@@ -1,5 +1,7 @@
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
+import { yearBookMessages } from './year-books';
+import { developerTokenMessages } from './developer-tokens';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -61,6 +63,8 @@ import { privacyPolicyMessages } from './privacy-policy';
 /** German source dictionary. Every other language must provide exactly these keys. */
 export const de = {
   ...developerMessages.de,
+  ...yearBookMessages.de,
+  ...developerTokenMessages.de,
   ...tmdbMessages.de,
   ...earlyAccessMessages.de,
   ...watchToolMessages.de,

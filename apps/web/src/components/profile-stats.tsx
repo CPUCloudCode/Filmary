@@ -982,7 +982,9 @@ function StatsBoard({
         </Panel>
       ) : null;
     }
-    if (!isBook && id !== 'ranking' && id !== 'summary' && !showMedia) return null;
+    // The criteria panel loads its own data, also for books.
+    if (!isBook && id !== 'ranking' && id !== 'summary' && id !== 'criteria' && !showMedia)
+      return null;
     switch (id) {
       case 'summary':
       case 'tiles':
@@ -1009,9 +1011,11 @@ function StatsBoard({
       case 'ranking':
         return <RankingPanel key={id} username={profile.username} type={type} wide={wide} />;
       case 'criteria':
-        return profile.isSelf && type !== 'BOOK' ? (
+        return profile.isSelf ? (
           <div key={id} className={'stat-slot' + (wide ? ' is-wide' : '')}>
-            <CriteriaPanel type={type === 'MOVIE' || type === 'TV' ? type : ''} />
+            <CriteriaPanel
+              type={type === 'MOVIE' || type === 'TV' || type === 'BOOK' ? type : ''}
+            />
           </div>
         ) : null;
       case 'monthly':

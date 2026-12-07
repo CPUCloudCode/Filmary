@@ -24,6 +24,7 @@ import { EmptyState, ErrorState, LoginPrompt } from './states';
 import { YearStory } from './year-story';
 import { YearShareButton } from './year-share';
 import { PlaceBadge } from './watch-details';
+import { YearBooks } from './year-books';
 
 /** Whole hours, with one decimal below ten hours so short years don't round up visibly. */
 function hours(minutes: number) {
@@ -205,7 +206,9 @@ export function YearReviewPage() {
         )}
       </header>
 
-      {empty ? (
+      {empty && data.books.finished > 0 ? (
+        <YearBooks books={data.books} monthName={(month) => monthLong.format(monthDate(month))} />
+      ) : empty ? (
         <EmptyState icon={CalendarCheck} title={t('year.empty', { year: data.year })}>
           <p>{t('year.emptyHint')}</p>
         </EmptyState>
@@ -400,6 +403,13 @@ export function YearReviewPage() {
                 ))}
               </ul>
             </section>
+          )}
+
+          {data.books.finished > 0 && (
+            <YearBooks
+              books={data.books}
+              monthName={(month) => monthLong.format(monthDate(month))}
+            />
           )}
 
           {(data.places ?? []).length > 0 && (

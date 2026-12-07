@@ -55,6 +55,7 @@ model User {
   developerClients DeveloperClient[]
   developerTesters DeveloperTester[]
   developerGrants DeveloperGrant[]
+  developerTokens DeveloperToken[]
   issuer String
   subject String
   username String @unique @db.VarChar(24)
@@ -2295,6 +2296,22 @@ model DeveloperTester {
   @@id([clientId, slot])
   @@unique([clientId, userId])
   @@index([userId])
+}
+/// Personal access token for the own data via the developer API (read-only scopes, always expiring).
+model DeveloperToken {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  name String @db.VarChar(60)
+  scopes String[]
+  /// SHA-256 of the secret part; the token itself is shown once.
+  tokenHash String @unique @db.VarChar(43)
+  /// First characters of the secret, so people can tell tokens apart.
+  hint String @db.VarChar(8)
+  expiresAt DateTime @db.Timestamptz(3)
+  lastUsedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
 }
 model DeveloperGrant {
   id String @id @default(uuid()) @db.Uuid

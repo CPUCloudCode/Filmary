@@ -11,7 +11,7 @@ import { useSession } from './providers';
  * Private panel on the own statistics: the mean per criterion and how closely each follows the
  * overall rating. Statements only appear once enough titles carry both.
  */
-export function CriteriaPanel({ type }: { type: 'MOVIE' | 'TV' | '' }) {
+export function CriteriaPanel({ type }: { type: 'MOVIE' | 'TV' | 'BOOK' | '' }) {
   const { t, tp } = useI18n();
   const score = useScore();
   const { session } = useSession();

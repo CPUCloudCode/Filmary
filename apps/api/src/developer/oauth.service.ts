@@ -5,12 +5,14 @@ import { z } from 'zod';
 import {
   developerScope,
   developerScopes,
+  developerTokenPrefix,
   type DeveloperConsent,
   type DeveloperScope,
 } from '@filmary/contracts';
 import type { DeveloperClient, Prisma } from '@filmary/database';
 import { AuthService } from '../auth/auth.service.js';
 import { CACHE, DB, type PrismaClient } from '../platform.js';
+import { activeSanction } from '../users/sanctions.js';
 import { canAuthorize, lockClient } from './developer.service.js';
 import {
   clientCredentials,
@@ -276,6 +278,10 @@ export class OAuthService {
   }
 
   async resource(req: Request, scope: DeveloperScope) {
+    const personal = new RegExp('^Bearer ' + developerTokenPrefix + '([A-Za-z0-9_-]{43})$').exec(
+      req.get('authorization') ?? '',
+    )?.[1];
+    if (personal) return this.personal(personal, scope);
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(req.get('authorization') ?? '')?.[1];
     if (!token) throw new OAuthError('invalid_token', 401, 'Bearer realm="Filmary API"');
     const grant = await this.db.developerGrant.findUnique({
@@ -307,6 +313,43 @@ export class OAuthService {
         'Bearer error="insufficient_scope", scope="' + scope + '"',
       );
     return grant.userId;
+  }
+
+  /** Personal access tokens act only for their owner and never outlive their expiry. */
+  private async personal(secret: string, scope: DeveloperScope) {
+    const now = new Date();
+    const token = await this.db.developerToken.findUnique({
+      where: { tokenHash: digest(secret) },
+      select: { id: true, userId: true, scopes: true, expiresAt: true, lastUsedAt: true },
+    });
+    const suspended =
+      token &&
+      (await this.db.userSanction.findFirst({
+        where: { userId: token.userId, ...activeSanction('SUSPEND') },
+        select: { id: true },
+      }));
+    if (!token || token.expiresAt <= now || suspended)
+      throw new OAuthError(
+        'invalid_token',
+        401,
+        'Bearer realm="Filmary API", error="invalid_token"',
+      );
+    if (!token.scopes.includes(scope))
+      throw new OAuthError(
+        'insufficient_scope',
+        403,
+        'Bearer error="insufficient_scope", scope="' + scope + '"',
+      );
+    // Record use at most every five minutes, so reads do not turn into a write per request.
+    if (!token.lastUsedAt || now.getTime() - token.lastUsedAt.getTime() > 300_000)
+      await this.db.developerToken.updateMany({
+        where: {
+          id: token.id,
+          OR: [{ lastUsedAt: null }, { lastUsedAt: { lt: new Date(now.getTime() - 300_000) } }],
+        },
+        data: { lastUsedAt: now },
+      });
+    return token.userId;
   }
 
   private async exchangeCode(db: Prisma.TransactionClient, client: DeveloperClient, body: unknown) {

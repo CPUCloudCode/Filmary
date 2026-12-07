@@ -37,6 +37,7 @@ import { localDay, userTimezone } from '../tracking/progress.js';
 import { activeSanction } from '../users/sanctions.js';
 import { refSelect, toRef } from '../users/access.js';
 import { longestStreak, isoWeekday } from './rules.js';
+import { bookYears, finishedBooks, summarizeBooks } from './books.js';
 
 type Row = {
   mediaId: string;
@@ -78,7 +79,9 @@ export class YearReviewService {
     const timezone = await userTimezone(this.db, userId);
     const current = Number(localDay(timezone).slice(0, 4));
     const year = parsed.data.year ?? current;
-    const [years, rows, previous, completedShows, reviews] = await Promise.all([
+    const [books, readYears, years, rows, previous, completedShows, reviews] = await Promise.all([
+      finishedBooks(this.db, userId, year),
+      bookYears(this.db, userId),
       this.db.$queryRaw<{ year: number }[]>`
         SELECT DISTINCT EXTRACT(YEAR FROM "watchedAt" AT TIME ZONE ${timezone})::int AS "year"
         FROM "WatchEvent" WHERE "userId" = ${userId}::uuid AND "backfill" = false
@@ -258,7 +261,9 @@ export class YearReviewService {
     const previousYear = previous[0];
     return {
       year,
-      years: [...new Set([...years.map((row) => row.year), current])].sort((a, b) => b - a),
+      years: [...new Set([...years.map((row) => row.year), ...readYears, current])].sort(
+        (a, b) => b - a,
+      ),
       timezone,
       partial: year === current,
       totals: {
@@ -292,6 +297,7 @@ export class YearReviewService {
       places: [...placeCounts.entries()]
         .map(([place, views]) => ({ place, views }))
         .sort((a, b) => b.views - a.views),
+      books: summarizeBooks(year, books),
     };
   }
 }
@@ -374,6 +380,7 @@ export class YearShareService {
       genres: review.genres,
       topShows: review.topShows.map(strip),
       topMovies: review.topMovies.map(strip),
+      books: { finished: review.books.finished, pages: review.books.pages },
     };
   }
 }

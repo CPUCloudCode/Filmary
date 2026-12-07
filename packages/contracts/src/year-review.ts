@@ -18,6 +18,37 @@ export interface YearReviewGenre {
   minutes: number;
   titles: number;
 }
+export interface YearReviewBook {
+  id: string;
+  title: string;
+  authors: string[];
+  coverUrl: string | null;
+  /** Own current rating (1–100) or null. */
+  rating: number | null;
+  pages: number | null;
+  /** Day the book was finished (YYYY-MM-DD). */
+  completedAt: string;
+}
+/**
+ * Books finished in the year, from the own reading library. A finished book counts once, on its
+ * own completion day; rereads have no separate dates and are not counted again.
+ */
+export interface YearReviewBooks {
+  finished: number;
+  /** Pages of the finished books (page count of the edition, else pages read). */
+  pages: number;
+  rated: number;
+  meanScore: number | null;
+  /** Finished books per month, 1–12. */
+  months: { month: number; books: number }[];
+  /** Books finished in the previous year. */
+  previous: number;
+  longest: YearReviewBook | null;
+  /** Up to five, best rated first. */
+  top: YearReviewBook[];
+  /** Up to five authors with the most finished books. */
+  authors: { name: string; count: number }[];
+}
 /**
  * Personal year in review from dated own viewings. Catch-up entries without a real date
  * (backfill) are excluded, because they did not happen on a known day of that year.
@@ -64,6 +95,7 @@ export interface YearReview {
   genres: YearReviewGenre[];
   /** Own viewings of the year with a place set, most frequent first (never shared). */
   places: { place: WatchPlace; views: number }[];
+  books: YearReviewBooks;
 }
 
 /** Opt-in share link for one year; at most one per person and year, revocable. */
@@ -92,4 +124,6 @@ export interface SharedYearReview {
   genres: YearReviewGenre[];
   topShows: SharedYearTitle[];
   topMovies: SharedYearTitle[];
+  /** Only counts; titles of books stay out of share links. */
+  books: { finished: number; pages: number };
 }

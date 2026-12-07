@@ -1074,3 +1074,30 @@
     padding-inline: 14px;
   }
 }
+
+/* Personal access tokens */
+.developer-lifetimes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.developer-choice.is-compact {
+  align-items: center;
+  padding: 10px 12px;
+}
+
+.developer-choice.is-compact input {
+  margin-top: 0;
+}
+
+.developer-token-hint {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .developer-lifetimes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

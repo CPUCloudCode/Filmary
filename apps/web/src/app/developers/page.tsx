@@ -5,6 +5,8 @@ import {
   developerClientLimit,
   developerRedirectLimit,
   developerTesterLimit,
+  developerTokenLifetimes,
+  developerTokenLimit,
 } from '@filmary/contracts';
 import { DeveloperCode } from '../../components/developer-code';
 import { PageHeader } from '../../components/states';
@@ -20,6 +22,7 @@ const sections = [
   ['apps', 'Apps and environments'],
   ['authorize', 'Authorization request'],
   ['tokens', 'Tokens'],
+  ['personal', 'Personal access tokens'],
   ['endpoints', 'Endpoints'],
   ['pagination', 'Pagination'],
   ['errors', 'Errors'],
@@ -407,6 +410,39 @@ do {
             <DeveloperCode label="cURL · public client" code={revoke} />
           </Section>
 
+          <Section id="personal" title="Personal access tokens">
+            <p>
+              For your own scripts and backups you don’t need an OAuth app. Create a personal access
+              token under <Link href="/settings?section=developer">Settings → Developer</Link>. It
+              reads only your own data, with the scopes you pick, and works on the same endpoints as
+              an OAuth access token.
+            </p>
+            <DeveloperCode
+              label="cURL"
+              code={`curl ${origin}/api/v1/me/library?limit=100 \\
+  -H "Authorization: Bearer fpat_…"`}
+            />
+            <Table
+              head={['Property', 'Value']}
+              rows={[
+                ['Format', <code key="v">fpat_</code>],
+                [
+                  'Lifetime',
+                  developerTokenLifetimes.join(', ') + ' days; tokens never live forever',
+                ],
+                ['Active tokens per account', String(developerTokenLimit)],
+                ['Storage', 'Only a SHA-256 hash; the token is shown once'],
+                ['Revocation', 'Immediate, in Settings → Developer'],
+              ]}
+            />
+            <p>
+              Tokens stop working when they expire, when you revoke them or while your account is
+              suspended. Settings show when each token was last used (updated at most every five
+              minutes). Never put a personal token into an app that other people use; register an
+              OAuth app for that.
+            </p>
+          </Section>
+
           <Section id="endpoints" title="Endpoints">
             <p>
               Both endpoints derive the account from the access token. Query parameters such as a
@@ -527,6 +563,7 @@ do {
               head={['Limit', 'Value']}
               rows={[
                 ['Apps per account', String(developerClientLimit)],
+                ['Personal access tokens per account', String(developerTokenLimit)],
                 ['Callback URLs per app', String(developerRedirectLimit)],
                 ['Invited test accounts per DEV app', String(developerTesterLimit - 1)],
                 ['Items per page', '1–100 (default 50)'],
@@ -561,7 +598,7 @@ do {
             </p>
             <p>
               Catalog metadata comes from TMDB under its own terms; apps that need it use their own
-              TMDB access. Write access and personal access tokens are not available.
+              TMDB access. Write access is not available.
             </p>
           </Section>
         </article>

@@ -1,5 +1,7 @@
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
+import { yearBookMessages } from './year-books';
+import { developerTokenMessages } from './developer-tokens';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
@@ -62,6 +64,8 @@ import type { Messages } from './de';
 
 export const it: Messages = {
   ...developerMessages.it,
+  ...yearBookMessages.it,
+  ...developerTokenMessages.it,
   ...tmdbMessages.it,
   ...earlyAccessMessages.it,
   ...watchToolMessages.it,

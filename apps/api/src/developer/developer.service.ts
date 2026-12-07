@@ -10,6 +10,10 @@ import {
 import {
   developerClientInput,
   developerClientLimit,
+  developerTokenLimit,
+  developerTokenPrefix,
+  type DeveloperTokenInput,
+  type DeveloperTokenView,
   developerScope,
   developerTesterLimit,
   type DeveloperClientInput,
@@ -99,6 +103,9 @@ export class DeveloperService implements OnModuleInit, OnModuleDestroy {
       void this.db.developerGrant
         .deleteMany({ where: { expiresAt: { lt: cutoff } } })
         .catch(() => this.log.warn('Expired developer grants could not be removed'));
+      void this.db.developerToken
+        .deleteMany({ where: { expiresAt: { lt: cutoff } } })
+        .catch(() => this.log.warn('Expired developer tokens could not be removed'));
     }, 3_600_000).unref();
   }
 
@@ -299,6 +306,39 @@ export class DeveloperService implements OnModuleInit, OnModuleDestroy {
     return [...connections.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  async tokens(userId: string): Promise<DeveloperTokenView[]> {
+    const rows = await this.db.developerToken.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(toToken);
+  }
+
+  createToken(userId: string, input: DeveloperTokenInput) {
+    return this.db.$transaction(async (db) => {
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      await db.developerToken.deleteMany({ where: { userId, expiresAt: { lte: new Date() } } });
+      if ((await db.developerToken.count({ where: { userId } })) >= developerTokenLimit)
+        throw new ConflictException('Du hast das Limit von zehn Zugriffstokens erreicht.');
+      const secret = credential();
+      const row = await db.developerToken.create({
+        data: {
+          userId,
+          name: input.name,
+          scopes: input.scopes,
+          tokenHash: digest(secret),
+          hint: secret.slice(0, 6),
+          expiresAt: new Date(Date.now() + input.days * DAY),
+        },
+      });
+      return { token: toToken(row), secret: developerTokenPrefix + secret };
+    });
+  }
+
+  async revokeToken(userId: string, id: string) {
+    await this.db.developerToken.deleteMany({ where: { id, userId } });
+  }
+
   disconnect(userId: string, id: string) {
     return this.db.$transaction(async (db) => {
       const grant = await db.developerGrant.findFirst({
@@ -328,6 +368,26 @@ export class DeveloperService implements OnModuleInit, OnModuleDestroy {
       return work(db, client);
     });
   }
+}
+
+function toToken(row: {
+  id: string;
+  name: string;
+  scopes: string[];
+  hint: string;
+  createdAt: Date;
+  expiresAt: Date;
+  lastUsedAt: Date | null;
+}): DeveloperTokenView {
+  return {
+    id: row.id,
+    name: row.name,
+    scopes: developerScope.array().parse(row.scopes),
+    hint: row.hint,
+    createdAt: row.createdAt.toISOString(),
+    expiresAt: row.expiresAt.toISOString(),
+    lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+  };
 }
 
 function sameValues(left: string[], right: string[]) {

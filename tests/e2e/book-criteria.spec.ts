@@ -157,6 +157,42 @@ test('books rate by criteria; the overall score can follow them and asks before 
     await page.goto('/settings?section=lists');
     const setting = page.locator('#score-title').locator('xpath=ancestor::section[1]');
     await expect(setting.getByRole('switch', { name: /Gesamtwertung automatisch/ })).toBeChecked();
+
+    // Book criteria feed their own insights, separate from films and shows.
+    const insights = await page.request
+      .get('/api/library/criteria?type=BOOK')
+      .then((response) => response.json());
+    expect(insights).toMatchObject({ type: 'BOOK', titles: 2 });
+    expect(
+      insights.items.find((item: { criterion: string }) => item.criterion === 'writing'),
+    ).toMatchObject({ titles: 1, average: 80 });
+    const films = await page.request
+      .get('/api/library/criteria?type=MOVIE')
+      .then((response) => response.json());
+    expect(films.titles).toBe(0);
+    await page.goto('/u/' + reader.username + '/stats?type=BOOK');
+    const panel = page.locator('.criteria-panel');
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Sprache & Stil');
+    await panel.screenshot({ path: 'test-results/book-criteria-insights.png' });
+
+    // A finished book lands in the year review, also as its only content.
+    const year = new Date().getFullYear();
+    const review = await page.request
+      .get('/api/year-review?year=' + year)
+      .then((response) => response.json());
+    expect(review.years).toContain(year);
+    expect(review.books).toMatchObject({ finished: 1, rated: 1, meanScore: 90 });
+    expect(review.books.top[0]).toMatchObject({ id: first, rating: 90 });
+    await page.goto('/year?year=' + year);
+    const read = page.locator('.year-books');
+    await expect(read).toBeVisible();
+    await expect(read).toContainText('Bücher beendet');
+    await expect(read.getByRole('link', { name: /E2E Kriterienbuch A/ })).toHaveAttribute(
+      'href',
+      '/books/' + first,
+    );
+    await read.screenshot({ path: 'test-results/year-review-books.png' });
   } finally {
     for (const account of [reader, visitor, moderator])
       await account.page.request.post('/api/me/account/delete', {
