@@ -34,6 +34,7 @@ import { versusMessages } from './versus';
 import { friendStreamingMessages } from './friend-streaming';
 import { communitySearchMessages } from './community-search';
 import { colorPickerMessages } from './color-picker';
+import { securityMessages } from './security';
 import { editorWatchMessages } from './editor-watches';
 import { menuMessages } from './menu';
 import { bookMessages } from './books';
@@ -98,6 +99,7 @@ export const de = {
   ...friendStreamingMessages.de,
   ...communitySearchMessages.de,
   ...colorPickerMessages.de,
+  ...securityMessages.de,
   ...editorWatchMessages.de,
   ...menuMessages.de,
   ...bookMessages.de,
@@ -653,9 +655,6 @@ export const de = {
   'settings.languageText':
     'Gilt für die Oberfläche und für Titel, Beschreibungen und Genres von TMDB.',
   'settings.account': 'Konto & Privatsphäre',
-  'settings.accountText':
-    'Passwort, E-Mail-Adresse und Zwei-Faktor-Anmeldung verwaltest du beim eigenständigen Identitätsdienst. Filmary speichert keine Passwörter.',
-  'settings.accountButton': 'Konto verwalten',
   'settings.statsTitle': 'Statistik',
   'settings.statsText':
     'Deine Statistiken werden vorberechnet und nach jeder Änderung automatisch im Hintergrund aktualisiert. Die Laufzeit einer Sichtung wird beim Eintragen gespeichert – kannte TMDB sie damals noch nicht, zählt sie mit 0 Minuten. „Neu berechnen“ übernimmt die aktuellen Laufzeiten und baut deine Statistik komplett neu auf. Öffentliche Ranglisten aktualisieren sich nachts.',

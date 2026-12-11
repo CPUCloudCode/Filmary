@@ -26,6 +26,9 @@
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "passwordPolicy": "length(14) and notUsername(undefined) and notEmail(undefined)",
+  "webAuthnPolicyRpEntityName": "Filmary",
+  "webAuthnPolicyPasswordlessRpEntityName": "Filmary",
+  "webAuthnPolicyPasswordlessPasskeysEnabled": true,
   "smtpServer": {
     "host": "${FILMARY_SMTP_HOST}",
     "port": "${FILMARY_SMTP_PORT}",
@@ -215,6 +218,33 @@
       "enabled": true,
       "defaultAction": false,
       "priority": 100,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_EMAIL",
+      "name": "Update Email",
+      "providerId": "UPDATE_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 70,
+      "config": {}
+    },
+    {
+      "alias": "CONFIGURE_RECOVERY_AUTHN_CODES",
+      "name": "Recovery Authentication Codes",
+      "providerId": "CONFIGURE_RECOVERY_AUTHN_CODES",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 130,
+      "config": {}
+    },
+    {
+      "alias": "delete_credential",
+      "name": "Delete Credential",
+      "providerId": "delete_credential",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 140,
       "config": {}
     }
   ]

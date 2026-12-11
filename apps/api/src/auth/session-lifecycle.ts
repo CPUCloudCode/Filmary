@@ -138,6 +138,8 @@ export type SessionGrant = {
   idToken?: string;
   refreshToken?: string;
   ttl: number;
+  /** Raw access token for an immediate call on the person's behalf. Never stored. */
+  accessToken?: string;
 };
 
 export interface SessionStore {
@@ -152,7 +154,7 @@ export interface SessionStore {
 
 export type RevalidationResult =
   | { status: 'unchanged'; session: AuthSession }
-  | { status: 'renewed'; session: AuthSession; ttl: number }
+  | { status: 'renewed'; session: AuthSession; ttl: number; accessToken?: string }
   | { status: 'deferred'; session: AuthSession; error: unknown }
   | { status: 'ended'; reason: 'revoked' | 'stale' | 'gone'; error?: unknown };
 
@@ -162,6 +164,8 @@ export async function revalidateSession(
   seen: AuthSession,
   refresh: (session: AuthSession) => Promise<SessionGrant>,
   now = Date.now(),
+  /** Refresh even if the last revalidation is recent (a fresh access token is needed). */
+  force = false,
 ): Promise<RevalidationResult> {
   const token = await store.lock(hash);
   // Another request is refreshing right now; the session it read is still valid.
@@ -170,7 +174,8 @@ export async function revalidateSession(
     // Re-read under the lock: a parallel request may have rotated the refresh token already.
     const current = await store.read(hash);
     if (!current) return { status: 'ended', reason: 'gone' };
-    if (!needsRevalidation(current, now)) return { status: 'unchanged', session: current };
+    if (force ? !current.refreshToken : !needsRevalidation(current, now))
+      return { status: 'unchanged', session: current };
     try {
       const grant = await refresh(current);
       if (grant.subject !== current.subject)
@@ -184,7 +189,7 @@ export async function revalidateSession(
         validatedAt: now,
       };
       if (!(await store.write(hash, next, grant.ttl))) return { status: 'ended', reason: 'gone' };
-      return { status: 'renewed', session: next, ttl: grant.ttl };
+      return { status: 'renewed', session: next, ttl: grant.ttl, accessToken: grant.accessToken };
     } catch (error) {
       const stale = now - (current.validatedAt ?? 0) > SESSION_STALE_LIMIT_MS;
       if (isRevocation(error) || stale) {

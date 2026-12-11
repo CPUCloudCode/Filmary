@@ -34,6 +34,7 @@ import { versusMessages } from './versus';
 import { friendStreamingMessages } from './friend-streaming';
 import { communitySearchMessages } from './community-search';
 import { colorPickerMessages } from './color-picker';
+import { securityMessages } from './security';
 import { editorWatchMessages } from './editor-watches';
 import { menuMessages } from './menu';
 import { bookMessages } from './books';
@@ -99,6 +100,7 @@ export const en: Messages = {
   ...friendStreamingMessages.en,
   ...communitySearchMessages.en,
   ...colorPickerMessages.en,
+  ...securityMessages.en,
   ...editorWatchMessages.en,
   ...menuMessages.en,
   ...bookMessages.en,
@@ -647,9 +649,6 @@ export const en: Messages = {
   'settings.languageText':
     'Applies to the interface and to titles, descriptions and genres from TMDB.',
   'settings.account': 'Account & privacy',
-  'settings.accountText':
-    'You manage password, email address and two-factor sign-in with the separate identity service. Filmary stores no passwords.',
-  'settings.accountButton': 'Manage account',
   'settings.statsTitle': 'Statistics',
   'settings.statsText':
     'Your statistics are precomputed and refreshed automatically in the background after every change. A viewing’s runtime is stored when it is logged – if TMDB did not know it yet, it counts 0 minutes. “Recalculate” applies the current runtimes and rebuilds your statistics from scratch. Public rankings update nightly.',

@@ -11,6 +11,10 @@ The `filmary` login theme replaces Keycloak's page layout (`template.ftl`) and s
 - Links to the app use `FILMARY_APP_ORIGIN` (`appUrl` in `theme.properties`).
 - Realm i18n (de, en, fr, es, it) is enabled in `realm.json`; the app passes `ui_locales` so the login opens in the user's language.
 
+## Sign-in security
+
+Keycloak's generic account console is disabled; people manage e-mail, password, passkeys, authenticator app, security keys and recovery codes in Filmary's settings. The API reads the stored methods from Keycloak's account API with the person's own access token (refreshed on demand, never stored) and starts every change as an application-initiated action (`kc_action`). Those pages are Keycloak's base templates in the Filmary layout; their texts live in `messages_*.properties`. Removing a method uses `delete_credential:<id>`, which Keycloak confirms and restricts to the person's own credentials. The browser flow accepts an authenticator app, a security key or a recovery code as second factor; passkeys are offered on the sign-in form. `scripts/configure-identity.mjs` applies all of this to an existing realm.
+
 ## Sessions
 
 The independent support origin uses its own confidential `filmary-support` client, PKCE callback, encryption key and host-only cookie (`filmary_support_session` locally, `__Host-filmary_support` over HTTPS). Keycloak SSO connects it to Filmary without copying browser sessions. New BFF sessions are bound to their creating client; legacy sessions remain valid in the main app only. Apply the support client to an existing realm with `node --env-file=.env scripts/configure-support-identity.mjs`; this updates only that client and does not restart the IdP. Set `SUPPORT_ORIGIN` to the actual public origin and keep its callback/redirect allowlist exact.

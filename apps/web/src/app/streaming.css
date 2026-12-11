@@ -586,6 +586,89 @@ a.own-streaming.is-setup {
   }
 }
 
+/* Sign-in security: same rows as the device list, grouped per method. */
+.security-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.security-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.security-badge.is-on {
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+}
+/* Amber from the status palette: readable in both themes. */
+.security-badge.is-warn {
+  background: color-mix(in srgb, var(--st-planning) 18%, transparent);
+  color: var(--st-planning);
+}
+.security-detail {
+  overflow-wrap: anywhere;
+}
+.security-group {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.security-group-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.security-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.security-muted {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.security-credentials {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.security-credentials li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 60px;
+}
+.security-credentials li + li {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 560px) {
+  .security-group-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .security-group-head > .button,
+  .security-group-head > .security-actions,
+  .security-group-head > .security-muted {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .security-credentials li {
+    padding-left: 12px;
+  }
+}
+
 /* Account deletion */
 .delete-steps {
   display: grid;

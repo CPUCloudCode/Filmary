@@ -1,0 +1,313 @@
+'use client';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Fingerprint,
+  KeyRound,
+  LifeBuoy,
+  Mail,
+  ShieldCheck,
+  Smartphone,
+  Usb,
+  type LucideIcon,
+} from 'lucide-react';
+import { Button } from '@filmary/ui';
+import { api } from '@filmary/ui/api';
+import {
+  securityActions,
+  type AccountSecurity,
+  type SecurityAction,
+  type SecurityCredential,
+} from '@filmary/contracts';
+import { useI18n, type MessageKey } from '../../i18n';
+import { useSession } from '../shell/providers';
+import { useToast } from '../shared/feedback/toast';
+import { ErrorState } from '../shared/feedback/states';
+
+/** Every change is a page navigation into Keycloak's own action, rendered in the Filmary theme. */
+const stepHref = (step: SecurityAction, credential?: string) =>
+  '/api/auth/security/' +
+  step +
+  (credential ? '?credential=' + encodeURIComponent(credential) : '');
+
+/**
+ * Sign-in security: e-mail, password, passkeys and the second factor. Filmary shows the state;
+ * Keycloak carries out each change (and asks for the password again where needed).
+ */
+export function SecuritySections() {
+  const { session } = useSession();
+  const query = useQuery({
+    queryKey: ['account-security', session.user?.id],
+    enabled: !!session.user,
+    queryFn: () => api<AccountSecurity>('/auth/security'),
+    staleTime: 30_000,
+  });
+  useActionResult();
+  if (query.error)
+    return (
+      <section className="panel settings-section">
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      </section>
+    );
+  if (!query.data)
+    return (
+      <section className="panel settings-section">
+        <div className="skeleton skeleton-block" />
+      </section>
+    );
+  return (
+    <>
+      <LoginSection data={query.data} />
+      <TwoFactorSection data={query.data} />
+    </>
+  );
+}
+
+/** Shows the outcome of a step once after Keycloak sent the person back, then cleans the URL. */
+function useActionResult() {
+  const { t } = useI18n();
+  const toast = useToast();
+  const params = useSearchParams();
+  const router = useRouter();
+  const path = usePathname();
+  const shown = useRef(false);
+  const step = params.get('security');
+  const result = params.get('result');
+  useEffect(() => {
+    if (shown.current || !step || !result) return;
+    shown.current = true;
+    if (result === 'success' && (securityActions as readonly string[]).includes(step))
+      toast(t(('security.done.' + step) as MessageKey));
+    else if (result === 'cancelled') toast(t('security.cancelled'));
+    else toast(t('security.failed'), 'error');
+    router.replace(path + '?section=account', { scroll: false });
+  }, [step, result, path, router, t, toast]);
+}
+
+function LoginSection({ data }: { data: AccountSecurity }) {
+  const { t, f } = useI18n();
+  return (
+    <section className="panel settings-section is-stacked" aria-labelledby="security-login-title">
+      <div className="settings-intro">
+        <h2 id="security-login-title">{t('settings.login')}</h2>
+        <p>{t('security.loginText')}</p>
+      </div>
+      <ul className="session-list security-list">
+        <MethodRow
+          icon={Mail}
+          title={t('security.email')}
+          badge={
+            data.email ? (
+              <span className={'security-badge' + (data.emailVerified ? ' is-on' : ' is-warn')}>
+                {t(data.emailVerified ? 'security.emailVerified' : 'security.emailUnverified')}
+              </span>
+            ) : null
+          }
+          detail={data.email ?? t('security.emailMissing')}
+          action={<StepButton step="email" label={t('security.change')} />}
+        />
+        <MethodRow
+          icon={KeyRound}
+          title={t('security.password')}
+          detail={
+            !data.password
+              ? t('security.passwordMissing')
+              : data.password.createdAt
+                ? t('security.passwordChanged', { date: f.date(data.password.createdAt) ?? '' })
+                : t('security.passwordSet')
+          }
+          action={
+            <StepButton
+              step="password"
+              label={t(data.password ? 'security.change' : 'security.setPassword')}
+            />
+          }
+        />
+      </ul>
+      <div className="security-group">
+        <div className="security-group-head">
+          <span className="session-icon" aria-hidden="true">
+            <Fingerprint size={18} />
+          </span>
+          <div className="session-main">
+            <strong>{t('security.passkeys')}</strong>
+            <span>{t('security.passkeysText')}</span>
+          </div>
+          {data.available.passkeys ? (
+            <StepButton step="passkey" label={t('security.passkeyAdd')} />
+          ) : (
+            <span className="security-muted">{t('security.unavailable')}</span>
+          )}
+        </div>
+        <CredentialList items={data.passkeys} fallback={t('security.passkeyName')} />
+      </div>
+    </section>
+  );
+}
+
+function TwoFactorSection({ data }: { data: AccountSecurity }) {
+  const { t, f } = useI18n();
+  const codes = data.recoveryCodes;
+  return (
+    <section className="panel settings-section is-stacked" aria-labelledby="security-2fa-title">
+      <div className="settings-intro">
+        <h2 id="security-2fa-title" className="security-title">
+          {t('security.twoFactor')}
+          <span className={'security-badge' + (data.twoFactor ? ' is-on' : '')}>
+            {data.twoFactor && <ShieldCheck size={12} aria-hidden="true" />}
+            {t(data.twoFactor ? 'security.twoFactorOn' : 'security.twoFactorOff')}
+          </span>
+        </h2>
+        <p>{t('security.twoFactorText')}</p>
+      </div>
+      <div className="security-group">
+        <div className="security-group-head">
+          <span className="session-icon" aria-hidden="true">
+            <Smartphone size={18} />
+          </span>
+          <div className="session-main">
+            <strong>{t('security.totp')}</strong>
+            <span>{t('security.totpText')}</span>
+          </div>
+          <AddButton available={data.available.totp} step="totp" any={data.totp.length > 0} />
+        </div>
+        <CredentialList items={data.totp} fallback={t('security.totp')} />
+      </div>
+      <div className="security-group">
+        <div className="security-group-head">
+          <span className="session-icon" aria-hidden="true">
+            <Usb size={18} />
+          </span>
+          <div className="session-main">
+            <strong>{t('security.securityKey')}</strong>
+            <span>{t('security.securityKeyText')}</span>
+          </div>
+          <AddButton
+            available={data.available.securityKeys}
+            step="security-key"
+            any={data.securityKeys.length > 0}
+          />
+        </div>
+        <CredentialList items={data.securityKeys} fallback={t('security.securityKey')} />
+      </div>
+      <div className="security-group">
+        <div className="security-group-head">
+          <span className="session-icon" aria-hidden="true">
+            <LifeBuoy size={18} />
+          </span>
+          <div className="session-main">
+            <strong>
+              {t('security.recovery')}
+              {codes && codes.remaining !== null && codes.total !== null && (
+                <span className={'security-badge' + (codes.remaining > 2 ? ' is-on' : ' is-warn')}>
+                  {t('security.recoveryLeft', { remaining: codes.remaining, total: codes.total })}
+                </span>
+              )}
+            </strong>
+            <span>
+              {codes?.createdAt
+                ? t('security.recoveryCreated', { date: f.date(codes.createdAt) ?? '' })
+                : t('security.recoveryText')}
+            </span>
+          </div>
+          {!data.available.recoveryCodes ? (
+            <span className="security-muted">{t('security.unavailable')}</span>
+          ) : codes ? (
+            <div className="security-actions">
+              <StepButton step="recovery-codes" label={t('security.recoveryRenew')} />
+              <RemoveButton credential={codes.id} />
+            </div>
+          ) : (
+            <StepButton step="recovery-codes" label={t('security.create')} />
+          )}
+        </div>
+      </div>
+      {data.twoFactor && !codes && data.available.recoveryCodes && (
+        <p className="field-hint">{t('security.recommend')}</p>
+      )}
+    </section>
+  );
+}
+
+function MethodRow({
+  icon: Icon,
+  title,
+  badge,
+  detail,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  badge?: ReactNode;
+  detail: string;
+  action: ReactNode;
+}) {
+  return (
+    <li>
+      <span className="session-icon" aria-hidden="true">
+        <Icon size={18} />
+      </span>
+      <div className="session-main">
+        <strong>
+          {title}
+          {badge}
+        </strong>
+        <span className="security-detail">{detail}</span>
+      </div>
+      {action}
+    </li>
+  );
+}
+
+/** Stored passkeys, keys or apps with their names; each can be removed via Keycloak. */
+function CredentialList({ items, fallback }: { items: SecurityCredential[]; fallback: string }) {
+  const { t, f } = useI18n();
+  if (!items.length) return null;
+  return (
+    <ul className="security-credentials">
+      {items.map((item) => (
+        <li key={item.id}>
+          <div className="session-main">
+            <strong>{item.label ?? fallback}</strong>
+            {item.createdAt && (
+              <span>{t('security.added', { date: f.date(item.createdAt) ?? '' })}</span>
+            )}
+          </div>
+          <RemoveButton credential={item.id} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AddButton({
+  available,
+  step,
+  any,
+}: {
+  available: boolean;
+  step: SecurityAction;
+  any: boolean;
+}) {
+  const { t } = useI18n();
+  if (!available) return <span className="security-muted">{t('security.unavailable')}</span>;
+  return <StepButton step={step} label={t(any ? 'security.add' : 'security.setUp')} />;
+}
+
+function StepButton({ step, label }: { step: SecurityAction; label: string }) {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <a href={stepHref(step)}>{label}</a>
+    </Button>
+  );
+}
+
+function RemoveButton({ credential }: { credential: string }) {
+  const { t } = useI18n();
+  return (
+    <Button asChild variant="danger" size="sm">
+      <a href={stepHref('remove', credential)}>{t('security.remove')}</a>
+    </Button>
+  );
+}

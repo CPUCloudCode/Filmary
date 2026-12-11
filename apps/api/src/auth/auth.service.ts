@@ -1,5 +1,6 @@
 import { initialProfileIdentity, verifiedEmail } from './profile-identity.js';
 import { earlyAccessFor } from './early-access.js';
+import { accountSecurity, actionResult, keycloakAction } from './identity-security.js';
 import { requestLocale } from '../i18n.js';
 import {
   Injectable,
@@ -24,7 +25,13 @@ import {
   type Logger,
 } from '../platform.js';
 import { safeReturnPath } from '@filmary/utils';
-import { effectiveStaffRoles, permissionsFor, type StaffIdentity } from '@filmary/contracts';
+import {
+  effectiveStaffRoles,
+  permissionsFor,
+  type AccountSecurity,
+  type SecurityAction,
+  type StaffIdentity,
+} from '@filmary/contracts';
 import { SUPPORT_REDIS_PREFIX } from '@filmary/config';
 import { imageSelect, toProfile } from '../users/access.js';
 import { deviceLabel } from './device.js';
@@ -50,10 +57,13 @@ type Transaction = {
   verifier: string;
   returnTo: string;
   /** Keycloak application-initiated action instead of a normal sign-in. */
-  action?: 'delete_account' | 'staff_verify';
+  action?: 'delete_account' | 'staff_verify' | 'security';
+  /** Self-service step and its `kc_action` value (action `security`). */
+  security?: { step: SecurityAction; kcAction: string };
   sessionHash?: string;
 };
 const REFRESH_LOCK_SECONDS = 15;
+const SECURITY_PAGE = '/settings?section=account';
 const AUTH_TRANSACTION_SECONDS = 600;
 export function sessionHash(value: string) {
   return createHash('sha256').update(value).digest('hex');
@@ -270,6 +280,7 @@ export class AuthService {
       idToken: tokens.id_token ? encrypt(tokens.id_token, key) : undefined,
       refreshToken: tokens.refresh_token ? encrypt(tokens.refresh_token, key) : undefined,
       ttl: sessionLifetime(tokens.refresh_expires_in).ttl,
+      accessToken: tokens.access_token,
     };
   }
   async login(
@@ -277,6 +288,7 @@ export class AuthService {
     res: Response,
     action?: Transaction['action'],
     currentSessionHash?: string,
+    security?: Transaction['security'],
   ) {
     const configuration = await this.configuration();
     const handle = randomBytes(32).toString('base64url');
@@ -287,6 +299,7 @@ export class AuthService {
       verifier: oidc.randomPKCECodeVerifier(),
       returnTo: safeReturnPath(req.query.returnTo),
       ...(action ? { action } : {}),
+      ...(security ? { security } : {}),
       ...(currentSessionHash ? { sessionHash: currentSessionHash } : {}),
     };
     await this.redis.set(
@@ -310,6 +323,7 @@ export class AuthService {
       ...(req.query.register === '1' && !action ? { prompt: 'create' } : {}),
       // Keycloak asks for its own confirmation before running the action.
       ...(action === 'delete_account' ? { kc_action: action } : {}),
+      ...(action === 'security' && security ? { kc_action: security.kcAction } : {}),
       ...(action === 'staff_verify'
         ? {
             max_age: '0',
@@ -328,6 +342,86 @@ export class AuthService {
    */
   deleteLogin(req: Request, res: Response) {
     return this.login(req, res, 'delete_account');
+  }
+  /**
+   * Password, e-mail, authenticator app, passkeys and recovery codes: the app only starts the
+   * step; Keycloak runs it (asking for the password again where needed) in the Filmary theme.
+   */
+  async securityAction(req: Request, res: Response, step: string) {
+    this.assertSecuritySettings();
+    if (!(await this.session(req)))
+      return res.redirect('/api/auth/login?returnTo=' + encodeURIComponent(SECURITY_PAGE));
+    const kcAction = keycloakAction(step, req.query.credential);
+    if (!kcAction) return res.redirect(SECURITY_PAGE);
+    return this.login(req, res, 'security', undefined, {
+      step: step as SecurityAction,
+      kcAction,
+    });
+  }
+  /**
+   * Stored sign-in methods from Keycloak's account API, read with the person's own access token
+   * (no administrative IdP access). A verified e-mail change is mirrored into the profile.
+   */
+  async security(req: Request): Promise<AccountSecurity> {
+    this.assertSecuritySettings();
+    const session = await this.require(req);
+    const token = await this.accountAccessToken(req, session);
+    const read = async (path: string) => {
+      const response = await this.fetchOidc(this.env.OIDC_ISSUER + path, {
+        headers: { Authorization: 'Bearer ' + token, accept: 'application/json' },
+      }).catch(() => null);
+      if (!response?.ok)
+        throw new ServiceUnavailableException('Der Identitätsdienst ist derzeit nicht erreichbar.');
+      return (await response.json()) as unknown;
+    };
+    const [account, credentials] = await Promise.all([
+      read('/account?userProfileMetadata=false'),
+      read('/account/credentials'),
+    ]);
+    const result = accountSecurity(account as Record<string, unknown>, credentials);
+    const email = verifiedEmail(result.email, result.emailVerified);
+    if (email)
+      await this.db.user.updateMany({
+        where: { id: session.userId, NOT: { email } },
+        data: { email },
+      });
+    return result;
+  }
+  /** The settings page exists in the main app only, not in the support portal. */
+  private assertSecuritySettings() {
+    if (this.env.AUTH_COOKIE_NAMESPACE !== 'web')
+      throw new ForbiddenException('Die Kontosicherheit verwaltest du in Filmary.');
+  }
+  /** Refreshes the session's tokens now and returns the new access token without storing it. */
+  private async accountAccessToken(req: Request, session: AuthSession) {
+    const value = req.cookies?.[this.cookieName] as string | undefined;
+    if (!value || !session.refreshToken)
+      throw new UnauthorizedException('Bitte melde dich erneut an.');
+    const hash = sessionHash(value);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const result = await revalidateSession(
+        this.sessions,
+        hash,
+        session,
+        (current) => this.refreshGrant(current),
+        Date.now(),
+        true,
+      );
+      if (result.status === 'renewed' && result.accessToken) {
+        if (result.session.persistent && req.res && !req.res.headersSent)
+          this.setSessionCookie(req.res, value, true, result.ttl);
+        return result.accessToken;
+      }
+      if (result.status === 'ended') {
+        if (req.res && !req.res.headersSent)
+          req.res.clearCookie(this.cookieName, this.cookieOptions());
+        throw new UnauthorizedException('Bitte melde dich erneut an.');
+      }
+      if (result.status === 'deferred') break;
+      // Another request of this session is refreshing right now.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new ServiceUnavailableException('Der Identitätsdienst ist derzeit nicht erreichbar.');
   }
   async staffVerify(req: Request, res: Response) {
     if (this.env.AUTH_COOKIE_NAMESPACE !== 'support' || !this.env.STAFF_STEP_UP_ACR)
@@ -363,6 +457,15 @@ export class AuthService {
       !sessionMatchesClient(tx, this.env.OIDC_CLIENT_ID, this.env.AUTH_COOKIE_NAMESPACE === 'web')
     )
       throw new UnauthorizedException('Die Anmeldung gehört zu einer anderen Anwendung.');
+    if (tx.action === 'security') {
+      // The step ran in Keycloak on the existing sign-in; the app session simply continues.
+      if (req.query.state !== tx.state || !tx.security)
+        throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
+      const result = actionResult(req.query.kc_action_status, req.query.error);
+      return res.redirect(
+        SECURITY_PAGE + '&security=' + encodeURIComponent(tx.security.step) + '&result=' + result,
+      );
+    }
     if (tx.action === 'delete_account') {
       // Coming back here means the login was not deleted (cancelled or failed); success ends on
       // Keycloak's own page. Never provision a fresh profile on this path.

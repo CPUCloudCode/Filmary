@@ -194,6 +194,73 @@ if (
   !savedComposites.some((role) => role.name === 'delete-account')
 )
   throw new Error('Account deletion configuration verification failed.');
+// Security self-service in the app (Settings → Account): every change runs as one of Keycloak's
+// own application-initiated actions, rendered in the Filmary login theme.
+const selfServiceActions = [
+  'UPDATE_PASSWORD',
+  'UPDATE_EMAIL',
+  'CONFIGURE_TOTP',
+  'webauthn-register',
+  'webauthn-register-passwordless',
+  'CONFIGURE_RECOVERY_AUTHN_CODES',
+  'delete_credential',
+];
+for (const alias of selfServiceActions) {
+  const action = await request('/authentication/required-actions/' + encodeURIComponent(alias));
+  if (!action.enabled || action.defaultAction)
+    await request('/authentication/required-actions/' + encodeURIComponent(alias), 'PUT', {
+      ...action,
+      enabled: true,
+      defaultAction: false,
+    });
+}
+// Second factor at sign-in: authenticator app, security key/passkey or a recovery code. The
+// conditional 2FA step only asks people who configured one of them.
+const browserFlow = currentRealm.browserFlow || 'browser';
+const executions = await request(
+  '/authentication/flows/' + encodeURIComponent(browserFlow) + '/executions',
+);
+for (const providerId of ['webauthn-authenticator', 'auth-recovery-authn-code-form']) {
+  const execution = executions.find(
+    (item) => item.providerId === providerId && item.level > 0 && item.requirement === 'DISABLED',
+  );
+  if (execution)
+    await request(
+      '/authentication/flows/' + encodeURIComponent(browserFlow) + '/executions',
+      'PUT',
+      { ...execution, requirement: 'ALTERNATIVE' },
+    );
+}
+// Passkeys: the sign-in form offers saved passkeys (conditional UI) next to username/password.
+const webAuthnSettings = {
+  webAuthnPolicyRpEntityName: realm.webAuthnPolicyRpEntityName,
+  webAuthnPolicyPasswordlessRpEntityName: realm.webAuthnPolicyPasswordlessRpEntityName,
+  webAuthnPolicyPasswordlessPasskeysEnabled: realm.webAuthnPolicyPasswordlessPasskeysEnabled,
+};
+await request('', 'PUT', webAuthnSettings);
+// Keycloak's generic account console is replaced by the app's own security settings.
+const [accountConsole] = await request('/clients?clientId=account-console');
+if (accountConsole?.enabled)
+  await request('/clients/' + encodeURIComponent(accountConsole.id), 'PUT', {
+    ...accountConsole,
+    enabled: false,
+  });
+const [savedActions, savedExecutions] = await Promise.all([
+  request('/authentication/required-actions'),
+  request('/authentication/flows/' + encodeURIComponent(browserFlow) + '/executions'),
+]);
+if (
+  selfServiceActions.some(
+    (alias) => !savedActions.some((action) => action.alias === alias && action.enabled),
+  ) ||
+  savedExecutions.some(
+    (item) =>
+      ['webauthn-authenticator', 'auth-recovery-authn-code-form'].includes(item.providerId) &&
+      item.level > 0 &&
+      item.requirement === 'DISABLED',
+  )
+)
+  throw new Error('Security self-service configuration verification failed.');
 const [savedRealm, savedProfile] = await Promise.all([request(''), request('/users/profile')]);
 const firstName = savedProfile.attributes.find((attribute) => attribute.name === 'firstName');
 const lastName = savedProfile.attributes.find((attribute) => attribute.name === 'lastName');
@@ -203,6 +270,7 @@ if (
   firstName?.required?.roles?.includes('user') ||
   lastName?.permissions?.view?.includes('user') ||
   Object.entries(sessionSettings).some(([name, value]) => savedRealm[name] !== value) ||
+  Object.entries(webAuthnSettings).some(([name, value]) => savedRealm[name] !== value) ||
   (smtp &&
     Object.entries(smtp).some(
       ([name, value]) => name !== 'password' && savedRealm.smtpServer?.[name] !== value,
@@ -220,5 +288,5 @@ if (google && publicIdentityOrigin) {
 }
 if (smtp) console.log('Realm SMTP updated. Test registration and password reset with the relay.');
 console.log(
-  'Identity updated: username and email required; first name optional; no surname field; "Remember me" sessions enabled; self-service login deletion enabled. Existing accounts and sessions preserved.',
+  'Identity updated: username and email required; first name optional; no surname field; "Remember me" sessions enabled; self-service login deletion enabled; password, email, authenticator app, passkeys and recovery codes managed from the app; account console disabled. Existing accounts and sessions preserved.',
 );
