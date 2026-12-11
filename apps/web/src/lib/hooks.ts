@@ -124,12 +124,21 @@ export function useActions() {
           watched,
           idempotencyKey: idempotencyKey(),
         }),
-      /** `place` applies to the episodes newly marked by this change. */
-      progress: (mediaId: string, count: number, place: WatchPlace | null = null) =>
+      /**
+       * Skipped episodes are logged as catch-up without a date unless `allWatchedNow`; `place`
+       * goes with the episodes watched now.
+       */
+      progress: (
+        mediaId: string,
+        count: number,
+        place: WatchPlace | null = null,
+        allWatchedNow = false,
+      ) =>
         send<TrackingState>('/tracking/' + mediaId + '/progress', 'POST', {
           count,
           idempotencyKey: idempotencyKey(),
           place,
+          allWatchedNow,
         }),
       rewatch: (mediaId: string) =>
         send<TrackingState>('/tracking/' + mediaId + '/rewatch', 'POST', {}),
@@ -223,6 +232,9 @@ export function useActions() {
       },
       markNotificationsRead: (ids?: string[]) =>
         send<void>('/me/notifications/read', 'POST', ids ? { ids } : {}),
+      /** Without ids, deletes every own notification. */
+      deleteNotifications: (ids?: string[]) =>
+        send<void>('/me/notifications/delete', 'POST', ids ? { ids } : {}),
       notificationSettings: (value: NotificationSettings) =>
         send<NotificationPreferences>('/me/notifications/settings', 'PUT', value),
       featureMilestones: (categories: FeaturedMilestonesInput['categories']) =>

@@ -52,6 +52,7 @@ import { PartyPlanner, TitleParties } from './parties';
 import { FriendsStreaming, OwnStreamingNotice, StreamingCountry, useStreaming } from './streaming';
 import { BlindRatingNotice, TheoryCapsules } from './watch-tools';
 import { ComebackCard } from './comeback';
+import { mediaHref, useCanonicalPath } from '../lib/links';
 import {
   DistributionSection,
   FactTags,
@@ -170,7 +171,7 @@ function ListActions({ media, tracking }: { media: Detail; tracking: TrackingSta
   if (!session.user)
     return (
       <Button asChild className="detail-primary">
-        <a href={loginHref('/media/' + media.id)}>
+        <a href={loginHref(mediaHref(media))}>
           <Plus size={16} /> {t('detail.loginSave')}
         </a>
       </Button>
@@ -255,7 +256,7 @@ function ListActions({ media, tracking }: { media: Detail; tracking: TrackingSta
         kind="media"
         target={media.id}
         title={media.title}
-        path={'/media/' + media.id}
+        path={mediaHref(media)}
         compact
       />
       {media.type === 'MOVIE' ? (
@@ -325,6 +326,7 @@ export function MediaDetail({ id }: { id: string }) {
     queryFn: () => api<TrackingState>('/tracking/' + id),
   });
   useViewBeacon(id);
+  useCanonicalPath(media.data ? mediaHref(media.data) : null);
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState<Video | null>(null);
   const requested = (params.get('tab') ?? 'overview') as Tab;

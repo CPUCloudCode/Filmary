@@ -1,5 +1,5 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CircleAlert, Film, KeyRound, LogIn } from 'lucide-react';
 import { Button } from '@filmary/ui';
 import { loginHref } from '../lib/hooks';
@@ -113,6 +113,53 @@ export function PageHeader({
         {description && <p>{description}</p>}
       </div>
       {actions && <div className="page-header-actions">{actions}</div>}
+    </div>
+  );
+}
+/**
+ * Endless scrolling: loads the next page shortly before the end of the list comes into view.
+ * The button stays as a fallback (keyboard, failed loads, browsers without observers).
+ */
+export function LoadMore({
+  hasMore,
+  loading,
+  onLoad,
+  label,
+  loadingLabel,
+}: {
+  hasMore: boolean;
+  loading: boolean;
+  onLoad: () => void;
+  label: string;
+  loadingLabel: string;
+}) {
+  const sentinel = useRef<HTMLDivElement>(null);
+  const load = useRef(onLoad);
+  load.current = onLoad;
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node || !hasMore || loading || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) load.current();
+      },
+      { rootMargin: '900px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, loading]);
+  if (!hasMore) return null;
+  return (
+    <div ref={sentinel} className="lib-load-more">
+      {loading ? (
+        <span className="load-more-status" role="status">
+          <span className="load-more-spinner" aria-hidden="true" /> {loadingLabel}
+        </span>
+      ) : (
+        <button type="button" className="button button-secondary button-sm" onClick={onLoad}>
+          {label}
+        </button>
+      )}
     </div>
   );
 }

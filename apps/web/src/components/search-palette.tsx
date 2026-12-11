@@ -3,13 +3,24 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
-import { ArrowRight, BarChart3, Film, Library, Loader2, Search, Trophy, Tv } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  Film,
+  Library,
+  Loader2,
+  Search,
+  Trophy,
+  Tv,
+} from 'lucide-react';
 import { Dialog } from '@filmary/ui';
-import type { Discovery } from '@filmary/contracts';
+import type { BookSearchResult, Discovery } from '@filmary/contracts';
 import { api } from '../lib/api';
 import { communityPercent, tmdbImage, year } from '../lib/format';
 import { useI18n } from '../i18n';
 import { startNavigationProgress } from './navigation-progress';
+import { bookHref, mediaHref } from '../lib/links';
 
 export function useDebounced<T>(value: T, delay = 250) {
   const [debounced, setDebounced] = useState(value);
@@ -19,6 +30,16 @@ export function useDebounced<T>(value: T, delay = 250) {
   }, [value, delay]);
   return debounced;
 }
+/** One result row: a film, series or book. */
+type PaletteItem = {
+  key: string;
+  href: string;
+  title: string;
+  meta: string;
+  image: string | null;
+  kind: 'movie' | 'tv' | 'book';
+  score: number | null;
+};
 export function SearchPalette({
   open,
   onOpenChange,
@@ -27,7 +48,7 @@ export function SearchPalette({
   onOpenChange: (value: boolean) => void;
 }) {
   const router = useRouter();
-  const { t, typeLabel, error: describe } = useI18n();
+  const { t, typeLabel, locale, error: describe } = useI18n();
   const listId = useId();
   const [term, setTerm] = useState('');
   const [active, setActive] = useState(0);
@@ -39,7 +60,48 @@ export function SearchPalette({
     staleTime: 60000,
     queryFn: () => api<Discovery>('/catalog?' + new URLSearchParams({ type: 'ALL', q: debounced })),
   });
-  const items = enabled ? (query.data?.items.slice(0, 8) ?? []) : [];
+  // Books from the Filmary catalog; a failure here never hides the film and series results.
+  const books = useQuery({
+    queryKey: ['search-palette-books', locale, debounced],
+    enabled,
+    staleTime: 60000,
+    retry: false,
+    queryFn: () =>
+      api<BookSearchResult>(
+        '/books/search?' +
+          new URLSearchParams({ q: debounced, source: 'local', language: locale, page: '1' }),
+      ),
+  });
+  const bookItems: PaletteItem[] = enabled
+    ? (books.data?.items ?? [])
+        .filter((item) => item.bookId)
+        .slice(0, 3)
+        .map((item) => ({
+          key: 'book:' + item.bookId,
+          href: bookHref({ id: item.bookId!, title: item.title }),
+          title: item.preferredEdition?.title ?? item.title,
+          meta: [t('palette.book'), item.authors[0], item.firstPublishedYear]
+            .filter(Boolean)
+            .join(' · '),
+          image: item.preferredEdition?.coverUrl ?? item.coverUrl,
+          kind: 'book',
+          score: null,
+        }))
+    : [];
+  const mediaItems: PaletteItem[] = enabled
+    ? (query.data?.items ?? []).slice(0, bookItems.length ? 6 : 8).map((item) => ({
+        key: item.id,
+        href: mediaHref(item),
+        title: item.title,
+        meta: [typeLabel(item.type), year(item.releaseDate), item.genres[0]]
+          .filter(Boolean)
+          .join(' · '),
+        image: tmdbImage(item.posterPath, 'w92'),
+        kind: item.type === 'MOVIE' ? 'movie' : 'tv',
+        score: communityPercent(item.communityRating),
+      }))
+    : [];
+  const items = [...mediaItems, ...bookItems];
   useEffect(() => setActive(0), [debounced]);
   // The list scrolls on short windows: keep the keyboard selection visible.
   useEffect(() => {
@@ -63,7 +125,7 @@ export function SearchPalette({
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const item = items[active];
-      if (item && debounced === term.trim()) go('/media/' + item.id);
+      if (item && debounced === term.trim()) go(item.href);
       else if (term.trim()) go('/search?q=' + encodeURIComponent(term.trim()));
     }
   }
@@ -102,43 +164,36 @@ export function SearchPalette({
           <p className="palette-empty" role="alert">
             {describe(query.error)}
           </p>
-        ) : query.data && !query.data.configured ? (
+        ) : query.data && !query.data.configured && !bookItems.length ? (
           <p className="palette-empty">{t('palette.notConfigured')}</p>
-        ) : query.data && items.length === 0 ? (
+        ) : query.data && !books.isPending && items.length === 0 ? (
           <p className="palette-empty">{t('palette.none', { q: debounced })}</p>
         ) : (
           <ul id={listId} role="listbox" aria-label={t('palette.results')} className="palette-list">
             {items.map((item, index) => {
-              const poster = tmdbImage(item.posterPath, 'w92');
-              const score = communityPercent(item.communityRating);
+              const Icon = item.kind === 'movie' ? Film : item.kind === 'tv' ? Tv : BookOpen;
               return (
                 <li
-                  key={item.id}
+                  key={item.key}
                   id={optionId(index)}
                   role="option"
                   aria-selected={index === active}
                   className="palette-option"
                   onMouseEnter={() => setActive(index)}
-                  onClick={() => go('/media/' + item.id)}
+                  onClick={() => go(item.href)}
                 >
                   <span className="palette-thumb">
-                    {poster ? (
-                      <img src={poster} alt="" width={40} height={60} loading="lazy" />
-                    ) : item.type === 'MOVIE' ? (
-                      <Film size={16} />
+                    {item.image ? (
+                      <img src={item.image} alt="" width={40} height={60} loading="lazy" />
                     ) : (
-                      <Tv size={16} />
+                      <Icon size={16} />
                     )}
                   </span>
                   <span className="palette-text">
                     <strong>{item.title}</strong>
-                    <span>
-                      {[typeLabel(item.type), year(item.releaseDate), item.genres[0]]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
+                    <span>{item.meta}</span>
                   </span>
-                  {score !== null && <span className="palette-score">{score}%</span>}
+                  {item.score !== null && <span className="palette-score">{item.score}%</span>}
                 </li>
               );
             })}

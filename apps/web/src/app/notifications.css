@@ -82,21 +82,21 @@
   gap: 2px;
 }
 .notif-requests {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: grid;
+  gap: 4px;
   margin: 10px 10px 2px;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
   color: var(--text);
-  transition: background 0.15s;
 }
-.notif-requests:hover {
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+.notif-requests-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.notif-requests > span:nth-child(2) {
+.notif-requests-head > span:nth-child(2) {
   display: grid;
   flex: 1;
   gap: 1px;
@@ -104,7 +104,7 @@
   font-size: 13px;
   color: var(--text-2);
 }
-.notif-requests strong {
+.notif-requests-head strong {
   color: var(--text);
   font-size: 14px;
 }
@@ -122,6 +122,35 @@
   color: var(--accent);
   font-size: 13px;
   font-weight: 700;
+}
+.notif-requests-cta:hover,
+.notif-requests-more:hover {
+  text-decoration: underline;
+}
+.notif-request-list {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.notif-request-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.notif-request-list .notif-actions {
+  margin-top: 0;
+}
+.notif-requests-more {
+  justify-self: start;
+  padding-top: 2px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
 }
 .notif-scroll {
   flex: 1;
@@ -254,6 +283,37 @@
 .notif-state.is-done {
   color: var(--st-watching);
   font-weight: 600;
+}
+.notif-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 28px;
+}
+/* Delete appears on hover/focus; touch devices always show it. */
+.notif-delete {
+  width: 28px;
+  height: 28px;
+  color: var(--text-3);
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    color 0.15s,
+    background-color 0.15s;
+}
+.notif:hover .notif-delete,
+.notif:focus-within .notif-delete {
+  opacity: 1;
+}
+.notif-delete:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+@media (hover: none) {
+  .notif-delete {
+    opacity: 1;
+  }
 }
 .notif-dot {
   width: 8px;

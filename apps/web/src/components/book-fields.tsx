@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -404,17 +404,56 @@ export function ItemListField({
 /* ───────────── Characters ───────────── */
 
 const emptyCharacter: BookCharacter = { name: '', description: '', spoiler: false, image: null };
-/** Round picture of a character, or its initial. */
-export function CharacterAvatar({ name, image }: { name: string; image: string | null }) {
+/** Up to two initials from words with letters ("J. R. R. Tolkien (1892-1973)" → "JT"). */
+function characterInitials(name: string) {
+  const words = name
+    .split(/\s+/)
+    .map((word) => /\p{L}/u.exec(word)?.[0] ?? '')
+    .filter(Boolean);
+  return ((words[0] ?? '') + (words.length > 1 ? words.at(-1)! : '')).toLocaleUpperCase();
+}
+/** Stable hue per name, so the same character always gets the same placeholder colour. */
+function characterHue(name: string) {
+  let hash = 0;
+  for (const char of name.trim().toLocaleLowerCase())
+    hash = (hash * 31 + char.codePointAt(0)!) % 3600;
+  return Math.round(hash / 10);
+}
+/**
+ * Picture of a character; without one (or when it fails to load) a placeholder with the initials
+ * on a colour taken from the name.
+ */
+export function CharacterPortrait({
+  name,
+  image,
+  className,
+}: {
+  name: string;
+  image: string | null;
+  className: string;
+}) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const shown = image && failed !== image ? image : null;
+  const initials = characterInitials(name);
   return (
-    <span className="character-avatar" aria-hidden="true">
-      {image ? (
-        <img src={image} alt="" loading="lazy" />
+    <span
+      className={className + (shown ? '' : ' character-placeholder')}
+      style={shown ? undefined : ({ '--portrait-hue': characterHue(name) } as CSSProperties)}
+      aria-hidden="true"
+    >
+      {shown ? (
+        <img src={shown} alt="" loading="lazy" onError={() => setFailed(shown)} />
+      ) : initials ? (
+        <span className="character-initials">{initials}</span>
       ) : (
-        (name.trim()[0]?.toUpperCase() ?? <UserRound size={16} />)
+        <UserRound size={18} />
       )}
     </span>
   );
+}
+/** Round picture of a character, or its placeholder. */
+export function CharacterAvatar({ name, image }: { name: string; image: string | null }) {
+  return <CharacterPortrait className="character-avatar" name={name} image={image} />;
 }
 /** Name and description of one character per language (empty = falls back to the original). */
 type CharacterTexts = Partial<Record<Locale, { translatedName: string; description: string }>>;

@@ -170,8 +170,12 @@
 .plan-reset-body .switch-row > span:first-child {
   font-weight: 650;
 }
-.editor-place {
+.editor-place,
+.editor-catch-up {
   margin-top: 10px;
+}
+.editor-catch-up .field-hint {
+  margin: 4px 0 0;
 }
 .editor-place label {
   height: 30px;

@@ -54,6 +54,7 @@ import {
   useVote,
 } from './parties';
 import { useConfirm } from './confirm';
+import { mediaHref } from '../lib/links';
 
 const DAY = 86_400_000;
 const addDays = (day: string, days: number) =>
@@ -394,7 +395,7 @@ function EventChip({
     event.kind === 'OPTION' ? Vote : party?.kind === 'CINEMA' ? Ticket : kindIcon[event.kind];
   const href = party
     ? '/parties#party-' + party.id
-    : '/media/' + media.id + (event.kind === 'EPISODE' ? '?tab=episodes' : '');
+    : mediaHref(media) + (event.kind === 'EPISODE' ? '?tab=episodes' : '');
   const state = party
     ? party.isHost
       ? ' is-host'
@@ -686,7 +687,7 @@ export function MyCalendar() {
       items.push('separator', {
         label: t('mycal.action.open'),
         icon: ExternalLink,
-        onSelect: () => router.push('/media/' + event.media.id),
+        onSelect: () => router.push(mediaHref(event.media)),
       });
     }
     const title = (partyOf(event)?.media ?? (event as { media: MediaCard }).media).title;

@@ -45,11 +45,12 @@ import {
   useBookActions,
 } from '../lib/books';
 import { scoreTone } from '../lib/format';
-import { SpoilerText, withoutSpoilers } from './book-fields';
+import { CharacterPortrait, SpoilerText, withoutSpoilers } from './book-fields';
 import { characterGroup, sortCharacters, type CharacterGroup } from '../lib/book-changes';
 import { ChangeHistory } from './book-history';
 import { SeriesSection, SimilarBooks } from './book-series';
 import { loginHref } from '../lib/hooks';
+import { bookHref, useCanonicalPath } from '../lib/links';
 import { useScore } from '../lib/score';
 import { useI18n, type MessageKey } from '../i18n';
 import { intlLocales } from '../i18n/core';
@@ -181,13 +182,11 @@ function CharacterTile({ item }: { item: LocalizedCharacter }) {
   const textId = useId();
   return (
     <li className={'character-tile' + (item.spoiler ? ' is-spoiler' : '')}>
-      <span className="character-tile-image" aria-hidden="true">
-        {item.image ? (
-          <img src={item.image} alt="" loading="lazy" />
-        ) : (
-          <span>{item.name.trim()[0]?.toUpperCase()}</span>
-        )}
-      </span>
+      <CharacterPortrait
+        className="character-tile-image"
+        name={item.name}
+        image={item.image ?? null}
+      />
       <div className="character-tile-body">
         <div className="character-tile-head">
           <strong>{item.name}</strong>
@@ -497,10 +496,7 @@ function RelatedShelf({
       <ScrollStrip className="book-related-list" label={title}>
         {items.map((item) => (
           <li key={item.id} className={item.id === current ? 'is-current' : undefined}>
-            <Link
-              href={'/books/' + item.id}
-              aria-current={item.id === current ? 'page' : undefined}
-            >
+            <Link href={bookHref(item)} aria-current={item.id === current ? 'page' : undefined}>
               <span className="book-related-cover">
                 <BookCover src={item.coverUrl} title={item.title} size="S" />
                 {series && item.seriesPosition && (
@@ -898,6 +894,7 @@ export function BookDetail({ id }: { id: string }) {
     queryFn: () => api<Detail>('/books/' + id),
   });
   const entry = useOwnEntry(id);
+  useCanonicalPath(query.data ? bookHref(query.data) : null);
   const [editor, setEditor] = useState<{ editionId: string | null } | null>(null);
   const propose = (target: ContributionTarget) =>
     router.push(

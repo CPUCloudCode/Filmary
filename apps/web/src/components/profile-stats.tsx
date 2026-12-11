@@ -42,6 +42,7 @@ import { toWeeks } from './profile-insights';
 import { CriteriaPanel } from './rating-criteria';
 import { StatsCustomizer } from './stats-layout-editor';
 import { typeColorValue } from '../lib/community-accent';
+import { bookHref, mediaHref } from '../lib/links';
 
 /* ───────────── Data ───────────── */
 
@@ -537,7 +538,7 @@ function CommunityPanel({ stats, wide }: { stats: LibraryStats; wide: boolean })
           <ul>
             {items.map((item) => (
               <li key={item.media.id}>
-                <Link href={'/media/' + item.media.id} className="cmp-diff-row">
+                <Link href={mediaHref(item.media)} className="cmp-diff-row">
                   <span className="cmp-diff-poster">
                     <PosterImage
                       path={item.media.posterPath}
@@ -795,7 +796,7 @@ function BoxOfficePanel({ stats, wide }: { stats: LibraryStats; wide: boolean })
     const Icon = icon;
     return (
       <Link
-        href={'/media/' + item.media.id}
+        href={mediaHref(item.media)}
         className={'box-highlight ' + (item.profit >= 0 ? 'is-profit' : 'is-loss')}
       >
         <span className="box-poster">
@@ -936,7 +937,7 @@ function LongestBook({ books }: { books: BookStats }) {
   const { t, f } = useI18n();
   if (!books.longest) return null;
   return (
-    <Link href={'/books/' + books.longest.id} className="longest-book">
+    <Link href={bookHref(books.longest)} className="longest-book">
       <span className="longest-cover" aria-hidden="true">
         <BookCover src={books.longest.coverUrl} title={books.longest.title} size="S" />
       </span>

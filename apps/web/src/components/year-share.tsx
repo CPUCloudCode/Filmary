@@ -30,6 +30,7 @@ import { useSession } from './providers';
 import { Avatar, PosterImage } from './media';
 import { EmptyState, ErrorState } from './states';
 import { useToast } from './toast';
+import { mediaHref } from '../lib/links';
 
 const hours = (minutes: number) => {
   const value = minutes / 60;
@@ -491,7 +492,7 @@ function SharedTitles({ items, kind }: { items: SharedYearTitle[]; kind: 'TV' | 
       {items.map((item, index) => (
         <li key={item.media.id}>
           <span className="year-rank">{index + 1}</span>
-          <Link href={'/media/' + item.media.id} className="year-title">
+          <Link href={mediaHref(item.media)} className="year-title">
             <span className="year-title-poster">
               <PosterImage
                 path={item.media.posterPath}

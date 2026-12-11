@@ -277,6 +277,7 @@ export const fr: Messages = {
   'palette.placeholder': 'Rechercher des films et séries …',
   'palette.results': 'Résultats de recherche',
   'palette.none': 'Aucun résultat pour « {q} ».',
+  'palette.book': 'Livre',
   'palette.notConfigured': "Le catalogue n'est pas configuré : l'accès TMDB côté serveur manque.",
   'palette.jump': 'Aller directement à',
   'palette.select': 'choisir',
@@ -795,7 +796,7 @@ export const fr: Messages = {
   'editor.noStatus': 'Aucun statut',
   'entry.favoriteOnly': 'Favori · sur aucune liste',
   'stats.backfillNote':
-    'Les titres marqués « terminés » a posteriori comptent dans le temps total et les épisodes, mais pas dans les graphiques mensuels, hebdomadaires et d’activité.',
+    'Les visionnages ajoutés a posteriori sans date (titres marqués « terminés », épisodes sautés en réglant la progression, revisionnages saisis) comptent dans le temps total et les épisodes, mais pas dans les graphiques mensuels, hebdomadaires et d’activité.',
   'activity.following': 'Abonnements',
   'activity.global': 'Tout le monde',
   'activity.mine': 'Moi',

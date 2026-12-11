@@ -1,6 +1,7 @@
 const de = {
   'books.nav': 'Bücher',
   'books.title': 'Bücher',
+  'books.discoverTrending': 'Bücher im Trend',
   'books.kind': 'Buch',
   'books.intro':
     'Lesestand, Bewertungen und Rezensionen für Bücher – getrennt von Filmen und Serien. Buchdaten kommen aus mehreren freien Quellen und werden von der Community ergänzt.',
@@ -24,6 +25,8 @@ const de = {
     'Keine Quelle kennt diese Suche. Prüfe die Schreibweise, suche nach ISBN oder schlage das Buch selbst vor.',
   'books.missingBook': 'Nicht dabei?',
   'books.searchRemote': 'In allen Quellen suchen',
+  'books.autoRemote':
+    'Im Filmary-Katalog gab es keinen Treffer, deshalb siehst du Ergebnisse aus allen Quellen.',
   'books.staleResults':
     'Nicht jede Quelle ist gerade erreichbar. Du siehst teilweise zwischengespeicherte Ergebnisse.',
   'books.import': 'Übernehmen',
@@ -819,6 +822,7 @@ type Keys = keyof typeof de;
 const en: Record<Keys, string> = {
   'books.nav': 'Books',
   'books.title': 'Books',
+  'books.discoverTrending': 'Trending books',
   'books.kind': 'Book',
   'books.intro':
     'Reading progress, ratings and reviews for books – separate from films and series. Book data comes from several free sources and is completed by the community.',
@@ -841,6 +845,8 @@ const en: Record<Keys, string> = {
     'No source knows this search. Check the spelling, search by ISBN or propose the book yourself.',
   'books.missingBook': 'Not listed?',
   'books.searchRemote': 'Search all sources',
+  'books.autoRemote':
+    'Nothing matched in the Filmary catalog, so these are results from all sources.',
   'books.staleResults':
     'Not every source is reachable right now. Some results come from the cache.',
   'books.import': 'Add',
@@ -1615,6 +1621,7 @@ const en: Record<Keys, string> = {
 const fr: Record<Keys, string> = {
   'books.nav': 'Livres',
   'books.title': 'Livres',
+  'books.discoverTrending': 'Livres tendance',
   'books.kind': 'Livre',
   'books.intro':
     'Progression, notes et critiques de livres – séparées des films et séries. Les données proviennent de plusieurs sources libres et sont complétées par la communauté.',
@@ -1638,6 +1645,8 @@ const fr: Record<Keys, string> = {
     'Aucune source ne connaît cette recherche. Vérifie l’orthographe, cherche par ISBN ou propose le livre toi-même.',
   'books.missingBook': 'Introuvable ?',
   'books.searchRemote': 'Chercher dans toutes les sources',
+  'books.autoRemote':
+    'Aucun résultat dans le catalogue Filmary : voici les résultats de toutes les sources.',
   'books.staleResults':
     'Toutes les sources ne sont pas joignables. Certains résultats viennent du cache.',
   'books.import': 'Ajouter',
@@ -2424,6 +2433,7 @@ const fr: Record<Keys, string> = {
 const es: Record<Keys, string> = {
   'books.nav': 'Libros',
   'books.title': 'Libros',
+  'books.discoverTrending': 'Libros en tendencia',
   'books.kind': 'Libro',
   'books.intro':
     'Progreso, valoraciones y reseñas de libros, separados de películas y series. Los datos vienen de varias fuentes libres y la comunidad los completa.',
@@ -2446,6 +2456,8 @@ const es: Record<Keys, string> = {
     'Ninguna fuente conoce esta búsqueda. Revisa la ortografía, busca por ISBN o propón el libro tú.',
   'books.missingBook': '¿No aparece?',
   'books.searchRemote': 'Buscar en todas las fuentes',
+  'books.autoRemote':
+    'No hubo resultados en el catálogo de Filmary, así que ves resultados de todas las fuentes.',
   'books.staleResults':
     'No todas las fuentes responden ahora. Algunos resultados vienen de la caché.',
   'books.import': 'Añadir',
@@ -3222,6 +3234,7 @@ const es: Record<Keys, string> = {
 const it: Record<Keys, string> = {
   'books.nav': 'Libri',
   'books.title': 'Libri',
+  'books.discoverTrending': 'Libri di tendenza',
   'books.kind': 'Libro',
   'books.intro':
     'Progressi, voti e recensioni per i libri – separati da film e serie. I dati provengono da diverse fonti libere e vengono completati dalla community.',
@@ -3244,6 +3257,8 @@ const it: Record<Keys, string> = {
     'Nessuna fonte conosce questa ricerca. Controlla l’ortografia, cerca per ISBN o proponi tu il libro.',
   'books.missingBook': 'Non c’è?',
   'books.searchRemote': 'Cerca in tutte le fonti',
+  'books.autoRemote':
+    'Nessun risultato nel catalogo Filmary, quindi vedi i risultati di tutte le fonti.',
   'books.staleResults':
     'Non tutte le fonti sono raggiungibili. Alcuni risultati provengono dalla cache.',
   'books.import': 'Aggiungi',

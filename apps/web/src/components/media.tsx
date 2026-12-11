@@ -40,6 +40,7 @@ import { useI18n } from '../i18n';
 import { useSession } from './providers';
 import { useEditor } from './list-editor';
 import { useToast } from './toast';
+import { mediaHref } from '../lib/links';
 
 export function Avatar({
   name,
@@ -232,7 +233,7 @@ function QuickAdd({ media, entry }: { media: MediaCard; entry: LibraryIndexItem 
     return (
       <a
         className="card-quick"
-        href={loginHref('/media/' + media.id)}
+        href={loginHref(mediaHref(media))}
         aria-label={t('card.loginToSave', { title: media.title })}
       >
         <Plus size={16} />
@@ -366,12 +367,7 @@ export function MediaCardView({
       }}
     >
       <div className="card-cover">
-        <Link
-          href={'/media/' + media.id}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="card-cover-link"
-        >
+        <Link href={mediaHref(media)} tabIndex={-1} aria-hidden="true" className="card-cover-link">
           <PosterImage
             path={media.posterPath}
             title={media.title}
@@ -395,7 +391,7 @@ export function MediaCardView({
         <QuickAdd media={media} entry={entry} />
       </div>
       <h3 className="card-title">
-        <Link href={'/media/' + media.id}>{media.title}</Link>
+        <Link href={mediaHref(media)}>{media.title}</Link>
       </h3>
       <p className="card-meta">
         {[year(media.releaseDate), media.genres[0]].filter(Boolean).join(' · ') ||

@@ -30,6 +30,7 @@ import { PosterImage } from './media';
 import { ErrorState } from './states';
 import { useToast } from './toast';
 import { ProviderLogo, useStreaming } from './streaming';
+import { mediaHref } from '../lib/links';
 
 function useToolAction() {
   const { session } = useSession();
@@ -165,7 +166,7 @@ export function WatchTonight() {
           )}
           <ul className="tonight-picks">
             {query.data.items.map((pick) => {
-              const href = '/media/' + pick.media.id + (pick.episode ? '?tab=episodes' : '');
+              const href = mediaHref(pick.media) + (pick.episode ? '?tab=episodes' : '');
               const backdrop = tmdbImage(pick.media.backdropPath, 'w780');
               // How much of the chosen evening this pick fills.
               const share = Math.min(100, Math.round((pick.minutes / Number(minutes)) * 100));

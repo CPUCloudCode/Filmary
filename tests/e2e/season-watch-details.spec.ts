@@ -333,7 +333,11 @@ test(
         await card.hover();
       };
       const title = (await card.locator('.card-title').innerText()).trim();
-      const id = (await card.locator('.card-title a').getAttribute('href'))!.split('/').at(-1)!;
+      // Links carry the readable address (`/media/<short id>-<slug>`); the API resolves it.
+      const ref = (await card.locator('.card-title a').getAttribute('href'))!.split('/').at(-1)!;
+      const { id } = (await api.get('/api/refs/media/' + ref).then((r) => r.json())) as {
+        id: string;
+      };
       const entry = () => api.get('/api/library/' + id).then((r) => r.json());
       const tracking = () => api.get('/api/tracking/' + id).then((r) => r.json());
       await hover();

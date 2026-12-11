@@ -44,6 +44,7 @@ import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
 import { useConfirm } from './confirm';
 import { CompanionEditor } from './companions';
+import { mediaHref } from '../lib/links';
 
 export function useParties(scope: 'upcoming' | 'past' = 'upcoming', media?: string) {
   const { session } = useSession();
@@ -1257,7 +1258,7 @@ export function PartyCard({
         (party.startsAt ? '' : ' is-undated')
       }
     >
-      <Link href={'/media/' + party.media.id} className="party-poster" tabIndex={-1}>
+      <Link href={mediaHref(party.media)} className="party-poster" tabIndex={-1}>
         <PosterImage
           path={party.media.posterPath}
           title={party.media.title}
@@ -1267,7 +1268,7 @@ export function PartyCard({
       </Link>
       <div className="party-body">
         <PartyWhen party={party} />
-        <Link href={'/media/' + party.media.id} className="party-title">
+        <Link href={mediaHref(party.media)} className="party-title">
           {party.media.title}
         </Link>
         {!compact && party.location && (
@@ -1294,7 +1295,7 @@ export function PartyCard({
                 <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
                   <Pencil size={14} /> {t('party.edit')}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => void cancel(party)}>
+                <Button size="sm" variant="danger" onClick={() => void cancel(party)}>
                   {t('party.cancel')}
                 </Button>
               </>

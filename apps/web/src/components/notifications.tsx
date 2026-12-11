@@ -1,6 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AtSign,
@@ -10,6 +15,7 @@ import {
   CornerDownRight,
   MessageSquare,
   Settings2,
+  Trash2,
   Tv,
   GitPullRequestArrow,
   Layers,
@@ -21,6 +27,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
 import {
@@ -44,6 +51,8 @@ import { useToast } from './toast';
 import { DigestControls } from './daily-digest';
 import { isOfficialSlug } from '../lib/community';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
+import { useConfirm } from './confirm';
+import { mediaHref } from '../lib/links';
 
 /* ---------- data ---------- */
 
@@ -140,12 +149,51 @@ function useFriendAnswer() {
   return { busy, answer };
 }
 
+/** Removes one notification from every loaded page right away; the server call follows. */
+function DeleteNotification({ item }: { item: NotificationItem }) {
+  const { t, error } = useI18n();
+  const actions = useActions();
+  const client = useQueryClient();
+  const toast = useToast();
+  const remove = () => {
+    client.setQueriesData<InfiniteData<NotificationPage>>(
+      { queryKey: ['notifications'] },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((entry) => entry.id !== item.id),
+          })),
+        },
+    );
+    void actions.deleteNotifications([item.id]).catch((failure: unknown) => {
+      toast(error(failure), 'error');
+      void client.invalidateQueries({ queryKey: ['notifications'] });
+    });
+  };
+  return (
+    <button
+      type="button"
+      className="icon-button small notif-delete"
+      aria-label={t('notif.delete')}
+      data-tip={t('notif.delete')}
+      onClick={remove}
+    >
+      <X size={15} />
+    </button>
+  );
+}
+
 function NotificationRow({
   item,
   onNavigate,
+  requestsAbove = false,
 }: {
   item: NotificationItem;
   onNavigate?: () => void;
+  /** The bell panel answers open requests in its own section above the list. */
+  requestsAbove?: boolean;
 }) {
   const { t, tp, f } = useI18n();
   const { busy, answer } = useFriendAnswer();
@@ -254,7 +302,7 @@ function NotificationRow({
           </Link>
         )}
         {item.type === 'ACTIVITY_REACTION' && item.media && (
-          <Link href={'/media/' + item.media.id} className="notif-target" onClick={onNavigate}>
+          <Link href={mediaHref(item.media)} className="notif-target" onClick={onNavigate}>
             {item.media.title}
           </Link>
         )}
@@ -291,7 +339,10 @@ function NotificationRow({
           </Link>
         )}
         <time dateTime={item.createdAt}>{f.relative(item.createdAt)}</time>
-        {item.request === 'PENDING' && (
+        {item.request === 'PENDING' && requestsAbove && (
+          <span className="notif-state">{t('notif.requestsPendingAbove')}</span>
+        )}
+        {item.request === 'PENDING' && !requestsAbove && (
           <div className="notif-actions">
             <Button size="sm" disabled={busy !== null} onClick={() => answer(actor, true)}>
               <Check size={15} /> {t('notif.accept')}
@@ -313,7 +364,10 @@ function NotificationRow({
         )}
         {item.request === 'CLOSED' && <span className="notif-state">{t('notif.closed')}</span>}
       </div>
-      {!item.read && <span className="notif-dot" role="img" aria-label={t('notif.unread')} />}
+      <div className="notif-side">
+        {!item.read && <span className="notif-dot" role="img" aria-label={t('notif.unread')} />}
+        <DeleteNotification item={item} />
+      </div>
     </li>
   );
 }
@@ -329,7 +383,7 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
       : item.digest
         ? '/calendar'
         : item.media
-          ? '/media/' + item.media.id
+          ? mediaHref(item.media)
           : '/notifications';
   // Daily reminders name their day: "today" only while it is still that day.
   const sameDay =
@@ -417,7 +471,10 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
         )}
         <time dateTime={item.createdAt}>{f.relative(item.createdAt)}</time>
       </div>
-      {!item.read && <span className="notif-dot" role="img" aria-label={t('notif.unread')} />}
+      <div className="notif-side">
+        {!item.read && <span className="notif-dot" role="img" aria-label={t('notif.unread')} />}
+        <DeleteNotification item={item} />
+      </div>
     </li>
   );
 }
@@ -429,6 +486,8 @@ export function NotificationBell() {
   const count = useNotificationCount();
   const [open, setOpen] = useState(false);
   const feed = useNotificationFeed(open);
+  const friendRequests = useFriendRequests(open && (count.data?.requests ?? 0) > 0);
+  const { busy, answer } = useFriendAnswer();
   const client = useQueryClient();
   const markSeen = useMarkSeen();
   const actions = useActions();
@@ -437,6 +496,7 @@ export function NotificationBell() {
   const requests = count.data?.requests ?? 0;
   const badge = unread || requests;
   const items = feed.data?.pages[0]?.items.slice(0, 8) ?? [];
+  const incoming = friendRequests.data?.items.filter((item) => item.state === 'INCOMING') ?? [];
   // Opening the panel counts as seeing what it shows.
   useEffect(() => {
     if (!open || seen.current || !feed.data) return;
@@ -503,16 +563,59 @@ export function NotificationBell() {
             </div>
           </header>
           {requests > 0 && (
-            <Link href="/notifications" className="notif-requests" onClick={close}>
-              <span className="notif-requests-icon" aria-hidden="true">
-                <UserPlus size={16} />
-              </span>
-              <span>
-                <strong>{t('notif.requestsTitle')}</strong>
-                <span>{tp('notif.requestsPending', requests)}</span>
-              </span>
-              <span className="notif-requests-cta">{t('notif.requestsManage')}</span>
-            </Link>
+            <section className="notif-requests" aria-labelledby="notif-requests-title">
+              <header className="notif-requests-head">
+                <span className="notif-requests-icon" aria-hidden="true">
+                  <UserPlus size={16} />
+                </span>
+                <span>
+                  <strong id="notif-requests-title">{t('notif.requestsTitle')}</strong>
+                  <span>{tp('notif.requestsPending', requests)}</span>
+                </span>
+                <Link href="/notifications" className="notif-requests-cta" onClick={close}>
+                  {t('notif.requestsManage')}
+                </Link>
+              </header>
+              {incoming.length > 0 && (
+                <ul className="notif-request-list">
+                  {incoming.slice(0, 3).map(({ user }) => (
+                    <li key={user.username}>
+                      <Link href={'/u/' + user.username} className="request-user" onClick={close}>
+                        <Avatar name={user.displayName} src={user.avatarUrl} />
+                        <span>
+                          <strong>{user.displayName}</strong>
+                          <span>@{user.username}</span>
+                        </span>
+                      </Link>
+                      <div className="notif-actions">
+                        <Button
+                          size="sm"
+                          disabled={busy !== null}
+                          aria-label={t('notif.accept') + ': ' + user.displayName}
+                          onClick={() => answer(user, true)}
+                        >
+                          <Check size={15} /> {t('notif.accept')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy !== null}
+                          aria-label={t('notif.decline') + ': ' + user.displayName}
+                          onClick={() => answer(user, false)}
+                        >
+                          {t('notif.decline')}
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {incoming.length > 3 && (
+                <Link href="/notifications" className="notif-requests-more" onClick={close}>
+                  {tp('notif.requestsMore', incoming.length - 3)}
+                </Link>
+              )}
+            </section>
           )}
           <div className="notif-scroll">
             {feed.error ? (
@@ -526,7 +629,12 @@ export function NotificationBell() {
             ) : items.length ? (
               <ul className="notif-list">
                 {items.map((item) => (
-                  <NotificationRow key={item.id} item={item} onNavigate={close} />
+                  <NotificationRow
+                    key={item.id}
+                    item={item}
+                    onNavigate={close}
+                    requestsAbove={incoming.length > 0}
+                  />
                 ))}
               </ul>
             ) : (
@@ -686,10 +794,22 @@ function NotificationHistory() {
 }
 
 export function NotificationsPage() {
-  const { t } = useI18n();
+  const { t, error } = useI18n();
   const { session, loading } = useSession();
   const actions = useActions();
   const count = useNotificationCount();
+  const feed = useNotificationFeed();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const hasItems = !!feed.data?.pages[0]?.items.length;
+  async function deleteAll() {
+    if (!(await confirm({ message: t('notif.deleteAllQuestion'), action: t('notif.deleteAll') })))
+      return;
+    await actions
+      .deleteNotifications()
+      .then(() => toast(t('notif.deletedAll')))
+      .catch((failure: unknown) => toast(error(failure), 'error'));
+  }
   if (loading)
     return (
       <div className="container page">
@@ -720,6 +840,11 @@ export function NotificationsPage() {
                 onClick={() => void actions.markNotificationsRead()}
               >
                 <CheckCheck size={15} /> {t('notif.markAll')}
+              </Button>
+            )}
+            {hasItems && (
+              <Button variant="danger" size="sm" onClick={() => void deleteAll()}>
+                <Trash2 size={15} /> {t('notif.deleteAll')}
               </Button>
             )}
             <Button asChild variant="ghost" size="sm">

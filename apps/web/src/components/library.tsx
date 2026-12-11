@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   CheckSquare,
   Heart,
   LayoutGrid,
@@ -13,6 +14,7 @@ import {
   ListVideo as ListIcon,
   MonitorPlay,
   Lock,
+  Minus,
   Pencil,
   Plus,
   RotateCcw,
@@ -41,7 +43,7 @@ import { useSession } from './providers';
 import { useEditor } from './list-editor';
 import { PosterImage } from './media';
 import { useDebounced } from './search-palette';
-import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
+import { EmptyState, ErrorState, LoadMore, LoginPrompt, PageHeader } from './states';
 import { LibrarySwitch } from './library-switch';
 import { useToast } from './toast';
 import { ProfileShell } from './profile';
@@ -52,6 +54,7 @@ import { PlanBadges } from './plan';
 import { TagNav } from './tags';
 import { CompanionNav } from './companions';
 import { BulkBar } from './library-bulk';
+import { mediaHref } from '../lib/links';
 /** Bulk selection (own library): by title, with shift-click ranges. */
 type Selection = { has: (id: string) => boolean; toggle: (id: string, range: boolean) => void };
 
@@ -197,22 +200,20 @@ function EntryTable({
             >
               {selection && (
                 <td className="col-select">
-                  <input
-                    type="checkbox"
+                  <SelectCheck
                     checked={selection.has(entry.mediaId)}
-                    aria-label={t('bulk.selectItem', { title: entry.media.title })}
-                    onChange={(event) =>
-                      selection.toggle(
-                        entry.mediaId,
-                        (event.nativeEvent as MouseEvent).shiftKey === true,
-                      )
-                    }
+                    label={t('bulk.selectItem', { title: entry.media.title })}
+                    onChange={(_, range) => selection.toggle(entry.mediaId, range)}
                   />
                 </td>
               )}
               <td className="col-cover">
                 <Link
-                  href={'/media/' + entry.mediaId}
+                  href={mediaHref({
+                    id: entry.mediaId,
+                    title: entry.media.title,
+                    type: entry.media.type,
+                  })}
                   tabIndex={-1}
                   aria-hidden="true"
                   className="lib-cover"
@@ -226,7 +227,14 @@ function EntryTable({
                 </Link>
               </td>
               <td className="col-title">
-                <Link href={'/media/' + entry.mediaId} className="lib-title">
+                <Link
+                  href={mediaHref({
+                    id: entry.mediaId,
+                    title: entry.media.title,
+                    type: entry.media.type,
+                  })}
+                  className="lib-title"
+                >
                   {entry.media.title}
                 </Link>
                 <span className="lib-meta">
@@ -317,21 +325,28 @@ function EntryGrid({
           >
             <div className="lib-tile-cover">
               {selection && (
-                <label className="lib-tile-select">
-                  <input
-                    type="checkbox"
-                    checked={selection.has(entry.mediaId)}
-                    aria-label={t('bulk.selectItem', { title: entry.media.title })}
-                    onChange={(event) =>
-                      selection.toggle(
-                        entry.mediaId,
-                        (event.nativeEvent as MouseEvent).shiftKey === true,
-                      )
-                    }
-                  />
-                </label>
+                <SelectCheck
+                  className="lib-tile-select"
+                  checked={selection.has(entry.mediaId)}
+                  label={t('bulk.selectItem', { title: entry.media.title })}
+                  onChange={(_, range) => selection.toggle(entry.mediaId, range)}
+                />
               )}
-              <Link href={'/media/' + entry.mediaId} aria-label={entry.media.title}>
+              <Link
+                href={mediaHref({
+                  id: entry.mediaId,
+                  title: entry.media.title,
+                  type: entry.media.type,
+                })}
+                aria-label={entry.media.title}
+                tabIndex={selection ? -1 : undefined}
+                onClick={(event) => {
+                  // While selecting, the poster selects instead of opening the title.
+                  if (!selection) return;
+                  event.preventDefault();
+                  selection.toggle(entry.mediaId, event.shiftKey);
+                }}
+              >
                 <PosterImage
                   path={entry.media.posterPath}
                   title={entry.media.title}
@@ -690,7 +705,7 @@ function CustomListView({
           {list.items.map(({ media, entry }) => (
             <li key={media.id} className="lib-tile">
               <div className="lib-tile-cover">
-                <Link href={'/media/' + media.id} aria-label={media.title}>
+                <Link href={mediaHref(media)} aria-label={media.title}>
                   <PosterImage path={media.posterPath} title={media.title} type={media.type} />
                 </Link>
                 {entry?.status && (
@@ -745,7 +760,7 @@ function CustomListView({
               <tr key={media.id}>
                 <td className="col-cover">
                   <Link
-                    href={'/media/' + media.id}
+                    href={mediaHref(media)}
                     tabIndex={-1}
                     aria-hidden="true"
                     className="lib-cover"
@@ -759,7 +774,7 @@ function CustomListView({
                   </Link>
                 </td>
                 <td className="col-title">
-                  <Link href={'/media/' + media.id} className="lib-title">
+                  <Link href={mediaHref(media)} className="lib-title">
                     {media.title}
                   </Link>
                   <span className="lib-meta">
@@ -852,7 +867,6 @@ export function Library({ owner }: { owner?: PublicProfile }) {
   const router = useRouter();
   const path = usePathname();
   const [view, setView] = useState<View>('list');
-  const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [term, setTerm] = useState(params.get('q') ?? '');
@@ -875,13 +889,25 @@ export function Library({ owner }: { owner?: PublicProfile }) {
   const companion = readOnly ? '' : (params.get('with') ?? '');
   const q = params.get('q') ?? '';
   const listId = params.get('list') ?? '';
+  const main = useRef<HTMLDivElement>(null);
+  /**
+   * A new filter shows a new, often shorter list: from further down, go to its start instead of
+   * staying at a scroll position the shorter page clamps to the footer.
+   */
+  function toResults() {
+    const node = main.current;
+    if (!node) return;
+    const offset = parseFloat(getComputedStyle(node).getPropertyValue('--nav-offset')) || 0;
+    const top = Math.max(0, node.getBoundingClientRect().top + window.scrollY - offset - 16);
+    if (window.scrollY > top) window.scrollTo({ top });
+  }
   function update(next: Record<string, string>) {
+    toResults();
     const value = new URLSearchParams(params.toString());
     for (const [key, item] of Object.entries(next)) {
       if (item) value.set(key, item);
       else value.delete(key);
     }
-    setPage(1);
     const search = value.toString();
     router.replace(path + (search ? '?' + search : ''), { scroll: false });
   }
@@ -913,8 +939,9 @@ export function Library({ owner }: { owner?: PublicProfile }) {
     enabled: enabled && listsAllowed,
     queryFn: () => api<{ items: CustomListSummary[] }>(listSource),
   });
-  const pageSize = view === 'grid' ? 60 : 100;
-  const query = useQuery({
+  // Endless scrolling, AniList-like: pages walk the status groups in display order.
+  const pageSize = 100;
+  const query = useInfiniteQuery({
     queryKey: [
       'library',
       base,
@@ -930,18 +957,20 @@ export function Library({ owner }: { owner?: PublicProfile }) {
       tag,
       companion,
       q,
-      page,
-      pageSize,
     ],
     enabled: enabled && libraryAllowed && !listId,
     placeholderData: (previous) => previous,
-    queryFn: () =>
+    initialPageParam: 1,
+    getNextPageParam: (last: LibraryPage) =>
+      last.page < last.totalPages ? last.page + 1 : undefined,
+    queryFn: ({ pageParam }) =>
       api<LibraryPage>(
         (readOnly ? base + '/library' : '/library') +
           '?' +
           new URLSearchParams({
-            page: String(page),
+            page: String(pageParam),
             pageSize: String(pageSize),
+            ...(status ? {} : { group: 'status' }),
             ...(sort ? { sort } : {}),
             ...(maxRuntime ? { maxRuntime } : {}),
             ...(subscribed ? { subscribed } : {}),
@@ -960,8 +989,16 @@ export function Library({ owner }: { owner?: PublicProfile }) {
     () => new Map((facets.data?.statuses ?? []).map((item) => [item.status, item.count])),
     [facets.data],
   );
+  const firstPage = query.data?.pages[0];
+  // A refetch after an edit can shift entries across pages; each title appears once.
+  const loaded = useMemo(() => {
+    const seen = new Set<string>();
+    return (query.data?.pages ?? [])
+      .flatMap((item) => item.items)
+      .filter((entry) => !seen.has(entry.mediaId) && !!seen.add(entry.mediaId));
+  }, [query.data]);
   const groups = useMemo(() => {
-    const items = query.data?.items ?? [];
+    const items = loaded;
     if (status) return [{ status: status as TrackingStatus | null, items }];
     return [...statusOrder, null]
       .map((value) => ({
@@ -969,7 +1006,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
         items: items.filter((entry) => entry.status === value),
       }))
       .filter((group) => group.items.length > 0);
-  }, [query.data, status]);
+  }, [loaded, status]);
   // Bulk selection: in visible order, so shift-click selects the range in between.
   const ordered = useMemo(
     () => groups.flatMap((group) => group.items.map((entry) => entry.mediaId)),
@@ -979,7 +1016,20 @@ export function Library({ owner }: { owner?: PublicProfile }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const filterKey = params.toString();
-  useEffect(() => setSelected([]), [filterKey, page]);
+  useEffect(() => setSelected([]), [filterKey]);
+  function stopSelecting() {
+    setSelecting(false);
+    setSelected([]);
+  }
+  // Escape leaves the selection mode, like the close button of the bulk bar.
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('[role="dialog"]')) stopSelecting();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selecting]);
   function selectMany(ids: string[], on: boolean) {
     setSelected((current) =>
       on ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id)),
@@ -1194,14 +1244,14 @@ export function Library({ owner }: { owner?: PublicProfile }) {
             </>
           )}
         </aside>
-        <div className="library-main">
+        <div className="library-main" ref={main}>
           {!readOnly && !listId && (
             <SavedViews
               params={params}
               apply={(filters) => {
                 const value = new URLSearchParams(filters);
                 setTerm(filters.q ?? '');
-                setPage(1);
+                toResults();
                 router.replace(path + (value.size ? '?' + value.toString() : ''), {
                   scroll: false,
                 });
@@ -1255,6 +1305,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                     className="text-button"
                     onClick={() => {
                       setTerm('');
+                      toResults();
                       router.replace(path, { scroll: false });
                     }}
                   >
@@ -1262,9 +1313,9 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                   </button>
                 </div>
               )}
-              {query.data?.subscription && query.data.subscription.unknown > 0 && (
+              {firstPage?.subscription && firstPage.subscription.unknown > 0 && (
                 <p className="notice small subscription-unknown">
-                  {tp('lib.subscribedUnknown', query.data.subscription.unknown)}
+                  {tp('lib.subscribedUnknown', firstPage.subscription.unknown)}
                 </p>
               )}
               {query.error ? (
@@ -1275,7 +1326,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                     <div key={index} className="skeleton lib-skeleton" />
                   ))}
                 </div>
-              ) : query.data.items.length === 0 ? (
+              ) : loaded.length === 0 ? (
                 filtered ? (
                   <EmptyState icon={Search} title={t('lib.noMatch')}>
                     <p>{t('lib.noMatchText')}</p>
@@ -1310,10 +1361,9 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                     >
                       <h2 id={'group-' + (group.status ?? 'favorite')} className="lib-group-title">
                         {selection && (
-                          <input
-                            type="checkbox"
+                          <SelectCheck
                             className="lib-group-select"
-                            aria-label={t('bulk.selectAll', {
+                            label={t('bulk.selectAll', {
                               group: group.status
                                 ? statusLabel(group.status)
                                 : t('lib.favoriteOnly'),
@@ -1322,10 +1372,11 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                               group.items.length > 0 &&
                               group.items.every((entry) => selection.has(entry.mediaId))
                             }
-                            onChange={(event) =>
+                            mixed={group.items.some((entry) => selection.has(entry.mediaId))}
+                            onChange={(on) =>
                               selectMany(
                                 group.items.map((entry) => entry.mediaId),
-                                event.target.checked,
+                                on,
                               )
                             }
                           />
@@ -1358,27 +1409,15 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                       )}
                     </section>
                   ))}
-                  {query.data.totalPages > 1 && (
-                    <nav className="pagination" aria-label={t('common.pages')}>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={page <= 1}
-                        onClick={() => setPage(page - 1)}
-                      >
-                        {t('common.back')}
-                      </Button>
-                      <span>{t('common.pageOf', { page, total: query.data.totalPages })}</span>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={page >= query.data.totalPages}
-                        onClick={() => setPage(page + 1)}
-                      >
-                        {t('common.next')}
-                      </Button>
-                    </nav>
-                  )}
+                  <LoadMore
+                    hasMore={!!query.hasNextPage}
+                    loading={query.isFetchingNextPage}
+                    onLoad={() => void query.fetchNextPage()}
+                    label={t('lib.loadMore', {
+                      count: Math.max(0, (firstPage?.total ?? 0) - loaded.length),
+                    })}
+                    loadingLabel={t('lib.loadingMore')}
+                  />
                 </>
               )}
             </>
@@ -1391,6 +1430,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
           tags={(facets.data?.tags ?? []).map((item) => item.name)}
           lists={lists.data?.items ?? []}
           onClear={() => setSelected([])}
+          onClose={stopSelecting}
         />
       )}
       {selecting && <p className="caption bulk-hint">{t('bulk.hint')}</p>}
@@ -1416,6 +1456,42 @@ export function Library({ owner }: { owner?: PublicProfile }) {
     </>
   );
   return embedded ? content : <div className="container page">{content}</div>;
+}
+/**
+ * Selection checkbox: a native input for keyboard and screen readers under a drawn box, so it
+ * looks the same in every browser and stays visible on posters. `range` = shift held.
+ */
+function SelectCheck({
+  checked,
+  mixed = false,
+  label,
+  onChange,
+  className,
+}: {
+  checked: boolean;
+  /** Some but not all items of a group are selected. */
+  mixed?: boolean;
+  label: string;
+  onChange: (on: boolean, range: boolean) => void;
+  className?: string;
+}) {
+  const partial = mixed && !checked;
+  return (
+    <label className={'select-check' + (className ? ' ' + className : '')}>
+      <input
+        type="checkbox"
+        checked={checked}
+        aria-checked={partial ? 'mixed' : checked}
+        aria-label={label}
+        onChange={(event) =>
+          onChange(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey === true)
+        }
+      />
+      <span className={'select-check-box' + (partial ? ' is-mixed' : '')} aria-hidden="true">
+        {partial ? <Minus size={13} strokeWidth={3.2} /> : <Check size={13} strokeWidth={3.2} />}
+      </span>
+    </label>
+  );
 }
 /** "Liste" tab of a profile: the person's library, read-only for others. */
 export function ProfileLists({ username }: { username: string }) {

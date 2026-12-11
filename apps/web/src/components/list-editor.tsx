@@ -44,6 +44,7 @@ import { CalendarField, VisibilityPicker } from './fields';
 import { PlanSection } from './plan';
 import { PlaceBadge, PlacePicker, ViewingDateField, WatchDetailsButton } from './watch-details';
 import { viewingDateText } from './watch-label';
+import { mediaHref } from '../lib/links';
 
 /** `status` preselects a status once the entry is loaded (e.g. "planned" from a quick action). */
 type EditorOptions = { status?: TrackingStatus };
@@ -531,6 +532,8 @@ function ListEditor({
   const [watchPrecision, setWatchPrecision] = useState<WatchPrecision>('DAY');
   // Private place of the viewing logged here (film) or of newly marked episodes (series).
   const [place, setPlace] = useState<WatchPlace | null>(null);
+  // Progress jumps several episodes ahead: were all of them just watched, or only the last one?
+  const [allWatchedNow, setAllWatchedNow] = useState(false);
   const [pendingWatch, setPendingWatch] = useState<{
     date: string;
     precision: WatchPrecision;
@@ -594,6 +597,11 @@ function ListEditor({
     setProgress(clampProgress(value));
   };
   const today = todayIso();
+  /** Episodes this save adds to the progress (a started rewatch counts from 0). */
+  const added =
+    tracking.data && status !== 'COMPLETED'
+      ? progress - (pendingRewatch ? 0 : tracking.data.progress.watched)
+      : 0;
   function changeStatus(next: TrackingStatus | '', options: { keepEdits?: boolean } = {}) {
     setStatus(next);
     if (next !== 'COMPLETED') setPendingWatch(null);
@@ -727,7 +735,7 @@ function ListEditor({
         status !== 'COMPLETED' &&
         progress !== (pendingRewatch ? 0 : tracking.data.progress.watched)
       )
-        await actions.progress(media.id, progress, place);
+        await actions.progress(media.id, progress, place, allWatchedNow);
       // Entered rewatches become catch-up viewings on the server (watch time).
       if (isTv && rewatches !== (entry.data?.rewatchCount ?? 0))
         await actions.rewatches(media.id, rewatches);
@@ -829,7 +837,7 @@ function ListEditor({
         <div className="editor-body">
           <p className="muted">{t('editor.loginText')}</p>
           <Button asChild>
-            <a href={loginHref('/media/' + media.id)}>{t('nav.login')}</a>
+            <a href={loginHref(mediaHref(media))}>{t('nav.login')}</a>
           </Button>
         </div>
       ) : entry.error || tracking.error || membership.error ? (
@@ -1007,6 +1015,25 @@ function ListEditor({
                   </div>
                 </div>
                 {seasons.length > 0 && <p className="field-hint">{t('editor.progressHint')}</p>}
+                {added > 1 && (
+                  <div className="editor-catch-up">
+                    <label className="switch-row">
+                      <span>{t('editor.progressAllNow')}</span>
+                      <input
+                        role="switch"
+                        type="checkbox"
+                        checked={allWatchedNow}
+                        onChange={(event) => setAllWatchedNow(event.target.checked)}
+                      />
+                      <span className="switch-track" aria-hidden="true" />
+                    </label>
+                    <p className="field-hint">
+                      {allWatchedNow
+                        ? tp('editor.progressAllNowHint', added)
+                        : tp('editor.progressCatchUpHint', added - 1)}
+                    </p>
+                  </div>
+                )}
                 {tracking.data && progress > tracking.data.progress.watched && !pendingRewatch && (
                   <PlacePicker
                     className="editor-place"

@@ -25,6 +25,7 @@ import { YearStory } from './year-story';
 import { YearShareButton } from './year-share';
 import { PlaceBadge } from './watch-details';
 import { YearBooks } from './year-books';
+import { mediaHref } from '../lib/links';
 
 /** Whole hours, with one decimal below ten hours so short years don't round up visibly. */
 function hours(minutes: number) {
@@ -40,7 +41,7 @@ function TitleList({ items, kind }: { items: YearReviewTitle[]; kind: 'TV' | 'MO
       {items.map((item, index) => (
         <li key={item.media.id}>
           <span className="year-rank">{index + 1}</span>
-          <Link href={'/media/' + item.media.id} className="year-title">
+          <Link href={mediaHref(item.media)} className="year-title">
             <span className="year-title-poster">
               <PosterImage
                 path={item.media.posterPath}
@@ -332,7 +333,7 @@ export function YearReviewPage() {
                 moment.value && (
                   <Link
                     key={moment.label}
-                    href={'/media/' + moment.value.media.id}
+                    href={mediaHref(moment.value.media)}
                     className="year-moment"
                   >
                     <span className="year-moment-poster">

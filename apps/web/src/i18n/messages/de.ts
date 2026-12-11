@@ -276,6 +276,7 @@ export const de = {
   'palette.placeholder': 'Filme und Serien suchen …',
   'palette.results': 'Suchergebnisse',
   'palette.none': 'Keine Treffer für „{q}“.',
+  'palette.book': 'Buch',
   'palette.notConfigured':
     'Der Katalog ist nicht eingerichtet: Es fehlt der serverseitige TMDB-Zugang.',
   'palette.jump': 'Springe direkt zu',
@@ -795,7 +796,7 @@ export const de = {
   'editor.noStatus': 'Noch kein Status',
   'entry.favoriteOnly': 'Favorit · nicht auf einer Liste',
   'stats.backfillNote':
-    'Als „abgeschlossen“ nachgetragene Titel zählen zu Gesamtzeit und Episoden, aber nicht in die Monats-, Wochentags- und Aktivitätsauswertung.',
+    'Nachgetragene Sichtungen ohne Datum (als „abgeschlossen“ markierte Titel, beim Setzen des Fortschritts übersprungene Folgen, eingetragene Rewatches) zählen zu Gesamtzeit und Episoden, aber nicht in die Monats-, Wochentags- und Aktivitätsauswertung.',
   'activity.following': 'Folge ich',
   'activity.global': 'Global',
   'activity.mine': 'Ich',

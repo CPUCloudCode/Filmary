@@ -52,7 +52,8 @@ function BulkMenu({
   children: React.ReactNode;
 }) {
   return (
-    <Menu>
+    // Not modal: a scroll lock would hide the page scrollbar and shift the centred, fixed bar.
+    <Menu modal={false}>
       <MenuTrigger className="bulk-button" disabled={disabled}>
         <Icon size={15} aria-hidden="true" />
         <span>{label}</span>
@@ -71,12 +72,15 @@ export function BulkBar({
   tags,
   lists,
   onClear,
+  onClose,
 }: {
   selected: string[];
   /** Own tags (names), most used first. */
   tags: string[];
   lists: CustomListSummary[];
   onClear: () => void;
+  /** Leaves the selection mode. */
+  onClose: () => void;
 }) {
   const { t, tp, status, error } = useI18n();
   const { session } = useSession();
@@ -229,8 +233,9 @@ export function BulkBar({
       <button
         type="button"
         className="icon-button small bulk-close"
-        aria-label={t('bulk.clear')}
-        onClick={onClear}
+        aria-label={t('bulk.close')}
+        title={t('bulk.close')}
+        onClick={onClose}
       >
         <X size={16} />
       </button>

@@ -86,6 +86,16 @@
 .book-source-hint {
   margin-top: 8px;
 }
+.notice.small.book-auto-remote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.book-auto-remote svg {
+  flex: none;
+  color: var(--accent);
+}
 .book-search-more {
   margin-top: 24px;
   color: var(--text-2);
@@ -2729,6 +2739,7 @@
 .character-avatar {
   display: grid;
   place-items: center;
+  overflow: hidden;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -3272,42 +3283,31 @@
   align-items: start;
 }
 .book-characters .character-tile {
+  --char-image: 84px;
   display: grid;
-  --char-image: 92px;
   grid-template-columns: var(--char-image) minmax(0, 1fr);
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-  min-height: 132px;
+  gap: 14px;
+  align-items: start;
+  padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  /* The picture column keeps its tint when an opened text makes the card taller. */
-  background: linear-gradient(
-    to right,
-    var(--surface-2) var(--char-image),
-    var(--line) var(--char-image),
-    var(--line) calc(var(--char-image) + 1px),
-    var(--surface) calc(var(--char-image) + 1px)
-  );
+  background: var(--surface);
   font-size: 13.5px;
-  align-items: stretch;
 }
 .book-characters .character-tile.is-spoiler {
   outline: 0;
   border-style: dashed;
 }
+/* Fixed portrait: an opened description only makes the text column taller. */
 .book-characters .character-tile .character-tile-image {
   display: grid;
   place-items: center;
-  align-self: stretch;
-  min-height: 132px;
-  max-height: 220px;
-  margin-right: 1px;
-}
-.book-characters .character-tile .character-tile-image span {
-  color: var(--accent);
-  font-size: 28px;
-  font-weight: 700;
+  width: var(--char-image);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .book-characters .character-tile .character-tile-image img {
   width: 100%;
@@ -3315,11 +3315,14 @@
   object-fit: cover;
   object-position: center 20%;
 }
+.book-characters .character-tile .character-tile-image .character-initials {
+  font-size: 26px;
+}
 .book-characters .character-tile > .character-tile-body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 2px 2px 0 0;
   min-width: 0;
 }
 .book-characters .character-tile-head {
@@ -3379,7 +3382,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .book-characters .character-tile {
-    --char-image: 76px;
+    --char-image: 68px;
   }
 }
 .character-groups {
@@ -3792,4 +3795,38 @@
   .hc-toggle svg {
     transition: none;
   }
+}
+
+/* Character without a picture: initials on a colour taken from the name (light and dark). */
+.character-avatar.character-placeholder,
+.book-characters .character-tile .character-tile-image.character-placeholder {
+  background:
+    radial-gradient(
+      120% 90% at 25% 15%,
+      hsl(var(--portrait-hue, 250) 70% 66% / 0.55),
+      transparent 60%
+    ),
+    linear-gradient(
+      155deg,
+      hsl(var(--portrait-hue, 250) 42% 38%),
+      hsl(calc(var(--portrait-hue, 250) + 35) 48% 20%)
+    );
+  color: rgb(255 255 255 / 0.94);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.character-placeholder svg {
+  opacity: 0.85;
+}
+/* Beats the older `.book-characters li span` text colour. */
+.character-placeholder .character-initials {
+  color: inherit;
+}
+.character-initials {
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.character-avatar .character-initials {
+  font-size: 0.85em;
 }

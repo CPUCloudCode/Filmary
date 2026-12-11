@@ -28,6 +28,7 @@ import { ResultGrid } from './catalog-results';
 import { SearchFilters, sortLabel, sortOptions, useSearchOptions } from './search-filters';
 import { Section } from './media';
 import { UserTiles } from './social';
+import { BookDiscoveryPreview } from './books';
 import { EmptyState, ErrorState, NotConfigured } from './states';
 import { useSession } from './providers';
 
@@ -217,6 +218,10 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
               {t(kindKeys[item])}
             </Link>
           ))}
+          {/* Books have their own catalog and search (with external sources) under /books. */}
+          <Link href={'/books' + (q ? '?' + new URLSearchParams({ q }).toString() : '')}>
+            {t('books.title')}
+          </Link>
         </nav>
       </header>
       {kind === 'person' || kind === 'user' ? (
@@ -354,6 +359,12 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
           {group('tv')}
           {q && (
             <>
+              <Section
+                title={t('books.title')}
+                href={'/books?' + new URLSearchParams({ q }).toString()}
+              >
+                <BookDiscoveryPreview q={q} />
+              </Section>
               <Section title={t('search.kindPeople')} href={searchHref('person', params)}>
                 <PeopleResults q={q} limit={6} />
               </Section>
@@ -369,6 +380,9 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
           {group('tv', 'trending', t('home.trendingShows'))}
           {group('movie', 'popular', t('common.movies') + ' · ' + t('list.popular'))}
           {group('tv', 'popular', t('common.shows') + ' · ' + t('list.popular'))}
+          <Section title={t('books.discoverTrending')} href="/books">
+            <BookDiscoveryPreview q="" />
+          </Section>
         </div>
       )}
     </div>

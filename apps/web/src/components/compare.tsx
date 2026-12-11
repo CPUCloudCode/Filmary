@@ -11,6 +11,7 @@ import { useSession } from './providers';
 import { Avatar, PosterImage } from './media';
 import { ErrorState, LoginPrompt } from './states';
 import { ProfileDuel } from './versus';
+import { mediaHref } from '../lib/links';
 
 function level(match: number): MessageKey {
   return match >= 80
@@ -30,7 +31,7 @@ function Pairs({ items, name }: { items: TasteTitle[]; name: string }) {
     <ul className="compare-pairs">
       {items.map((item) => (
         <li key={item.media.id}>
-          <Link href={'/media/' + item.media.id} className="compare-pair">
+          <Link href={mediaHref(item.media)} className="compare-pair">
             <span className="compare-poster">
               <PosterImage
                 path={item.media.posterPath}
@@ -239,7 +240,7 @@ export function TasteCompare({ profile }: { profile: PublicProfile }) {
           <ul className="compare-tips">
             {data.forYou.map((item) => (
               <li key={item.media.id}>
-                <Link href={'/media/' + item.media.id} title={item.media.title}>
+                <Link href={mediaHref(item.media)} title={item.media.title}>
                   <span className="compare-tip-poster">
                     <PosterImage
                       path={item.media.posterPath}

@@ -32,6 +32,7 @@ import { useSession } from './providers';
 import { Avatar, PosterImage } from './media';
 import { EntityAvatar, favoriteHref } from './people';
 import { ErrorState } from './states';
+import { mediaHref } from '../lib/links';
 
 const icons: Record<VersusRoundKey, LucideIcon> = {
   watchTime: Clock,
@@ -135,7 +136,7 @@ function Posters({
     <ul className="vs-posters">
       {items.map(({ media, score: value }) => (
         <li key={media.id}>
-          <Link href={'/media/' + media.id} title={media.title}>
+          <Link href={mediaHref(media)} title={media.title}>
             <span className="vs-poster">
               <PosterImage
                 path={media.posterPath}

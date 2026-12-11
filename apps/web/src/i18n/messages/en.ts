@@ -276,6 +276,7 @@ export const en: Messages = {
   'palette.placeholder': 'Search films and series …',
   'palette.results': 'Search results',
   'palette.none': 'No results for “{q}”.',
+  'palette.book': 'Book',
   'palette.notConfigured': 'The catalogue is not set up: the server-side TMDB access is missing.',
   'palette.jump': 'Jump to',
   'palette.select': 'select',
@@ -789,7 +790,7 @@ export const en: Messages = {
   'editor.noStatus': 'No status yet',
   'entry.favoriteOnly': 'Favourite · not on a list',
   'stats.backfillNote':
-    'Titles logged as “completed” afterwards count towards total time and episodes, but not towards monthly, weekday and activity charts.',
+    'Viewings logged afterwards without a date (titles marked as “completed”, episodes skipped when setting the progress, entered rewatches) count towards total time and episodes, but not towards monthly, weekday and activity charts.',
   'activity.following': 'Following',
   'activity.global': 'Global',
   'activity.mine': 'Mine',

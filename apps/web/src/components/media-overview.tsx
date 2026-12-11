@@ -17,6 +17,7 @@ import { useScore } from '../lib/score';
 import { useI18n, type MessageKey } from '../i18n';
 import { Avatar } from './media';
 import { CreditCard } from './people';
+import { mediaHref } from '../lib/links';
 
 /* ---------- shared data (same keys as the ratings tab, so caches are shared) ---------- */
 
@@ -201,7 +202,7 @@ export function RelationsSection({ mediaId }: { mediaId: string }) {
           const poster = tmdbImage(item.posterPath, 'w154');
           return (
             <li key={item.id}>
-              <Link href={'/media/' + item.id} className="relation-card">
+              <Link href={mediaHref(item)} className="relation-card">
                 <span className="relation-poster">
                   {poster ? <img src={poster} alt="" loading="lazy" /> : <Clapperboard size={18} />}
                 </span>

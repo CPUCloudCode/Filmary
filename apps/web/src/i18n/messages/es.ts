@@ -276,6 +276,7 @@ export const es: Messages = {
   'palette.placeholder': 'Buscar películas y series …',
   'palette.results': 'Resultados de búsqueda',
   'palette.none': 'Sin resultados para «{q}».',
+  'palette.book': 'Libro',
   'palette.notConfigured':
     'El catálogo no está configurado: falta el acceso a TMDB en el servidor.',
   'palette.jump': 'Ir directamente a',
@@ -790,7 +791,7 @@ export const es: Messages = {
   'editor.noStatus': 'Sin estado',
   'entry.favoriteOnly': 'Favorito · en ninguna lista',
   'stats.backfillNote':
-    'Los títulos marcados como «completados» a posteriori cuentan para el tiempo total y los episodios, pero no para los gráficos mensuales, semanales y de actividad.',
+    'Los visionados registrados a posteriori sin fecha (títulos marcados como «completados», episodios saltados al fijar el progreso, revisionados introducidos) cuentan para el tiempo total y los episodios, pero no para los gráficos mensuales, semanales y de actividad.',
   'activity.following': 'Siguiendo',
   'activity.global': 'Global',
   'activity.mine': 'Yo',

@@ -23,6 +23,7 @@ import { VisibilityPicker } from './fields';
 import { EmptyState, ErrorState } from './states';
 import { useToast } from './toast';
 import { ReportDialog } from './report-dialog';
+import { bookHref } from '../lib/links';
 
 type Page<T> = { items: T[]; nextPage: number | null };
 const publishMin = 80;
@@ -98,7 +99,7 @@ export function BookReviewCard({
         )}
       </header>
       <div className="review-meta">
-        {book && <Link href={'/books/' + book.id}>{book.title}</Link>}
+        {book && <Link href={bookHref(book)}>{book.title}</Link>}
         {!review.published && <span className="chip">{t('review.draft')}</span>}
         {review.hidden && <span className="chip">{t('review.hidden')}</span>}
         {own && <span className="private-tag">{t(visibilityKey(review.visibility))}</span>}
