@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useI18n } from '../i18n';
 import { ErrorState } from './states';
+import { mediaHref } from '../lib/links';
 
 /** Resolves a TMDB credit to the local title page, importing the title on first visit. */
 export function OpenTitle({ type, tmdbId }: { type: string; tmdbId: string }) {
@@ -16,7 +17,16 @@ export function OpenTitle({ type, tmdbId }: { type: string; tmdbId: string }) {
     api<{ id: string }>(
       '/catalog/resolve/' + encodeURIComponent(type) + '/' + encodeURIComponent(tmdbId),
     )
-      .then((result) => active && router.replace('/media/' + result.id))
+      .then(
+        (result) =>
+          active &&
+          router.replace(
+            mediaHref({
+              ...result,
+              type: type === 'TV' ? 'TV' : type === 'MOVIE' ? 'MOVIE' : null,
+            }),
+          ),
+      )
       .catch((failure: unknown) => active && setError(failure));
     return () => {
       active = false;

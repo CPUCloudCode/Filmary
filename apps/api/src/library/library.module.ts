@@ -111,7 +111,22 @@ const filters = z.object({
   tag: libraryTag.optional(),
   /** Own library only: to watch with a friend (`@username`) or a named person. */
   with: companionFilter.optional(),
+  /**
+   * `status`: pages walk the status groups in display order (watching first, favourites without
+   * a status last), each sorted by `sort`, so endless scrolling only ever appends to the last group.
+   */
+  group: z.enum(['status']).optional(),
 });
+/** Display order of the library's status groups; `null` = favourite only. */
+const groupOrder: (TrackingStatus | null)[] = [
+  'WATCHING',
+  'REWATCHING',
+  'PLANNING',
+  'COMPLETED',
+  'ON_HOLD',
+  'DROPPED',
+  null,
+];
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) throw new BadRequestException('Ungültige Titel-ID.');
 }
@@ -151,6 +166,7 @@ export class LibraryService {
       snoozed,
       tag,
       with: companion,
+      group,
     } = parsed.data;
     const friend =
       companion?.startsWith('@') && !publicOnly
@@ -233,16 +249,50 @@ export class LibraryService {
         { id: 'asc' as const },
       ],
     }[sort];
-    const [items, total] = await this.db.$transaction([
-      this.db.userMediaEntry.findMany({
+    const include = { media: { include: mediaInclude(language) } };
+    let items;
+    let total;
+    if (group === 'status' && !status) {
+      // One page may span the end of one group and the start of the next.
+      const counts = await this.db.userMediaEntry.groupBy({
+        by: ['status'],
         where,
-        take: pageSize,
-        skip: (page - 1) * pageSize,
-        orderBy,
-        include: { media: { include: mediaInclude(language) } },
-      }),
-      this.db.userMediaEntry.count({ where }),
-    ]);
+        _count: { _all: true },
+      });
+      const size = new Map(counts.map((row) => [row.status, row._count._all]));
+      total = counts.reduce((sum, row) => sum + row._count._all, 0);
+      items = [];
+      let skip = (page - 1) * pageSize;
+      for (const value of groupOrder) {
+        const count = size.get(value) ?? 0;
+        if (skip >= count) {
+          skip -= count;
+          continue;
+        }
+        const take = Math.min(pageSize - items.length, count - skip);
+        items.push(
+          ...(await this.db.userMediaEntry.findMany({
+            where: { ...where, status: value },
+            take,
+            skip,
+            orderBy,
+            include,
+          })),
+        );
+        skip = 0;
+        if (items.length >= pageSize) break;
+      }
+    } else
+      [items, total] = await this.db.$transaction([
+        this.db.userMediaEntry.findMany({
+          where,
+          take: pageSize,
+          skip: (page - 1) * pageSize,
+          orderBy,
+          include,
+        }),
+        this.db.userMediaEntry.count({ where }),
+      ]);
     const rows = await withProgress(
       this.db,
       ownerId,

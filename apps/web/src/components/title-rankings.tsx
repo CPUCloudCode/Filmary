@@ -16,6 +16,7 @@ import { useScore } from '../lib/score';
 import { useI18n, type MessageKey } from '../i18n';
 import { PosterImage } from './media';
 import { EmptyState, ErrorState } from './states';
+import { mediaHref } from '../lib/links';
 
 export type RankingKind = 'members' | 'movies' | 'shows';
 
@@ -119,10 +120,7 @@ function TitlePodium({
         const value = metric(item, category);
         return (
           <li key={item.media.id}>
-            <Link
-              href={'/media/' + item.media.id}
-              className={'podium-spot' + medalClass(item.rank)}
-            >
+            <Link href={mediaHref(item.media)} className={'podium-spot' + medalClass(item.rank)}>
               <span className="title-podium-poster">
                 <PosterImage
                   path={item.media.posterPath}
@@ -269,7 +267,7 @@ export function TitleRankings({
                           <span className={'rank-num' + medalClass(item.rank)}>{item.rank}</span>
                         </td>
                         <td>
-                          <Link href={'/media/' + item.media.id} className="rank-user rank-title">
+                          <Link href={mediaHref(item.media)} className="rank-user rank-title">
                             <span className="rank-title-poster">
                               <PosterImage
                                 path={item.media.posterPath}

@@ -345,7 +345,14 @@ class NotificationsController {
             invitees: { select: { name: true, proposedAt: true } },
           },
         },
-        bookContribution: { select: { id: true, workId: true, work: { select: { title: true } } } },
+        bookContribution: {
+          select: {
+            id: true,
+            workId: true,
+            work: { select: { title: true } },
+            bookAuthor: { select: { name: true } },
+          },
+        },
       },
     });
     const page = rows.slice(0, PAGE);
@@ -388,7 +395,8 @@ class NotificationsController {
               ? {
                   id: row.bookContribution.id,
                   bookId: row.bookContribution.workId,
-                  title: row.bookContribution.work?.title ?? '',
+                  title:
+                    row.bookContribution.work?.title ?? row.bookContribution.bookAuthor?.name ?? '',
                   event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
                 }
               : null,
@@ -507,6 +515,30 @@ class NotificationsController {
         ...(parsed.data.ids ? { id: { in: parsed.data.ids } } : {}),
       },
       data: { readAt: new Date() },
+    });
+  }
+
+  /**
+   * Deletes the given own notifications, or all of them. Friend requests themselves stay open
+   * (they live in the friendship, not in the notification).
+   */
+  @Post('delete')
+  @HttpCode(204)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { ids: { type: 'array', items: { type: 'string', format: 'uuid' } } },
+    },
+  })
+  async remove(@Req() req: Request, @Body() body: unknown) {
+    const session = await this.auth.require(req);
+    const parsed = notificationReadInput.safeParse(body ?? {});
+    if (!parsed.success) throw new BadRequestException('Ungültige Auswahl.');
+    await this.db.notification.deleteMany({
+      where: {
+        userId: session.userId,
+        ...(parsed.data.ids ? { id: { in: parsed.data.ids } } : {}),
+      },
     });
   }
 

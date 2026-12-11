@@ -48,6 +48,7 @@ import { QuickPlan } from './quick-plan';
 import { UpcomingParties } from './parties';
 import { MyCalendar } from './my-calendar';
 import { ScrollStrip } from './scroll-strip';
+import { mediaHref } from '../lib/links';
 
 type View = 'week' | 'season' | 'movies';
 const views: { id: View; key: MessageKey; icon: typeof Tv }[] = [
@@ -274,7 +275,7 @@ function EpisodeCard({ item, timezone }: { item: CalendarShowEpisode; timezone: 
         'calendar-episode' + (episode.seen ? ' is-seen' : '') + (item.waiting ? ' is-waiting' : '')
       }
     >
-      <Link href={'/media/' + media.id + '?tab=episodes'} className="calendar-episode-link">
+      <Link href={mediaHref(media) + '?tab=episodes'} className="calendar-episode-link">
         <span className="calendar-episode-poster">
           <PosterImage path={media.posterPath} title={media.title} type="TV" size="w185" />
         </span>
@@ -356,7 +357,7 @@ function UpcomingList({ week }: { week: CalendarWeek }) {
         <ul className="release-grid upcoming-grid">
           {week.upcoming.map((item) => (
             <li key={item.media.id}>
-              <Link href={'/media/' + item.media.id} className="release-card">
+              <Link href={mediaHref(item.media)} className="release-card">
                 <span className="release-poster">
                   <PosterImage
                     path={item.media.posterPath}
@@ -399,7 +400,7 @@ function UpcomingList({ week }: { week: CalendarWeek }) {
           <ul>
             {week.undated.map((item) => (
               <li key={item.media.id}>
-                <Link href={'/media/' + item.media.id}>
+                <Link href={mediaHref(item.media)}>
                   {item.media.type === 'MOVIE' ? (
                     <Film size={13} aria-hidden="true" />
                   ) : (
@@ -427,7 +428,7 @@ function RecentList({ week }: { week: CalendarWeek }) {
       <ul>
         {week.recent.map((item) => (
           <li key={item.episode.id}>
-            <Link href={'/media/' + item.media.id + '?tab=episodes'}>
+            <Link href={mediaHref(item.media) + '?tab=episodes'}>
               <span className="calendar-recent-poster">
                 <PosterImage
                   path={item.media.posterPath}
@@ -498,7 +499,7 @@ function ContinueStrip() {
           const backdrop = tmdbImage(media.backdropPath, 'w780');
           return (
             <li key={item.entry.id}>
-              <Link href={'/media/' + media.id + '?tab=episodes'} className="continue-card">
+              <Link href={mediaHref(media) + '?tab=episodes'} className="continue-card">
                 {backdrop ? (
                   <img src={backdrop} alt="" loading="lazy" decoding="async" />
                 ) : (
@@ -754,7 +755,7 @@ function SeasonCard({ item }: { item: CalendarSeasonItem }) {
   return (
     <li className="season-card">
       <div className="season-card-poster-host quick-plan-host">
-        <Link href={'/media/' + media.id} className="season-card-poster" tabIndex={-1}>
+        <Link href={mediaHref(media)} className="season-card-poster" tabIndex={-1}>
           <PosterImage path={media.posterPath} title={media.title} type="TV" size="w342" />
           {next?.date && (
             <span className="season-card-countdown">
@@ -787,7 +788,7 @@ function SeasonCard({ item }: { item: CalendarSeasonItem }) {
           )}
         </div>
         <h3>
-          <Link href={'/media/' + media.id}>{media.title}</Link>
+          <Link href={mediaHref(media)}>{media.title}</Link>
         </h3>
         <p className="season-card-date">
           {item.startDate
@@ -969,7 +970,7 @@ function MoviesView() {
                   className={'quick-plan-host' + (item.date < today ? ' is-past' : '')}
                 >
                   <QuickPlan media={item.media} />
-                  <Link href={'/media/' + item.media.id} className="release-card">
+                  <Link href={mediaHref(item.media)} className="release-card">
                     <span className="release-poster">
                       <PosterImage
                         path={item.media.posterPath}

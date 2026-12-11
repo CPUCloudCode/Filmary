@@ -58,6 +58,7 @@ import {
   TranslationEditor,
   cleanTranslations,
 } from './book-fields';
+import { bookHref } from '../lib/links';
 
 type Tab =
   'general' | 'details' | 'characters' | 'translations' | 'editions' | 'changes' | 'preview';
@@ -513,7 +514,7 @@ export function BookEditPage({ id }: { id: string }) {
   return (
     <div className="container page book-edit">
       <header className="book-edit-head">
-        <Link href={'/books/' + book.id} className="book-edit-back">
+        <Link href={bookHref(book)} className="book-edit-back">
           <ArrowLeft size={15} aria-hidden="true" /> {t('books.edit.back')}
         </Link>
         <div className="book-edit-title">

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 export * from './books.js';
+export * from './refs.js';
 export * from './book-sources.js';
 export * from './watch-tools.js';
 export * from './transfers.js';
@@ -462,8 +463,18 @@ export const episodeMarkInput = z
   .strict();
 /** Optional place of the viewings logged by this action (private, like diary details). */
 const loggedPlace = z.enum(watchPlaces).nullable().default(null);
+/**
+ * Sets the series progress to `count` episodes. Jumping ahead is catching up: only the newest
+ * added episode is a viewing of now, the skipped ones are logged without a date (catch-up), unless
+ * `allWatchedNow` says every added episode was just watched. `place` goes with the viewings of now.
+ */
 export const progressInput = z
-  .object({ count: z.number().int().min(0).max(20000), idempotencyKey, place: loggedPlace })
+  .object({
+    count: z.number().int().min(0).max(20000),
+    idempotencyKey,
+    place: loggedPlace,
+    allWatchedNow: z.boolean().default(false),
+  })
   .strict();
 export const nextEpisodeInput = z.object({ idempotencyKey }).strict();
 export const rewatchCountInput = z

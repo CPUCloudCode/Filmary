@@ -44,6 +44,7 @@ import { useConfirm } from './confirm';
 import { useDebounced } from './search-palette';
 import { BookCover, BookEntryEditor, useReadingLabel } from './books';
 import { ProfileShell } from './profile';
+import { bookHref } from '../lib/links';
 
 type Page<T> = { items: T[]; nextPage: number | null };
 type View = 'list' | 'grid';
@@ -135,7 +136,7 @@ function ShelfTable({
           <tr key={entry.book.id}>
             <td className="col-cover">
               <Link
-                href={'/books/' + entry.book.id}
+                href={bookHref(entry.book)}
                 tabIndex={-1}
                 aria-hidden="true"
                 className="lib-cover book-lib-cover"
@@ -144,7 +145,7 @@ function ShelfTable({
               </Link>
             </td>
             <td className="col-title">
-              <Link href={'/books/' + entry.book.id} className="lib-title">
+              <Link href={bookHref(entry.book)} className="lib-title">
                 {shownTitle(entry)}
               </Link>
               <span className="lib-meta">
@@ -206,7 +207,7 @@ function ShelfGrid({
       {entries.map((entry) => (
         <li key={entry.book.id} className="lib-tile">
           <div className="lib-tile-cover">
-            <Link href={'/books/' + entry.book.id} aria-label={shownTitle(entry)}>
+            <Link href={bookHref(entry.book)} aria-label={shownTitle(entry)}>
               <BookCover src={cover(entry)} title={shownTitle(entry)} />
             </Link>
             <span
@@ -646,7 +647,7 @@ function BookListView({
             {list.items.map((item, index) => (
               <li key={item.book.id} className="lib-tile">
                 <div className="lib-tile-cover">
-                  <Link href={'/books/' + item.book.id} aria-label={item.book.title}>
+                  <Link href={bookHref(item.book)} aria-label={item.book.title}>
                     <BookCover src={item.book.coverUrl} title={item.book.title} />
                   </Link>
                   {list.ranked && <span className="book-card-rank">{index + 1}</span>}
@@ -687,7 +688,7 @@ function BookListView({
                 <tr key={item.book.id}>
                   <td className="col-cover">
                     <Link
-                      href={'/books/' + item.book.id}
+                      href={bookHref(item.book)}
                       tabIndex={-1}
                       aria-hidden="true"
                       className="lib-cover book-lib-cover"
@@ -696,7 +697,7 @@ function BookListView({
                     </Link>
                   </td>
                   <td className="col-title">
-                    <Link href={'/books/' + item.book.id} className="lib-title">
+                    <Link href={bookHref(item.book)} className="lib-title">
                       {list.ranked && index + 1 + '. '}
                       {item.book.title}
                     </Link>

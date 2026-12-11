@@ -41,6 +41,7 @@ import { PosterImage, Section } from './media';
 import { useSession } from './providers';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
+import { mediaHref } from '../lib/links';
 
 type TypeFilter = 'all' | 'MOVIE' | 'TV';
 
@@ -162,12 +163,12 @@ function ForYouCard({ item, compact = false }: { item: ForYouItem; compact?: boo
   const year = media.releaseDate?.slice(0, 4);
   return (
     <li className={'fy-card' + (compact ? ' is-compact' : '')}>
-      <Link href={'/media/' + media.id} className="fy-poster" tabIndex={-1} aria-hidden="true">
+      <Link href={mediaHref(media)} className="fy-poster" tabIndex={-1} aria-hidden="true">
         <PosterImage path={media.posterPath} title={media.title} type={media.type} size="w185" />
       </Link>
       <div className="fy-body">
         <div className="fy-head">
-          <Link href={'/media/' + media.id} className="fy-title">
+          <Link href={mediaHref(media)} className="fy-title">
             {media.title}
           </Link>
           <p className="fy-meta">
@@ -360,7 +361,7 @@ function Steering() {
                 <ul className="fy-steer-list">
                   {query.data.hidden.map((row) => (
                     <li key={row.media.id}>
-                      <Link href={'/media/' + row.media.id}>{row.media.title}</Link>
+                      <Link href={mediaHref(row.media)}>{row.media.title}</Link>
                       <span className="muted small">
                         {row.kind === 'SNOOZE' && row.untilDay
                           ? t('fy.snoozedUntil', { date: f.date(row.untilDay) ?? '' })

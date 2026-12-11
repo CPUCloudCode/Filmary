@@ -1,11 +1,12 @@
 import { Suspense } from 'react';
-import { MediaDetail } from '../../../components/media-detail';
+import { MediaRoute } from '../../../components/ref-route';
 import { PageFallback } from '../../../components/page-fallback';
+/** Older addresses (`/media/<id>`); the page moves the address to `/movies/…` or `/shows/…`. */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
     <Suspense fallback={<PageFallback />}>
-      <MediaDetail id={id} />
+      <MediaRoute segment={id} />
     </Suspense>
   );
 }

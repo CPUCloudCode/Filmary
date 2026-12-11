@@ -9,6 +9,7 @@ import { useScore } from '../lib/score';
 import { useI18n } from '../i18n';
 import { accentProps } from '../lib/community-accent';
 import { PosterImage } from './media';
+import { mediaHref } from '../lib/links';
 
 type Day = LibraryStats['daily'][number];
 type Genre = LibraryStats['genres'][number];
@@ -525,7 +526,7 @@ export function GenreDialog({
                 <ul className="genre-row-posters">
                   {genre.top.map((media) => (
                     <li key={media.id}>
-                      <Link href={'/media/' + media.id} title={media.title}>
+                      <Link href={mediaHref(media)} title={media.title}>
                         <PosterImage
                           path={media.posterPath}
                           title={media.title}

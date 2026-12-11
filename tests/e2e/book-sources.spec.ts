@@ -499,7 +499,8 @@ test(
       await expect(card.locator('.source-mark.is-dnb')).toBeVisible();
       // No "take over" step: the card opens the book page, importing it on first visit.
       await card.locator('h3 a').click();
-      await expect(page).toHaveURL(/\/books\/[0-9a-f-]{36}/, { timeout: 60000 });
+      // Readable address: first eight hex digits of the id plus a slug of the title.
+      await expect(page).toHaveURL(/\/books\/[0-9a-f]{8}(-[a-z0-9-]+)?$/, { timeout: 60000 });
       await page.getByRole('button', { name: /Ausgaben/ }).click();
       await expect(page.locator('.edition-row').filter({ hasText: '9783570402757' })).toContainText(
         '476',

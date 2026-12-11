@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   BookMarked,
   BookOpen,
@@ -51,6 +51,7 @@ import { CriteriaEditor, ScoreInput, sameCriteria, useCriteriaScore } from './li
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
 import { SourceMark } from './book-source-mark';
+import { bookHref } from '../lib/links';
 
 type Page<T> = { items: T[]; nextPage: number | null };
 /** What the cover, cards and the editor need to know about a work. */
@@ -177,7 +178,7 @@ export function BookCardView({
   const { t } = useI18n();
   const label = useReadingLabel();
   const marks = (sources ?? []).filter(shownSource);
-  const href = book.bookId ? '/books/' + book.bookId : (external ?? null);
+  const href = book.bookId ? bookHref({ id: book.bookId, title: book.title }) : (external ?? null);
   const cover = <BookCover src={book.coverUrl} title={book.title} priority={priority} />;
   return (
     <article className="book-card">
@@ -344,7 +345,19 @@ function cardOf(item: BookSearchItem) {
     coverUrl: item.preferredEdition?.coverUrl ?? item.coverUrl,
   };
 }
-function SearchResults({ q, source }: { q: string; source: 'local' | 'external' }) {
+function SearchResults({
+  q,
+  source,
+  autoRemote,
+  switched,
+}: {
+  q: string;
+  source: 'local' | 'external';
+  /** An empty catalog search moves on to all sources by itself (not when the catalog was chosen). */
+  autoRemote: boolean;
+  /** These results come from that automatic move. */
+  switched: boolean;
+}) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const query = useInfiniteQuery({
@@ -360,17 +373,31 @@ function SearchResults({ q, source }: { q: string; source: 'local' | 'external' 
       ),
     getNextPageParam: (last) => last.nextPage ?? undefined,
   });
-  if (query.isPending) return <BookGridSkeleton />;
+  const nothingLocal =
+    autoRemote && source === 'local' && query.isSuccess && !query.data.pages[0]?.items.length;
+  const switchToRemote = useCallback(
+    (auto = false) =>
+      router.replace(
+        '/books?' + new URLSearchParams({ q, source: 'external', ...(auto ? { auto: '1' } : {}) }),
+        { scroll: false },
+      ),
+    [router, q],
+  );
+  useEffect(() => {
+    if (nothingLocal) switchToRemote(true);
+  }, [nothingLocal, switchToRemote]);
+  if (query.isPending || nothingLocal) return <BookGridSkeleton />;
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const items = query.data.pages.flatMap((page) => page.items);
   const first = query.data.pages[0]!;
   const stale = query.data.pages.some((page) => page.cache === 'stale');
-  const switchToRemote = () =>
-    router.replace('/books?' + new URLSearchParams({ q, source: 'external' }), {
-      scroll: false,
-    });
   return (
     <>
+      {switched && source === 'external' && (
+        <p className="notice small book-auto-remote">
+          <Globe2 size={15} aria-hidden="true" /> {t('books.autoRemote')}
+        </p>
+      )}
       {source === 'external' && <ProviderStates result={first} />}
       {first.isbn && source === 'external' && (
         <p className="notice small">{t('books.isbnSearch', { isbn: first.isbn })}</p>
@@ -400,7 +427,7 @@ function SearchResults({ q, source }: { q: string; source: 'local' | 'external' 
           compact
           action={
             source === 'local' && (
-              <Button variant="secondary" onClick={switchToRemote}>
+              <Button variant="secondary" onClick={() => switchToRemote()}>
                 <Globe2 size={15} /> {t('books.searchRemote')}
               </Button>
             )
@@ -412,7 +439,7 @@ function SearchResults({ q, source }: { q: string; source: 'local' | 'external' 
       {items.length > 0 && source === 'local' && !query.hasNextPage && (
         <p className="book-search-more">
           {t('books.missingBook')}{' '}
-          <button type="button" className="text-button" onClick={switchToRemote}>
+          <button type="button" className="text-button" onClick={() => switchToRemote()}>
             {t('books.searchRemote')}
           </button>
         </p>
@@ -494,6 +521,51 @@ function ShelfTabs<T extends string>({
         >
           {option.label}
         </button>
+      ))}
+    </div>
+  );
+}
+/**
+ * Books inside "discover everything": matches from the Filmary catalog for a query, otherwise what
+ * Hardcover readers finish this month. The full search with external sources lives under /books.
+ */
+export function BookDiscoveryPreview({ q, limit = 6 }: { q: string; limit?: number }) {
+  const { t, locale } = useI18n();
+  const search = useQuery({
+    queryKey: ['book-search-preview', locale, q],
+    enabled: !!q,
+    staleTime: 30000,
+    queryFn: () =>
+      api<BookSearchResult>(
+        '/books/search?' + new URLSearchParams({ q, source: 'local', language: locale, page: '1' }),
+      ),
+  });
+  const trending = useQuery({
+    queryKey: ['book-trending', 'month', locale],
+    enabled: !q,
+    staleTime: 3600000,
+    queryFn: () =>
+      api<BookTrending>(
+        '/books/trending?' + new URLSearchParams({ period: 'month', language: locale }),
+      ),
+  });
+  const query = q ? search : trending;
+  if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <BookGridSkeleton count={limit} />;
+  const items = q ? (search.data?.items ?? []) : trending.data?.enabled ? trending.data.items : [];
+  if (!items.length)
+    return (
+      <p className="muted small">{q ? t('books.noLocalResults') : t('books.trendingEmpty')}</p>
+    );
+  return (
+    <div className="book-grid book-shelf">
+      {items.slice(0, limit).map((item, index) => (
+        <BookCardView
+          key={(item.bookId ?? '') + ':' + (item.seed?.refs[0]?.externalId ?? index)}
+          book={cardOf(item)}
+          series={item.series}
+          href={openBookHref(item.bookId, item.seed)}
+        />
       ))}
     </div>
   );
@@ -622,15 +694,20 @@ export function BooksHome() {
   const source = requested === 'external' || requested === 'openlibrary' ? 'external' : 'local';
   const [text, setText] = useState(q);
   useEffect(() => setText(q), [q]);
-  const go = (value: string, next: 'local' | 'external') => {
+  // Without an explicit choice the catalog comes first and an empty result moves on to all sources.
+  const pinnedLocal = requested === 'local';
+  const switched = params.get('auto') === '1';
+  const go = (value: string, next: 'local' | 'external', pinned = pinnedLocal) => {
     const query = new URLSearchParams();
     if (value.trim()) query.set('q', value.trim());
     if (next === 'external') query.set('source', next);
+    else if (pinned) query.set('source', 'local');
     router.replace('/books' + (query.size ? '?' + query : ''), { scroll: false });
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    go(text, source);
+    // A new search after the automatic move starts in the catalog again.
+    go(text, switched ? 'local' : source);
   };
   const tooShort = q.length > 0 && q.length < 2;
   return (
@@ -671,7 +748,7 @@ export function BooksHome() {
               key={value}
               type="button"
               aria-pressed={source === value}
-              onClick={() => go(text, value)}
+              onClick={() => go(text, value, true)}
             >
               {t(value === 'local' ? 'books.sourceLocal' : 'books.sourceRemote')}
             </button>
@@ -684,7 +761,7 @@ export function BooksHome() {
       </p>
       {q.length >= 2 ? (
         <section className="section" aria-label={t('books.results')}>
-          <SearchResults q={q} source={source} />
+          <SearchResults q={q} source={source} autoRemote={!pinnedLocal} switched={switched} />
           {source === 'external' && <SourceCredit />}
         </section>
       ) : (
@@ -967,7 +1044,7 @@ export function BookEntryEditor({
         <div className="editor-body">
           <p className="muted">{t('books.loginText')}</p>
           <Button asChild>
-            <a href={loginHref('/books/' + book.id)}>{t('nav.login')}</a>
+            <a href={loginHref(bookHref(book))}>{t('nav.login')}</a>
           </Button>
         </div>
       ) : entry.error ? (

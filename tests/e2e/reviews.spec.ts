@@ -387,7 +387,9 @@ test(
       .getByRole('button', { name: 'Kommentar senden', exact: true })
       .click();
     await expect(topCard.getByText('INLINE_REPLY_TEST', { exact: true })).toBeVisible();
-    await expect(viewer.page).toHaveURL(origin + '/media/' + media.id + '?tab=reviews');
+    await expect(viewer.page).toHaveURL(
+      new RegExp('/(movies|shows)/' + media.id.slice(0, 8) + '(-[a-z0-9-]+)?[?]tab=reviews$'),
+    );
     await viewer.page.screenshot({
       path: test.info().outputPath('reviews-inline-desktop.png'),
       fullPage: true,

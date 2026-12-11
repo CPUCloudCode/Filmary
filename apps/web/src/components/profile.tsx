@@ -78,6 +78,7 @@ import {
   useBookStats,
   useUserStats,
 } from './profile-stats';
+import { bookHref, mediaHref } from '../lib/links';
 
 export type ProfileTab =
   | 'overview'
@@ -541,7 +542,14 @@ function FavoritePosters({ items }: { items: LibraryEntry[] }) {
     <ul className="fav-posters">
       {items.map((entry) => (
         <li key={entry.id}>
-          <Link href={'/media/' + entry.mediaId} title={entry.media.title}>
+          <Link
+            href={mediaHref({
+              id: entry.mediaId,
+              title: entry.media.title,
+              type: entry.media.type,
+            })}
+            title={entry.media.title}
+          >
             <PosterImage
               path={entry.media.posterPath}
               title={entry.media.title}
@@ -602,7 +610,7 @@ function FavoriteCovers({ items }: { items: BookLibraryEntry[] }) {
         const book = bookOf(entry);
         return (
           <li key={entry.book.id}>
-            <Link href={'/books/' + entry.book.id} title={book.title}>
+            <Link href={bookHref(entry.book)} title={book.title}>
               <BookCover src={book.coverUrl} title={book.title} size="S" />
             </Link>
           </li>
@@ -1140,7 +1148,7 @@ function DiaryList({ items, removable = false }: { items: WatchEntry[]; removabl
                     </time>
                   )}
                   <Link
-                    href={'/media/' + item.media!.id}
+                    href={mediaHref(item.media!)}
                     className="diary-cover"
                     tabIndex={-1}
                     aria-hidden="true"
@@ -1153,7 +1161,7 @@ function DiaryList({ items, removable = false }: { items: WatchEntry[]; removabl
                     />
                   </Link>
                   <div className="diary-text">
-                    <Link href={'/media/' + item.media!.id}>{item.media!.title}</Link>
+                    <Link href={mediaHref(item.media!)}>{item.media!.title}</Link>
                     <span>
                       {watchLabel(item, t, tp)}
                       {item.runtimeMinutes ? ' · ' + f.runtime(item.runtimeMinutes) : ''}

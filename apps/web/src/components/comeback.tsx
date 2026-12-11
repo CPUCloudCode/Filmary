@@ -11,6 +11,7 @@ import { useI18n, type MessageKey } from '../i18n';
 import { useSession } from './providers';
 import { PosterImage } from './media';
 import { useToast } from './toast';
+import { mediaHref } from '../lib/links';
 
 /** Days without a dated viewing after which the full re-entry card is shown. */
 const PAUSE_DAYS = 14;
@@ -290,7 +291,7 @@ export function ComebackPanel() {
       <ul className="comeback-list">
         {items.map((item) => (
           <li key={item.media.id}>
-            <Link href={'/media/' + item.media.id}>
+            <Link href={mediaHref(item.media)}>
               <span className="comeback-poster">
                 <PosterImage
                   path={item.media.posterPath}

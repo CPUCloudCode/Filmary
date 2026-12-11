@@ -5,6 +5,7 @@ import { BookOpen } from 'lucide-react';
 import type { YearReviewBooks } from '@filmary/contracts';
 import { useScore } from '../lib/score';
 import { useI18n } from '../i18n';
+import { bookHref } from '../lib/links';
 
 /** Books finished in the year; only shown when at least one book was finished. */
 export function YearBooks({
@@ -66,7 +67,7 @@ export function YearBooks({
             {books.top.map((book, index) => (
               <li key={book.id}>
                 <span className="year-rank">{index + 1}</span>
-                <Link href={'/books/' + book.id} className="year-title">
+                <Link href={bookHref(book)} className="year-title">
                   <span className="year-title-poster">
                     {book.coverUrl ? (
                       <img src={book.coverUrl} alt="" loading="lazy" />

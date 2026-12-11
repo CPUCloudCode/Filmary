@@ -19,6 +19,7 @@ import { Avatar, PosterImage } from './media';
 import { useSession } from './providers';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
+import { mediaHref } from '../lib/links';
 
 export function useRecommendations(mediaId?: string, enabled = true) {
   const { session } = useSession();
@@ -98,7 +99,7 @@ function RecommendationCard({ item }: { item: RecommendationItem }) {
   const note = item.senders.find((sender) => sender.message);
   return (
     <li className="reco-card">
-      <Link href={'/media/' + item.media.id} className="reco-poster" tabIndex={-1}>
+      <Link href={mediaHref(item.media)} className="reco-poster" tabIndex={-1}>
         <PosterImage
           path={item.media.posterPath}
           title={item.media.title}
@@ -107,7 +108,7 @@ function RecommendationCard({ item }: { item: RecommendationItem }) {
         />
       </Link>
       <div className="reco-body">
-        <Link href={'/media/' + item.media.id} className="reco-title">
+        <Link href={mediaHref(item.media)} className="reco-title">
           {item.media.title}
         </Link>
         <Senders item={item} />

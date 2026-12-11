@@ -499,3 +499,30 @@
     gap: 14px 10px;
   }
 }
+/* Endless scrolling: sentinel with a fallback button. */
+.lib-load-more {
+  display: flex;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 24px;
+}
+.load-more-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+.load-more-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .load-more-spinner {
+    animation-duration: 2.4s;
+  }
+}

@@ -1,4 +1,4 @@
-/** Editor: "planned" for titles with viewings, place of new viewings; poster shortcuts. */
+/** Editor: "planned" for titles with viewings, place of new viewings, catching up; poster shortcuts. */
 const de = {
   'editor.plannedSeenTitle': 'Schon gesehen?',
   'editor.plannedSeenMovie':
@@ -15,6 +15,11 @@ const de = {
   'editor.watchesRemoved': 'Sichtungen werden beim Speichern entfernt.',
   'editor.placeWatch': 'Wo hast du ihn gesehen?',
   'editor.placeEpisodes': 'Wo hast du die neuen Episoden gesehen?',
+  'editor.progressAllNow': 'Alle neuen Folgen gerade gesehen',
+  'editor.progressCatchUpHint':
+    'Nur die letzte Folge zählt als jetzt gesehen. Die übersprungene Folge wird ohne Datum nachgetragen: Sie zählt zur Gesamtzeit, aber nicht in Heatmap, Jahresrückblick und Aktivität.|Nur die letzte Folge zählt als jetzt gesehen. Die {count} übersprungenen Folgen werden ohne Datum nachgetragen: Sie zählen zur Gesamtzeit, aber nicht in Heatmap, Jahresrückblick und Aktivität.',
+  'editor.progressAllNowHint':
+    'Die neue Folge wird mit dem heutigen Datum eingetragen.|Alle {count} neuen Folgen werden mit dem heutigen Datum eingetragen.',
   'editor.recentWatches': 'Letzte Sichtungen',
   'card.quick': 'Schnellaktionen für {title}',
   'card.quickStatus': '{title}: {status}',
@@ -38,6 +43,11 @@ const en: Messages = {
   'editor.watchesRemoved': 'Viewings will be removed when you save.',
   'editor.placeWatch': 'Where did you watch it?',
   'editor.placeEpisodes': 'Where did you watch the new episodes?',
+  'editor.progressAllNow': 'Watched all new episodes just now',
+  'editor.progressCatchUpHint':
+    'Only the last episode counts as watched now. The skipped episode is logged without a date: it counts towards total time, but not towards the heatmap, year in review and activity.|Only the last episode counts as watched now. The {count} skipped episodes are logged without a date: they count towards total time, but not towards the heatmap, year in review and activity.',
+  'editor.progressAllNowHint':
+    'The new episode is logged with today’s date.|All {count} new episodes are logged with today’s date.',
   'editor.recentWatches': 'Latest viewings',
   'card.quick': 'Quick actions for {title}',
   'card.quickStatus': '{title}: {status}',
@@ -60,6 +70,11 @@ const fr: Messages = {
   'editor.watchesRemoved': 'Les visionnages seront supprimés à l’enregistrement.',
   'editor.placeWatch': 'Où l’as-tu vu ?',
   'editor.placeEpisodes': 'Où as-tu vu les nouveaux épisodes ?',
+  'editor.progressAllNow': 'Tous les nouveaux épisodes vus à l’instant',
+  'editor.progressCatchUpHint':
+    'Seul le dernier épisode compte comme vu maintenant. L’épisode sauté est ajouté sans date : il compte dans le temps total, mais pas dans la heatmap, le bilan de l’année ni l’activité.|Seul le dernier épisode compte comme vu maintenant. Les {count} épisodes sautés sont ajoutés sans date : ils comptent dans le temps total, mais pas dans la heatmap, le bilan de l’année ni l’activité.',
+  'editor.progressAllNowHint':
+    'Le nouvel épisode est enregistré à la date du jour.|Les {count} nouveaux épisodes sont enregistrés à la date du jour.',
   'editor.recentWatches': 'Derniers visionnages',
   'card.quick': 'Actions rapides pour {title}',
   'card.quickStatus': '{title} : {status}',
@@ -82,6 +97,11 @@ const es: Messages = {
   'editor.watchesRemoved': 'Los visionados se eliminarán al guardar.',
   'editor.placeWatch': '¿Dónde la viste?',
   'editor.placeEpisodes': '¿Dónde viste los episodios nuevos?',
+  'editor.progressAllNow': 'He visto ahora todos los episodios nuevos',
+  'editor.progressCatchUpHint':
+    'Solo el último episodio cuenta como visto ahora. El episodio saltado se registra sin fecha: cuenta para el tiempo total, pero no para el mapa de calor, el resumen del año ni la actividad.|Solo el último episodio cuenta como visto ahora. Los {count} episodios saltados se registran sin fecha: cuentan para el tiempo total, pero no para el mapa de calor, el resumen del año ni la actividad.',
+  'editor.progressAllNowHint':
+    'El episodio nuevo se registra con la fecha de hoy.|Los {count} episodios nuevos se registran con la fecha de hoy.',
   'editor.recentWatches': 'Últimos visionados',
   'card.quick': 'Acciones rápidas para {title}',
   'card.quickStatus': '{title}: {status}',
@@ -103,6 +123,11 @@ const it: Messages = {
   'editor.watchesRemoved': 'Le visioni verranno rimosse al salvataggio.',
   'editor.placeWatch': 'Dove l’hai visto?',
   'editor.placeEpisodes': 'Dove hai visto i nuovi episodi?',
+  'editor.progressAllNow': 'Ho appena visto tutti i nuovi episodi',
+  'editor.progressCatchUpHint':
+    'Solo l’ultimo episodio conta come visto ora. L’episodio saltato viene aggiunto senza data: conta per il tempo totale, ma non per la heatmap, il riepilogo dell’anno e l’attività.|Solo l’ultimo episodio conta come visto ora. I {count} episodi saltati vengono aggiunti senza data: contano per il tempo totale, ma non per la heatmap, il riepilogo dell’anno e l’attività.',
+  'editor.progressAllNowHint':
+    'Il nuovo episodio viene registrato con la data di oggi.|Tutti i {count} nuovi episodi vengono registrati con la data di oggi.',
   'editor.recentWatches': 'Ultime visioni',
   'card.quick': 'Azioni rapide per {title}',
   'card.quickStatus': '{title}: {status}',

@@ -23,6 +23,7 @@ import { OwnProviderBadge } from './streaming';
 import { HomeRecommendations } from './recommendations';
 import { HomeForYou } from './for-you';
 import { UpcomingParties } from './parties';
+import { mediaHref } from '../lib/links';
 
 function CatalogRow({
   title,
@@ -159,7 +160,7 @@ function Airing() {
             return (
               <li key={item.media.id}>
                 <Link
-                  href={'/media/' + item.media.id}
+                  href={mediaHref(item.media)}
                   className={'poster-tile' + (behind ? ' is-behind' : '')}
                   title={item.media.title}
                 >
@@ -251,7 +252,7 @@ function InProgress({ type }: { type: 'MOVIE' | 'TV' }) {
             const media = item.entry.media;
             return (
               <li key={item.entry.id} className="progress-tile">
-                <Link href={'/media/' + media.id} className="poster-tile" title={media.title}>
+                <Link href={mediaHref(media)} className="poster-tile" title={media.title}>
                   <PosterImage
                     path={media.posterPath}
                     title={media.title}

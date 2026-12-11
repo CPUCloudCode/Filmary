@@ -277,6 +277,7 @@ export const it: Messages = {
   'palette.placeholder': 'Cerca film e serie …',
   'palette.results': 'Risultati della ricerca',
   'palette.none': 'Nessun risultato per «{q}».',
+  'palette.book': 'Libro',
   'palette.notConfigured': "Il catalogo non è configurato: manca l'accesso TMDB lato server.",
   'palette.jump': 'Vai direttamente a',
   'palette.select': 'seleziona',
@@ -787,7 +788,7 @@ export const it: Messages = {
   'editor.noStatus': 'Nessuno stato',
   'entry.favoriteOnly': 'Preferito · in nessuna lista',
   'stats.backfillNote':
-    'I titoli segnati come «completati» a posteriori contano per tempo totale ed episodi, ma non per i grafici mensili, settimanali e di attività.',
+    'Le visioni aggiunte a posteriori senza data (titoli segnati come «completati», episodi saltati impostando il progresso, rewatch inseriti) contano per tempo totale ed episodi, ma non per i grafici mensili, settimanali e di attività.',
   'activity.following': 'Seguiti',
   'activity.global': 'Globale',
   'activity.mine': 'Io',

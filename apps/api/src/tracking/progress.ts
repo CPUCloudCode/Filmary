@@ -10,6 +10,54 @@ export function isoDay(value: Date | null | undefined) {
 export function dayDate(value: string | null | undefined) {
   return value ? new Date(value + 'T00:00:00.000Z') : null;
 }
+/**
+ * List status after progress changed (AniList-like automation). Watching anything puts a planned,
+ * paused or dropped title back to watching; a new episode of a completed series that is not
+ * finished (a new season of a running show) does too. A finished series completes, which counts
+ * a rewatch; removing progress below the total reopens a completed series.
+ */
+export function seriesStatus(
+  current: TrackingStatus | null,
+  change: {
+    increased: boolean;
+    backfill: boolean;
+    /** Everything seen and the series has ended. */
+    finished: boolean;
+    watched: number;
+    total: number | null;
+  },
+) {
+  let status = current;
+  if (
+    change.increased &&
+    (status === null || status === 'PLANNING' || status === 'ON_HOLD' || status === 'DROPPED')
+  )
+    status = 'WATCHING';
+  if (change.increased && !change.backfill && status === 'COMPLETED' && !change.finished)
+    status = 'WATCHING';
+  const completes = change.finished && (status === 'WATCHING' || status === 'REWATCHING');
+  const rewatch = completes && status === 'REWATCHING';
+  if (completes) status = 'COMPLETED';
+  if (!change.increased && status === 'COMPLETED' && change.total && change.watched < change.total)
+    status = 'WATCHING';
+  return { status, completes, rewatch };
+}
+/**
+ * What setting the progress to the first `target.length` aired episodes changes. Jumping ahead is
+ * catching up: the skipped episodes are logged without a date (`caughtUp`), only the newest added
+ * one is a viewing of now, unless `allWatchedNow` says every added episode was just watched.
+ * `target` is in episode order; `seen` are the regular episodes already marked.
+ */
+export function progressChanges(target: string[], seen: Iterable<string>, allWatchedNow = false) {
+  const have = new Set(seen);
+  const wanted = new Set(target);
+  const add = target.filter((id) => !have.has(id));
+  return {
+    remove: [...have].filter((id) => !wanted.has(id)),
+    caughtUp: allWatchedNow ? [] : add.slice(0, -1),
+    watchedNow: allWatchedNow ? add : add.slice(-1),
+  };
+}
 /** Calendar day in the user's timezone as YYYY-MM-DD. */
 export function localDay(timezone: string, at = new Date()) {
   try {

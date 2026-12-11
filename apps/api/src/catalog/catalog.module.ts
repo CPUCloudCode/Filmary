@@ -59,6 +59,9 @@ import {
   type Video,
   type WatchProvider,
   type WatchProviders,
+  parseRef,
+  refRange,
+  slugify,
 } from '@filmary/contracts';
 import {
   ENV,
@@ -1509,10 +1512,81 @@ class PeopleController {
     return this.catalog.company('NETWORK', id, requestLanguage(req));
   }
 }
+/**
+ * Readable addresses (`5923f600-death-of-a-unicorn`) to ids for the title and book pages. Only
+ * the id comes back; each page applies its own access rules afterwards.
+ */
+@ApiTags('Catalog')
+@Controller('refs')
+class RefsController {
+  constructor(@Inject(DB) private readonly db: PrismaClient) {}
+  @Get('media/:ref')
+  @ApiParam({ name: 'ref', description: 'Full id or first eight hex digits plus optional slug' })
+  async media(@Param('ref') ref: string) {
+    return this.resolve(ref, async (prefix) =>
+      (
+        await this.db.media.findMany({
+          where: { id: refRange(prefix) },
+          select: {
+            id: true,
+            title: true,
+            originalTitle: true,
+            translations: { select: { title: true } },
+          },
+          take: 10,
+        })
+      ).map((row) => ({
+        id: row.id,
+        // Links use the title in the reader's language.
+        titles: [row.title, row.originalTitle ?? '', ...row.translations.map((item) => item.title)],
+      })),
+    );
+  }
+  @Get('books/:ref')
+  @ApiParam({ name: 'ref', description: 'Full id or first eight hex digits plus optional slug' })
+  async book(@Param('ref') ref: string) {
+    return this.resolve(ref, async (prefix) =>
+      (
+        await this.db.bookWork.findMany({
+          where: { id: refRange(prefix) },
+          select: { id: true, title: true, translations: true },
+          take: 10,
+        })
+      ).map((row) => ({
+        id: row.id,
+        // Community translations: {de: {title, description}, …}.
+        titles: [
+          row.title,
+          ...Object.values((row.translations ?? {}) as Record<string, { title?: unknown }>).map(
+            (item) => (typeof item?.title === 'string' ? item.title : ''),
+          ),
+        ],
+      })),
+    );
+  }
+  private async resolve(
+    ref: string,
+    find: (prefix: string) => Promise<{ id: string; titles: string[] }[]>,
+  ): Promise<{ id: string }> {
+    const parsed = parseRef(ref);
+    if (!parsed) throw new NotFoundException('Nicht gefunden.');
+    if ('id' in parsed) return { id: parsed.id };
+    const rows = await find(parsed.prefix);
+    // A shared prefix is decided by the slug, which links built here always carry.
+    const match =
+      rows.length === 1
+        ? rows[0]
+        : rows.find((row) =>
+            row.titles.some((title) => !!parsed.slug && slugify(title) === parsed.slug),
+          );
+    if (!match) throw new NotFoundException('Nicht gefunden.');
+    return { id: match.id };
+  }
+}
 @Module({
   imports: [AuthModule, SpoilersModule],
   providers: [CatalogService],
-  controllers: [CatalogController, PeopleController],
+  controllers: [CatalogController, PeopleController, RefsController],
   exports: [CatalogService],
 })
 export class CatalogModule {}

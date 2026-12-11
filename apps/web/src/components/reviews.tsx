@@ -33,6 +33,7 @@ import { VisibilityPicker } from './fields';
 import { ScoreInput } from './list-editor';
 import { ReportDialog } from './report-dialog';
 import { EpisodeMarkPicker, SpoilerGateNotice, SpoilerMarkChip, useRevealed } from './spoiler-gate';
+import { mediaHref } from '../lib/links';
 
 function useReviewActions() {
   const { session } = useSession();
@@ -391,7 +392,7 @@ export function ReviewCard({
         )}
       </header>
       <div className="review-meta">
-        <Link href={'/media/' + review.media.id}>{review.media.title}</Link>
+        <Link href={mediaHref(review.media)}>{review.media.title}</Link>
         {review.spoilerUntil && <SpoilerMarkChip mark={review.spoilerUntil} />}
         {!review.published && <span className="chip">{t('review.draft')}</span>}
         {review.hidden && <span className="chip">{t('review.hidden')}</span>}
@@ -1155,7 +1156,7 @@ export function ReviewDetail({ id }: { id: string }) {
         <div className="skeleton skeleton-block" />
       ) : (
         <>
-          <Link className="section-link" href={'/media/' + query.data.media.id + '?tab=reviews'}>
+          <Link className="section-link" href={mediaHref(query.data.media) + '?tab=reviews'}>
             {query.data.media.title} · {t('review.title')}
           </Link>
           <h1 className="sr-only">{t('review.title')}</h1>

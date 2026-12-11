@@ -19,6 +19,7 @@ import { useI18n, type MessageKey } from '../i18n';
 import type { Translate } from '../i18n/core';
 import { Avatar, PosterImage } from './media';
 import { ErrorState } from './states';
+import { mediaHref } from '../lib/links';
 
 function code(season: number, number: number) {
   return 'S' + season + ' · E' + number;
@@ -179,7 +180,7 @@ function ActivityRow({ item, showUser }: { item: ActivityItem; showUser: boolean
   return (
     <li className={'activity-row' + (item.kind === 'STATUS' ? ' is-status' : '')}>
       <Link
-        href={'/media/' + item.media.id}
+        href={mediaHref(item.media)}
         className="activity-poster"
         tabIndex={-1}
         aria-hidden="true"
@@ -203,7 +204,7 @@ function ActivityRow({ item, showUser }: { item: ActivityItem; showUser: boolean
             <span className={'status-dot tone-' + statusTone[item.status]} aria-hidden="true" />
           )}{' '}
           {before}
-          <Link href={'/media/' + item.media.id} className="activity-title">
+          <Link href={mediaHref(item.media)} className="activity-title">
             {item.media.title}
           </Link>
           {after}

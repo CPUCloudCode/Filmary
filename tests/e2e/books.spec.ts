@@ -310,7 +310,7 @@ test(
         .getByRole('heading', { level: 3 })
         .getByRole('link', { name: 'Harry Potter und der Stein der Weisen' })
         .click();
-      await expect(page).toHaveURL(origin + '/books/' + book.id);
+      await expect(page).toHaveURL(new RegExp('/books/' + book.id.slice(0, 8) + '(-[a-z0-9-]+)?$'));
       await expect(
         page.getByRole('heading', { level: 1, name: 'Harry Potter und der Stein der Weisen' }),
       ).toBeVisible();

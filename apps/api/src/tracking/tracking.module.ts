@@ -52,6 +52,8 @@ import {
   dayDate,
   localDay,
   notSnoozed,
+  progressChanges,
+  seriesStatus,
   progressFor,
   seasonBreakdown,
   userTimezone,
@@ -219,15 +221,19 @@ export class TrackingService {
       if (finished) await recordStatus(this.db, userId, mediaId, 'COMPLETED', null);
       return;
     }
-    let status: TrackingStatus | null = entry.status;
     const data: {
       status?: TrackingStatus;
       startedAt?: Date;
       completedAt?: Date;
       rewatchCount?: number;
     } = {};
-    if (increased && (status === null || ['PLANNING', 'ON_HOLD', 'DROPPED'].includes(status)))
-      status = 'WATCHING';
+    const { status, completes, rewatch } = seriesStatus(entry.status, {
+      increased,
+      backfill,
+      finished,
+      watched: progress.watched,
+      total: progress.total,
+    });
     // Catch-up logging (series marked as completed) leaves the user's dates alone.
     if (
       increased &&
@@ -236,15 +242,12 @@ export class TrackingService {
       (!entry.completedAt || entry.completedAt >= today)
     )
       data.startedAt = today;
-    if (finished && (status === 'WATCHING' || status === 'REWATCHING')) {
+    if (completes) {
       // Finishing a rewatch counts it (AniList "repeat").
-      if (status === 'REWATCHING') data.rewatchCount = entry.rewatchCount + 1;
-      status = 'COMPLETED';
+      if (rewatch) data.rewatchCount = entry.rewatchCount + 1;
       const start = data.startedAt ?? entry.startedAt;
       if (!backfill && !entry.completedAt && (!start || start <= today)) data.completedAt = today;
     }
-    if (!increased && status === 'COMPLETED' && progress.total && progress.watched < progress.total)
-      status = 'WATCHING';
     if (status !== entry.status && status !== null) data.status = status;
     if (Object.keys(data).length)
       await this.db.userMediaEntry.update({ where: { id: entry.id }, data });
@@ -364,16 +367,22 @@ export class TrackingService {
       throw new BadRequestException(
         'Es sind nur ' + ordered.length + ' ausgestrahlte Episoden verfügbar.',
       );
-    const target = new Set(ordered.slice(0, input.count));
     const progress = await this.db.episodeProgress.findMany({
       where: { userId, episode: { mediaId, season: { number: { gt: 0 } } } },
       select: { episodeId: true },
     });
-    const have = new Set(progress.map((row) => row.episodeId));
-    const remove = [...have].filter((id) => !target.has(id));
-    const add = [...target].filter((id) => !have.has(id));
+    const { remove, caughtUp, watchedNow } = progressChanges(
+      ordered.slice(0, input.count),
+      progress.map((row) => row.episodeId),
+      input.allWatchedNow,
+    );
     await this.applyEpisodes(userId, media, remove, false, input.idempotencyKey);
-    await this.applyEpisodes(userId, media, add, true, input.idempotencyKey, {
+    // Catch-up viewings have no date: dated statistics, the year review and feeds skip them.
+    await this.applyEpisodes(userId, media, caughtUp, true, input.idempotencyKey, {
+      backfill: true,
+      sync: false,
+    });
+    await this.applyEpisodes(userId, media, watchedNow, true, input.idempotencyKey, {
       place: input.place,
     });
     return this.state(userId, mediaId);
