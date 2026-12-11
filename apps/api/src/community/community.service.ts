@@ -152,7 +152,7 @@ export class CommunityService {
       })) > 0
     );
   }
-  /** Validates references and snapshots people from TMDB; titles must exist locally. */
+  /** Validates references and snapshots people from TMDB; titles and books must exist locally. */
   async resolveReferences(input: ForumReferenceInput[], language: string, allowMarks = false) {
     const out: {
       position: number;
@@ -162,6 +162,7 @@ export class CommunityService {
       personTmdbId?: string;
       personName?: string;
       personImage?: string | null;
+      bookId?: string;
     }[] = [];
     const mediaIds = input.filter((item) => item.kind === 'media').map((item) => item.id);
     const marks = input.flatMap((item) =>
@@ -176,8 +177,22 @@ export class CommunityService {
         (row) => row.id,
       ),
     );
+    const bookIds = input.filter((item) => item.kind === 'book').map((item) => item.id);
+    const knownBooks = new Set(
+      bookIds.length
+        ? (
+            await this.db.bookWork.findMany({
+              where: { id: { in: bookIds } },
+              select: { id: true },
+            })
+          ).map((row) => row.id)
+        : [],
+    );
     for (const [position, item] of input.entries()) {
-      if (item.kind === 'media') {
+      if (item.kind === 'book') {
+        if (!knownBooks.has(item.id)) throw new BadRequestException('Unbekanntes Buch.');
+        out.push({ position, bookId: item.id });
+      } else if (item.kind === 'media') {
         if (!known.has(item.id)) throw new BadRequestException('Unbekannter Titel.');
         out.push({
           position,
@@ -337,6 +352,7 @@ export class CommunityService {
   async toPosts(
     rows: PostRow[],
     viewerId: string | null,
+    language: string,
     reveal = new Set<string>(),
   ): Promise<ForumPost[]> {
     const votes = viewerId
@@ -391,7 +407,9 @@ export class CommunityService {
         state,
         references:
           state === 'VISIBLE'
-            ? row.references.map(toReference).filter((item): item is ForumReference => !!item)
+            ? row.references
+                .map((item) => toReference(item, language))
+                .filter((item): item is ForumReference => !!item)
             : [],
         saved: saved.has(row.id),
         poll: state === 'VISIBLE' && open ? (polls.get(row.id) ?? null) : null,

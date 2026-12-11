@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import {
+  type BookDetail,
   type ForumChannelFacets,
   type ForumSort,
   type ForumWindow,
@@ -37,6 +38,7 @@ export function ForumHome() {
   const params = useSearchParams();
   const router = useRouter();
   const media = params.get('media') ?? undefined;
+  const book = params.get('book') ?? undefined;
   const person = params.get('person') ?? undefined;
   const [sort, setSort] = useState<ForumSort>('hot');
   const [window, setWindow] = useState<ForumWindow>('week');
@@ -51,13 +53,13 @@ export function ForumHome() {
   const mine = useChannels('joined', '', !!session.user);
   const popular = useChannels('popular');
   const found = useChannels('popular', q, q.length >= 2);
-  const filterLabel = useFilterLabel(media, person);
+  const filterLabel = useFilterLabel(media, person, book);
   const feeds: { id: typeof feed; label: string }[] = [
     { id: 'all', label: t('forum.feedAll') },
     { id: 'joined', label: t('forum.feedJoined') },
     { id: 'saved', label: t('forum.feedSaved') },
   ];
-  const tabs = !!session.user && !media && !person;
+  const tabs = !!session.user && !media && !person && !book;
   return (
     <div className="container page forum-page">
       <header className="forum-hero is-compact forum-head">
@@ -75,7 +77,13 @@ export function ForumHome() {
             <Link
               href={
                 '/community/submit' +
-                (media ? '?media=' + media : person ? '?person=' + person : '')
+                (media
+                  ? '?media=' + media
+                  : book
+                    ? '?book=' + book
+                    : person
+                      ? '?person=' + person
+                      : '')
               }
             >
               <PenSquare size={16} /> {t('forum.newPost')}
@@ -116,7 +124,7 @@ export function ForumHome() {
             )}
           </form>
           {q.length >= 2 && <CommunityMatches q={q} query={found} />}
-          {(media || person) && (
+          {(media || person || book) && (
             <div className="forum-filter">
               <span>{filterLabel}</span>
               <button
@@ -150,7 +158,7 @@ export function ForumHome() {
           </div>
           {q && tabs && <p className="forum-result-note">{t('fx.posts', { q })}</p>}
           <Feed
-            params={{ feed, sort, t: window, media, person, q: q || undefined }}
+            params={{ feed, sort, t: window, media, book, person, q: q || undefined }}
             empty={
               <EmptyState
                 icon={MessagesSquare}
@@ -252,9 +260,10 @@ function CommunityMatches({ q, query }: { q: string; query: ReturnType<typeof us
     </section>
   );
 }
-/** "Discussions about <title/person>" for the media and person filters. */
-function useFilterLabel(media?: string, person?: string) {
+/** "Discussions about <title/book/person>" for the media, book and person filters. */
+function useFilterLabel(media?: string, person?: string, book?: string) {
   const { t } = useI18n();
+  const books = useBookTitle(book);
   const title = useQuery({
     queryKey: ['forum-filter', 'media', media],
     enabled: !!media,
@@ -265,13 +274,36 @@ function useFilterLabel(media?: string, person?: string) {
     enabled: !!person,
     queryFn: () => api<{ name: string }>('/people/' + person + '/preview'),
   });
-  const name = title.data?.title ?? people.data?.name;
+  const name = title.data?.title ?? books ?? people.data?.name;
   return t('forum.discussions') + (name ? ': ' + name : '');
+}
+
+/** Title of a catalog book, for filter labels. */
+function useBookTitle(book?: string) {
+  const { locale } = useI18n();
+  const query = useQuery({
+    queryKey: ['forum-filter', 'book', book],
+    enabled: !!book,
+    queryFn: () => api<BookDetail>('/books/' + book),
+  });
+  const data = query.data;
+  return data
+    ? (data.translations[locale as keyof typeof data.translations]?.title ?? data.title)
+    : undefined;
 }
 
 /* ---------- /community/channels ---------- */
 
-const directoryKeys = ['kind', 'tag', 'access', 'language', 'size', 'media'] as const;
+const directoryKeys = [
+  'focus',
+  'kind',
+  'tag',
+  'access',
+  'language',
+  'size',
+  'media',
+  'book',
+] as const;
 export function ChannelsPage() {
   const { t } = useI18n();
   const { session } = useSession();
@@ -315,6 +347,7 @@ export function ChannelsPage() {
     enabled: !!filters.media,
     queryFn: () => api<MediaDetail>('/catalog/' + filters.media),
   });
+  const bookTitle = useBookTitle(filters.book || undefined);
   const active = directoryKeys.filter((key) => !!filters[key]).length;
   const controls = (prefix: string) => (
     <DirectoryFilterControls
@@ -388,6 +421,14 @@ export function ChannelsPage() {
                   {t('cm.filterMedia', { title: media.data?.title ?? '…' })}
                 </span>
               )}
+              {filters.book && (
+                <span className="chip">{t('cm.filterMedia', { title: bookTitle ?? '…' })}</span>
+              )}
+              {filters.focus && (
+                <span className="chip">
+                  {t(filters.focus === 'books' ? 'cm.focus.BOOKS' : 'cm.focus.SCREEN')}
+                </span>
+              )}
               {filters.kind && (
                 <span className="chip">{t(('cm.kind.' + filters.kind) as MessageKey)}</span>
               )}
@@ -433,7 +474,7 @@ export function ChannelsPage() {
               icon={Users}
               title={active || q ? t('cm.noMatch') : t('forum.emptyChannels')}
             >
-              {filters.media && <p>{t('cm.noMatchMedia')}</p>}
+              {(filters.media || filters.book) && <p>{t('cm.noMatchMedia')}</p>}
               <Button asChild>
                 <Link href="/community/create">{t('forum.newChannel')}</Link>
               </Button>

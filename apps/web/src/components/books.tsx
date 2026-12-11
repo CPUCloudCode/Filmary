@@ -18,7 +18,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button, Dialog, Select } from '@filmary/ui';
-import { isBookCoverUrl } from '@filmary/contracts';
 import type {
   BookBestsellers,
   BookEdition,
@@ -51,7 +50,7 @@ import { CriteriaEditor, ScoreInput, sameCriteria, useCriteriaScore } from './li
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
 import { SourceMark } from './book-source-mark';
-import { bookHref } from '../lib/links';
+import { bookCoverAt, bookHref } from '../lib/links';
 
 type Page<T> = { items: T[]; nextPage: number | null };
 /** What the cover, cards and the editor need to know about a work. */
@@ -63,10 +62,7 @@ export type BookSummary = {
   coverUrl: string | null;
 };
 
-/** Open Library covers come in S/M/L; lists use the medium size to spare their CDN. */
-function coverAt(url: string | null, size: 'S' | 'M' | 'L') {
-  return url && isBookCoverUrl(url) ? url.replace(/-[SML]\.jpg/, '-' + size + '.jpg') : null;
-}
+const coverAt = bookCoverAt;
 export function BookCover({
   src,
   title,

@@ -1,4 +1,5 @@
-import { type ForumReference } from '@filmary/contracts';
+import { bookTranslations, type ForumReference } from '@filmary/contracts';
+import { displayCover } from '../books/serialization.js';
 
 const mediaSelect = (language: string) =>
   ({
@@ -9,6 +10,15 @@ const mediaSelect = (language: string) =>
     releaseDate: true,
     translations: { where: { language }, select: { title: true, posterPath: true } },
   }) as const;
+const bookSelect = {
+  id: true,
+  title: true,
+  authors: true,
+  firstPublishedYear: true,
+  coverId: true,
+  coverUrl: true,
+  translations: true,
+} as const;
 type MediaRow = {
   id: string;
   type: 'MOVIE' | 'TV';
@@ -16,6 +26,15 @@ type MediaRow = {
   posterPath: string | null;
   releaseDate: Date | null;
   translations: { title: string; posterPath: string | null }[];
+};
+type BookRow = {
+  id: string;
+  title: string;
+  authors: string[];
+  firstPublishedYear: number | null;
+  coverId: bigint | null;
+  coverUrl: string | null;
+  translations: unknown;
 };
 export type ReferenceRow = {
   position: number;
@@ -26,8 +45,11 @@ export type ReferenceRow = {
   personName: string | null;
   personImage: string | null;
   media: MediaRow | null;
+  book: BookRow | null;
 };
-export function toReference(row: ReferenceRow): ForumReference | null {
+const translations = bookTranslations.catch({});
+/** Book titles follow the viewer's language where the community translated them. */
+export function toReference(row: ReferenceRow, language: string): ForumReference | null {
   if (row.media)
     return {
       kind: 'media',
@@ -43,6 +65,22 @@ export function toReference(row: ReferenceRow): ForumReference | null {
           ? { season: row.spoilerSeason, episode: row.spoilerEpisode }
           : null,
     };
+  if (row.book) {
+    const local = translations.parse(row.book.translations) as Record<
+      string,
+      { title?: string } | undefined
+    >;
+    return {
+      kind: 'book',
+      book: {
+        id: row.book.id,
+        title: local[language]?.title || row.book.title,
+        authors: row.book.authors.slice(0, 3),
+        coverUrl: displayCover(row.book.coverId, row.book.coverUrl),
+        year: row.book.firstPublishedYear,
+      },
+    };
+  }
   if (row.personTmdbId && row.personName)
     return {
       kind: 'person',
@@ -52,5 +90,5 @@ export function toReference(row: ReferenceRow): ForumReference | null {
 }
 export const referenceInclude = (language: string) => ({
   orderBy: { position: 'asc' as const },
-  include: { media: { select: mediaSelect(language) } },
+  include: { media: { select: mediaSelect(language) }, book: { select: bookSelect } },
 });

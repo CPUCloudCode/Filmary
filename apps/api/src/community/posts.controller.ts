@@ -46,6 +46,7 @@ const listQuery = z
     t: z.enum(forumWindows).default('week'),
     page: z.coerce.number().int().min(1).max(100).default(1),
     media: z.uuid().optional(),
+    book: z.uuid().optional(),
     person: z
       .string()
       .regex(/^[1-9][0-9]{0,11}$/)
@@ -76,7 +77,7 @@ export class PostsController {
     const session = await this.auth.session(req);
     const viewerId = session?.userId ?? null;
     const language = requestLanguage(req);
-    const { community, feed, sort, t, page, media, person, author, q } = parsed.data;
+    const { community, feed, sort, t, page, media, person, book, author, q } = parsed.data;
     const channel = community ? await this.forum.channel(community) : null;
     const hidden = await this.forum.hiddenFor(viewerId);
     const authorRow = author
@@ -97,6 +98,7 @@ export class PostsController {
       ...(feed === 'saved' ? { saves: { some: { userId: viewerId! } } } : {}),
       ...(media ? { references: { some: { mediaId: media } } } : {}),
       ...(person ? { references: { some: { personTmdbId: person } } } : {}),
+      ...(book ? { references: { some: { bookId: book } } } : {}),
       ...(authorRow ? { authorId: authorRow.id } : {}),
       ...(hidden.size ? { NOT: { authorId: { in: [...hidden] } } } : {}),
       ...(q
@@ -143,7 +145,7 @@ export class PostsController {
       rows = found.slice(0, PAGE);
       hasMore = found.length > PAGE;
     }
-    const items = await this.forum.toPosts([...pinned, ...rows], viewerId);
+    const items = await this.forum.toPosts([...pinned, ...rows], viewerId, language);
     // A search must not reveal what a post hidden by the own spoiler protection contains.
     return { items: q ? items.filter((item) => !item.withheld.length) : items, page, hasMore };
   }
@@ -268,8 +270,14 @@ export class PostsController {
     const hidden = await this.forum.hiddenFor(viewerId);
     if (row.authorId && hidden.has(row.authorId))
       throw new NotFoundException('Beitrag nicht gefunden.');
-    const [full] = await this.forum.postRows({ id }, requestLanguage(req));
-    const [item] = await this.forum.toPosts([full!], viewerId, new Set(reveal === '1' ? [id] : []));
+    const language = requestLanguage(req);
+    const [full] = await this.forum.postRows({ id }, language);
+    const [item] = await this.forum.toPosts(
+      [full!],
+      viewerId,
+      language,
+      new Set(reveal === '1' ? [id] : []),
+    );
     const [canModerate, ban] = await Promise.all([
       this.forum.canModerate(row.communityId, session),
       this.forum.activeBan(row.communityId, viewerId),

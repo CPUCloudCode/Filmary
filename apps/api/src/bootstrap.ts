@@ -115,6 +115,10 @@ export async function startApi(module: Type<unknown>) {
     /^\/api\/community\/channels\/[a-z0-9_]+\/image$/,
     express.raw({ type: ['image/webp', 'image/jpeg', 'image/png'], limit: '1mb' }),
   );
+  app.use(
+    /^\/api\/community\/channels\/[a-z0-9_]+\/banner$/,
+    express.raw({ type: ['image/webp', 'image/jpeg', 'image/png'], limit: '3mb' }),
+  );
   // Book covers uploaded for proposals (cropped and scaled in the browser).
   app.use(
     /^\/api\/books\/covers$/,

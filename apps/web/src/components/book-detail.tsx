@@ -70,6 +70,8 @@ import {
   useReadingLabel,
 } from './books';
 import { BookReviewsSection } from './book-community';
+import { ForumDiscussions } from './forum-discussions';
+import { MediaCommunities } from './community-extras';
 import type { ContributionTarget } from './book-proposals';
 import { BookListDialog } from './book-shelf';
 
@@ -1176,6 +1178,8 @@ export function BookDetail({ id }: { id: string }) {
                 />
               )}
               <SimilarBooks bookId={book.id} />
+              <ForumDiscussions book={book.id} />
+              <MediaCommunities bookId={book.id} title={title} />
             </section>
             <aside className="detail-facts book-facts" aria-label={t('detail.data')}>
               <CommunityFacts book={book} stats={community.data} />

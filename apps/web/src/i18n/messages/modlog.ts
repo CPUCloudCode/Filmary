@@ -36,6 +36,8 @@ const de = {
   'cm.log.comment_remove': 'hat einen Kommentar entfernt von',
   'cm.log.comment_restore': 'hat einen Kommentar wiederhergestellt von',
   'cm.log.report_dismissed': 'hat eine Meldung verworfen',
+  'cm.log.banner': 'hat das Banner geändert',
+  'cm.field.focus': 'Thema',
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
@@ -75,6 +77,8 @@ const en: Messages = {
   'cm.log.comment_remove': 'removed a comment by',
   'cm.log.comment_restore': 'restored a comment by',
   'cm.log.report_dismissed': 'dismissed a report',
+  'cm.log.banner': 'changed the banner',
+  'cm.field.focus': 'topic',
 };
 const fr: Messages = {
   'notif.party.REMINDER': 'Ça commence bientôt : soirée ciné avec « {title} »',
@@ -113,6 +117,8 @@ const fr: Messages = {
   'cm.log.comment_remove': 'a retiré un commentaire de',
   'cm.log.comment_restore': 'a restauré un commentaire de',
   'cm.log.report_dismissed': 'a rejeté un signalement',
+  'cm.log.banner': 'a modifié la bannière',
+  'cm.field.focus': 'thème',
 };
 const es: Messages = {
   'notif.party.REMINDER': 'Empieza pronto: noche de cine con «{title}»',
@@ -151,6 +157,8 @@ const es: Messages = {
   'cm.log.comment_remove': 'quitó un comentario de',
   'cm.log.comment_restore': 'restauró un comentario de',
   'cm.log.report_dismissed': 'descartó una denuncia',
+  'cm.log.banner': 'cambió el banner',
+  'cm.field.focus': 'tema',
 };
 const it: Messages = {
   'notif.party.REMINDER': 'Si comincia presto: serata film con «{title}»',
@@ -189,5 +197,7 @@ const it: Messages = {
   'cm.log.comment_remove': 'ha rimosso un commento di',
   'cm.log.comment_restore': 'ha ripristinato un commento di',
   'cm.log.report_dismissed': 'ha archiviato una segnalazione',
+  'cm.log.banner': 'ha cambiato il banner',
+  'cm.field.focus': 'tema',
 };
 export const modlogMessages = { de, en, fr, es, it };

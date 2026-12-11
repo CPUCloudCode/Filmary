@@ -1069,7 +1069,9 @@
   min-height: 60vh;
 }
 .channel-banner {
-  height: 150px;
+  position: relative;
+  height: 170px;
+  overflow: hidden;
   background:
     radial-gradient(
       60% 140% at 15% 0%,
@@ -1084,12 +1086,27 @@
     linear-gradient(120deg, color-mix(in srgb, var(--accent-strong) 30%, var(--bg)), var(--bg));
   border-bottom: 1px solid var(--line);
 }
+/* An own banner fills the strip; the title sits below it, so any picture stays readable. */
+.channel-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Picture, title and actions all sit below the banner, so no picture fights with another. */
 .channel-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 14px 18px;
-  margin-top: -34px;
+  align-items: center;
+  gap: 12px 18px;
+  padding-top: 20px;
+}
+.channel-head > .channel-icon.is-large {
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 20px;
+  font-size: 32px;
 }
 .channel-title {
   display: grid;
@@ -1587,6 +1604,17 @@
   .channel-title h1 {
     font-size: 23px;
   }
+  .channel-banner {
+    height: 120px;
+  }
+  .channel-head > .channel-icon.is-large {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+  }
+  .focus-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .discussion-row .flair {
     display: none;
   }
@@ -1874,6 +1902,57 @@ button.community-badge.is-tag:hover,
 .access-options {
   display: grid;
   gap: 8px;
+}
+.focus-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.focus-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.focus-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.focus-option svg {
+  flex: none;
+  color: var(--text-3);
+}
+.focus-option.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.focus-option.is-on svg {
+  color: var(--accent);
+}
+.focus-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.directory-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.directory-focus svg {
+  color: var(--text-3);
+}
+.community-badge.is-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .access-option {
   display: grid;

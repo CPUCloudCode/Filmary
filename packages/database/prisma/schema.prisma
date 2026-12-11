@@ -234,6 +234,7 @@ model BookWork {
   reviews BookReview[]
   listItems BookListItem[]
   adaptations MediaBookSource[]
+  communityReferences CommunityReference[]
   @@index([title])
 }
 model BookEdition {
@@ -1664,6 +1665,8 @@ model Community {
   official Boolean @default(false)
   /// GENERAL, TITLE (fan community), GENRE, CLUB (watch club) or REGION.
   kind String @default("GENERAL") @db.VarChar(12)
+  /// SCREEN (films and series), BOOKS or BOTH.
+  focus String @default("SCREEN") @db.VarChar(8)
   tags String[] @default([]) @db.VarChar(32)
   /// Interface language code of the community; null = any language.
   language String? @db.VarChar(5)
@@ -1686,10 +1689,21 @@ model Community {
   references CommunityReference[]
   reports CommunityReport[]
   image CommunityImage?
+  banner CommunityBanner?
   @@index([memberCount(sort: Desc)])
   @@index([tags], type: Gin)
   @@index([kind])
+  @@index([focus])
   @@index([createdAt(sort: Desc)])
+}
+/// Wide header picture of a community (cropped to 4:1 in the browser).
+model CommunityBanner {
+  communityId String @id @db.Uuid
+  mime String @db.VarChar(20)
+  data Bytes
+  version String @db.VarChar(16)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
 }
 /// Uploaded community picture (square, cropped in the browser, validated by header and size).
 model CommunityImage {
@@ -1848,14 +1862,17 @@ model CommunityReference {
   personTmdbId String? @db.VarChar(12)
   personName String? @db.VarChar(120)
   personImage String? @db.VarChar(200)
+  bookId String? @db.Uuid
   /// Post references to series: the post presupposes this episode (both parts or neither).
   spoilerSeason Int?
   spoilerEpisode Int?
   community Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
   post CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
   media Media? @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  book BookWork? @relation(fields: [bookId], references: [id], onDelete: Cascade)
   @@index([mediaId])
   @@index([personTmdbId])
+  @@index([bookId])
   @@index([postId])
   @@index([communityId])
 }

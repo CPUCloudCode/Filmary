@@ -6,11 +6,19 @@ import { useI18n } from '../i18n';
 import { FlairChip, threadHref } from './forum-shared';
 import { usePosts } from './forum-queries';
 
-export function ForumDiscussions({ media, person }: { media?: string; person?: string }) {
+export function ForumDiscussions({
+  media,
+  book,
+  person,
+}: {
+  media?: string;
+  book?: string;
+  person?: string;
+}) {
   const { t, tp, f } = useI18n();
-  const query = usePosts({ sort: 'top', t: 'all', media, person });
+  const query = usePosts({ sort: 'top', t: 'all', media, book, person });
   const items = query.data?.pages[0]?.items.slice(0, 5) ?? [];
-  const filter = media ? 'media=' + media : 'person=' + person;
+  const filter = media ? 'media=' + media : book ? 'book=' + book : 'person=' + person;
   return (
     <section className="detail-section forum-discussions" aria-labelledby="discussions-title">
       <div className="section-head">

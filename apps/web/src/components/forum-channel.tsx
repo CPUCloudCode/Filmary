@@ -15,13 +15,15 @@ import {
 import { Button, Dialog } from '@filmary/ui';
 import {
   accentColor,
+  type BookDetail,
   type CommunityAccent,
   type ChannelIcon as ChannelIconKey,
   type ForumChannelDetail,
   type ForumSort,
   type ForumWindow,
 } from '@filmary/contracts';
-import { ApiError } from '../lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { api, ApiError } from '../lib/api';
 import { useI18n } from '../i18n';
 import { useSession } from './providers';
 import { Avatar } from './media';
@@ -134,6 +136,7 @@ function ChannelSettings({ channel }: { channel: ForumChannelDetail }) {
             void send('/channels/' + channel.slug, 'PATCH', {
               ...form,
               kind: meta.kind,
+              focus: meta.focus,
               tags: meta.tags,
               language: meta.language,
               references: meta.references.map(referenceInput),
@@ -158,15 +161,26 @@ function ChannelSettings({ channel }: { channel: ForumChannelDetail }) {
             form={form}
             onChange={setForm}
             picture={
-              <ImageUpload
-                kind="avatar"
-                current={channel.image}
-                label={t('forum.fieldImage')}
-                hint={t('forum.pictureHint')}
-                savedMessage={t('forum.imageSaved')}
-                onUpload={(blob) => send('/channels/' + channel.slug + '/image', 'PUT', blob)}
-                onRemove={() => send('/channels/' + channel.slug + '/image', 'DELETE')}
-              />
+              <>
+                <ImageUpload
+                  kind="avatar"
+                  current={channel.image}
+                  label={t('forum.fieldImage')}
+                  hint={t('forum.pictureHint')}
+                  savedMessage={t('forum.imageSaved')}
+                  onUpload={(blob) => send('/channels/' + channel.slug + '/image', 'PUT', blob)}
+                  onRemove={() => send('/channels/' + channel.slug + '/image', 'DELETE')}
+                />
+                <ImageUpload
+                  kind="banner"
+                  current={channel.banner}
+                  label={t('forum.fieldBanner')}
+                  hint={t('forum.bannerHint')}
+                  savedMessage={t('forum.bannerSaved')}
+                  onUpload={(blob) => send('/channels/' + channel.slug + '/banner', 'PUT', blob)}
+                  onRemove={() => send('/channels/' + channel.slug + '/banner', 'DELETE')}
+                />
+              </>
             }
           />
           <CommunityMetaFields
@@ -263,7 +277,9 @@ export function ChannelPage({ slug }: { slug: string }) {
   const channel = query.data;
   return (
     <div className="forum-channel" {...accentProps(channel.accent)}>
-      <div className="channel-banner" aria-hidden="true" />
+      <div className={'channel-banner' + (channel.banner ? ' has-image' : '')} aria-hidden="true">
+        {channel.banner && <img src={channel.banner} alt="" />}
+      </div>
       <div className="container channel-head">
         <ChannelIcon channel={channel} large />
         <div className="channel-title">
@@ -276,9 +292,9 @@ export function ChannelPage({ slug }: { slug: string }) {
           </p>
           <CommunityBadges channel={channel} max={6} />
         </div>
-        <div className="channel-actions">
+        <div className="channel-actions action-row">
           {!channel.locked && !channel.ban && (channel.access === 'OPEN' || channel.role) && (
-            <Button asChild variant="secondary">
+            <Button asChild variant="secondary" size="sm">
               <Link href={'/community/submit?c=' + channel.slug}>
                 <PenSquare size={16} /> {t('forum.newPost')}
               </Link>
@@ -310,7 +326,7 @@ export function ChannelPage({ slug }: { slug: string }) {
           )}
           {channel.canModerate && <ChannelSettings channel={channel} />}
           {channel.canModerate && !!channel.openReports && (
-            <Button asChild variant="ghost" size="sm">
+            <Button asChild variant="ghost" size="sm" className="channel-reports">
               <Link href="/community/reports">
                 <Flag size={15} /> {tp('forum.openReports', channel.openReports)}
               </Link>
@@ -460,8 +476,20 @@ function ChannelFields({
   );
 }
 
+/** Temporary preview URL of a picked picture, released when it changes. */
+function useObjectUrl(blob: Blob | null) {
+  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
+  return url;
+}
+
 export function CreateChannelPage() {
-  const { t, error } = useI18n();
+  const { t, error, locale } = useI18n();
   const { session, loading } = useSession();
   const send = useForum();
   const toast = useToast();
@@ -479,13 +507,42 @@ export function CreateChannelPage() {
   const [busy, setBusy] = useState(false);
   // A picture chosen before the community exists is uploaded right after it was created.
   const [picture, setPicture] = useState<Blob | null>(null);
-  const preview = useMemo(() => (picture ? URL.createObjectURL(picture) : null), [picture]);
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview);
-    },
-    [preview],
-  );
+  const [banner, setBanner] = useState<Blob | null>(null);
+  const preview = useObjectUrl(picture);
+  const bannerPreview = useObjectUrl(banner);
+  // Started from a book page: about books and linked to that book.
+  const bookParam = useSearchParams().get('book');
+  const startBook = useQuery({
+    queryKey: ['forum-prefill', 'book', bookParam],
+    enabled: !!bookParam,
+    queryFn: () => api<BookDetail>('/books/' + bookParam),
+  });
+  useEffect(() => {
+    const book = startBook.data;
+    if (!book) return;
+    setMeta((current) =>
+      current.references.length
+        ? current
+        : {
+            ...current,
+            focus: 'BOOKS',
+            references: [
+              {
+                kind: 'book',
+                book: {
+                  id: book.id,
+                  title:
+                    book.translations[locale as keyof typeof book.translations]?.title ??
+                    book.title,
+                  authors: book.authors,
+                  coverUrl: book.coverUrl,
+                  year: book.firstPublishedYear,
+                },
+              },
+            ],
+          },
+    );
+  }, [startBook.data]);
   const suggested = form.name
     .toLowerCase()
     .normalize('NFKD')
@@ -503,6 +560,7 @@ export function CreateChannelPage() {
       meta.references.length ||
       meta.tags.length ||
       picture ||
+      banner ||
       (slugTouched && slug)
     );
   useLeaveGuard(dirty);
@@ -529,6 +587,7 @@ export function CreateChannelPage() {
       slug: value,
       ...form,
       kind: meta.kind,
+      focus: meta.focus,
       tags: meta.tags,
       language: meta.language,
       access: meta.access,
@@ -538,6 +597,10 @@ export function CreateChannelPage() {
       .then(async (channel) => {
         if (picture)
           await send('/channels/' + channel.slug + '/image', 'PUT', picture).catch(
+            (failure: unknown) => toast(error(failure), 'error'),
+          );
+        if (banner)
+          await send('/channels/' + channel.slug + '/banner', 'PUT', banner).catch(
             (failure: unknown) => toast(error(failure), 'error'),
           );
         toast(t('forum.channelCreated'));
@@ -562,15 +625,26 @@ export function CreateChannelPage() {
           form={form}
           onChange={setForm}
           picture={
-            <ImageUpload
-              kind="avatar"
-              current={preview}
-              label={t('forum.fieldImage')}
-              hint={t('forum.pictureHint')}
-              savedMessage={t('forum.imagePicked')}
-              onUpload={async (blob) => setPicture(blob)}
-              onRemove={async () => setPicture(null)}
-            />
+            <>
+              <ImageUpload
+                kind="avatar"
+                current={preview}
+                label={t('forum.fieldImage')}
+                hint={t('forum.pictureHint')}
+                savedMessage={t('forum.imagePicked')}
+                onUpload={async (blob) => setPicture(blob)}
+                onRemove={async () => setPicture(null)}
+              />
+              <ImageUpload
+                kind="banner"
+                current={bannerPreview}
+                label={t('forum.fieldBanner')}
+                hint={t('forum.bannerHint')}
+                savedMessage={t('forum.imagePicked')}
+                onUpload={async (blob) => setBanner(blob)}
+                onRemove={async () => setBanner(null)}
+              />
+            </>
           }
         />
         <div className="field">
