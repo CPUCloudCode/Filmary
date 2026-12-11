@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   BIO_MAX,
   locales,
@@ -101,6 +101,7 @@ export function SettingsPage() {
   const path = usePathname();
   const raw = params.get('section');
   const section: Section = sections.some((item) => item.id === raw) ? (raw as Section) : 'profile';
+  const layout = useRef<HTMLDivElement>(null);
   if (loading)
     return (
       <div className="container page">
@@ -135,18 +136,21 @@ export function SettingsPage() {
           </Button>
         }
       />
-      <div className="settings-layout">
+      <div className="settings-layout" ref={layout}>
         <nav className="settings-nav" aria-label={t('settings.title')}>
           {sections.map((item) => (
             <button
               key={item.id}
               type="button"
               aria-current={section === item.id ? 'page' : undefined}
-              onClick={() =>
+              onClick={() => {
                 router.replace(path + (item.id === 'profile' ? '' : '?section=' + item.id), {
                   scroll: false,
-                })
-              }
+                });
+                // A new section starts at its top, not at the old section's scroll position.
+                if ((layout.current?.getBoundingClientRect().top ?? 0) < 0)
+                  window.scrollTo({ top: 0, behavior: 'instant' });
+              }}
             >
               <item.icon size={16} aria-hidden="true" /> {t(item.key)}
             </button>

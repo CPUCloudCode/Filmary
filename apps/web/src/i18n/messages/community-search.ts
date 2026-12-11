@@ -1,6 +1,5 @@
 /** Community home: one search for communities and posts. */
 const de = {
-  'forum.customAccent': 'Eigene Farbe wählen',
   'forum.customAccentHint':
     'Eigene Farbe {value} – für gute Lesbarkeit passt Filmary Text und Knöpfe im hellen und dunklen Design automatisch an.',
   'fx.search': 'Communities und Beiträge durchsuchen',
@@ -16,7 +15,6 @@ const de = {
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
-  'forum.customAccent': 'Choose your own colour',
   'forum.customAccentHint':
     'Own colour {value} – Filmary adjusts text and buttons in light and dark mode automatically so they stay readable.',
   'fx.search': 'Search communities and posts',
@@ -31,7 +29,6 @@ const en: Messages = {
   'fx.joined': 'Member',
 };
 const fr: Messages = {
-  'forum.customAccent': 'Choisir ta propre couleur',
   'forum.customAccentHint':
     'Couleur personnalisée {value} – Filmary ajuste automatiquement texte et boutons en mode clair et sombre pour qu’ils restent lisibles.',
   'fx.search': 'Rechercher des communautés et des posts',
@@ -46,7 +43,6 @@ const fr: Messages = {
   'fx.joined': 'Membre',
 };
 const es: Messages = {
-  'forum.customAccent': 'Elegir un color propio',
   'forum.customAccentHint':
     'Color propio {value}: Filmary ajusta automáticamente textos y botones en modo claro y oscuro para que sigan siendo legibles.',
   'fx.search': 'Buscar comunidades y publicaciones',
@@ -61,7 +57,6 @@ const es: Messages = {
   'fx.joined': 'Miembro',
 };
 const it: Messages = {
-  'forum.customAccent': 'Scegli un colore personale',
   'forum.customAccentHint':
     'Colore personale {value}: Filmary adatta automaticamente testi e pulsanti in modalità chiara e scura perché restino leggibili.',
   'fx.search': 'Cerca community e post',

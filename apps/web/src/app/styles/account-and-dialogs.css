@@ -629,8 +629,23 @@
 }
 .transfer-mapping summary,
 .transfer-warnings summary,
+.transfer-undo {
+  flex-basis: 100%;
+}
 .transfer-undo summary {
   cursor: pointer;
+}
+.transfer-undo[open] {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.transfer-undo[open] > p {
+  margin: 0;
+  max-width: 72ch;
 }
 .transfer-mapping textarea {
   margin-top: 0.75rem;
