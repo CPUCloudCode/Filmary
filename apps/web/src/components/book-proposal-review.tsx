@@ -8,6 +8,7 @@ import {
   BookOpen,
   Check,
   CircleDot,
+  Clapperboard,
   Eye,
   FilePen,
   GitCompare,
@@ -21,6 +22,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { mediaHref } from '../lib/links';
 import { Button } from '@filmary/ui';
 import {
   BOOK_PROPOSAL_RULE,
@@ -591,6 +593,11 @@ export function BookProposalPage({ id }: { id: string }) {
           {item.bookId && (
             <Link href={'/books/' + item.bookId} className="text-link small review-book-link">
               <BookOpen size={14} aria-hidden="true" /> {t('books.pr.openBook')}
+            </Link>
+          )}
+          {item.media && (
+            <Link href={mediaHref(item.media)} className="text-link small review-book-link">
+              <Clapperboard size={14} aria-hidden="true" /> {t('source.openTitle')}
             </Link>
           )}
           {item.authorId && (

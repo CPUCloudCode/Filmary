@@ -57,6 +57,7 @@ import { BookGoalsService } from './goals.js';
 import { HardcoverService } from './hardcover.js';
 import { BookCoversController } from './covers.js';
 import { BookAuthorsController, BookAuthorsService } from './authors.js';
+import { MediaSourcesController, MediaSourcesService } from './media-sources.js';
 
 const isModerator = (roles: string[]) =>
   roles.some((role) => role === 'admin' || role === 'moderator');
@@ -606,6 +607,7 @@ export class BookModerationController {
     BookAuthorsController,
     BooksController,
     BookModerationController,
+    MediaSourcesController,
   ],
   providers: [
     BookProviderCache,
@@ -620,6 +622,7 @@ export class BookModerationController {
     BookGoalsService,
     HardcoverService,
     BookAuthorsService,
+    MediaSourcesService,
   ],
   exports: [HardcoverService],
 })

@@ -1,0 +1,254 @@
+/* "Based on": books a film or series adapts. */
+.media-sources-head,
+.source-teaser-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.media-sources-head h2,
+.source-teaser-head h2 {
+  margin-bottom: 2px;
+}
+.media-sources-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+.media-sources-head .button {
+  flex: none;
+}
+.source-teaser-head {
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+/* `.notice.source-notice`: beats the generic `.notice.small { margin: 0 }`. */
+.notice.source-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.source-notice svg {
+  flex: none;
+  color: var(--accent);
+}
+.source-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.source-book-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.source-book-link:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.source-book-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.source-cover {
+  flex: none;
+  width: 52px;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.source-cover img,
+.source-cover .book-cover-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.source-book-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.source-book-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+}
+.source-book-series {
+  color: var(--accent);
+  font-weight: 600;
+}
+.media-sources .book-series-section {
+  margin-top: 24px;
+}
+.source-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 18px 0 0;
+}
+.source-meta:empty {
+  display: none;
+}
+.source-history {
+  margin-top: 14px;
+}
+.source-history summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.source-history[open] summary {
+  margin-bottom: 12px;
+}
+
+/* Proposal dialog */
+.source-form {
+  display: grid;
+  gap: 18px;
+}
+.source-form-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.source-form .field-hint {
+  margin: 0 0 8px;
+}
+.source-none {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r);
+  text-align: center;
+}
+.source-picked,
+.source-hits {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.source-picked li,
+.source-hits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.source-picked .source-cover,
+.source-hits .source-cover {
+  width: 36px;
+  border-radius: 4px;
+}
+.source-picked .source-book-text,
+.source-hits .source-book-text {
+  flex: 1;
+}
+.source-picked-index {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.source-picked-actions {
+  display: flex;
+  flex: none;
+}
+.source-hits {
+  margin-top: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+.source-hits li > .button {
+  flex: none;
+}
+.source-remote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+
+/* Proposal views and the book page */
+.source-diff > p {
+  margin: 0 0 8px;
+}
+.source-diff dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.source-diff-list {
+  margin: 0;
+  padding-left: 18px;
+}
+.book-adaptations {
+  margin-top: 26px;
+}
+
+@media (max-width: 640px) {
+  .media-sources-head {
+    flex-direction: column;
+  }
+  .source-books {
+    grid-template-columns: 1fr;
+  }
+}
+.source-search {
+  position: relative;
+}
+.source-search > svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  pointer-events: none;
+}
+.source-search > svg.spin {
+  left: auto;
+  right: 14px;
+  /* The spin animation replaces the transform; centre with a margin instead. */
+  top: calc(50% - 7px);
+  transform: none;
+}
+/* Beats the global input rule, which carries three :not() selectors. */
+.source-search input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  width: 100%;
+  padding-left: 40px;
+  padding-right: 40px;
+}

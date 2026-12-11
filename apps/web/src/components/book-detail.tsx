@@ -49,6 +49,7 @@ import { CharacterPortrait, SpoilerText, withoutSpoilers } from './book-fields';
 import { characterGroup, sortCharacters, type CharacterGroup } from '../lib/book-changes';
 import { ChangeHistory } from './book-history';
 import { SeriesSection, SimilarBooks } from './book-series';
+import { BookAdaptations } from './media-sources';
 import { loginHref } from '../lib/hooks';
 import { bookHref, useCanonicalPath } from '../lib/links';
 import { useScore } from '../lib/score';
@@ -173,7 +174,7 @@ function Characters({
     </section>
   );
 }
-/** One character: portrait at full card height, name and role on top, text shortened. */
+/** One character: portrait beside name and role, long text shortened and opened in place. */
 function CharacterTile({ item }: { item: LocalizedCharacter }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -1158,6 +1159,7 @@ export function BookDetail({ id }: { id: string }) {
               )}
               <FriendsSection friends={friendItems} />
               {book.seriesRef && <SeriesSection series={book.seriesRef} current={book.id} />}
+              <BookAdaptations bookId={book.id} />
               {!book.seriesRef && related.data && book.series && (
                 <RelatedShelf
                   title={t('books.moreInSeries', { series: book.series.name })}

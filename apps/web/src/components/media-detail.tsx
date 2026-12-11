@@ -53,6 +53,7 @@ import { FriendsStreaming, OwnStreamingNotice, StreamingCountry, useStreaming } 
 import { BlindRatingNotice, TheoryCapsules } from './watch-tools';
 import { ComebackCard } from './comeback';
 import { mediaHref, useCanonicalPath } from '../lib/links';
+import { MediaSourcesTab, SourceTeaser } from './media-sources';
 import {
   DistributionSection,
   FactTags,
@@ -63,7 +64,8 @@ import {
   useViewBeacon,
 } from './media-overview';
 
-type Tab = 'overview' | 'episodes' | 'capsules' | 'ratings' | 'cast' | 'similar' | 'reviews';
+type Tab =
+  'overview' | 'episodes' | 'capsules' | 'ratings' | 'cast' | 'similar' | 'reviews' | 'source';
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   if (
     children === null ||
@@ -348,6 +350,7 @@ export function MediaDetail({ id }: { id: string }) {
     { id: 'reviews', label: t('review.title') },
     { id: 'ratings', label: t('ratings.title') },
     { id: 'similar', label: t('detail.tabSimilar') },
+    { id: 'source', label: t('source.tab') },
   ];
   const tab = tabs.some((item) => item.id === requested) ? requested : 'overview';
   const setTab = (value: Tab) =>
@@ -638,6 +641,7 @@ export function MediaDetail({ id }: { id: string }) {
                 />
               )}
               <RelationsSection mediaId={title.id} />
+              <SourceTeaser mediaId={title.id} onOpen={() => setTab('source')} />
               <PeopleSection media={title} onShowAll={() => setTab('cast')} />
               <DistributionSection media={title} />
               {title.videos.length > 0 && (
@@ -724,6 +728,7 @@ export function MediaDetail({ id }: { id: string }) {
             </>
           )}
           {tab === 'reviews' && <MediaReviews mediaId={title.id} />}
+          {tab === 'source' && <MediaSourcesTab media={title} />}
           {tab === 'episodes' && title.type === 'TV' && (
             <Seasons media={title} tracking={tracking.data} />
           )}

@@ -44,12 +44,14 @@ import { BookIngestService } from './ingest.js';
 import { rematerializeAuthor } from './author-links.js';
 import { editionCard, editionColumns, workCard, workColumns } from './serialization.js';
 import { syncProposalTicket } from './proposal-tickets.js';
+import { linkedBookIds, setLinkedBooks, withSources } from './media-source-links.js';
 
 const include = {
   work: true,
   bookAuthor: true,
   author: { select: refSelect },
   edition: { include: { isbns: true } },
+  media: { select: { id: true, title: true, type: true } },
   reviews: { include: { reviewer: { select: refSelect } }, orderBy: { createdAt: 'asc' } },
 } as const satisfies Prisma.BookContributionInclude;
 type Row = Prisma.BookContributionGetPayload<{ include: typeof include }>;
@@ -128,7 +130,10 @@ function item(row: Row): BookContributionItem {
       row.work?.title ??
       (payload.kind === 'CREATE' ? payload.fields.title : null) ??
       row.bookAuthor?.name ??
+      row.media?.title ??
       null,
+    media: row.media,
+    sources: null,
     authorId: row.bookAuthorId,
     authorName: row.bookAuthor?.name ?? null,
     revertedAt: row.revertedAt?.toISOString() ?? null,
@@ -148,6 +153,8 @@ const target = (input: BookContributionInput) => ({
         ? input.authorId
         : null,
   targetId: input.kind === 'RESTORE' ? input.contributionId : null,
+  mediaId:
+    input.kind === 'MEDIA_SOURCE' || input.kind === 'RESTORE' ? (input.mediaId ?? null) : null,
 });
 /** What a snapshot keeps: the community layer before publishing (one version back). */
 const workSnapshot = z.object({
@@ -166,7 +173,12 @@ const authorSnapshot = z.object({
   localFields: z.unknown(),
   lockedFields: z.array(z.string()),
 });
-const snapshotSchema = z.discriminatedUnion('scope', [workSnapshot, authorSnapshot]);
+const mediaSnapshot = z.object({
+  scope: z.literal('media'),
+  mediaId: z.uuid(),
+  books: z.array(z.uuid()),
+});
+const snapshotSchema = z.discriminatedUnion('scope', [workSnapshot, authorSnapshot, mediaSnapshot]);
 /** Changed fields of a published proposal, for the public history. */
 function summary(payload: BookContributionInput) {
   switch (payload.kind) {
@@ -188,6 +200,8 @@ function summary(payload: BookContributionInput) {
       return { fields: Object.keys(payload.fields), editions: 0, newEditions: 0 };
     case 'RESTORE':
       return { fields: [], editions: 0, newEditions: 0 };
+    case 'MEDIA_SOURCE':
+      return { fields: ['basedOn'], editions: 0, newEditions: 0 };
   }
 }
 const sameTarget = (a: BookContributionInput, b: BookContributionInput) =>
@@ -237,6 +251,17 @@ export class BookContributionsService {
       throw new ForbiddenException(
         'Wiederherstellen beantragt die Moderation im Änderungsverlauf.',
       );
+    if (input.kind === 'MEDIA_SOURCE') {
+      if (!(await this.db.media.count({ where: { id: input.mediaId } })))
+        throw new NotFoundException('Titel nicht gefunden.');
+      const known = await this.db.bookWork.count({ where: { id: { in: input.books } } });
+      if (known !== input.books.length)
+        throw new BadRequestException('Unbekanntes Buch. Bitte erneut auswählen.');
+      const current = await linkedBookIds(this.db, input.mediaId);
+      if (current.join() === input.books.join())
+        throw new BadRequestException('Der Vorschlag enthält keine Änderung.');
+      return;
+    }
     if (input.kind === 'EDIT_AUTHOR') {
       if (!changeSetSize(input) || !Object.keys(input.fields).length)
         throw new BadRequestException('Der Vorschlag enthält keine Änderung.');
@@ -311,7 +336,11 @@ export class BookContributionsService {
    */
   async saveDraft(userId: string, id: string | null, input: z.infer<typeof bookDraftInput>) {
     await this.checkCovers(userId, input.payload);
-    if (input.payload.kind === 'EDIT_AUTHOR' || input.payload.kind === 'RESTORE')
+    if (
+      input.payload.kind === 'EDIT_AUTHOR' ||
+      input.payload.kind === 'RESTORE' ||
+      input.payload.kind === 'MEDIA_SOURCE'
+    )
       throw new BadRequestException('Für diese Art gibt es keine Entwürfe.');
     if (input.payload.kind !== 'CREATE') {
       const exists =
@@ -402,7 +431,7 @@ export class BookContributionsService {
     // Drafts stay private, also towards moderators.
     if (!row || (row.authorId !== userId && (!moderator || row.status === 'DRAFT')))
       throw new NotFoundException('Vorschlag nicht gefunden.');
-    return item(row);
+    return (await withSources(this.db, [item(row)]))[0]!;
   }
   async list(page: number, authorId?: string, status?: BookContributionItem['status']) {
     const rows = await this.db.bookContribution.findMany({
@@ -416,7 +445,10 @@ export class BookContributionsService {
       take: 21,
       include,
     });
-    return { items: rows.slice(0, 20).map(item), nextPage: rows.length > 20 ? page + 1 : null };
+    return {
+      items: await withSources(this.db, rows.slice(0, 20).map(item)),
+      nextPage: rows.length > 20 ? page + 1 : null,
+    };
   }
   /** Pending proposals are withdrawn (kept for the record); drafts are simply deleted. */
   async withdraw(userId: string, id: string) {
@@ -468,17 +500,20 @@ export class BookContributionsService {
     const reviewer = roles.admin || roles.moderator;
     if (!row || (row.authorId !== userId && (!reviewer || row.status === 'DRAFT')))
       throw new NotFoundException('Vorschlag nicht gefunden.');
-    const value = item(row);
     const restored = row.targetId
       ? await this.db.bookContribution.findUnique({ where: { id: row.targetId }, include })
       : null;
+    const [value, target] = await withSources(this.db, [
+      item(row),
+      ...(restored ? [item(restored)] : []),
+    ]);
     return {
-      item: value,
-      target: restored ? item(restored) : null,
+      item: value!,
+      target: target ?? null,
       author: await this.author(row.authorId),
       // Moderators never review their own proposals; admins may (their approval alone publishes).
       canReview: reviewer && (row.authorId !== userId || roles.admin) && row.status === 'PENDING',
-      canPublish: reviewer && value.ready,
+      canPublish: reviewer && value!.ready,
     };
   }
   /** In-app notice for the author (respects the BOOK_PROPOSAL setting). */
@@ -713,6 +748,12 @@ export class BookContributionsService {
 
   private async snapshotOf(tx: Tx, payload: BookContributionInput) {
     if (payload.kind === 'CREATE' || payload.kind === 'RESTORE') return null;
+    if (payload.kind === 'MEDIA_SOURCE')
+      return {
+        scope: 'media' as const,
+        mediaId: payload.mediaId,
+        books: await linkedBookIds(tx, payload.mediaId),
+      };
     if (payload.kind === 'EDIT_AUTHOR') {
       const author = await tx.bookAuthor.findUnique({
         where: { id: payload.authorId },
@@ -758,7 +799,11 @@ export class BookContributionsService {
         status: 'APPROVED',
         resolvedAt: { gt: row.resolvedAt },
         ...(exceptId ? { id: { not: exceptId } } : {}),
-        ...(row.workId ? { workId: row.workId } : { bookAuthorId: row.bookAuthorId }),
+        ...(row.mediaId
+          ? { mediaId: row.mediaId }
+          : row.workId
+            ? { workId: row.workId }
+            : { bookAuthorId: row.bookAuthorId }),
       },
     });
     if (later)
@@ -785,6 +830,7 @@ export class BookContributionsService {
       contributionId: row.id,
       bookId: row.workId,
       authorId: row.bookAuthorId,
+      mediaId: row.mediaId,
       reason,
     };
     const created = await this.db.bookContribution.create({
@@ -805,7 +851,19 @@ export class BookContributionsService {
   }
   private async applyRestore(tx: Tx, contributionId: string, restoreId: string) {
     const { row, snapshot } = await this.restorable(tx, contributionId, restoreId);
-    if (snapshot.scope === 'author') {
+    if (snapshot.scope === 'media') {
+      // Books removed from the catalog since then cannot come back.
+      const known = await tx.bookWork.findMany({
+        where: { id: { in: snapshot.books } },
+        select: { id: true },
+      });
+      const ids = new Set(known.map((book) => book.id));
+      await setLinkedBooks(
+        tx,
+        snapshot.mediaId,
+        snapshot.books.filter((id) => ids.has(id)),
+      );
+    } else if (snapshot.scope === 'author') {
       await tx.bookAuthor.update({
         where: { id: snapshot.authorId },
         data: {
@@ -848,9 +906,15 @@ export class BookContributionsService {
     await tx.bookContribution.update({ where: { id: row.id }, data: { revertedAt: new Date() } });
   }
   /** Published changes of a book or author page, newest first, with the reasons given. */
-  async history(scope: { workId: string } | { authorId: string }): Promise<BookHistory> {
+  async history(
+    scope: { workId: string } | { authorId: string } | { mediaId: string },
+  ): Promise<BookHistory> {
     const where =
-      'workId' in scope ? { workId: bookId(scope.workId) } : { bookAuthorId: scope.authorId };
+      'workId' in scope
+        ? { workId: bookId(scope.workId) }
+        : 'mediaId' in scope
+          ? { mediaId: scope.mediaId }
+          : { bookAuthorId: scope.authorId };
     const rows = await this.db.bookContribution.findMany({
       where: { ...where, status: 'APPROVED' },
       orderBy: [{ resolvedAt: 'desc' }, { id: 'desc' }],
@@ -969,6 +1033,10 @@ export class BookContributionsService {
       return;
     }
     if (input.kind === 'RESTORE') return this.applyRestore(tx, input.contributionId, id);
+    if (input.kind === 'MEDIA_SOURCE') {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'media-source:' + input.mediaId}, 0))`;
+      return setLinkedBooks(tx, input.mediaId, input.books);
+    }
     if (input.kind === 'EDIT_AUTHOR') {
       const author = await tx.bookAuthor.findUnique({ where: { id: input.authorId } });
       if (!author) throw new NotFoundException('Autor:in nicht gefunden.');

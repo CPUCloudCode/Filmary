@@ -32,6 +32,7 @@ import './people.css';
 import './versus.css';
 import './profile-stats.css';
 import './color-picker.css';
+import './media-sources.css';
 import '@filmary/portal/styles.css';
 import { PortalLinksProvider } from '@filmary/portal';
 export async function generateMetadata(): Promise<Metadata> {

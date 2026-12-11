@@ -309,6 +309,8 @@ export type BookWorkFields = z.infer<typeof bookWorkFields>;
 export type BookEditionFields = z.infer<typeof bookEditionFields>;
 const workPatch = bookWorkFields.partial().refine((value) => Object.keys(value).length > 0);
 const editionPatch = bookEditionFields.partial().refine((value) => Object.keys(value).length > 0);
+/** Books one film or series can be based on (e.g. one per season). */
+export const MEDIA_SOURCE_LIMIT = 12;
 export const bookContributionInput = z.discriminatedUnion('kind', [
   z
     .object({
@@ -406,13 +408,31 @@ export const bookContributionInput = z.discriminatedUnion('kind', [
       contributionId: z.uuid(),
       bookId: z.uuid().nullable(),
       authorId: z.uuid().nullable(),
+      /** Film or series of a restored "based on" change. */
+      mediaId: z.uuid().nullable().default(null),
+      reason: text(2000).min(5),
+    })
+    .strict(),
+  /**
+   * "Based on" of a film or series: the complete new list of catalog books it adapts, in order
+   * (empty removes the link). Reviewed like book changes.
+   */
+  z
+    .object({
+      kind: z.literal('MEDIA_SOURCE'),
+      mediaId: z.uuid(),
+      books: z
+        .array(z.uuid())
+        .max(MEDIA_SOURCE_LIMIT)
+        .refine((ids) => new Set(ids).size === ids.length, 'Jedes Buch nur einmal.'),
       reason: text(2000).min(5),
     })
     .strict(),
 ]);
-/** Book a proposal is about, if any (author edits and restores of author changes have none). */
+/** Book a proposal is about, if any (author edits, "based on" changes and new books have none). */
 export function proposalBookId(input: BookContributionInput): string | null {
-  if (input.kind === 'CREATE' || input.kind === 'EDIT_AUTHOR') return null;
+  if (input.kind === 'CREATE' || input.kind === 'EDIT_AUTHOR' || input.kind === 'MEDIA_SOURCE')
+    return null;
   return input.bookId;
 }
 /** Whether an EDIT_BOOK change set changes anything at all. */
@@ -427,7 +447,7 @@ export function changeSetSize(input: BookContributionInput) {
 }
 /** Reviews of a submitted change set (pull-request style). */
 export const canRequestBookProposalChanges = (kind: string) =>
-  kind !== 'EDIT_AUTHOR' && kind !== 'RESTORE';
+  kind !== 'EDIT_AUTHOR' && kind !== 'RESTORE' && kind !== 'MEDIA_SOURCE';
 
 export const bookProposalVoteInput = z
   .object({
@@ -1051,10 +1071,33 @@ export interface BookContributionItem {
   authorId: string | null;
   authorName: string | null;
   revertedAt: string | null;
-  /** Title of the affected work, for queues and the own proposal list. */
+  /** Title of the affected work (or film/series), for queues and the own proposal list. */
   bookTitle: string | null;
+  /** Film or series of a "based on" change (or the restore of one). */
+  media: { id: string; title: string; type: 'MOVIE' | 'TV' } | null;
+  /** "Based on" change: linked books now and as proposed (null = not loaded). */
+  sources: { current: MediaSourceBook[]; proposed: MediaSourceBook[] } | null;
   decisionReason: string | null;
   updatedAt: string;
   createdAt: string;
   resolvedAt: string | null;
+}
+/** A catalog book a film or series is based on. */
+export interface MediaSourceBook {
+  id: string;
+  title: string;
+  authors: string[];
+  firstPublishedYear: number | null;
+  coverUrl: string | null;
+  seriesName: string | null;
+  seriesPosition: string | null;
+}
+/** "Based on" of a film or series with the own open proposals about it. */
+export interface MediaSources {
+  books: MediaSourceBook[];
+  lastChangedAt: string | null;
+  /** Own proposals in review or sent back (signed in only). */
+  own: { id: string; status: BookContributionItem['status'] }[];
+  /** Proposals about this title waiting for review. */
+  pending: number;
 }
