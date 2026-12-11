@@ -1,5 +1,5 @@
 'use client';
-export { api, ApiError } from './api';
+export { api, ApiError } from '@filmary/ui/api';
 export {
   PortalLink,
   PortalLinksProvider,
@@ -9,7 +9,7 @@ export {
   type PortalApp,
 } from './links';
 export { Markdown, safeMarkdownHref } from './markdown';
-export { portalBootScript, useTheme } from './theme';
+export { useTheme } from './theme';
 export { PortalProviders, useSupport, useStaff, isStaffSession } from './session';
 export { SupportShell, PageContainer } from './support-shell';
 export { StaffShell, RequirePermission } from './staff-shell';

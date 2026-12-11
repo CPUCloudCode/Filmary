@@ -13,6 +13,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
+import { SessionlessWrite } from './session-write.guard.js';
 @ApiTags('Identity')
 @Controller('auth')
 class AuthController {
@@ -59,7 +60,10 @@ class AuthController {
   ) {
     return this.auth.logout(req, res);
   }
-  @Post('backchannel') @HttpCode(204) async backchannel(@Body('logout_token') token: unknown) {
+  @SessionlessWrite()
+  @Post('backchannel')
+  @HttpCode(204)
+  async backchannel(@Body('logout_token') token: unknown) {
     await this.auth.backchannel(token);
   }
 }

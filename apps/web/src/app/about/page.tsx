@@ -32,8 +32,8 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { AboutStats } from '../../components/about';
-import { LogoMark } from '../../components/brand';
+import { AboutStats } from '../../components/support/about';
+import { LogoMark } from '../../components/shell/brand';
 import { createTranslator, type MessageKey } from '../../i18n/core';
 import { getLocale, pageTitle } from '../../i18n/server';
 

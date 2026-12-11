@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { ProfileLists } from '../../../../components/library';
-import { PageFallback } from '../../../../components/page-fallback';
+import { ProfileLists } from '../../../../components/library/library';
+import { PageFallback } from '../../../../components/shared/feedback/page-fallback';
 type Props = { params: Promise<{ username: string }> };
 export async function generateMetadata({ params }: Props) {
   return { title: '@' + (await params).username };

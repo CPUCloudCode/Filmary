@@ -1,4 +1,4 @@
-import { ProfileFavorites } from '../../../../components/profile';
+import { ProfileFavorites } from '../../../../components/profile/profile';
 type Props = { params: Promise<{ username: string }> };
 export async function generateMetadata({ params }: Props) {
   return { title: '@' + (await params).username };

@@ -739,6 +739,7 @@ model TraktHistoryExport {
 
 model HardcoverConnection {
   userId String @id @db.Uuid
+  generation String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   hardcoverUserId Int @unique
   username String @db.VarChar(100)
   avatarUrl String? @db.VarChar(1000)

@@ -18,4 +18,27 @@ BEGIN
   ASSERT NOT has_function_privilege('filmary_app', 'filmary_mail_recipient(text,text)', 'EXECUTE');
   ASSERT NOT has_table_privilege('filmary_worker', '"User"', 'SELECT');
 END $$;
+DO $$
+DECLARE fan uuid := gen_random_uuid(); channel uuid := gen_random_uuid(); thread uuid := gen_random_uuid();
+BEGIN
+  INSERT INTO "User" (id, issuer, subject, username, "displayName", "updatedAt")
+  VALUES (fan, 'https://test.invalid', fan::text, 'mail_' || substr(replace(fan::text,'-',''),1,16),
+    'Community notice fixture', now());
+  INSERT INTO "Community" (id, slug, name, access, "updatedAt")
+  VALUES (channel, 'notice_' || substr(replace(channel::text,'-',''),1,16), 'Closed notice fixture', 'REQUEST', now());
+  INSERT INTO "CommunityPost" (id, "communityId", title, body)
+  VALUES (thread, channel, 'A title', 'A body');
+  ASSERT NOT filmary_community_notice_allowed(fan, thread, NULL), 'Closed thread without membership';
+  INSERT INTO "CommunityMember" ("communityId", "userId") VALUES (channel, fan);
+  ASSERT filmary_community_notice_allowed(fan, thread, NULL), 'Membership permits a notice';
+  ASSERT NOT filmary_community_notice_allowed(fan, thread, gen_random_uuid()), 'Missing comment';
+  DELETE FROM "CommunityMember" WHERE "communityId" = channel AND "userId" = fan;
+  ASSERT NOT filmary_community_notice_allowed(fan, thread, NULL), 'Revoked membership';
+  UPDATE "Community" SET access = 'OPEN' WHERE id = channel;
+  ASSERT filmary_community_notice_allowed(fan, thread, NULL), 'Open thread';
+  UPDATE "CommunityPost" SET "removedAt" = now() WHERE id = thread;
+  ASSERT NOT filmary_community_notice_allowed(fan, thread, NULL), 'Moderated thread';
+  ASSERT has_function_privilege('filmary_worker', 'filmary_community_notice_allowed(uuid,uuid,uuid)', 'EXECUTE');
+  ASSERT NOT has_function_privilege('filmary_app', 'filmary_community_notice_allowed(uuid,uuid,uuid)', 'EXECUTE');
+END $$;
 ROLLBACK;

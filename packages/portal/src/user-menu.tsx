@@ -25,7 +25,7 @@ import {
   MenuTrigger,
 } from '@filmary/ui';
 import { APP_VERSION, staffRoles, type StaffRole } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink, usePortalLinks } from './links';
 import { isStaffSession, useOptionalStaff, useSupport } from './session';
 import { themeLabels, useTheme, type ThemePreference } from './theme';

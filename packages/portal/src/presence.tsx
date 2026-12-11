@@ -13,7 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, PenLine } from 'lucide-react';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@filmary/ui';
 import { staffAreaLabels, type StaffArea, type StaffPresence } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 import { useSupport } from './session';
 import { Avatar, cx } from './ui';

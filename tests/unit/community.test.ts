@@ -21,7 +21,7 @@ const fromWeb = createRequire(new URL('../../apps/web/package.json', import.meta
 const { createElement } = fromWeb('react') as typeof import('react');
 const { renderToStaticMarkup } = fromWeb('react-dom/server') as typeof import('react-dom/server');
 vi.mock('../../apps/web/src/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
-const { Markdown } = await import('../../apps/web/src/components/markdown.js');
+const { Markdown } = await import('../../apps/web/src/components/shared/media/markdown.js');
 const render = (text: string) => renderToStaticMarkup(createElement(Markdown, { text }));
 
 const at = (hours: number) => new Date(Date.UTC(2026, 10, 1) + hours * 3_600_000);

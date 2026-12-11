@@ -138,9 +138,7 @@ Listeneinträge und Follows werden mit dem Stand des letzten Syncs verglichen
 übernommen werden. Hardcovers automatische Liste „Owned“ wird übersprungen.
 
 **Datenschutz:** Importierte Einträge, Listen und Rezensionen starten in Filmary privat;
-importierte Rezensionen sind Entwürfe. Nach Hardcover gehen nur veröffentlichte Rezensionen,
-neue Einträge mit der Filmary-Sichtbarkeit (öffentlich/Freund:innen/privat → Public/Followers/
-Private). Private Notizen verlassen Filmary nie. Follows werden nur zwischen Personen gespiegelt,
+importierte Rezensionen sind Entwürfe. Nach Hardcover gehen nur veröffentlichte Rezensionen mit öffentlicher Profil-, Bibliotheks-, Eintrags- und Rezensionsfreigabe. Neue Einträge werden mit der Filmary-Sichtbarkeit (öffentlich/Freund:innen/privat → Public/Followers/Private) übertragen. Private Notizen verlassen Filmary nie. Follows werden nur zwischen Personen gespiegelt,
 die beide Hardcover verbunden und Follows nicht abgeschaltet haben; Blocks verhindern sie. Status,
 Rezensionen oder Bibliotheken anderer Hardcover-Nutzer:innen importiert Filmary nicht (Hardcover-
 API-Bedingungen). Kontoexport enthält Listen, Ziele und die Verbindung ohne Tokens.

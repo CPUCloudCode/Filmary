@@ -3,6 +3,8 @@ import type { Locale, NotificationType } from '@filmary/contracts';
 /** Rendered e-mail; the worker only delivers it and never reads personal data itself. */
 export interface MailJob {
   recipientId?: string;
+  postId?: string;
+  commentId?: string;
   /** Personal invitation for someone without an account (job name PARTY_INVITE). */
   inviteeId?: string;
   to: string;

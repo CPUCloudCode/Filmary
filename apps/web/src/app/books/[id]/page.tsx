@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { BookRoute } from '../../../components/ref-route';
-import { PageFallback } from '../../../components/page-fallback';
+import { BookRoute } from '../../../components/catalog/ref-route';
+import { PageFallback } from '../../../components/shared/feedback/page-fallback';
 import { pageTitle } from '../../../i18n/server';
 
 export const generateMetadata = () => pageTitle('books.kind');

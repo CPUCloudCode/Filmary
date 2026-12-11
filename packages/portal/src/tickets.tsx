@@ -20,7 +20,7 @@ import {
   type SupportPage,
   type SupportTicket,
 } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink, usePortalNavigate } from './links';
 import { Markdown } from './markdown';
 import { useSupport } from './session';

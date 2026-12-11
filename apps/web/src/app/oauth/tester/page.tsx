@@ -1,4 +1,4 @@
-import { DeveloperInteraction } from '../../../components/developer-interaction';
+import { DeveloperInteraction } from '../../../components/developer/developer-interaction';
 import { pageTitle } from '../../../i18n/server';
 
 export const generateMetadata = async () => ({

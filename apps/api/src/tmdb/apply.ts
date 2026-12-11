@@ -1,5 +1,6 @@
 import type { Prisma } from '@filmary/database';
 import { TmdbError } from '@filmary/metadata';
+import { writeSyncedMediaEntry } from '../sync/media-entry.js';
 import {
   fields,
   emptyState,
@@ -198,30 +199,14 @@ export async function applyTask(context: SyncContext, task: Task) {
           : plan.next.watchlist
             ? 'PLANNING'
             : null;
-      if (current) {
-        const result = await tx.userMediaEntry.updateMany({
-          where: {
-            id: current.id,
-            updatedAt: current.updatedAt,
-            rating: current.rating,
-            favorite: current.favorite,
-            status: current.status,
-          },
-          data: { rating: plan.next.rating, favorite: plan.next.favorite, status },
-        });
-        if (result.count !== 1) throw new StalePlan();
-      } else if (plan.next.rating !== null || plan.next.favorite || plan.next.watchlist) {
-        await tx.userMediaEntry.create({
-          data: {
-            userId: run.userId,
-            mediaId: plan.mediaId,
-            rating: plan.next.rating,
-            favorite: plan.next.favorite,
-            status,
-            visibility: 'PRIVATE',
-          },
-        });
-      }
+      const written = await writeSyncedMediaEntry(
+        tx,
+        { userId: run.userId, mediaId: plan.mediaId },
+        current,
+        { rating: plan.next.rating, favorite: plan.next.favorite, status },
+        plan.next.rating !== null || plan.next.favorite || plan.next.watchlist,
+      );
+      if (!written) throw new StalePlan();
     }
     const snapshot: Snapshot = plan.previous
       ? structuredClone(plan.previous)

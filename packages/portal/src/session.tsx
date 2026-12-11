@@ -11,7 +11,7 @@ import {
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import type { Session, StaffIdentity } from '@filmary/contracts';
-import { api, ApiError } from './api';
+import { api, ApiError } from '@filmary/ui/api';
 import { Dialog } from '@filmary/ui';
 import { PortalLinksProvider, type PortalApp } from './links';
 import { useAccent } from './theme';

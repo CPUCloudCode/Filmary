@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { OpenBook } from '../../../../../components/open-book';
-import { PageFallback } from '../../../../../components/page-fallback';
+import { OpenBook } from '../../../../../components/books/open-book';
+import { PageFallback } from '../../../../../components/shared/feedback/page-fallback';
 
 export default async function Page({
   params,

@@ -1,5 +1,4 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { Redis } from 'ioredis';
 import type {
   BookCommunityStats,
   BookFriendEntry,
@@ -8,13 +7,17 @@ import type {
   readingStatus,
 } from '@filmary/contracts';
 import type { z } from 'zod';
-import { CACHE, DB, type PrismaClient } from '../platform.js';
+import { DB, type PrismaClient } from '../platform.js';
 import { privacyOf, refSelect, restrictVisibility, toRef, visibleTo } from '../users/access.js';
+import {
+  MIN_STATISTICS_MEMBERS,
+  publicStatisticsUser,
+  ratingDistribution,
+} from '../users/public-statistics.js';
 import { bookId } from './catalog.js';
 import { workCard } from './serialization.js';
+import { publicBookEntries, publishedBookReviews } from './visibility.js';
 
-/** Same rule as films: aggregates appear only once at least five people contributed. */
-export const BOOK_COMMUNITY_THRESHOLD = 5;
 type Status = z.infer<typeof readingStatus>;
 
 /**
@@ -23,10 +26,7 @@ type Status = z.infer<typeof readingStatus>;
  */
 @Injectable()
 export class BookSocialService {
-  constructor(
-    @Inject(DB) private readonly db: PrismaClient,
-    @Inject(CACHE) private readonly redis: Redis,
-  ) {}
+  constructor(@Inject(DB) private readonly db: PrismaClient) {}
   private async exists(id: string) {
     const work = await this.db.bookWork.findUnique({ where: { id: bookId(id) } });
     if (!work) throw new NotFoundException('Buch nicht gefunden.');
@@ -35,54 +35,47 @@ export class BookSocialService {
   /** Anonymous aggregates; individual entries are never revealed. */
   async community(id: string): Promise<BookCommunityStats> {
     await this.exists(id);
-    const [statuses, favorites, ratings, readers, reviews] = await this.db.$transaction([
-      this.db.bookEntry.groupBy({
-        by: ['status'],
-        where: { workId: id },
-        _count: { _all: true },
-        orderBy: { status: 'asc' },
-      }),
-      this.db.bookEntry.count({ where: { workId: id, favorite: true } }),
-      this.db.bookEntry.findMany({
-        where: { workId: id, rating: { not: null } },
-        select: { rating: true },
-      }),
-      this.db.bookEntry.count({ where: { workId: id } }),
-      this.db.bookReview.count({ where: { workId: id, published: true, hiddenAt: null } }),
-    ]);
-    const available = readers >= BOOK_COMMUNITY_THRESHOLD;
-    const scored = ratings.length;
-    const showScores = scored >= BOOK_COMMUNITY_THRESHOLD;
-    const mean = showScores ? ratings.reduce((sum, row) => sum + row.rating!, 0) / scored : null;
-    // Bayesian average towards the mean of all book ratings (prior weight: 10 ratings).
-    let prior: number | null = null;
-    if (showScores) {
-      const cached = await this.redis.get('books:rating-mean:v1').catch(() => null);
-      prior = cached ? Number(cached) : null;
-      if (prior === null || !Number.isFinite(prior)) {
-        prior = Number(
-          (
+    const where = { workId: id, ...publicBookEntries };
+    const [statuses, favorites, ratings, reviews] = await this.db.$transaction(
+      [
+        this.db.bookEntry.groupBy({
+          by: ['status'],
+          where,
+          _count: { _all: true },
+          orderBy: { status: 'asc' },
+        }),
+        this.db.bookEntry.count({ where: { ...where, favorite: true } }),
+        this.db.bookEntry.groupBy({
+          by: ['rating'],
+          where: { ...where, rating: { not: null } },
+          _count: { _all: true },
+        }),
+        this.db.bookReview.count({
+          where: { AND: [publishedBookReviews(id), { author: publicStatisticsUser }] },
+        }),
+      ],
+      { isolationLevel: 'RepeatableRead' },
+    );
+    const readers = statuses.reduce((sum, row) => sum + row._count._all, 0);
+    const available = readers >= MIN_STATISTICS_MEMBERS;
+    const { scored, mean, scores } = ratingDistribution(ratings);
+    // The global prior uses the same public audience as an individual book.
+    const prior =
+      mean === null
+        ? null
+        : ((
             await this.db.bookEntry.aggregate({
-              where: { rating: { not: null } },
+              where: { ...publicBookEntries, rating: { not: null } },
               _avg: { rating: true },
             })
-          )._avg.rating ?? 70,
-        );
-        await this.redis.set('books:rating-mean:v1', String(prior), 'EX', 3600).catch(() => {});
-      }
-    }
-    const buckets = new Map<number, number>();
-    for (const { rating } of ratings) {
-      const bucket = Math.min(100, Math.max(10, Math.ceil(rating! / 10) * 10));
-      buckets.set(bucket, (buckets.get(bucket) ?? 0) + 1);
-    }
+          )._avg.rating ?? 70);
     return {
-      threshold: BOOK_COMMUNITY_THRESHOLD,
+      threshold: MIN_STATISTICS_MEMBERS,
       available,
       readers: available ? readers : 0,
       favorites: available ? favorites : 0,
-      reviews,
-      scored: showScores ? scored : 0,
+      reviews: reviews >= MIN_STATISTICS_MEMBERS ? reviews : 0,
+      scored,
       meanScore: mean === null ? null : Math.round(mean),
       weightedScore:
         mean === null || prior === null
@@ -91,15 +84,10 @@ export class BookSocialService {
       statuses: available
         ? statuses.map((row) => ({
             status: row.status as Status,
-            count: (row._count as { _all: number })._all,
+            count: row._count._all,
           }))
         : [],
-      scores: showScores
-        ? Array.from({ length: 10 }, (_, index) => (index + 1) * 10).map((bucket) => ({
-            bucket,
-            count: buckets.get(bucket) ?? 0,
-          }))
-        : [],
+      scores,
     };
   }
   /**

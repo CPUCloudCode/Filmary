@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./theme-boot": "./src/theme-boot.ts",
     "./styles.css": "./src/styles.css",
     "./base.css": "./src/base.css"
   },

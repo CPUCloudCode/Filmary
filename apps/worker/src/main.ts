@@ -91,6 +91,8 @@ worker.on('error', (error) => log.error({ errorType: error.name }, 'Worker error
  */
 type MailJob = {
   recipientId?: string;
+  postId?: string;
+  commentId?: string;
   /** Personal invitation for someone without an account (PARTY_INVITE). */
   inviteeId?: string;
   supportTicketId?: string;
@@ -140,6 +142,14 @@ const mailer = transport
           const [recipient] = await db.$queryRaw<{ id: string | null }[]>`
             SELECT filmary_mail_recipient(${to}, ${job.name}) AS id`;
           if (recipient?.id !== job.data.recipientId) return;
+        }
+        if (job.name === 'POST_REPLY' || job.name === 'COMMENT_REPLY' || job.name === 'MENTION') {
+          if (!job.data.postId) return; // Old jobs have no thread to authorize at delivery.
+          const [thread] = await db.$queryRaw<{ allowed: boolean }[]>`
+            SELECT filmary_community_notice_allowed(
+              ${job.data.recipientId}::uuid, ${job.data.postId}::uuid, ${job.data.commentId ?? null}::uuid
+            ) AS allowed`;
+          if (!thread?.allowed) return;
         }
         await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
       },

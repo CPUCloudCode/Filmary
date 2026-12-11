@@ -13,9 +13,10 @@ import type {
 } from '@filmary/contracts';
 import type { Prisma } from '@filmary/database';
 import { DB, type PrismaClient } from '../platform.js';
-import { privacyOf, refSelect, restrictVisibility, toRef, visibleTo } from '../users/access.js';
+import { refSelect, toRef, visibleTo } from '../users/access.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { bookConflict, bookId } from './catalog.js';
+import { bookReviewVisibility, publishedBookReviews } from './visibility.js';
 
 const include = { author: { select: refSelect } } as const;
 type Review = Prisma.BookReviewGetPayload<{ include: typeof include }>;
@@ -34,12 +35,7 @@ export class BookReviewsService {
       .map((row) => ({
         id: row.authorId,
         reviewId: row.id,
-        visibility: restrictVisibility(
-          row.author.visibility,
-          privacyOf(row.author.privacy).library,
-          row.visibility,
-          entryFor(row)?.visibility ?? 'PRIVATE',
-        ),
+        visibility: bookReviewVisibility(row.author, row.visibility, entryFor(row)?.visibility),
       }));
     const allowed = new Set(
       (await visibleTo(this.db, viewerId, candidates)).map((row) => row.reviewId),
@@ -68,7 +64,7 @@ export class BookReviewsService {
     )
       throw new NotFoundException();
     const rows = await this.db.bookReview.findMany({
-      where: { workId, published: true, hiddenAt: null },
+      where: publishedBookReviews(workId, viewerId),
       include,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: (page - 1) * 20,

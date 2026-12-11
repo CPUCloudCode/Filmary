@@ -1,4 +1,4 @@
-import { BookProposalPage } from '../../../../components/book-proposal-review';
+import { BookProposalPage } from '../../../../components/books/contributions/book-proposal-review';
 import { pageTitle } from '../../../../i18n/server';
 
 export const generateMetadata = () => pageTitle('books.pr.title');

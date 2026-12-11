@@ -43,6 +43,7 @@ import { mediaCard, mediaInclude } from '@filmary/metadata';
 import { CACHE, DB, ENV, type Environment, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
+import { SessionlessWrite } from '../auth/session-write.guard.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { buildCalendar, icalLabels } from '../calendar/ical.js';
 import { requestLanguage, requestLocale } from '../i18n.js';
@@ -1036,6 +1037,7 @@ class InvitesController {
     return this.parties.inviteView(token, session?.userId ?? null, requestLanguage(req));
   }
   /** Answer, date suggestion and/or poll votes; the shared link needs a name. */
+  @SessionlessWrite()
   @Post(':token/response')
   @HttpCode(200)
   @Header('cache-control', 'no-store')

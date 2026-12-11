@@ -4,15 +4,13 @@ import { Redis } from 'ioredis';
 import type { LibraryStats, Visibility } from '@filmary/contracts';
 import { localDay } from '../tracking/progress.js';
 import { DB, ENV, LOG, type Environment, type Logger, type PrismaClient } from '../platform.js';
-import type { LibraryService } from './library.module.js';
+import { LibraryStatsService } from './library-stats.service.js';
 
 const QUEUE = 'filmary-user-stats';
-/** `LibraryService` under its own token: avoids a runtime import cycle with library.module. */
-export const STATS_SOURCE = Symbol('STATS_SOURCE');
 /** Changes within this window are refreshed together. */
 const DEBOUNCE_MS = 5000;
 type Options = { publicOnly?: boolean; type?: 'MOVIE' | 'TV'; audience?: Visibility[] };
-type Source = Awaited<ReturnType<LibraryService['statsSource']>>;
+type Source = Awaited<ReturnType<LibraryStatsService['statsSource']>>;
 
 /** Snapshot key: who looks (owner or which audience), which media type, which language. */
 /** Bumped when `LibraryStats` gains fields, so older snapshots are rebuilt instead of served. */
@@ -38,7 +36,7 @@ export class StatsCache implements OnModuleInit, OnModuleDestroy {
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(ENV) private readonly env: Environment,
     @Inject(LOG) private readonly log: Logger,
-    @Inject(STATS_SOURCE) private readonly library: LibraryService,
+    @Inject(LibraryStatsService) private readonly library: LibraryStatsService,
   ) {}
 
   onModuleInit() {

@@ -1,5 +1,30 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import type { Prisma } from '@filmary/database';
+import type { AuthSession } from '../auth/auth.service.js';
+
+export type CommunityViewer = Pick<AuthSession, 'userId' | 'roles'> | null;
+
+/** App staff have an additional read grant in official communities. */
+export const isStaff = (viewer: CommunityViewer) =>
+  !!viewer?.roles.some(
+    (role) => role === 'admin' || role === 'moderator' || role === 'community_expert',
+  );
+
+export function communityReadScope(
+  userId: string | null,
+  staff = false,
+): Prisma.CommunityWhereInput {
+  return {
+    OR: [
+      { access: 'OPEN' },
+      ...(staff ? [{ official: true }] : []),
+      ...(userId ? [{ members: { some: { userId } } }] : []),
+    ],
+  };
+}
+
+export const liveCommunityContent = { deletedAt: null, removedAt: null } as const;
 
 /** A declined join request blocks a new one for a week. */
 export const REQUEST_COOLDOWN_MS = 7 * 86_400_000;

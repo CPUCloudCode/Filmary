@@ -35,4 +35,16 @@ BEGIN
     RAISE EXCEPTION 'Referenced metadata missing';
   END IF;
 END $$;
+RESET ROLE;
+DO $$
+DECLARE owner_id uuid; public_id uuid := gen_random_uuid(); private_id uuid := gen_random_uuid();
+BEGIN
+  SELECT f.owner_id INTO STRICT owner_id FROM book_export_fixture f;
+  INSERT INTO "BookCoverUpload" (id,"uploaderId",mime,width,height,data,published)
+  VALUES (public_id, owner_id, 'image/png', 256, 256, '\x0011', true),
+    (private_id, owner_id, 'image/png', 256, 256, '\x0011', false);
+  DELETE FROM "User" WHERE id = owner_id;
+  ASSERT NOT EXISTS (SELECT FROM "BookCoverUpload" WHERE id = private_id), 'Private cover retained after account deletion';
+  ASSERT EXISTS (SELECT FROM "BookCoverUpload" WHERE id = public_id AND "uploaderId" IS NULL), 'Published catalog cover deleted';
+END $$;
 ROLLBACK;

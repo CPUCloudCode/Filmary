@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isBookCoverUrl, pageRef, parseRef } from '@filmary/contracts';
-import { api, ApiError } from './api';
+import { api, ApiError } from '@filmary/ui/api';
 
 /**
  * Readable address of a film or series page under its section: `/movies/5923f600-dune`,

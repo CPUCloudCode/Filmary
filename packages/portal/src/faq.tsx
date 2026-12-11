@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { Dialog } from '@filmary/ui';
 import { APP_VERSION, type Faq } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 import { Markdown } from './markdown';
 import { useSupport } from './session';

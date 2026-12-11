@@ -115,7 +115,7 @@ class UsersController {
     const access = await sectionAccess(this.db, viewerId, owner);
     if (section && !access[section])
       throw new ForbiddenException('Dieser Bereich ist nicht für dich freigegeben.');
-    return { owner, viewerId, isSelf: owner.id === viewerId, access };
+    return { owner, viewerId, isSelf: owner.id === viewerId, access, session };
   }
   @Get()
   @ApiQuery({ name: 'q', required: false })
@@ -816,10 +816,11 @@ class UsersController {
     @Req() req: Request,
     @Param('username') username: string,
   ): Promise<MilestoneSummary> {
-    const { owner, viewerId, isSelf, access } = await this.owner(req, username, 'stats');
+    const { owner, viewerId, isSelf, access, session } = await this.owner(req, username, 'stats');
     return this.milestones.summary(owner.id, {
       publicOnly: !isSelf,
       audience: await entryAudience(this.db, viewerId, owner.id),
+      viewer: session,
       lists: access.lists,
       social: access.social,
     });

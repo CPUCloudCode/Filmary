@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ManagedRoadmap } from '../../components/support-public';
+import { ManagedRoadmap } from '../../components/support/support-public';
 import {
   ArrowRight,
   BarChart3,

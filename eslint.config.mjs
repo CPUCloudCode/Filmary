@@ -24,6 +24,32 @@ export default ts.config(
     },
   },
   {
+    files: ['apps/{web,staff,support}/src/**/*.{ts,tsx}', 'packages/{portal,ui}/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@filmary/database',
+                '@filmary/database/**',
+                '@filmary/metadata',
+                '@filmary/metadata/**',
+                '@prisma/**',
+                'openid-client',
+                '**/apps/api/**',
+                '**/packages/database/**',
+              ],
+              message:
+                'Browser-Anwendungen greifen über /api und die gemeinsamen Verträge auf Fachdaten zu.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.{mjs,js}'],
     languageOptions: {
       globals: {

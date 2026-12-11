@@ -111,17 +111,37 @@ export class HardcoverUserClient {
     private readonly token: () => Promise<string>,
     private readonly interval = 1100,
     readonly budget = 400,
+    readonly assertActive: () => Promise<void> = async () => {},
   ) {}
-  async query<T>(query: string, variables: Record<string, unknown>, schema: z.ZodType<T>) {
+  async query<T>(
+    query: string,
+    variables: Record<string, unknown>,
+    schema: z.ZodType<T>,
+  ): Promise<T>;
+  async query<T>(
+    query: string,
+    variables: Record<string, unknown>,
+    schema: z.ZodType<T>,
+    permitted: () => Promise<boolean>,
+  ): Promise<T | null>;
+  async query<T>(
+    query: string,
+    variables: Record<string, unknown>,
+    schema: z.ZodType<T>,
+    permitted?: () => Promise<boolean>,
+  ): Promise<T | null> {
     if (this.calls >= this.budget) throw new HardcoverRateLimit('budget');
     const wait = this.last + this.interval - Date.now();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    await this.assertActive();
+    const token = await this.token();
+    if (permitted && !(await permitted())) return null;
     this.last = Date.now();
     this.calls++;
     const response = await fetch(HARDCOVER_OAUTH.graphql, {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer ' + (await this.token()),
+        Authorization: 'Bearer ' + token,
         'Content-Type': 'application/json',
         Accept: 'application/json',
         'User-Agent': BOOK_USER_AGENT + ' account-sync',
@@ -137,6 +157,7 @@ export class HardcoverUserClient {
       errors?: { message?: string }[];
       error?: string;
     };
+    await this.assertActive();
     if (!response.ok || raw.errors || !raw.data)
       throw new Error(
         'HARDCOVER_' +
