@@ -190,7 +190,7 @@ test('books rate by criteria; the overall score can follow them and asks before 
     await expect(read).toContainText('Bücher beendet');
     await expect(read.getByRole('link', { name: /E2E Kriterienbuch A/ })).toHaveAttribute(
       'href',
-      '/books/' + first,
+      new RegExp(`^/books/${first.slice(0, 8)}-e2e-kriterienbuch-a`),
     );
     await read.screenshot({ path: 'test-results/year-review-books.png' });
   } finally {
