@@ -42,9 +42,16 @@
   font-size: 17px;
 }
 .empty-text {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
   color: var(--text-2);
   max-width: 54ch;
   font-size: 14.5px;
+}
+/* Buttons placed in the text block get the same distance as .empty-action. */
+.empty-text > .button {
+  margin-top: 8px;
 }
 .empty-action {
   margin-top: 8px;

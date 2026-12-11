@@ -232,6 +232,10 @@
   display: flex;
   gap: 8px;
 }
+.calendar-feed .feed-url > .button {
+  height: auto;
+  min-height: 40px;
+}
 .calendar-feed .feed-url input {
   flex: 1;
   min-width: 0;
