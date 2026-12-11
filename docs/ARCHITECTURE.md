@@ -101,7 +101,7 @@ Ein Provider-Adapter verwendet ausschließlich einen serverseitigen Bearer-Token
 
 ### Watch-Kalender (12. November 2026)
 
-`/calendar` (API `/api/calendar/week|season|releases`) liest ausschließlich vorberechnete Tabellen; ein Aufruf löst keine TMDB- oder TVmaze-Anfrage aus. Die Queue `filmary-calendar` im Worker (Concurrency 1, hinter dem gemeinsamen TMDB-Limit) füllt sie:
+`/calendar` (API `/api/calendar/week|season|releases`) liest ausschließlich vorberechnete Tabellen; ein Aufruf löst keine TMDB- oder TVmaze-Anfrage aus. Die Queue `filmary-calendar` im Worker (Concurrency 1, hinter dem gemeinsamen TMDB-Limit) füllt sie. Gezielte Anforderungen der API (neue Serien und Filme, ein neues Land) laufen über die eigene Queue `filmary-calendar-requests`, damit sie nicht hinter einem langen geplanten Lauf warten; beide teilen dasselbe TMDB-Limit:
 
 - **Serien** (alle 6 h): verfolgte Serien (Schaue ich, Rewatch, Geplant, Pausiert) über die personenfreie Aggregat-Ansicht `LibraryMediaSignal`; Details plus Episoden der letzten und nächsten Staffel. Neu hinzugefügte Serien fordert die API gezielt an (deduplizierte Job-ID), `Media.calendarCheckedAt` markiert den Stand.
 - **Uhrzeiten** (optional, `TVMAZE_ENABLED`): TVmaze-Zuordnung über IMDb-/TVDB-ID (`Media.tvmazeId`), genaue Sendezeit in `Episode.airsAt`. Übernommen nur bei bekannter Uhrzeit und Datumsabweichung ≤ 1 Tag; gesendet werden nur Serien-IDs. Ohne Uhrzeit gilt das TMDB-Datum. Eine genaue Uhrzeit bestimmt den Kalendertag in der Zeitzone des Kontos.

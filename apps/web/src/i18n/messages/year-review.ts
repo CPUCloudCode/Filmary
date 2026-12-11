@@ -38,6 +38,11 @@ const de = {
     'Markiere Folgen oder Filme als gesehen – dein Rückblick füllt sich von selbst.',
   'year.unknownRuntime':
     '{count} Sichtung ohne bekannte Laufzeit zählt mit 0 Minuten.|{count} Sichtungen ohne bekannte Laufzeit zählen mit 0 Minuten.',
+  'year.undated':
+    'Nicht enthalten: {what} ohne Sichtungsdatum, z. B. aus Importen oder als „gesehen“ ohne Datum eingetragen. Sie gehören zu keinem Jahr.',
+  'year.undatedMovies': '{count} Film|{count} Filme',
+  'year.undatedEpisodes': '{count} Folge|{count} Folgen',
+  'year.undatedAnd': ' und ',
   'year.note':
     'Berechnet aus deinen datierten Sichtungen in deiner Zeitzone ({timezone}). Nachgetragene Sichtungen ohne echtes Datum zählen nicht. Bewertungen sind deine aktuellen Werte.',
   'year.teaser': 'Dein Jahr {year}',
@@ -84,6 +89,11 @@ const en: Messages = {
   'year.emptyHint': 'Mark episodes or films as watched – your review fills up by itself.',
   'year.unknownRuntime':
     '{count} viewing without a known runtime counts as 0 minutes.|{count} viewings without a known runtime count as 0 minutes.',
+  'year.undated':
+    'Not included: {what} without a viewing date, e.g. from imports or marked as watched without a date. They belong to no year.',
+  'year.undatedMovies': '{count} film|{count} films',
+  'year.undatedEpisodes': '{count} episode|{count} episodes',
+  'year.undatedAnd': ' and ',
   'year.note':
     'Calculated from your dated viewings in your time zone ({timezone}). Catch-up entries without a real date are not counted. Scores are your current values.',
   'year.teaser': 'Your {year}',
@@ -130,6 +140,11 @@ const fr: Messages = {
     'Marque des épisodes ou des films comme vus – ta rétrospective se remplit toute seule.',
   'year.unknownRuntime':
     '{count} visionnage sans durée connue compte pour 0 minute.|{count} visionnages sans durée connue comptent pour 0 minute.',
+  'year.undated':
+    'Non inclus : {what} sans date de visionnage, par exemple importés ou marqués comme vus sans date. Ils n’appartiennent à aucune année.',
+  'year.undatedMovies': '{count} film|{count} films',
+  'year.undatedEpisodes': '{count} épisode|{count} épisodes',
+  'year.undatedAnd': ' et ',
   'year.note':
     'Calculé à partir de tes visionnages datés dans ton fuseau horaire ({timezone}). Les ajouts sans date réelle ne sont pas comptés. Les notes sont tes valeurs actuelles.',
   'year.teaser': 'Ton année {year}',
@@ -175,6 +190,11 @@ const es: Messages = {
   'year.emptyHint': 'Marca episodios o películas como vistos: tu resumen se llenará solo.',
   'year.unknownRuntime':
     '{count} visionado sin duración conocida cuenta como 0 minutos.|{count} visionados sin duración conocida cuentan como 0 minutos.',
+  'year.undated':
+    'No incluido: {what} sin fecha de visionado, por ejemplo importados o marcados como vistos sin fecha. No pertenecen a ningún año.',
+  'year.undatedMovies': '{count} película|{count} películas',
+  'year.undatedEpisodes': '{count} episodio|{count} episodios',
+  'year.undatedAnd': ' y ',
   'year.note':
     'Calculado con tus visionados con fecha en tu zona horaria ({timezone}). No se cuentan las entradas añadidas sin fecha real. Las puntuaciones son tus valores actuales.',
   'year.teaser': 'Tu {year}',
@@ -220,6 +240,11 @@ const it: Messages = {
   'year.emptyHint': 'Segna episodi o film come visti: il riepilogo si riempie da solo.',
   'year.unknownRuntime':
     '{count} visione senza durata nota conta 0 minuti.|{count} visioni senza durata nota contano 0 minuti.',
+  'year.undated':
+    'Non inclusi: {what} senza data di visione, ad esempio importati o segnati come visti senza data. Non appartengono a nessun anno.',
+  'year.undatedMovies': '{count} film|{count} film',
+  'year.undatedEpisodes': '{count} episodio|{count} episodi',
+  'year.undatedAnd': ' e ',
   'year.note':
     'Calcolato dalle tue visioni con data nel tuo fuso orario ({timezone}). Le aggiunte senza data reale non sono conteggiate. I voti sono i tuoi valori attuali.',
   'year.teaser': 'Il tuo {year}',

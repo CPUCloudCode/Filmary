@@ -100,7 +100,13 @@ describe('sharing with friends', () => {
   it('takes up to 20 distinct friends and a short note', () => {
     expect(
       shareInput.parse({ kind: 'media', target: id, recipients: ['lisa_1', 'lisa_1'] }),
-    ).toEqual({ kind: 'media', target: id, recipients: ['lisa_1'], message: '' });
+    ).toEqual({
+      kind: 'media',
+      target: id,
+      recipients: ['lisa_1'],
+      message: '',
+      recommend: false,
+    });
     expect(
       shareInput.safeParse({
         kind: 'user',

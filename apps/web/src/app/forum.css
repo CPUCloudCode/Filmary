@@ -1475,10 +1475,10 @@
 .report-target {
   display: grid;
   gap: 4px;
-  padding: 10px 12px;
-  border-left: 3px solid var(--danger);
-  border-radius: 8px;
-  background: var(--surface-2);
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--line));
+  border-radius: var(--r-lg);
+  background: var(--danger-soft);
   color: var(--text);
 }
 .report-target span {

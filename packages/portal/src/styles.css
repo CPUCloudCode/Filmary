@@ -555,7 +555,6 @@ a.sp-version-chip:hover {
   width: 17px;
   height: 17px;
   margin: 0;
-  accent-color: var(--accent-strong);
   flex: none;
 }
 .sp-form-foot {
@@ -2860,7 +2859,7 @@ a.sp-person-link:hover {
   background: var(--danger-soft);
 }
 :is(.sp-app, .sp-staff) .sp-reason input {
-  accent-color: var(--danger);
+  --check: var(--danger);
 }
 .sp-report-box {
   padding: 14px;

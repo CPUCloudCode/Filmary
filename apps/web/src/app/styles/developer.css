@@ -488,55 +488,12 @@
 }
 
 .developer-choice input {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  appearance: none;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+  margin-top: 1px;
 }
 
-.developer-choice input::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--on-accent);
-  scale: 0;
-  transition: scale 0.15s;
-}
-
-.developer-choice input[type='checkbox'] {
-  border-radius: 5px;
-}
-
-.developer-choice input[type='checkbox']::after {
-  width: 10px;
-  height: 10px;
-  border-radius: 0;
-  /* A drawn check mark instead of the browser's own glyph. */
-  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 26%, 86% 12%, 38% 72%);
-}
-
-.developer-choice input:checked {
-  border-color: var(--accent-strong);
-  background: var(--accent-strong);
-}
-
-.developer-choice input:checked::after {
-  scale: 1;
-}
-
+/* The whole card shows the focus ring. */
 .developer-choice input:focus-visible {
-  outline: none;
+  box-shadow: none;
 }
 
 .developer-choice > span {
@@ -582,18 +539,18 @@
 
 .developer-warning,
 .developer-callout {
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--st-planning);
-  border-radius: var(--r);
-  background: var(--surface-2);
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--st-paused) 26%, var(--line));
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--st-paused) 8%, var(--surface));
   color: var(--text-2);
   font-size: 13.5px;
   line-height: 1.5;
 }
 
 .developer-callout {
-  border-left-color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 
 /* Consent and invitation pages */

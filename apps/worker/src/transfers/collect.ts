@@ -29,11 +29,22 @@ export function titleKey(ref: TitleRef) {
   );
 }
 
-/** Validates an instant and returns it as ISO string, or null for missing/future/invalid values. */
+/** The Unix epoch day: Trakt and other sources store "date unknown" as 1970-01-01. */
+export const isEpochPlaceholder = (time: number) => time >= 0 && time < 86_400_000;
+
+/**
+ * Validates an instant and returns it as ISO string, or null for missing/future/invalid values
+ * and the Unix epoch placeholder for an unknown date (such viewings become undated).
+ */
 export function instant(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 40) return null;
   const time = Date.parse(value);
-  if (!Number.isFinite(time) || time < Date.UTC(1900, 0, 1) || time > Date.now() + 86400000)
+  if (
+    !Number.isFinite(time) ||
+    time < Date.UTC(1900, 0, 1) ||
+    time > Date.now() + 86400000 ||
+    isEpochPlaceholder(time)
+  )
     return null;
   return new Date(time).toISOString();
 }

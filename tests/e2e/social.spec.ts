@@ -811,6 +811,10 @@ test(
       expect(
         (await stranger.page.request.get('/api/me/notifications').then((r) => r.json())).items,
       ).toHaveLength(0);
+      // A plain share is a notice only; recommending is opt-in.
+      expect(
+        (await friend.page.request.get('/api/me/recommendations').then((r) => r.json())).total,
+      ).toBe(0);
       // Communities and profiles; a profile is never sent to its owner.
       expect(
         await share({ kind: 'community', target: 'general', recipients: [friend.username] }).then(
@@ -827,7 +831,9 @@ test(
       await sender.page.goto('/media/' + movie);
       await sender.page.getByRole('button', { name: /^Teilen: / }).click();
       const dialog = sender.page.getByRole('dialog', { name: 'Titel teilen' });
-      await expect(dialog.getByLabel('Link zum Teilen')).toHaveValue(origin + '/media/' + movie);
+      // Readable address: /movies/<first eight hex digits>-<slug>.
+      const link = origin + '/movies/' + movie.slice(0, 8) + '-';
+      await expect(dialog.getByLabel('Link zum Teilen')).toHaveValue(new RegExp('^' + link));
       await expect(dialog.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
         'href',
         /^https:\/\/wa\.me\/\?text=/,
@@ -844,14 +850,16 @@ test(
       await sender.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
       await dialog.getByRole('button', { name: 'Discord' }).click();
       await expect(sender.page.getByText('Kopiert – jetzt in Discord einfügen')).toBeVisible();
-      expect(await sender.page.evaluate(() => navigator.clipboard.readText())).toContain(
-        origin + '/media/' + movie,
-      );
+      expect(await sender.page.evaluate(() => navigator.clipboard.readText())).toContain(link);
       await dialog.locator('.send-friend').first().click();
       await dialog.getByRole('textbox', { name: /Nachricht/ }).fill('Heute Abend?');
+      await dialog.getByRole('checkbox', { name: /Auch als Empfehlung vorschlagen/ }).check();
       await dialog.screenshot({ path: 'test-results/share-dialog.png' });
-      await dialog.getByRole('button', { name: 'An 1 Person schicken' }).click();
-      await expect(sender.page.getByText('An 1 Person geschickt').first()).toBeVisible();
+      await dialog.getByRole('button', { name: 'An 1 Person empfehlen' }).click();
+      await expect(sender.page.getByText('An 1 Person empfohlen').first()).toBeVisible();
+      expect(
+        (await friend.page.request.get('/api/me/recommendations').then((r) => r.json())).items[0],
+      ).toMatchObject({ media: { id: movie }, senders: [{ message: 'Heute Abend?' }] });
       await sender.page.keyboard.press('Escape');
       // Profile and community pages offer the same button.
       await sender.page.goto('/u/' + friend.username);
@@ -874,16 +882,18 @@ test(
 );
 
 test(
-  'recommendations from friends: inbox, plan, done, title page',
+  'recommendations from friends: inbox, per friend, plan, remove, done, title page',
   { tag: '@tmdb' },
   async ({ browser, request }) => {
-    test.setTimeout(240000);
+    test.setTimeout(300000);
     const sender = await member(browser, request);
     const friend = await member(browser, request);
+    const other = await member(browser, request);
     const errors: string[] = [];
     friend.page.on('pageerror', (error) => errors.push(error.message));
     try {
       await befriend(sender, friend);
+      await befriend(other, friend);
       const movie = (
         await sender.page.request.get('/api/catalog/resolve/MOVIE/680').then((r) => r.json())
       ).id;
@@ -898,7 +908,13 @@ test(
       });
       await sender.page.request.post('/api/share', {
         headers: sender.headers,
-        data: { kind: 'media', target: movie, recipients: [friend.username], message: 'Kult!' },
+        data: {
+          kind: 'media',
+          target: movie,
+          recipients: [friend.username],
+          message: 'Kult!',
+          recommend: true,
+        },
       });
       const inbox = await friend.page.request.get('/api/me/recommendations').then((r) => r.json());
       expect(inbox.total).toBe(1);
@@ -907,6 +923,60 @@ test(
         status: null,
         senders: [{ user: { username: sender.username }, message: 'Kult!' }],
       });
+      expect(inbox.friends).toMatchObject([{ user: { username: sender.username }, count: 1 }]);
+
+      // A second friend recommends the same title and another one.
+      const second = (
+        await other.page.request.get('/api/catalog/resolve/MOVIE/603').then((r) => r.json())
+      ).id;
+      for (const target of [movie, second])
+        await other.page.request.post('/api/share', {
+          headers: other.headers,
+          data: {
+            kind: 'media',
+            target,
+            recipients: [friend.username],
+            message: 'Von mir auch',
+            recommend: true,
+          },
+        });
+      const byOther = await friend.page.request
+        .get('/api/me/recommendations?from=' + other.username)
+        .then((r) => r.json());
+      expect(byOther.total).toBe(2);
+      expect(byOther.friends).toHaveLength(2);
+      expect(
+        (
+          await friend.page.request
+            .get('/api/me/recommendations?from=' + sender.username)
+            .then((r) => r.json())
+        ).total,
+      ).toBe(1);
+      expect((await friend.page.request.get('/api/me/recommendations?from=Nope!')).status()).toBe(
+        400,
+      );
+
+      // Per friend: filter chips, groups and removing one friend's part only.
+      await friend.page.goto('/recommendations?view=friends');
+      const groups = friend.page.locator('.reco-group');
+      await expect(groups).toHaveCount(2);
+      await friend.page.screenshot({ path: 'test-results/reco-by-friend.png' });
+      const otherGroup = friend.page.getByRole('region', { name: other.displayName, exact: true });
+      await otherGroup
+        .locator('.reco-card')
+        .filter({ hasText: 'Von mir auch' })
+        .first()
+        .getByRole('button', { name: 'Entfernen' })
+        .click();
+      await expect(otherGroup.locator('.reco-card')).toHaveCount(1);
+      await friend.page.locator('.reco-friend-chip').filter({ hasText: other.displayName }).click();
+      await expect(friend.page).toHaveURL(new RegExp('from=' + other.username));
+      await friend.page.getByRole('button', { name: 'Alle entfernen' }).click();
+      await friend.page.getByRole('dialog').getByRole('button', { name: 'Alle entfernen' }).click();
+      await expect(friend.page).not.toHaveURL(/from=/);
+      const left = await friend.page.request.get('/api/me/recommendations').then((r) => r.json());
+      expect(left.total).toBe(1);
+      expect(left.friends).toMatchObject([{ user: { username: sender.username }, count: 1 }]);
 
       // Home panel and the full page: plan with one click.
       await friend.page.goto('/');
@@ -958,6 +1028,7 @@ test(
     } finally {
       await sender.context.close();
       await friend.context.close();
+      await other.context.close();
     }
   },
 );

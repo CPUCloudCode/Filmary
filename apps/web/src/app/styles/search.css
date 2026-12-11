@@ -448,10 +448,8 @@
   cursor: default;
 }
 .multi-select-option input {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  accent-color: var(--accent-strong);
+  width: 16px;
+  height: 16px;
 }
 .multi-select-option img {
   flex: none;

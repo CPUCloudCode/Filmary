@@ -52,15 +52,33 @@
   gap: 8px;
 }
 .filmary-fact {
+  --fact: var(--text-3);
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  column-gap: 8px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 10px;
   row-gap: 1px;
   align-items: center;
 }
-.filmary-fact svg {
+.filmary-fact.is-favorites {
+  --fact: var(--fav);
+}
+.filmary-fact.is-libraries {
+  --fact: var(--lib);
+}
+.filmary-fact.is-score {
+  --fact: var(--accent);
+}
+/* The icon sits on a soft badge in the fact's own colour. */
+.filmary-fact > svg {
   grid-row: 1 / span 2;
-  color: var(--text-3);
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--fact) 14%, transparent);
+  color: var(--fact);
+}
+.filmary-fact.is-favorites > svg {
+  fill: currentColor;
 }
 .filmary-fact dt {
   color: var(--text-3);

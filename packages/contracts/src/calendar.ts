@@ -149,8 +149,13 @@ export interface CalendarReleases {
   items: CalendarReleaseItem[];
 }
 
-/** BullMQ queue shared by API (requests single series) and worker (all calendar jobs). */
+/** BullMQ queue of the scheduled calendar jobs (worker only). */
 export const CALENDAR_QUEUE = 'filmary-calendar';
+/**
+ * Calendar jobs the API requests for single titles (new entries, a new country). A queue of their
+ * own so they never wait behind a long scheduled run.
+ */
+export const CALENDAR_REQUEST_QUEUE = 'filmary-calendar-requests';
 
 /** Own iCal subscription; the secret link is only returned when it is created. */
 export interface CalendarFeedState {

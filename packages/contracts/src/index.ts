@@ -643,6 +643,11 @@ export const shareInput = z
       .max(SHARE_RECIPIENTS_MAX)
       .transform((list) => [...new Set(list)]),
     message: z.string().trim().max(300).default(''),
+    /**
+     * Titles only: also put the title into the recipients' "Recommended by friends" list. Without
+     * it a share is just a notice.
+     */
+    recommend: z.boolean().default(false),
   })
   .strict();
 /** A title friends sent to the viewer, with every sender and note (newest first). */
@@ -653,10 +658,19 @@ export interface RecommendationItem {
   /** Own library status of the title; null when not listed. */
   status: TrackingStatus | null;
 }
+/** A friend with open recommendations for the viewer. */
+export interface RecommendationFriend {
+  user: UserRef;
+  /** Open titles this friend recommended. */
+  count: number;
+  latestAt: string;
+}
 export interface RecommendationPage {
   items: RecommendationItem[];
   /** Open recommendations in total (the list may be shorter). */
   total: number;
+  /** Every friend with open recommendations, newest first; independent of the `from` filter. */
+  friends: RecommendationFriend[];
 }
 export interface ShareResult {
   /** Friends who got the notice. */

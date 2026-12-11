@@ -97,28 +97,33 @@ export interface LocalViewing {
   known: boolean;
 }
 const day = (value: Date | string) => new Date(value).toISOString().slice(0, 10);
-const localKey = (viewing: LocalViewing) =>
-  viewing.type === 'MOVIE'
-    ? 'MOVIE:' + viewing.tmdb + ':' + day(viewing.watchedAt)
-    : 'TV:' +
-      viewing.tmdb +
-      ':' +
-      viewing.season +
-      'x' +
-      viewing.number +
-      ':' +
-      day(viewing.watchedAt);
+/**
+ * Trakt stores plays of unknown date at the Unix epoch; Filmary keeps them undated (backfill).
+ * Both meet under the day "undated", so such a play is imported once and never sent back.
+ */
+const UNDATED = 'undated';
+const unknownTraktDate = (value: string) => {
+  const time = Date.parse(value);
+  return time >= 0 && time < 86_400_000;
+};
+const localKey = (viewing: LocalViewing) => {
+  const when = viewing.backfill ? UNDATED : day(viewing.watchedAt);
+  return viewing.type === 'MOVIE'
+    ? 'MOVIE:' + viewing.tmdb + ':' + when
+    : 'TV:' + viewing.tmdb + ':' + viewing.season + 'x' + viewing.number + ':' + when;
+};
 function remoteKey(row: Json): string | null {
   if (typeof row.watched_at !== 'string' || Number.isNaN(Date.parse(row.watched_at))) return null;
+  const when = unknownTraktDate(row.watched_at) ? UNDATED : day(row.watched_at);
   if (row.movie) {
     const tmdb = tmdbOf(row.movie);
-    return tmdb ? 'MOVIE:' + tmdb + ':' + day(row.watched_at) : null;
+    return tmdb ? 'MOVIE:' + tmdb + ':' + when : null;
   }
   const tmdb = tmdbOf(row.show);
   const episode = isObject(row.episode) ? row.episode : null;
   if (!tmdb || !episode || typeof episode.season !== 'number' || typeof episode.number !== 'number')
     return null;
-  return 'TV:' + tmdb + ':' + episode.season + 'x' + episode.number + ':' + day(row.watched_at);
+  return 'TV:' + tmdb + ':' + episode.season + 'x' + episode.number + ':' + when;
 }
 /** Exact viewings can go to Trakt; month/year-only and undated ones cannot. */
 export const exportable = (viewing: LocalViewing) =>
@@ -153,7 +158,7 @@ export function planHistory(
   for (const viewing of local) {
     if (!viewing.tmdb) continue;
     const key = localKey(viewing);
-    if (!viewing.backfill) localCount.set(key, (localCount.get(key) ?? 0) + 1);
+    localCount.set(key, (localCount.get(key) ?? 0) + 1);
     if (viewing.known) continue;
     if (!exportable(viewing)) {
       inexact++;

@@ -215,7 +215,7 @@ function ReviewBox({
       <h2 id="review-box-title">
         <MessageSquare size={16} aria-hidden="true" /> {t('books.pr.yourReview')}
       </h2>
-      {own && <p className="muted small">{t(('books.pr.own.' + own.verdict) as MessageKey)}</p>}
+      {own && <OwnVerdict verdict={own.verdict} />}
       <label className="sr-only" htmlFor="review-comment">
         {t('books.pr.comment')}
       </label>
@@ -243,11 +243,30 @@ function ReviewBox({
             <FilePen size={14} /> {t('books.pr.requestChanges')}
           </Button>
         )}
-        <Button size="sm" variant="ghost" disabled={busy || short} onClick={() => send('REJECT')}>
+        <Button size="sm" variant="danger" disabled={busy || short} onClick={() => send('REJECT')}>
           <X size={14} /> {t('books.pr.reject')}
         </Button>
       </div>
     </section>
+  );
+}
+
+/** The reviewer's own current verdict: green check, amber pen or red cross. */
+function OwnVerdict({ verdict }: { verdict: BookProposalReview['verdict'] }) {
+  const { t } = useI18n();
+  const Icon = verdict === 'APPROVE' ? Check : verdict === 'REJECT' ? X : FilePen;
+  const tone =
+    verdict === 'APPROVE' ? 'is-approve' : verdict === 'REJECT' ? 'is-reject' : 'is-changes';
+  return (
+    <div className={'own-verdict ' + tone} role="status">
+      <span className="own-verdict-icon" aria-hidden="true">
+        <Icon size={14} strokeWidth={3} />
+      </span>
+      <span>
+        <strong>{t(('books.pr.own.' + verdict) as MessageKey)}</strong>
+        <small>{t('books.pr.ownHint')}</small>
+      </span>
+    </div>
   );
 }
 

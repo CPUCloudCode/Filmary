@@ -19,8 +19,7 @@ const de = {
   'calendar.noShowsText':
     'Setze Serien auf „Schaue ich“, „Geplant“ oder „Pausiert“ – ihre neuen Folgen erscheinen dann hier.',
   'calendar.toSeason': 'Neue Serien der Saison entdecken',
-  'calendar.pending':
-    'Sendetermine für {count} Serie werden gerade geladen …|Sendetermine für {count} Serien werden gerade geladen …',
+  'calendar.pending': 'Termine werden aktualisiert …',
   'calendar.weekSource': 'Termine laut TMDB, angezeigt in deiner Zeitzone ({zone}).',
   'calendar.timesFrom': 'Uhrzeiten von',
   'calendar.nothingUpcoming': 'In diesem Zeitraum erscheinen keine neuen Folgen deiner Serien.',
@@ -108,7 +107,7 @@ const en: typeof de = {
   'calendar.noShowsText':
     'Mark shows as “Watching”, “Planning” or “Paused” and their new episodes appear here.',
   'calendar.toSeason': 'Discover this season’s new shows',
-  'calendar.pending': 'Loading air dates for {count} show …|Loading air dates for {count} shows …',
+  'calendar.pending': 'Updating dates …',
   'calendar.weekSource': 'Dates according to TMDB, shown in your time zone ({zone}).',
   'calendar.timesFrom': 'Air times from',
   'calendar.nothingUpcoming': 'None of your shows has new episodes in this period.',
@@ -197,8 +196,7 @@ const fr: typeof de = {
   'calendar.noShowsText':
     'Passe des séries en « En cours », « Prévu » ou « En pause » : leurs nouveaux épisodes apparaîtront ici.',
   'calendar.toSeason': 'Découvrir les nouvelles séries de la saison',
-  'calendar.pending':
-    'Chargement des dates de diffusion pour {count} série …|Chargement des dates de diffusion pour {count} séries …',
+  'calendar.pending': 'Mise à jour des dates …',
   'calendar.weekSource': 'Dates selon TMDB, affichées dans ton fuseau horaire ({zone}).',
   'calendar.timesFrom': 'Horaires de',
   'calendar.nothingUpcoming': 'Aucun nouvel épisode de tes séries sur cette période.',
@@ -287,8 +285,7 @@ const es: typeof de = {
   'calendar.noShowsText':
     'Marca series como «Viendo», «Pendiente» o «En pausa» y sus nuevos episodios aparecerán aquí.',
   'calendar.toSeason': 'Descubrir las nuevas series de la temporada',
-  'calendar.pending':
-    'Cargando fechas de emisión de {count} serie …|Cargando fechas de emisión de {count} series …',
+  'calendar.pending': 'Actualizando fechas …',
   'calendar.weekSource': 'Fechas según TMDB, mostradas en tu zona horaria ({zone}).',
   'calendar.timesFrom': 'Horarios de',
   'calendar.nothingUpcoming': 'Ninguna de tus series tiene episodios nuevos en este periodo.',
@@ -377,8 +374,7 @@ const it: typeof de = {
   'calendar.noShowsText':
     'Imposta le serie su «In visione», «Da vedere» o «In pausa» e i nuovi episodi compariranno qui.',
   'calendar.toSeason': 'Scopri le nuove serie della stagione',
-  'calendar.pending':
-    'Caricamento delle date di messa in onda per {count} serie …|Caricamento delle date di messa in onda per {count} serie …',
+  'calendar.pending': 'Aggiornamento delle date …',
   'calendar.weekSource': 'Date secondo TMDB, mostrate nel tuo fuso orario ({zone}).',
   'calendar.timesFrom': 'Orari da',
   'calendar.nothingUpcoming': 'Nessun nuovo episodio delle tue serie in questo periodo.',

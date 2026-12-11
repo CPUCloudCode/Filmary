@@ -33,6 +33,9 @@
   --st-completed: #8577f0;
   --st-paused: #d6672f;
   --st-dropped: #c65a9e;
+  /* Favourites (hearts) and library presence; distinct from the status palette. */
+  --fav: #f2557a;
+  --lib: #f0943c;
   --score-high: #5fcf8f;
   --score-mid: #e2b34e;
   --score-low: #f07a72;
@@ -78,6 +81,8 @@
   --st-completed: #6a58e0;
   --st-paused: #c25a22;
   --st-dropped: #b04a8a;
+  --fav: #d42f5c;
+  --lib: #c4650f;
   --score-high: #1f8a52;
   --score-mid: #9a6b0c;
   --score-low: #c53b32;
@@ -290,15 +295,20 @@ kbd {
   font-weight: 550;
   white-space: nowrap;
 }
+/* Quiet hint box: a soft surface with a hairline, no coloured side stripe. */
 .notice {
   font-size: 14px;
+  line-height: 1.5;
   color: var(--text-2);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--st-planning);
-  border-radius: var(--r);
-  padding: 10px 14px;
+  border-radius: var(--r-lg);
+  padding: 11px 14px;
   margin-bottom: 20px;
+}
+.notice.is-warning {
+  background: color-mix(in srgb, var(--st-paused) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--st-paused) 26%, var(--line));
 }
 .global-error {
   background: var(--danger-soft);

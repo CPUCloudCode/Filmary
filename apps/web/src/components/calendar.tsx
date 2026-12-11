@@ -12,6 +12,7 @@ import {
   Clapperboard,
   Clock3,
   Film,
+  Loader2,
   MonitorPlay,
   Play,
   Plus,
@@ -134,8 +135,8 @@ function WeekView() {
   const query = useQuery({
     queryKey: ['cal-week', session.user?.id, days],
     enabled: !!session.user,
-    // While schedules load in the background, look again shortly.
-    refetchInterval: (state) => ((state.state.data?.pending ?? 0) > 0 ? 20000 : false),
+    // While new titles get their dates in the background, look again shortly.
+    refetchInterval: (state) => ((state.state.data?.pending ?? 0) > 0 ? 2000 : false),
     queryFn: () => api<CalendarWeek>('/calendar/week?days=' + days),
   });
   if (!session.user && !loading)
@@ -153,7 +154,15 @@ function WeekView() {
       <ContinueStrip />
       <section aria-labelledby="calendar-board-title">
         <div className="calendar-section-head">
-          <h2 id="calendar-board-title">{t('calendar.upcoming')}</h2>
+          <div className="calendar-head-title">
+            <h2 id="calendar-board-title">{t('calendar.upcoming')}</h2>
+            {(query.data?.pending ?? 0) > 0 && (
+              <span className="calendar-syncing" role="status">
+                <Loader2 size={13} className="spin" aria-hidden="true" />
+                {t('calendar.pending')}
+              </span>
+            )}
+          </div>
           <div className="segmented" role="group" aria-label={t('calendar.range')}>
             {[7, 14].map((value) => (
               <button
@@ -184,11 +193,6 @@ function WeekView() {
           </EmptyState>
         ) : (
           <>
-            {query.data.pending > 0 && (
-              <p className="notice small" role="status">
-                {tp('calendar.pending', query.data.pending)}
-              </p>
-            )}
             {query.data.tracked > 0 ? (
               <WeekBoard week={query.data} />
             ) : (

@@ -25,7 +25,7 @@ import { Redis } from 'ioredis';
 import { z } from 'zod';
 import { Prisma } from '@filmary/database';
 import {
-  CALENDAR_QUEUE,
+  CALENDAR_REQUEST_QUEUE,
   calendarFeedInput,
   calendarReleasesInput,
   defaultLocale,
@@ -109,7 +109,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
       maxRetriesPerRequest: null,
       connectTimeout: 5000,
     });
-    this.queue = new Queue(CALENDAR_QUEUE, { connection: this.connection });
+    this.queue = new Queue(CALENDAR_REQUEST_QUEUE, { connection: this.connection });
   }
   async onModuleDestroy() {
     await this.queue?.close();

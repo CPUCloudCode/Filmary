@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { strToU8, unzipSync, zipSync } from '../../apps/worker/node_modules/fflate/esm/index.mjs';
 import { parseUpload } from '../../apps/worker/src/transfers/parse.js';
+import { instant } from '../../apps/worker/src/transfers/collect.js';
 import { exportArchive } from '../../apps/worker/src/transfers/export.js';
 import { exportOptions, transferOptions } from '../../packages/contracts/src/index.js';
 
@@ -8,6 +9,16 @@ const json = (value: unknown) => strToU8(JSON.stringify(value));
 const movie = { title: 'Arrival', year: 2016, ids: { trakt: 1, tmdb: 329865, imdb: 'tt2543164' } };
 const show = { title: 'Dark', year: 2017, ids: { trakt: 2, tmdb: 70523 } };
 const options = (source: 'trakt' | 'filmary') => transferOptions.parse({ source });
+
+describe('import dates', () => {
+  it('treats the Unix epoch as an unknown date, keeps real ones', () => {
+    expect(instant('1970-01-01T00:00:00.000Z')).toBeNull();
+    expect(instant('1970-01-01T13:00:00Z')).toBeNull();
+    expect(instant('1899-12-31T00:00:00Z')).toBeNull();
+    expect(instant('1970-01-02T20:00:00Z')).toBe('1970-01-02T20:00:00.000Z');
+    expect(instant('2024-05-17T20:54:26.000Z')).toBe('2024-05-17T20:54:26.000Z');
+  });
+});
 
 describe('Trakt import', () => {
   it('reads history, watched aggregates, ratings, watchlist, favourites and lists', async () => {

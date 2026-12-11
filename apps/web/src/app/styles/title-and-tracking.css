@@ -121,8 +121,8 @@
 }
 .favorite-button.is-on,
 .favorite-toggle.is-on {
-  color: var(--st-dropped);
-  border-color: color-mix(in srgb, var(--st-dropped) 50%, transparent);
+  color: var(--fav);
+  border-color: color-mix(in srgb, var(--fav) 50%, transparent);
 }
 .detail-wide {
   grid-column: 1 / -1;
@@ -661,10 +661,10 @@
   cursor: pointer;
 }
 .episode-check input {
+  --check: var(--st-watching);
   width: 20px;
   height: 20px;
-  accent-color: var(--st-watching);
-  cursor: pointer;
+  border-radius: 6px;
 }
 .episode-check input:disabled {
   cursor: not-allowed;

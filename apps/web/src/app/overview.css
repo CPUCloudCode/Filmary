@@ -77,7 +77,7 @@
   gap: 6px;
 }
 .fact-favorites svg {
-  color: var(--st-dropped, #e5484d);
+  color: var(--fav);
   fill: currentColor;
 }
 .fact-tags {
@@ -203,6 +203,7 @@
 /* Distributions */
 .dist-card {
   display: grid;
+  align-content: center;
   gap: 14px;
   min-height: 132px;
   padding: 16px;
@@ -228,15 +229,22 @@
 }
 .status-pills li {
   display: grid;
+  align-content: start;
   justify-items: center;
   gap: 4px;
 }
+/* Fixed height with centred text, so a stretched row never pushes the label to the top. */
 .status-pill {
-  padding: 3px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 12px;
   border-radius: 7px;
   color: #fff;
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 1;
 }
 .status-count {
   font-size: 13px;

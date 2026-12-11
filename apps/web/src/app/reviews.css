@@ -230,30 +230,6 @@
   align-items: center;
   gap: 10px;
 }
-.review-check input {
-  appearance: none;
-  display: inline-grid;
-  place-content: center;
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: 5px;
-  background: var(--surface-2);
-  cursor: pointer;
-}
-.review-check input:checked {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-}
-.review-check input:checked::after {
-  content: '';
-  width: 5px;
-  height: 9px;
-  border: solid var(--on-accent);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-1px) rotate(45deg);
-}
 .review-length {
   text-align: right;
   margin-top: -12px;
