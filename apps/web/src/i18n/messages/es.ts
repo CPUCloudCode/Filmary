@@ -13,6 +13,7 @@ import { tasteValueMessages } from './taste-value';
 import { spoilerMessages } from './spoilers';
 import { planMessages } from './plan';
 import { bulkMessages } from './bulk';
+import { mediaSourceMessages } from './media-sources';
 import { organizeMessages } from './organize';
 import { socialMessages } from './social';
 import { sendMessages } from './send';
@@ -77,6 +78,7 @@ export const es: Messages = {
   ...spoilerMessages.es,
   ...planMessages.es,
   ...bulkMessages.es,
+  ...mediaSourceMessages.es,
   ...organizeMessages.es,
   ...socialMessages.es,
   ...sendMessages.es,

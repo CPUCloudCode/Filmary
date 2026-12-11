@@ -61,6 +61,8 @@ const bookKeys = [
   'book-membership',
   'book-goals',
   'hardcover',
+  'media-sources',
+  'book-adaptations',
 ];
 /** Display names of the catalog sources; NYT only supplies bestseller lists. */
 export const providerNames: Record<BookProvider | 'nyt' | 'local', string> = {

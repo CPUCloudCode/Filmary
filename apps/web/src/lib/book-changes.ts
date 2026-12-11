@@ -47,7 +47,12 @@ export const same = (a: unknown, b: unknown) =>
 /** Older proposal kinds as change sets, so every proposal gets the same diff and preview. */
 export function asChangeSet(payload: BookContributionInput): ChangeSet | null {
   if (payload.kind === 'EDIT_BOOK') return payload;
-  if (payload.kind === 'CREATE' || payload.kind === 'EDIT_AUTHOR' || payload.kind === 'RESTORE')
+  if (
+    payload.kind === 'CREATE' ||
+    payload.kind === 'EDIT_AUTHOR' ||
+    payload.kind === 'RESTORE' ||
+    payload.kind === 'MEDIA_SOURCE'
+  )
     return null;
   const base = {
     kind: 'EDIT_BOOK' as const,

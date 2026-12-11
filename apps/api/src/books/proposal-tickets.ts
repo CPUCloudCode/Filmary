@@ -20,6 +20,7 @@ const kindLabel: Record<string, string> = {
   ADD_EDITION: 'Neue Ausgabe',
   EDIT_AUTHOR: 'Autorenseite',
   RESTORE: 'Wiederherstellung',
+  MEDIA_SOURCE: 'Basiert auf (Film/Serie)',
 };
 export const proposalSourceKey = (id: string) => 'book-proposal:' + id;
 
@@ -52,7 +53,11 @@ export async function syncProposalTicket(
   await db.$queryRaw`SELECT id FROM "BookContribution" WHERE id = ${contributionId}::uuid FOR UPDATE`;
   const row = await db.bookContribution.findUnique({
     where: { id: contributionId },
-    include: { work: { select: { title: true } }, bookAuthor: { select: { name: true } } },
+    include: {
+      work: { select: { title: true } },
+      bookAuthor: { select: { name: true } },
+      media: { select: { title: true } },
+    },
   });
   if (!row) return;
   const reviewed =
@@ -77,6 +82,7 @@ export async function syncProposalTicket(
     row.work?.title ??
     (payload?.kind === 'CREATE' ? payload.fields.title : null) ??
     row.bookAuthor?.name ??
+    row.media?.title ??
     'Buch';
   const title = ('Buchvorschlag: ' + subject + ' · ' + (kindLabel[row.kind] ?? row.kind)).slice(
     0,

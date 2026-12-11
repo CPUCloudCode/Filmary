@@ -192,6 +192,13 @@ Stand 14. November 2026 umgesetzt (Migration `202611140001_comeback_ical`, Versi
 - _Abgeschlossene laufende Serien:_ Eine neu gesehene Folge einer abgeschlossenen, noch nicht beendeten Serie (neue Staffel) setzt den Status wieder auf „Am Schauen“; abgeschlossen wird sie, wenn die Serie beendet und alles gesehen ist. Nachträge ohne Datum (Abschließen trägt Folgen nach) ändern den Status nicht (`seriesStatus` in `apps/api/src/tracking/progress.ts`).
 - _Büchersuche:_ Ohne ausdrückliche Wahl sucht sie zuerst im Filmary-Katalog und wechselt bei null Treffern von selbst zu „Alle Quellen“ (mit Hinweis, `auto=1`); wer „Filmary-Katalog“ selbst wählt, bleibt dort (`source=local`).
 
+**„Basiert auf“ für Filme und Serien (9. Dezember 2026, Migrationen `202612120001_media_book_sources` und `202612120002_media_source_kind`):**
+
+- `MediaBookSource` verknüpft einen Titel geordnet mit bis zu zwölf Katalogbüchern (z. B. ein Buch pro Staffel). Geändert wird sie nur über die neue Vorschlagsart `MEDIA_SOURCE` des Buch-Vorschlagsprozesses (`BookContribution.mediaId`): gleiche Prüfwarteschlange, Freigaberegel (zwei Moderator:innen oder ein Admin), Support-Ticket, Benachrichtigung, Änderungsverlauf und Wiederherstellen einer Version zurück. Der Vorschlag enthält die vollständige neue Liste (leer entfernt die Verknüpfung); Entwürfe und „Änderungen anfordern“ gibt es dafür nicht, nur Zustimmen oder Ablehnen.
+- Titelseite: Reiter „Vorlage“ mit den verknüpften Büchern, ihrer Reihe (Hardcover-Reihenleiste, jede Reihe einmal), eigenen offenen Vorschlägen und dem Verlauf; Dialog zum Vorschlagen mit Buchsuche (Katalog, sonst alle Quellen – externe Treffer werden beim Auswählen übernommen), Reihenfolge und Begründung. Die Übersicht zeigt „Basiert auf“, sobald etwas verknüpft ist. Buchseite: „Verfilmungen“.
+- API: `GET /api/media-sources/:mediaId`, `GET /api/media-sources/:mediaId/history`, `GET /api/books/:id/adaptations`; eingereicht wird über `POST /api/books/contributions`.
+- Bewusst noch nicht: andere Vorlagen als Bücher (Comics, Spiele, Theaterstücke), weitere bearbeitbare Felder an Filmen und Serien (Metadaten kommen weiter aus TMDB) und ein Abgleich mit TMDB-Schlagwörtern wie „based on novel or book“.
+
 Weitere Planung: gemeinsame Watchlists/Watch-Abende mit Zeitzonen; eigene Folgenangaben für Kommentare; Offline-Lesen der eigenen Bibliothek (bewusst noch nicht, weil dafür persönliche Daten auf dem Gerät liegen müssten); Abgleich eigener Listen und Folgenbewertungen mit Trakt und TMDB (bisher nur als Import mit Vorschau). Nicht umgesetzte Teile sind nicht als bereits fertig auszugeben.
 
 ### Eigene Streaming-Abos

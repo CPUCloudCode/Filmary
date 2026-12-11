@@ -351,6 +351,7 @@ class NotificationsController {
             workId: true,
             work: { select: { title: true } },
             bookAuthor: { select: { name: true } },
+            media: { select: { title: true } },
           },
         },
       },
@@ -396,7 +397,10 @@ class NotificationsController {
                   id: row.bookContribution.id,
                   bookId: row.bookContribution.workId,
                   title:
-                    row.bookContribution.work?.title ?? row.bookContribution.bookAuthor?.name ?? '',
+                    row.bookContribution.work?.title ??
+                    row.bookContribution.media?.title ??
+                    row.bookContribution.bookAuthor?.name ??
+                    '',
                   event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
                 }
               : null,

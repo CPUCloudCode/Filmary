@@ -233,6 +233,7 @@ model BookWork {
   authorLinks BookWorkAuthor[]
   reviews BookReview[]
   listItems BookListItem[]
+  adaptations MediaBookSource[]
   @@index([title])
 }
 model BookEdition {
@@ -343,11 +344,27 @@ model BookContribution {
   targetId String? @db.Uuid
   target BookContribution? @relation("bookRestore", fields: [targetId], references: [id], onDelete: SetNull)
   restores BookContribution[] @relation("bookRestore")
+  /// Film or series a MEDIA_SOURCE proposal (or the restore of one) is about.
+  mediaId String? @db.Uuid
+  media Media? @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   @@index([status, createdAt, id])
   @@index([authorId, createdAt(sort: Desc)])
   @@index([authorId, status])
   @@index([workId, status, resolvedAt])
   @@index([bookAuthorId, status, resolvedAt])
+  @@index([mediaId, status, resolvedAt])
+}
+/// "Based on": books a film or series adapts, in order (e.g. one per season). Changed only by
+/// published MEDIA_SOURCE proposals.
+model MediaBookSource {
+  mediaId String @db.Uuid
+  workId String @db.Uuid
+  position Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  work BookWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  @@id([mediaId, workId])
+  @@index([workId])
 }
 /// An author page. Works link by normalized name; Hardcover fills in data where it knows the
 /// author, the community adds the rest through reviewed proposals.
@@ -880,6 +897,9 @@ model Media {
   seasonRatings SeasonRating[]
   watchParties WatchParty[]
   releaseDates MediaReleaseDate[]
+  /// Books the title is based on (community-maintained through reviewed proposals).
+  bookSources MediaBookSource[]
+  bookContributions BookContribution[]
   metadataUpdatedAt DateTime @default(now()) @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   references ExternalReference[]

@@ -43,6 +43,8 @@ import {
 } from './book-fields';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
+import { SourceProposalFields } from './media-sources';
+import { mediaHref } from '../lib/links';
 
 type Page<T> = { items: T[]; nextPage: number | null };
 export type ContributionTarget =
@@ -647,8 +649,13 @@ export function ProposalEditor({
   });
   if (payload.kind === 'CREATE')
     return <ContributionDialog target={{ kind: 'CREATE' }} mode={mode} onClose={onClose} />;
-  // Change sets are edited on /books/<id>/edit; author edits and restores have no drafts.
-  if (payload.kind === 'EDIT_BOOK' || payload.kind === 'EDIT_AUTHOR' || payload.kind === 'RESTORE')
+  // Change sets are edited on /books/<id>/edit; author edits, restores and sources have no drafts.
+  if (
+    payload.kind === 'EDIT_BOOK' ||
+    payload.kind === 'EDIT_AUTHOR' ||
+    payload.kind === 'RESTORE' ||
+    payload.kind === 'MEDIA_SOURCE'
+  )
     return null;
   const missingEdition =
     !!query.data &&
@@ -836,10 +843,18 @@ export function ProposalFields({
                 fields: { ...created.fields, isbns: created.isbns },
               })),
             ].filter((group) => Object.keys(group.fields).length)
-          : payload.kind === 'RESTORE'
+          : payload.kind === 'RESTORE' || payload.kind === 'MEDIA_SOURCE'
             ? []
             : [{ fields: payload.fields as Record<string, unknown> }];
   const current = payload === item.payload && !item.resolvedAt ? item.current : null;
+  if (payload.kind === 'MEDIA_SOURCE')
+    return (
+      <SourceProposalFields
+        media={item.media}
+        sources={item.sources}
+        archived={!['PENDING', 'CHANGES_REQUESTED', 'DRAFT'].includes(item.status)}
+      />
+    );
   return (
     <>
       {groups.map((group, index) => (
@@ -905,7 +920,11 @@ function ProposalCard({
       </header>
       {item.bookTitle && (
         <p className="proposal-book">
-          {item.bookId ? (
+          {item.media ? (
+            <Link href={mediaHref(item.media)} className="text-link">
+              {item.bookTitle}
+            </Link>
+          ) : item.bookId ? (
             <Link href={'/books/' + item.bookId} className="text-link">
               {item.bookTitle}
             </Link>
