@@ -1522,6 +1522,8 @@ export const forumReferenceInput = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('person'), id: z.string().regex(/^[1-9][0-9]{0,11}$/) }).strict(),
+  /** A book of the Filmary catalog (work id). */
+  z.object({ kind: z.literal('book'), id: z.uuid() }).strict(),
 ]);
 export type ForumReferenceInput = z.infer<typeof forumReferenceInput>;
 const forumReferences = z
@@ -1568,6 +1570,9 @@ export const channelIcon = z.enum(channelIcons);
 export type ChannelIcon = z.infer<typeof channelIcon>;
 export const communityKinds = ['GENERAL', 'TITLE', 'GENRE', 'CLUB', 'REGION'] as const;
 export type CommunityKind = (typeof communityKinds)[number];
+/** What a community is about: films and series, books or both. */
+export const communityFocuses = ['SCREEN', 'BOOKS', 'BOTH'] as const;
+export type CommunityFocus = (typeof communityFocuses)[number];
 export const communityAccessModes = ['OPEN', 'PASSWORD', 'REQUEST'] as const;
 export type CommunityAccess = (typeof communityAccessModes)[number];
 export const COMMUNITY_TAGS_MAX = 8;
@@ -1602,6 +1607,7 @@ export const channelInput = z
     reference: forumReferenceInput.optional(),
     references: communityReferences.optional(),
     kind: z.enum(communityKinds).default('GENERAL'),
+    focus: z.enum(communityFocuses).default('SCREEN'),
     tags: communityTags.default([]),
     language: z.enum(communityLanguages).nullable().default(null),
     access: z.enum(communityAccessModes).default('OPEN'),
@@ -1623,6 +1629,7 @@ export const channelUpdateInput = z
     icon: channelIcon.optional(),
     references: communityReferences.optional(),
     kind: z.enum(communityKinds).optional(),
+    focus: z.enum(communityFocuses).optional(),
     tags: communityTags.optional(),
     language: z.enum(communityLanguages).nullable().optional(),
     /** Owner only. Switching to PASSWORD needs a password; a new one replaces the old. */
@@ -1717,13 +1724,24 @@ export type ForumReference =
       /** Posts only: the episode the post presupposes. */
       until: EpisodeMark | null;
     }
-  | { kind: 'person'; person: { id: string; name: string; profilePath: string | null } };
+  | { kind: 'person'; person: { id: string; name: string; profilePath: string | null } }
+  | {
+      kind: 'book';
+      book: {
+        id: string;
+        title: string;
+        authors: string[];
+        coverUrl: string | null;
+        year: number | null;
+      };
+    };
 export type ForumRole = 'OWNER' | 'MODERATOR' | 'MEMBER';
 export interface ForumChannel {
   slug: string;
   name: string;
   description: string;
   kind: CommunityKind;
+  focus: CommunityFocus;
   tags: string[];
   language: (typeof communityLanguages)[number] | null;
   access: CommunityAccess;
@@ -1735,6 +1753,8 @@ export interface ForumChannel {
   icon: ChannelIcon;
   /** Uploaded square picture (versioned URL); null shows the icon instead. */
   image: string | null;
+  /** Uploaded wide header picture (versioned URL); null shows the accent gradient. */
+  banner: string | null;
   memberCount: number;
   postCount: number;
   createdAt: string;
@@ -1784,6 +1804,7 @@ export const communityModActions = [
   'created',
   'settings',
   'image',
+  'banner',
   'access',
   'role',
   'member_removed',
@@ -1827,6 +1848,8 @@ export interface ForumJoinRequest {
 /** Filter options for the community directory. */
 export interface ForumChannelFacets {
   kinds: { kind: CommunityKind; count: number }[];
+  /** BOTH counts towards films and books alike. */
+  focus: { screen: number; books: number };
   tags: { name: string; count: number }[];
   languages: { language: string; count: number }[];
   access: { open: number; closed: number };

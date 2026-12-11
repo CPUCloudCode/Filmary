@@ -398,7 +398,7 @@ export function ProfileShell({
             </span>
           </p>
         </div>
-        <div className="profile-actions">
+        <div className="profile-actions action-row">
           {profile.isSelf ? (
             <Button asChild variant="secondary" size="sm">
               <Link href="/settings">

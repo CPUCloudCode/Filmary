@@ -92,7 +92,7 @@ const de = {
   'nav.community': 'Community',
   'forum.title': 'Community',
   'forum.tagline':
-    'Diskutiere Filme, Serien und die Menschen dahinter – stell Fragen, teile Ideen, empfiehl Neues.',
+    'Diskutiere Filme, Serien, Bücher und die Menschen dahinter – stell Fragen, teile Ideen, empfiehl Neues.',
   'forum.sortHot': 'Angesagt',
   'forum.sortNew': 'Neu',
   'forum.sortTop': 'Top',
@@ -188,9 +188,9 @@ const de = {
   'forum.fieldFlair': 'Art',
   'forum.fieldBody': 'Text',
   'forum.fieldReferences': 'Worum geht es?',
-  'forum.referencesHint': 'Verknüpfe bis zu 5 Filme, Serien oder Personen.',
+  'forum.referencesHint': 'Verknüpfe bis zu 5 Filme, Serien, Bücher oder Personen.',
   'forum.addReference': 'Verknüpfen',
-  'forum.searchEntities': 'Film, Serie oder Person suchen …',
+  'forum.searchEntities': 'Film, Serie, Buch oder Person suchen …',
   'forum.noResults': 'Nichts gefunden',
   'forum.titlesGroup': 'Filme & Serien',
   'forum.peopleGroup': 'Personen',
@@ -290,6 +290,21 @@ const de = {
   'ms.catKarma': 'Community-Liebling',
   'ms.descKarma': '{count} Upvote erhalten|{count} Upvotes erhalten',
   'ms.aboutKarma': 'Upvotes anderer Mitglieder auf deine Beiträge und Kommentare.',
+  'forum.booksGroup': 'Bücher',
+  'forum.bookTag': 'Buch',
+  'forum.fieldBanner': 'Banner',
+  'forum.bannerHint':
+    'Optional. Breites Bild im Format 4:1 über der Community; ohne Banner erscheint ein Verlauf in der Akzentfarbe.',
+  'forum.bannerSaved': 'Banner gespeichert',
+  'forum.sys.books.name': 'Bücher',
+  'forum.sys.books.description':
+    'Alles rund ums Lesen: Empfehlungen, Leserunden und Lieblingsbücher.',
+  'cm.focus': 'Thema',
+  'cm.focus.SCREEN': 'Filme & Serien',
+  'cm.focus.BOOKS': 'Bücher',
+  'cm.focus.BOTH': 'Filme, Serien & Bücher',
+  'cm.noBookCommunity':
+    'Zu diesem Buch gibt es noch keine Community. Gründe die erste, etwa für eine Leserunde.',
 };
 type Messages = Record<keyof typeof de, string>;
 
@@ -382,7 +397,7 @@ const en: Messages = {
   'nav.community': 'Community',
   'forum.title': 'Community',
   'forum.tagline':
-    'Talk about films, shows and the people behind them – ask questions, share ideas, recommend.',
+    'Talk about films, shows, books and the people behind them – ask questions, share ideas, recommend.',
   'forum.sortHot': 'Hot',
   'forum.sortNew': 'New',
   'forum.sortTop': 'Top',
@@ -478,9 +493,9 @@ const en: Messages = {
   'forum.fieldFlair': 'Type',
   'forum.fieldBody': 'Text',
   'forum.fieldReferences': 'What is it about?',
-  'forum.referencesHint': 'Link up to 5 films, shows or people.',
+  'forum.referencesHint': 'Link up to 5 films, shows, books or people.',
   'forum.addReference': 'Link',
-  'forum.searchEntities': 'Search a film, show or person …',
+  'forum.searchEntities': 'Search a film, show, book or person …',
   'forum.noResults': 'Nothing found',
   'forum.titlesGroup': 'Films & shows',
   'forum.peopleGroup': 'People',
@@ -579,6 +594,21 @@ const en: Messages = {
   'ms.catKarma': 'Community Favourite',
   'ms.descKarma': '{count} upvote received|{count} upvotes received',
   'ms.aboutKarma': 'Upvotes from other members on your posts and comments.',
+  'forum.booksGroup': 'Books',
+  'forum.bookTag': 'Book',
+  'forum.fieldBanner': 'Banner',
+  'forum.bannerHint':
+    'Optional. Wide 4:1 picture above the community; without one, a gradient in the accent colour is shown.',
+  'forum.bannerSaved': 'Banner saved',
+  'forum.sys.books.name': 'Books',
+  'forum.sys.books.description':
+    'All about reading: recommendations, reading circles and favourite books.',
+  'cm.focus': 'Topic',
+  'cm.focus.SCREEN': 'Films & shows',
+  'cm.focus.BOOKS': 'Books',
+  'cm.focus.BOTH': 'Films, shows & books',
+  'cm.noBookCommunity':
+    'There is no community about this book yet. Found the first one, for a reading circle for example.',
 };
 
 const fr: Messages = {
@@ -672,7 +702,7 @@ const fr: Messages = {
   'nav.community': 'Communauté',
   'forum.title': 'Communauté',
   'forum.tagline':
-    'Parle de films, de séries et des gens derrière – pose des questions, partage des idées, recommande.',
+    'Parle de films, de séries, de livres et des gens derrière – pose des questions, partage des idées, recommande.',
   'forum.sortHot': 'Tendance',
   'forum.sortNew': 'Nouveau',
   'forum.sortTop': 'Top',
@@ -764,9 +794,9 @@ const fr: Messages = {
   'forum.fieldFlair': 'Type',
   'forum.fieldBody': 'Texte',
   'forum.fieldReferences': 'De quoi s’agit-il ?',
-  'forum.referencesHint': 'Associe jusqu’à 5 films, séries ou personnes.',
+  'forum.referencesHint': 'Associe jusqu’à 5 films, séries, livres ou personnes.',
   'forum.addReference': 'Associer',
-  'forum.searchEntities': 'Chercher un film, une série ou une personne …',
+  'forum.searchEntities': 'Chercher un film, une série, un livre ou une personne …',
   'forum.noResults': 'Aucun résultat',
   'forum.titlesGroup': 'Films & séries',
   'forum.peopleGroup': 'Personnes',
@@ -864,6 +894,21 @@ const fr: Messages = {
   'ms.catKarma': 'Chouchou de la communauté',
   'ms.descKarma': '{count} vote positif reçu|{count} votes positifs reçus',
   'ms.aboutKarma': 'Votes positifs d’autres membres sur tes publications et commentaires.',
+  'forum.booksGroup': 'Livres',
+  'forum.bookTag': 'Livre',
+  'forum.fieldBanner': 'Bannière',
+  'forum.bannerHint':
+    'Facultatif. Image large au format 4:1 au-dessus de la communauté ; sans bannière, un dégradé de la couleur d’accent s’affiche.',
+  'forum.bannerSaved': 'Bannière enregistrée',
+  'forum.sys.books.name': 'Livres',
+  'forum.sys.books.description':
+    'Tout sur la lecture : recommandations, cercles de lecture et livres préférés.',
+  'cm.focus': 'Thème',
+  'cm.focus.SCREEN': 'Films & séries',
+  'cm.focus.BOOKS': 'Livres',
+  'cm.focus.BOTH': 'Films, séries & livres',
+  'cm.noBookCommunity':
+    'Il n’y a pas encore de communauté sur ce livre. Fondez la première, par exemple pour un cercle de lecture.',
 };
 
 const es: Messages = {
@@ -956,7 +1001,7 @@ const es: Messages = {
   'nav.community': 'Comunidad',
   'forum.title': 'Comunidad',
   'forum.tagline':
-    'Habla de películas, series y de quienes las hacen: pregunta, comparte ideas, recomienda.',
+    'Habla de películas, series, libros y de quienes los hacen: pregunta, comparte ideas, recomienda.',
   'forum.sortHot': 'Populares',
   'forum.sortNew': 'Nuevos',
   'forum.sortTop': 'Top',
@@ -1048,9 +1093,9 @@ const es: Messages = {
   'forum.fieldFlair': 'Tipo',
   'forum.fieldBody': 'Texto',
   'forum.fieldReferences': '¿De qué trata?',
-  'forum.referencesHint': 'Enlaza hasta 5 películas, series o personas.',
+  'forum.referencesHint': 'Enlaza hasta 5 películas, series, libros o personas.',
   'forum.addReference': 'Enlazar',
-  'forum.searchEntities': 'Buscar película, serie o persona …',
+  'forum.searchEntities': 'Buscar película, serie, libro o persona …',
   'forum.noResults': 'Sin resultados',
   'forum.titlesGroup': 'Películas y series',
   'forum.peopleGroup': 'Personas',
@@ -1148,6 +1193,21 @@ const es: Messages = {
   'ms.catKarma': 'Favorito de la comunidad',
   'ms.descKarma': '{count} voto positivo recibido|{count} votos positivos recibidos',
   'ms.aboutKarma': 'Votos positivos de otros miembros en tus publicaciones y comentarios.',
+  'forum.booksGroup': 'Libros',
+  'forum.bookTag': 'Libro',
+  'forum.fieldBanner': 'Banner',
+  'forum.bannerHint':
+    'Opcional. Imagen ancha en formato 4:1 sobre la comunidad; sin banner se muestra un degradado del color de acento.',
+  'forum.bannerSaved': 'Banner guardado',
+  'forum.sys.books.name': 'Libros',
+  'forum.sys.books.description':
+    'Todo sobre la lectura: recomendaciones, clubes de lectura y libros favoritos.',
+  'cm.focus': 'Tema',
+  'cm.focus.SCREEN': 'Películas y series',
+  'cm.focus.BOOKS': 'Libros',
+  'cm.focus.BOTH': 'Películas, series y libros',
+  'cm.noBookCommunity':
+    'Aún no hay ninguna comunidad sobre este libro. Funda la primera, por ejemplo para un club de lectura.',
 };
 
 const it: Messages = {
@@ -1241,7 +1301,7 @@ const it: Messages = {
   'nav.community': 'Community',
   'forum.title': 'Community',
   'forum.tagline':
-    'Parla di film, serie e delle persone dietro: fai domande, condividi idee, consiglia.',
+    'Parla di film, serie, libri e delle persone dietro: fai domande, condividi idee, consiglia.',
   'forum.sortHot': 'Di tendenza',
   'forum.sortNew': 'Nuovi',
   'forum.sortTop': 'Top',
@@ -1334,9 +1394,9 @@ const it: Messages = {
   'forum.fieldFlair': 'Tipo',
   'forum.fieldBody': 'Testo',
   'forum.fieldReferences': 'Di cosa si tratta?',
-  'forum.referencesHint': 'Collega fino a 5 film, serie o persone.',
+  'forum.referencesHint': 'Collega fino a 5 film, serie, libri o persone.',
   'forum.addReference': 'Collega',
-  'forum.searchEntities': 'Cerca film, serie o persona …',
+  'forum.searchEntities': 'Cerca film, serie, libro o persona …',
   'forum.noResults': 'Nessun risultato',
   'forum.titlesGroup': 'Film e serie',
   'forum.peopleGroup': 'Persone',
@@ -1434,6 +1494,21 @@ const it: Messages = {
   'ms.catKarma': 'Beniamino della community',
   'ms.descKarma': '{count} voto positivo ricevuto|{count} voti positivi ricevuti',
   'ms.aboutKarma': 'Voti positivi di altri membri sui tuoi post e commenti.',
+  'forum.booksGroup': 'Libri',
+  'forum.bookTag': 'Libro',
+  'forum.fieldBanner': 'Banner',
+  'forum.bannerHint':
+    'Facoltativo. Immagine larga in formato 4:1 sopra la community; senza banner appare una sfumatura del colore d’accento.',
+  'forum.bannerSaved': 'Banner salvato',
+  'forum.sys.books.name': 'Libri',
+  'forum.sys.books.description':
+    'Tutto sulla lettura: consigli, gruppi di lettura e libri preferiti.',
+  'cm.focus': 'Tema',
+  'cm.focus.SCREEN': 'Film e serie',
+  'cm.focus.BOOKS': 'Libri',
+  'cm.focus.BOTH': 'Film, serie e libri',
+  'cm.noBookCommunity':
+    'Non c’è ancora una community su questo libro. Fonda la prima, per esempio per un gruppo di lettura.',
 };
 
 export const communityMessages = { de, en, fr, es, it };

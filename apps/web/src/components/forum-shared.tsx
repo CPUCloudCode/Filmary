@@ -8,6 +8,7 @@ import {
   AtSign,
   BarChart3,
   Bold,
+  BookOpen,
   Bookmark,
   Check,
   Clapperboard,
@@ -30,6 +31,7 @@ import {
 import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
 import { episodeCode } from '@filmary/contracts';
 import type {
+  BookSearchResult,
   Discovery,
   ForumPoll,
   ForumPost,
@@ -48,6 +50,7 @@ import { Markdown } from './markdown';
 import { useToast } from './toast';
 import { EpisodeMarkPicker, SpoilerGateNotice, SpoilerMarkChip } from './spoiler-gate';
 import { accentProps } from '../lib/community-accent';
+import { bookCoverAt, bookHref, mediaHref } from '../lib/links';
 
 /* ---------- data ---------- */
 
@@ -84,13 +87,46 @@ export function useForum() {
 export function referenceInput(item: ForumReference): ForumReferenceInput {
   return item.kind === 'media'
     ? { kind: 'media', id: item.media.id, ...(item.until ? { until: item.until } : {}) }
-    : { kind: 'person', id: item.person.id };
+    : item.kind === 'book'
+      ? { kind: 'book', id: item.book.id }
+      : { kind: 'person', id: item.person.id };
 }
 export function referenceHref(item: ForumReference) {
-  return item.kind === 'media' ? '/media/' + item.media.id : '/person/' + item.person.id;
+  return item.kind === 'media'
+    ? mediaHref(item.media)
+    : item.kind === 'book'
+      ? bookHref(item.book)
+      : '/person/' + item.person.id;
 }
 export function referenceLabel(item: ForumReference) {
-  return item.kind === 'media' ? item.media.title : item.person.name;
+  return item.kind === 'media'
+    ? item.media.title
+    : item.kind === 'book'
+      ? item.book.title
+      : item.person.name;
+}
+function referenceImage(item: ForumReference, large: boolean) {
+  return item.kind === 'media'
+    ? tmdbImage(item.media.posterPath, large ? 'w185' : 'w92')
+    : item.kind === 'book'
+      ? bookCoverAt(item.book.coverUrl, large ? 'M' : 'S')
+      : tmdbImage(item.person.profilePath, large ? 'w185' : 'w92');
+}
+function ReferenceFallback({ item, size }: { item: ForumReference; size: number }) {
+  const Icon = item.kind === 'media' ? Clapperboard : item.kind === 'book' ? BookOpen : UserRound;
+  return <Icon size={size} aria-hidden="true" />;
+}
+/** Second line of a reference: type and year, the author of a book, or "person". */
+function useReferenceSub() {
+  const { t } = useI18n();
+  return (item: ForumReference) =>
+    item.kind === 'media'
+      ? [t(item.media.type === 'TV' ? 'common.show' : 'common.movie'), year(item.media.releaseDate)]
+          .filter(Boolean)
+          .join(' · ')
+      : item.kind === 'book'
+        ? [item.book.authors[0] ?? t('forum.bookTag'), item.book.year].filter(Boolean).join(' · ')
+        : t('forum.peopleGroup');
 }
 
 /* ---------- small pieces ---------- */
@@ -220,33 +256,21 @@ export function ReferenceChips({
   onRemove?: (index: number) => void;
 }) {
   const { t } = useI18n();
+  const subOf = useReferenceSub();
   if (!items.length) return null;
   return (
     <ul className={'ref-chips' + (large ? ' is-large' : '')}>
       {items.map((item, index) => {
-        const image =
-          item.kind === 'media'
-            ? tmdbImage(item.media.posterPath, large ? 'w185' : 'w92')
-            : tmdbImage(item.person.profilePath, large ? 'w185' : 'w92');
-        const sub =
-          item.kind === 'media'
-            ? [
-                t(item.media.type === 'TV' ? 'common.show' : 'common.movie'),
-                year(item.media.releaseDate),
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            : t('forum.peopleGroup');
+        const image = referenceImage(item, large);
+        const sub = subOf(item);
         return (
           <li key={item.kind + referenceHref(item)}>
             <Link href={referenceHref(item)} className={'ref-chip is-' + item.kind}>
               <span className="ref-chip-image">
                 {image ? (
                   <img src={image} alt="" loading="lazy" />
-                ) : item.kind === 'media' ? (
-                  <Clapperboard size={16} aria-hidden="true" />
                 ) : (
-                  <UserRound size={16} aria-hidden="true" />
+                  <ReferenceFallback item={item} size={16} />
                 )}
               </span>
               <span className="ref-chip-text">
@@ -284,7 +308,7 @@ function useDebounced(value: string, delay = 250) {
   }, [value, delay]);
   return current;
 }
-/** Search box for titles and people, shared by the reference picker and the link button. */
+/** Search box for titles, books and people, shared by the reference picker and the link button. */
 export function EntitySearch({
   onPick,
   onClose,
@@ -292,7 +316,8 @@ export function EntitySearch({
   onPick: (item: ForumReference) => void;
   onClose?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const subOf = useReferenceSub();
   const [query, setQuery] = useState('');
   const q = useDebounced(query.trim());
   const titles = useQuery({
@@ -307,6 +332,16 @@ export function EntitySearch({
     staleTime: 60_000,
     queryFn: () => api<PeopleResult>('/people?' + new URLSearchParams({ q })),
   });
+  // Books from the Filmary catalog; external hits would first need an import.
+  const books = useQuery({
+    queryKey: ['forum-search', 'books', locale, q],
+    enabled: q.length >= 2,
+    staleTime: 60_000,
+    queryFn: () =>
+      api<BookSearchResult>(
+        '/books/search?' + new URLSearchParams({ q, source: 'local', language: locale, page: '1' }),
+      ),
+  });
   const options: ForumReference[] = [
     ...(titles.data?.items ?? []).slice(0, 6).map((item): ForumReference => ({
       kind: 'media',
@@ -319,6 +354,19 @@ export function EntitySearch({
       },
       until: null,
     })),
+    ...(books.data?.items ?? [])
+      .filter((item) => !!item.bookId)
+      .slice(0, 4)
+      .map((item): ForumReference => ({
+        kind: 'book',
+        book: {
+          id: item.bookId!,
+          title: item.title,
+          authors: item.authors,
+          coverUrl: item.coverUrl,
+          year: item.firstPublishedYear,
+        },
+      })),
     ...(people.data?.items ?? []).slice(0, 4).map((item): ForumReference => ({
       kind: 'person',
       person: { id: String(item.id), name: item.name, profilePath: item.profilePath },
@@ -338,7 +386,7 @@ export function EntitySearch({
       onPick(options[active]!);
     } else if (event.key === 'Escape') onClose?.();
   };
-  const loading = q.length >= 2 && (titles.isFetching || people.isFetching);
+  const loading = q.length >= 2 && (titles.isFetching || people.isFetching || books.isFetching);
   return (
     <div className="entity-search">
       <label className="entity-search-input">
@@ -360,15 +408,18 @@ export function EntitySearch({
         <ul className="entity-results" id="entity-results" role="listbox">
           {options.map((item, index) => {
             const first = index === 0 || options[index - 1]!.kind !== item.kind;
-            const image =
-              item.kind === 'media'
-                ? tmdbImage(item.media.posterPath, 'w92')
-                : tmdbImage(item.person.profilePath, 'w92');
+            const image = referenceImage(item, false);
             return (
               <li key={item.kind + referenceHref(item)} role="presentation">
                 {first && (
                   <span className="entity-group" role="presentation">
-                    {t(item.kind === 'media' ? 'forum.titlesGroup' : 'forum.peopleGroup')}
+                    {t(
+                      item.kind === 'media'
+                        ? 'forum.titlesGroup'
+                        : item.kind === 'book'
+                          ? 'forum.booksGroup'
+                          : 'forum.peopleGroup',
+                    )}
                   </span>
                 )}
                 <button
@@ -383,24 +434,13 @@ export function EntitySearch({
                   <span className="entity-thumb">
                     {image ? (
                       <img src={image} alt="" />
-                    ) : item.kind === 'media' ? (
-                      <Clapperboard size={15} />
                     ) : (
-                      <UserRound size={15} />
+                      <ReferenceFallback item={item} size={15} />
                     )}
                   </span>
                   <span>
                     <strong>{referenceLabel(item)}</strong>
-                    <small>
-                      {item.kind === 'media'
-                        ? [
-                            t(item.media.type === 'TV' ? 'common.show' : 'common.movie'),
-                            year(item.media.releaseDate),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                        : t('forum.peopleGroup')}
-                    </small>
+                    <small>{subOf(item)}</small>
                   </span>
                 </button>
               </li>

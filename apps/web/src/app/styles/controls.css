@@ -84,6 +84,31 @@
   width: 32px;
   height: 32px;
 }
+/* Header action rows (profiles, communities): one height for buttons, icon buttons and pills. */
+.action-row .button,
+.action-row .icon-button {
+  height: 36px;
+}
+.action-row .button:not(.button-icon) {
+  padding: 0 13px;
+  font-size: 14px;
+}
+.action-row .button-icon,
+.action-row .icon-button {
+  width: 36px;
+  padding: 0;
+}
+.action-row .icon-button {
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+}
+.action-row > .chip {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: var(--r);
+  font-size: 14px;
+  font-weight: 650;
+}
 input:not([type='checkbox']):not([type='radio']):not([type='range']),
 select,
 textarea {

@@ -2,6 +2,7 @@
 export const officialSlugs = [
   'general',
   'recommendations',
+  'books',
   'news',
   'theories',
   'feedback',

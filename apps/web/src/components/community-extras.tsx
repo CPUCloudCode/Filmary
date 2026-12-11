@@ -4,11 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import {
   Ban,
+  BookOpen,
   Check,
+  Clapperboard,
   Clock3,
   Globe2,
   Hash,
   KeyRound,
+  Library,
   Lock,
   MailQuestion,
   ShieldCheck,
@@ -22,11 +25,13 @@ import {
   COMMUNITY_TAGS_MAX,
   communityAccessModes,
   communityBanDays,
+  communityFocuses,
   communityKinds,
   communityLanguages,
   FORUM_REFERENCES_MAX,
   libraryTag,
   type CommunityAccess,
+  type CommunityFocus,
   type CommunityKind,
   type ForumBan,
   type ForumChannel,
@@ -51,6 +56,7 @@ import { accentProps } from '../lib/community-accent';
 
 export type CommunityMeta = {
   kind: CommunityKind;
+  focus: CommunityFocus;
   tags: string[];
   language: (typeof communityLanguages)[number] | null;
   access: CommunityAccess;
@@ -60,6 +66,7 @@ export type CommunityMeta = {
 };
 export const emptyMeta: CommunityMeta = {
   kind: 'GENERAL',
+  focus: 'SCREEN',
   tags: [],
   language: null,
   access: 'OPEN',
@@ -68,6 +75,7 @@ export const emptyMeta: CommunityMeta = {
 };
 export const metaOf = (channel: ForumChannel): CommunityMeta => ({
   kind: channel.kind,
+  focus: channel.focus,
   tags: channel.tags,
   language: channel.language,
   access: channel.access,
@@ -76,6 +84,7 @@ export const metaOf = (channel: ForumChannel): CommunityMeta => ({
 });
 
 const accessIcon = { OPEN: Globe2, PASSWORD: KeyRound, REQUEST: MailQuestion } as const;
+export const focusIcon = { SCREEN: Clapperboard, BOOKS: BookOpen, BOTH: Library } as const;
 
 /** Community tags: chips with Enter/comma, at most eight, lowercase like library tags. */
 function CommunityTags({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
@@ -158,6 +167,30 @@ export function CommunityMetaFields({
   const { t } = useI18n();
   return (
     <>
+      <fieldset className="field">
+        <legend className="field-label">{t('cm.focus')}</legend>
+        <div className="focus-options">
+          {communityFocuses.map((focus) => {
+            const Icon = focusIcon[focus];
+            return (
+              <label
+                key={focus}
+                className={'focus-option' + (value.focus === focus ? ' is-on' : '')}
+              >
+                <input
+                  type="radio"
+                  name="community-focus"
+                  value={focus}
+                  checked={value.focus === focus}
+                  onChange={() => onChange({ ...value, focus })}
+                />
+                <Icon size={17} aria-hidden="true" />
+                <span>{t(('cm.focus.' + focus) as MessageKey)}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
       <div className="field">
         <span className="field-label">{t('cm.kind')}</span>
         <Select
@@ -271,8 +304,15 @@ export function CommunityBadges({
 }) {
   const { t } = useI18n();
   const Icon = accessIcon[channel.access];
+  const FocusIcon = focusIcon[channel.focus];
   return (
     <span className="community-badges">
+      {channel.focus !== 'SCREEN' && (
+        <span className="community-badge is-focus">
+          <FocusIcon size={11} aria-hidden="true" />
+          {t(('cm.focus.' + channel.focus) as MessageKey)}
+        </span>
+      )}
       {channel.kind !== 'GENERAL' && (
         <span className="community-badge">{t(('cm.kind.' + channel.kind) as MessageKey)}</span>
       )}
@@ -1126,6 +1166,8 @@ export type DirectoryFilters = {
   language: string;
   size: string;
   media: string;
+  book: string;
+  focus: string;
 };
 
 /** Left filter column of the community directory (a dialog on small screens). */
@@ -1144,6 +1186,40 @@ export function DirectoryFilterControls({
   const count = (kind: string) => facets?.kinds.find((item) => item.kind === kind)?.count ?? 0;
   return (
     <>
+      <fieldset className="side-group">
+        <legend>{t('cm.focus')}</legend>
+        <div className="side-lists directory-kinds">
+          <button
+            type="button"
+            aria-current={!filters.focus ? 'true' : undefined}
+            onClick={() => update({ focus: '' })}
+          >
+            <span>{t('common.all')}</span>
+          </button>
+          {(
+            [
+              ['screen', 'SCREEN'],
+              ['books', 'BOOKS'],
+            ] as const
+          ).map(([value, focus]) => {
+            const Icon = focusIcon[focus];
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-current={filters.focus === value ? 'true' : undefined}
+                onClick={() => update({ focus: filters.focus === value ? '' : value })}
+              >
+                <span className="directory-focus">
+                  <Icon size={15} aria-hidden="true" />
+                  {t(('cm.focus.' + focus) as MessageKey)}
+                </span>
+                <span className="count">{facets?.focus[value] ?? 0}</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
       <fieldset className="side-group">
         <legend>{t('cm.kind')}</legend>
         <div className="side-lists directory-kinds">
@@ -1248,31 +1324,56 @@ export function DirectoryFilterControls({
 
 /* ---------- on title pages ---------- */
 
-/** Communities about a title, with a link to the filtered directory. */
-export function MediaCommunities({ mediaId, title }: { mediaId: string; title: string }) {
+/** Communities about a title or a book, with a link to the filtered directory. */
+export function MediaCommunities({
+  mediaId,
+  bookId,
+  title,
+}: {
+  mediaId?: string;
+  bookId?: string;
+  title: string;
+}) {
   const { t, tp } = useI18n();
   const { session } = useSession();
+  const filter: Record<string, string> = mediaId ? { media: mediaId } : { book: bookId ?? '' };
   const query = useQuery({
-    queryKey: ['forum', 'channels', 'media', mediaId, session.user?.id ?? null],
+    queryKey: ['forum', 'channels', filter, session.user?.id ?? null],
     queryFn: () =>
       api<{ items: ForumChannel[]; hasMore: boolean }>(
-        '/community/channels?' + new URLSearchParams({ media: mediaId, sort: 'popular' }),
+        '/community/channels?' + new URLSearchParams({ ...filter, sort: 'popular' }),
       ),
   });
   const items = query.data?.items.slice(0, 4) ?? [];
-  if (query.data && !items.length) return null;
+  // Book pages invite to found the first community; title pages stay quiet.
+  if (query.data && !items.length && !bookId) return null;
   return (
     <section className="detail-section media-communities" aria-labelledby="media-communities-title">
       <div className="section-head">
         <h2 id="media-communities-title">
           <Users size={18} aria-hidden="true" /> {t('cm.aboutTitle', { title })}
         </h2>
-        <Link href={'/community/channels?media=' + mediaId} className="section-link">
-          {t('cm.allAboutTitle')}
-        </Link>
+        {items.length > 0 ? (
+          <Link
+            href={'/community/channels?' + new URLSearchParams(filter)}
+            className="section-link"
+          >
+            {t('cm.allAboutTitle')}
+          </Link>
+        ) : (
+          bookId && (
+            <Button asChild size="sm" variant="secondary">
+              <Link href={'/community/create?book=' + bookId}>
+                <Users size={15} /> {t('forum.newChannel')}
+              </Link>
+            </Button>
+          )
+        )}
       </div>
       {!query.data ? (
         <div className="skeleton discussion-skeleton" />
+      ) : !items.length ? (
+        <p className="muted small">{t('cm.noBookCommunity')}</p>
       ) : (
         <ul className="media-community-list">
           {items.map((channel) => (

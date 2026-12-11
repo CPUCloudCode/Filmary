@@ -28,11 +28,13 @@ import {
   channelSizes,
   channelUpdateInput,
   communityAccessModes,
+  communityFocuses,
   communityKinds,
   communityLanguages,
   libraryTag,
   communitySlug,
   type CommunityAccess,
+  type CommunityFocus,
   type CommunityKind,
   type ForumChannel,
   type ForumChannelDetail,
@@ -51,6 +53,9 @@ import { referenceInclude, toReference } from './references.js';
 
 /** Community pictures: square, at most 1 MB, 64–2048 px (cropped to 512 px in the browser). */
 const CHANNEL_IMAGE = { bytes: 1024 * 1024, min: 64, max: 2048 } as const;
+/** Community banners: 4:1, at most 3 MB, 320–4096 px (cropped to 1800×450 in the browser). */
+const CHANNEL_BANNER = { bytes: 3 * 1024 * 1024, min: 320, max: 4096 } as const;
+type Picture = 'image' | 'banner';
 const OWNED_MAX = 10;
 const RESERVED = new Set([
   'all',
@@ -89,6 +94,9 @@ const channelQuery = z
     kind: z.enum(communityKinds).optional(),
     tag: libraryTag.optional(),
     media: z.uuid().optional(),
+    book: z.uuid().optional(),
+    /** Films and series or books; communities about both match either. */
+    focus: z.enum(['screen', 'books']).optional(),
     access: z.enum(['open', 'closed']).optional(),
     language: z.enum(communityLanguages).optional(),
     size: z.enum(channelSizes).optional(),
@@ -109,6 +117,7 @@ export class ChannelsController {
   private async channelOut(
     rows: Awaited<ReturnType<ChannelsController['channelRows']>>,
     viewerId: string | null,
+    language: string,
   ): Promise<ForumChannel[]> {
     const memberships = viewerId
       ? await this.db.communityMember.findMany({
@@ -127,7 +136,7 @@ export class ChannelsController {
     const now = Date.now();
     return rows.map((row) => {
       const references = row.references
-        .map(toReference)
+        .map((item) => toReference(item, language))
         .filter((item): item is ForumReference => !!item);
       const declinedAt = requested.get(row.id);
       return {
@@ -137,6 +146,9 @@ export class ChannelsController {
         kind: (communityKinds as readonly string[]).includes(row.kind)
           ? (row.kind as CommunityKind)
           : 'GENERAL',
+        focus: (communityFocuses as readonly string[]).includes(row.focus)
+          ? (row.focus as CommunityFocus)
+          : 'SCREEN',
         tags: row.tags,
         language: (communityLanguages as readonly string[]).includes(row.language ?? '')
           ? (row.language as ForumChannel['language'])
@@ -158,6 +170,9 @@ export class ChannelsController {
         image: row.image
           ? '/api/community/channels/' + row.slug + '/image?v=' + row.image.version
           : null,
+        banner: row.banner
+          ? '/api/community/channels/' + row.slug + '/banner?v=' + row.banner.version
+          : null,
         memberCount: row.memberCount,
         postCount: row.postCount,
         createdAt: row.createdAt.toISOString(),
@@ -174,6 +189,7 @@ export class ChannelsController {
       include: {
         references: referenceInclude(language),
         image: { select: { version: true } },
+        banner: { select: { version: true } },
       },
     });
   }
@@ -186,12 +202,15 @@ export class ChannelsController {
     const parsed = channelQuery.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Ungültige Suche.');
     const session = await this.auth.session(req);
-    const { sort, q, also, page, kind, tag, media, access, language, size } = parsed.data;
+    const { sort, q, also, page, kind, tag, media, book, focus, access, language, size } =
+      parsed.data;
     if (sort === 'joined' && !session) return { items: [], page, hasMore: false };
     const where = {
       ...(kind ? { kind } : {}),
       ...(tag ? { tags: { has: tag } } : {}),
       ...(media ? { references: { some: { mediaId: media } } } : {}),
+      ...(book ? { references: { some: { bookId: book } } } : {}),
+      ...(focus ? { focus: { in: [focus === 'books' ? 'BOOKS' : 'SCREEN', 'BOTH'] } } : {}),
       ...(access ? { access: access === 'open' ? 'OPEN' : { not: 'OPEN' } } : {}),
       ...(language ? { language } : {}),
       ...(size ? { memberCount: sizeRange[size] } : {}),
@@ -240,7 +259,7 @@ export class ChannelsController {
       page1.sort((a, b) => rank(a) - rank(b));
     }
     return {
-      items: await this.channelOut(page1, session?.userId ?? null),
+      items: await this.channelOut(page1, session?.userId ?? null, requestLanguage(req)),
       page,
       hasMore: rows.length > 30,
     };
@@ -249,8 +268,9 @@ export class ChannelsController {
   /** Counts behind the filters of the community directory. */
   @Get('channels/facets')
   async channelFacets(): Promise<ForumChannelFacets> {
-    const [kinds, tags, languages, open, closed] = await Promise.all([
+    const [kinds, focuses, tags, languages, open, closed] = await Promise.all([
       this.db.community.groupBy({ by: ['kind'], _count: { _all: true } }),
+      this.db.community.groupBy({ by: ['focus'], _count: { _all: true } }),
       this.db.$queryRaw<{ name: string; count: number }[]>`
         SELECT t AS "name", count(*)::int AS "count"
         FROM "Community" c, unnest(c."tags") AS t
@@ -268,6 +288,14 @@ export class ChannelsController {
         .filter((row) => (communityKinds as readonly string[]).includes(row.kind))
         .map((row) => ({ kind: row.kind as CommunityKind, count: row._count._all }))
         .sort((a, b) => b.count - a.count),
+      focus: {
+        screen: focuses
+          .filter((row) => row.focus !== 'BOOKS')
+          .reduce((sum, row) => sum + row._count._all, 0),
+        books: focuses
+          .filter((row) => row.focus === 'BOOKS' || row.focus === 'BOTH')
+          .reduce((sum, row) => sum + row._count._all, 0),
+      },
       tags,
       languages: languages
         .map((row) => ({ language: row.language!, count: row._count._all }))
@@ -313,6 +341,7 @@ export class ChannelsController {
           accent: parsed.data.accent,
           icon: parsed.data.icon,
           kind: parsed.data.kind,
+          focus: parsed.data.focus,
           tags: parsed.data.tags,
           language: parsed.data.language,
           access: parsed.data.access,
@@ -356,7 +385,7 @@ export class ChannelsController {
       this.forum.team(channel.id, session),
       this.forum.activeBan(channel.id, session?.userId ?? null),
     ]);
-    const [summary] = await this.channelOut(rows, session?.userId ?? null);
+    const [summary] = await this.channelOut(rows, session?.userId ?? null, requestLanguage(req));
     return {
       ...summary!,
       rules: channel.rules,
@@ -399,13 +428,17 @@ export class ChannelsController {
       ? await this.forum.resolveReferences(references, requestLanguage(req))
       : null;
     // The log names only what really changed (the settings form always sends every field).
-    const refKey = (list: { mediaId?: string | null; personTmdbId?: string | null }[]) =>
-      list.map((item) => item.mediaId ?? 'p' + item.personTmdbId).join(',');
+    const refKey = (
+      list: { mediaId?: string | null; personTmdbId?: string | null; bookId?: string | null }[],
+    ) =>
+      list
+        .map((item) => item.mediaId ?? (item.bookId ? 'b' + item.bookId : 'p' + item.personTmdbId))
+        .join(',');
     const before = resolved
       ? await this.db.communityReference.findMany({
           where: { communityId: channel.id },
           orderBy: { position: 'asc' },
-          select: { mediaId: true, personTmdbId: true },
+          select: { mediaId: true, personTmdbId: true, bookId: true },
         })
       : [];
     const current = channel as unknown as Record<string, unknown>;
@@ -487,11 +520,16 @@ export class ChannelsController {
     return this.channelDetail(req, slug);
   }
 
+  private pictureTable(kind: Picture) {
+    // Both tables share their shape; the cast keeps one code path for picture and banner.
+    return (kind === 'image'
+      ? this.db.communityImage
+      : this.db.communityBanner) as unknown as ChannelsController['db']['communityImage'];
+  }
   /** Public picture bytes; immutable when requested with the current version. */
-  @Get('channels/:slug/image')
-  async channelImage(@Req() req: Request, @Res() res: Response, @Param('slug') slug: string) {
+  private async servePicture(kind: Picture, req: Request, res: Response, slug: string) {
     if (!communitySlug.safeParse(slug).success) throw new NotFoundException();
-    const image = await this.db.communityImage.findFirst({ where: { community: { slug } } });
+    const image = await this.pictureTable(kind).findFirst({ where: { community: { slug } } });
     if (!image) throw new NotFoundException();
     res.setHeader('content-type', image.mime);
     res.setHeader(
@@ -503,10 +541,7 @@ export class ChannelsController {
     res.setHeader('x-content-type-options', 'nosniff');
     res.end(Buffer.from(image.data));
   }
-  /** Raw image body (WebP, JPEG or PNG), cropped to a square in the browser beforehand. */
-  @Put('channels/:slug/image')
-  @ApiConsumes('image/webp', 'image/jpeg', 'image/png')
-  async uploadChannelImage(@Req() req: Request, @Param('slug') slug: string) {
+  private async uploadPicture(kind: Picture, req: Request, slug: string) {
     const session = await this.auth.require(req);
     await assertCanPublish(this.db, session.userId);
     const channel = await this.forum.channel(slug);
@@ -515,49 +550,81 @@ export class ChannelsController {
     const data = req.body as unknown;
     if (!Buffer.isBuffer(data) || data.length === 0)
       throw new BadRequestException('Bitte lade ein WebP-, JPEG- oder PNG-Bild hoch.');
-    if (data.length > CHANNEL_IMAGE.bytes)
-      throw new PayloadTooLargeException('Das Bild ist zu groß.');
+    const limits = kind === 'image' ? CHANNEL_IMAGE : CHANNEL_BANNER;
+    if (data.length > limits.bytes) throw new PayloadTooLargeException('Das Bild ist zu groß.');
     const info = imageInfo(data);
     if (!info || info.mime !== req.get('content-type'))
       throw new BadRequestException('Bitte lade ein WebP-, JPEG- oder PNG-Bild hoch.');
-    const { min, max } = CHANNEL_IMAGE;
-    if (info.width < min || info.height < min || info.width > max || info.height > max)
+    const { min, max } = limits;
+    const shape =
+      kind === 'image'
+        ? info.width >= min && info.height >= min
+        : // Banners are wide: at least twice as wide as high.
+          info.width >= min && info.height >= min / 4 && info.width >= info.height * 2;
+    if (!shape || info.width > max || info.height > max)
       throw new BadRequestException('Das Bild hat ungeeignete Abmessungen.');
     await this.forum.limit(session.userId, 'channel-image', 20, 3600);
     const version = createHash('sha256').update(data).digest('hex').slice(0, 16);
     const bytes = new Uint8Array(data);
     await this.db.$transaction([
-      this.db.communityImage.upsert({
+      this.pictureTable(kind).upsert({
         where: { communityId: channel.id },
         create: { communityId: channel.id, mime: info.mime, data: bytes, version },
         update: { mime: info.mime, data: bytes, version },
       }),
       this.db.auditEvent.create({
-        data: { userId: session.userId, action: 'community.image:' + channel.slug },
+        data: { userId: session.userId, action: 'community.' + kind + ':' + channel.slug },
       }),
       this.db.communityModLog.create({
         data: {
           communityId: channel.id,
           actorId: session.userId,
-          action: 'image',
+          action: kind,
           detail: 'upload',
         },
       }),
     ]);
     return this.channelDetail(req, slug);
   }
-  @Delete('channels/:slug/image')
-  async removeChannelImage(@Req() req: Request, @Param('slug') slug: string) {
+  private async removePicture(kind: Picture, req: Request, slug: string) {
     const session = await this.auth.require(req);
     const channel = await this.forum.channel(slug);
     if (!(await this.forum.canModerate(channel.id, session)))
       throw new ForbiddenException('Nur Moderation kann die Community bearbeiten.');
-    const removedImage = await this.db.communityImage.deleteMany({
+    const removed = await this.pictureTable(kind).deleteMany({
       where: { communityId: channel.id },
     });
-    if (removedImage.count)
-      await this.forum.log(channel.id, session.userId, 'image', { detail: 'remove' });
+    if (removed.count) await this.forum.log(channel.id, session.userId, kind, { detail: 'remove' });
     return this.channelDetail(req, slug);
+  }
+
+  @Get('channels/:slug/image')
+  channelImage(@Req() req: Request, @Res() res: Response, @Param('slug') slug: string) {
+    return this.servePicture('image', req, res, slug);
+  }
+  /** Raw image body (WebP, JPEG or PNG), cropped to a square in the browser beforehand. */
+  @Put('channels/:slug/image')
+  @ApiConsumes('image/webp', 'image/jpeg', 'image/png')
+  uploadChannelImage(@Req() req: Request, @Param('slug') slug: string) {
+    return this.uploadPicture('image', req, slug);
+  }
+  @Delete('channels/:slug/image')
+  removeChannelImage(@Req() req: Request, @Param('slug') slug: string) {
+    return this.removePicture('image', req, slug);
+  }
+  @Get('channels/:slug/banner')
+  channelBanner(@Req() req: Request, @Res() res: Response, @Param('slug') slug: string) {
+    return this.servePicture('banner', req, res, slug);
+  }
+  /** Raw image body (WebP, JPEG or PNG), cropped to 4:1 in the browser beforehand. */
+  @Put('channels/:slug/banner')
+  @ApiConsumes('image/webp', 'image/jpeg', 'image/png')
+  uploadChannelBanner(@Req() req: Request, @Param('slug') slug: string) {
+    return this.uploadPicture('banner', req, slug);
+  }
+  @Delete('channels/:slug/banner')
+  removeChannelBanner(@Req() req: Request, @Param('slug') slug: string) {
+    return this.removePicture('banner', req, slug);
   }
 
   /**

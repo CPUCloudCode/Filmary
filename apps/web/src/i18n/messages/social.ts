@@ -59,7 +59,7 @@ const de = {
   'cm.kindHint.REGION': 'Für eine Region, ein Land oder eine Sprache.',
   'cm.references': 'Worum geht es?',
   'cm.referencesHint':
-    'Bis zu fünf Filme, Serien oder Personen. Die Community erscheint dann auf deren Seiten.',
+    'Bis zu fünf Filme, Serien, Bücher oder Personen. Die Community erscheint dann auf deren Seiten.',
   'cm.tags': 'Tags',
   'cm.tagsPlaceholder': 'z. B. horror, rewatch',
   'cm.tagsHint': 'Hilft beim Finden. Enter oder Komma fügt hinzu, höchstens 8.',
@@ -139,6 +139,7 @@ const de = {
   'cm.noMatchMedia': 'Zu diesem Titel gibt es noch keine Community. Gründe doch eine!',
   'cm.aboutTitle': 'Communities zu {title}',
   'cm.allAboutTitle': 'Alle anzeigen',
+  'form.backBook': 'Zurück zum Buch',
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
@@ -200,7 +201,7 @@ const en: Messages = {
   'cm.kindHint.REGION': 'For a region, a country or a language.',
   'cm.references': 'What is it about?',
   'cm.referencesHint':
-    'Up to five films, series or people. The community then shows up on their pages.',
+    'Up to five films, series, books or people. The community then shows up on their pages.',
   'cm.tags': 'Tags',
   'cm.tagsPlaceholder': 'e.g. horror, rewatch',
   'cm.tagsHint': 'Helps people find it. Enter or comma adds a tag, up to 8.',
@@ -279,6 +280,7 @@ const en: Messages = {
   'cm.noMatchMedia': 'There is no community about this title yet. Why not start one?',
   'cm.aboutTitle': 'Communities about {title}',
   'cm.allAboutTitle': 'Show all',
+  'form.backBook': 'Back to the book',
 };
 const fr: Messages = {
   'form.discardTitle': 'Abandonner le brouillon ?',
@@ -340,7 +342,7 @@ const fr: Messages = {
   'cm.kindHint.REGION': 'Pour une région, un pays ou une langue.',
   'cm.references': 'De quoi s’agit-il ?',
   'cm.referencesHint':
-    'Jusqu’à cinq films, séries ou personnes. La communauté apparaît alors sur leurs pages.',
+    'Jusqu’à cinq films, séries, livres ou personnes. La communauté apparaît alors sur leurs pages.',
   'cm.tags': 'Tags',
   'cm.tagsPlaceholder': 'p. ex. horreur, revisionnage',
   'cm.tagsHint': 'Aide à la trouver. Entrée ou virgule ajoute un tag, 8 max.',
@@ -422,6 +424,7 @@ const fr: Messages = {
   'cm.noMatchMedia': 'Il n’y a pas encore de communauté sur ce titre. Crée-en une !',
   'cm.aboutTitle': 'Communautés sur {title}',
   'cm.allAboutTitle': 'Tout afficher',
+  'form.backBook': 'Retour au livre',
 };
 const es: Messages = {
   'form.discardTitle': '¿Descartar el borrador?',
@@ -482,7 +485,7 @@ const es: Messages = {
   'cm.kindHint.REGION': 'Para una región, un país o un idioma.',
   'cm.references': '¿De qué trata?',
   'cm.referencesHint':
-    'Hasta cinco películas, series o personas. La comunidad aparecerá en sus páginas.',
+    'Hasta cinco películas, series, libros o personas. La comunidad aparecerá en sus páginas.',
   'cm.tags': 'Etiquetas',
   'cm.tagsPlaceholder': 'p. ej. terror, revisionado',
   'cm.tagsHint': 'Ayuda a encontrarla. Intro o coma añade, máximo 8.',
@@ -563,6 +566,7 @@ const es: Messages = {
   'cm.noMatchMedia': 'Aún no hay comunidad sobre este título. ¡Crea una!',
   'cm.aboutTitle': 'Comunidades sobre {title}',
   'cm.allAboutTitle': 'Ver todas',
+  'form.backBook': 'Volver al libro',
 };
 const it: Messages = {
   'form.discardTitle': 'Scartare la bozza?',
@@ -623,7 +627,7 @@ const it: Messages = {
   'cm.kindHint.REGION': 'Per una regione, un paese o una lingua.',
   'cm.references': 'Di cosa parla?',
   'cm.referencesHint':
-    'Fino a cinque film, serie o persone. La community comparirà sulle loro pagine.',
+    'Fino a cinque film, serie, libri o persone. La community comparirà sulle loro pagine.',
   'cm.tags': 'Tag',
   'cm.tagsPlaceholder': 'es. horror, rewatch',
   'cm.tagsHint': 'Aiuta a trovarla. Invio o virgola aggiunge, massimo 8.',
@@ -702,5 +706,6 @@ const it: Messages = {
   'cm.noMatchMedia': 'Non c’è ancora una community su questo titolo. Creane una!',
   'cm.aboutTitle': 'Community su {title}',
   'cm.allAboutTitle': 'Mostra tutte',
+  'form.backBook': 'Torna al libro',
 };
 export const socialMessages = { de, en, fr, es, it };

@@ -11,6 +11,7 @@ import {
   postFlairs,
   type ForumPostDetail,
   type ForumReference,
+  type BookDetail,
   type MediaDetail,
   type PostFlair,
 } from '@filmary/contracts';
@@ -31,7 +32,7 @@ import {
 import { useChannels } from './forum-queries';
 
 export function SubmitPage() {
-  const { t, error } = useI18n();
+  const { t, error, locale } = useI18n();
   const { session, loading } = useSession();
   const params = useSearchParams();
   const router = useRouter();
@@ -48,12 +49,26 @@ export function SubmitPage() {
   const [poll, setPoll] = useState<{ options: string[]; days: 1 | 3 | 7 | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const mediaParam = params.get('media');
+  const bookParam = params.get('book');
   const personParam = params.get('person');
-  // A discussion started from a title or person page is linked to it from the start.
+  // A discussion started from a title, book or person page is linked to it from the start.
   const prefill = useQuery({
-    queryKey: ['forum-prefill', mediaParam, personParam],
-    enabled: !!(mediaParam || personParam),
+    queryKey: ['forum-prefill', mediaParam, bookParam, personParam],
+    enabled: !!(mediaParam || bookParam || personParam),
     queryFn: async (): Promise<ForumReference | null> => {
+      if (bookParam) {
+        const book = await api<BookDetail>('/books/' + bookParam);
+        return {
+          kind: 'book',
+          book: {
+            id: book.id,
+            title: book.translations[locale as keyof typeof book.translations]?.title ?? book.title,
+            authors: book.authors,
+            coverUrl: book.coverUrl,
+            year: book.firstPublishedYear,
+          },
+        };
+      }
       if (mediaParam) {
         const media = await api<MediaDetail>('/catalog/' + mediaParam);
         return {
@@ -86,16 +101,20 @@ export function SubmitPage() {
     ? '/community/c/' + origin
     : mediaParam
       ? '/media/' + mediaParam
-      : personParam
-        ? '/person/' + personParam
-        : '/community';
+      : bookParam
+        ? '/books/' + bookParam
+        : personParam
+          ? '/person/' + personParam
+          : '/community';
   const exitLabel = origin
     ? 'c/' + origin
     : mediaParam
       ? t('form.backTitle')
-      : personParam
-        ? t('form.backPerson')
-        : t('form.backCommunity');
+      : bookParam
+        ? t('form.backBook')
+        : personParam
+          ? t('form.backPerson')
+          : t('form.backCommunity');
   const dirty =
     !busy &&
     !!(

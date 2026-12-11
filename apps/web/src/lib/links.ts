@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { pageRef, parseRef } from '@filmary/contracts';
+import { isBookCoverUrl, pageRef, parseRef } from '@filmary/contracts';
 import { api, ApiError } from './api';
 
 /**
@@ -17,6 +17,10 @@ export function mediaHref(
 /** Readable address of a book page: `/books/1a2b3c4d-the-hobbit`. */
 export function bookHref(book: { id: string; title?: string | null }, suffix = '') {
   return '/books/' + pageRef(book.id, book.title) + suffix;
+}
+/** Open Library covers come in S/M/L; lists use the medium size to spare their CDN. */
+export function bookCoverAt(url: string | null, size: 'S' | 'M' | 'L') {
+  return url && isBookCoverUrl(url) ? url.replace(/-[SML]\.jpg/, '-' + size + '.jpg') : null;
 }
 /**
  * Id behind the route segment: a full id is used as it is, a readable reference is looked up

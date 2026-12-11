@@ -19,6 +19,7 @@ export type FeedParams = {
   sort: ForumSort;
   t?: ForumWindow;
   media?: string;
+  book?: string;
   person?: string;
   author?: string;
   q?: string;
