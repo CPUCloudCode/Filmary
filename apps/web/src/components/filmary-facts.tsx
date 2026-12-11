@@ -13,8 +13,11 @@ function Row({
   detail,
   hint,
   tone,
+  kind,
 }: {
   icon: typeof Heart;
+  /** Colour of the icon badge. */
+  kind: 'favorites' | 'libraries' | 'score';
   label: string;
   value: string;
   detail?: string;
@@ -22,7 +25,7 @@ function Row({
   tone?: string;
 }) {
   return (
-    <div className="filmary-fact" title={hint}>
+    <div className={'filmary-fact is-' + kind} title={hint}>
       <Icon size={15} aria-hidden="true" />
       <dt>{label}</dt>
       <dd className={tone}>
@@ -50,12 +53,14 @@ export function MediaFilmaryFacts({ mediaId }: { mediaId: string }) {
       <h2 id="filmary-facts-title">{t('rf.title')}</h2>
       <dl>
         <Row
+          kind="favorites"
           icon={Heart}
           label={t('rf.favorites')}
           value={stats.available ? f.number(stats.favorites) : few}
           hint={hint}
         />
         <Row
+          kind="libraries"
           icon={BookmarkCheck}
           label={t('rf.members')}
           value={stats.available ? f.number(stats.members) : few}
@@ -77,12 +82,14 @@ export function PersonFilmaryFacts({ stats }: { stats: PersonRatingStats | undef
       <h2 id="filmary-facts-title">{t('rf.title')}</h2>
       <dl>
         <Row
+          kind="favorites"
           icon={Heart}
           label={t('rf.favorites')}
           value={stats.favorites === null ? few : f.number(stats.favorites)}
           hint={stats.favorites === null ? hint : undefined}
         />
         <Row
+          kind="score"
           icon={Star}
           label={t('rf.score')}
           value={stats.mean === null ? (stats.few ? few : '–') : stats.mean + '%'}

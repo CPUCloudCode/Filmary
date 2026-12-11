@@ -5,8 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
+  Ban,
   CornerDownRight,
   Eye,
+  EyeOff,
   Flag,
   Lock,
   MessageSquare,
@@ -575,13 +577,19 @@ function CommentNode({
                     </MenuTrigger>
                     <MenuContent>
                       {node.canEdit && (
-                        <MenuItem onSelect={() => setEditing(true)}>{t('forum.edit')}</MenuItem>
+                        <MenuItem onSelect={() => setEditing(true)}>
+                          <Pencil size={15} aria-hidden="true" /> {t('forum.edit')}
+                        </MenuItem>
                       )}
                       {own && (
-                        <MenuItem onSelect={() => setDeleting(true)}>{t('forum.delete')}</MenuItem>
+                        <MenuItem className="menu-item-danger" onSelect={() => setDeleting(true)}>
+                          <Trash2 size={15} aria-hidden="true" /> {t('forum.delete')}
+                        </MenuItem>
                       )}
                       {!own && session.user && (
-                        <MenuItem onSelect={() => setReporting(true)}>{t('forum.report')}</MenuItem>
+                        <MenuItem className="menu-item-danger" onSelect={() => setReporting(true)}>
+                          <Flag size={15} aria-hidden="true" /> {t('forum.report')}
+                        </MenuItem>
                       )}
                       {post.canModerate && (
                         <MenuItem
@@ -591,11 +599,13 @@ function CommentNode({
                             }).catch((failure: unknown) => toast(error(failure), 'error'))
                           }
                         >
-                          {t('forum.modRemove')}
+                          <EyeOff size={15} aria-hidden="true" /> {t('forum.modRemove')}
                         </MenuItem>
                       )}
                       {post.canModerate && node.author && !own && (
-                        <MenuItem onSelect={() => setBanning(true)}>{t('cm.banAuthor')}</MenuItem>
+                        <MenuItem onSelect={() => setBanning(true)}>
+                          <Ban size={15} aria-hidden="true" /> {t('cm.banAuthor')}
+                        </MenuItem>
                       )}
                     </MenuContent>
                   </Menu>

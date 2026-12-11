@@ -1,7 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Check, Copy, Mail, Search, Send, Share2 } from 'lucide-react';
+import { Check, Copy, Gift, Mail, Search, Send, Share2 } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import {
   SHARE_RECIPIENTS_MAX,
@@ -212,6 +212,8 @@ function FriendSend({ kind, target }: { kind: ShareKind; target: string }) {
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<string[]>([]);
   const [note, setNote] = useState('');
+  // Titles only: also add it to the friends' "Recommended by friends" list.
+  const [recommend, setRecommend] = useState(false);
   const [busy, setBusy] = useState(false);
   const term = search.trim().toLocaleLowerCase();
   const visible = useMemo(
@@ -239,12 +241,18 @@ function FriendSend({ kind, target }: { kind: ShareKind; target: string }) {
         '/share',
         {
           method: 'POST',
-          body: JSON.stringify({ kind, target, recipients: chosen, message: note }),
+          body: JSON.stringify({
+            kind,
+            target,
+            recipients: chosen,
+            message: note,
+            ...(kind === 'media' ? { recommend } : {}),
+          }),
         },
         session.csrfToken,
       );
       toast(
-        tp('send.sent', result.sent) +
+        tp(recommend && kind === 'media' ? 'send.recommended' : 'send.sent', result.sent) +
           (result.skipped ? ' · ' + tp('send.skipped', result.skipped) : ''),
         result.sent ? 'success' : 'error',
       );
@@ -309,10 +317,29 @@ function FriendSend({ kind, target }: { kind: ShareKind; target: string }) {
               onChange={(event) => setNote(event.target.value)}
             />
           </label>
+          {kind === 'media' && (
+            <label className={'send-recommend' + (recommend ? ' is-on' : '')}>
+              <input
+                type="checkbox"
+                checked={recommend}
+                onChange={(event) => setRecommend(event.target.checked)}
+              />
+              <Gift size={16} aria-hidden="true" />
+              <span>
+                <strong>{t('send.recommend')}</strong>
+                <small>{t('send.recommendHint')}</small>
+              </span>
+            </label>
+          )}
           <div className="button-row end">
             <Button disabled={busy || !chosen.length} onClick={() => void send()}>
               <Send size={15} />{' '}
-              {chosen.length ? tp('send.sendTo', chosen.length) : t('send.choose')}
+              {chosen.length
+                ? tp(
+                    recommend && kind === 'media' ? 'send.recommendTo' : 'send.sendTo',
+                    chosen.length,
+                  )
+                : t('send.choose')}
             </Button>
           </div>
         </>

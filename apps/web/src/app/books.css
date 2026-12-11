@@ -1892,8 +1892,8 @@
 .edit-notice p {
   margin: 2px 0 0;
 }
-.edit-notice.is-warning {
-  border-left-color: var(--st-paused);
+.edit-notice.is-warning > svg {
+  color: var(--st-paused);
 }
 .book-edit-layout {
   display: grid;
@@ -2345,6 +2345,46 @@
 .review-box {
   display: grid;
   gap: 8px;
+}
+/* The own verdict as a small coloured status, not just a line of grey text. */
+.own-verdict {
+  --verdict: var(--success);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--verdict) 30%, var(--line));
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--verdict) 9%, var(--surface));
+}
+.own-verdict.is-reject {
+  --verdict: var(--danger);
+}
+.own-verdict.is-changes {
+  --verdict: var(--st-paused);
+}
+.own-verdict-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--verdict);
+  color: var(--on-accent);
+}
+.own-verdict > span:last-child {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.own-verdict strong {
+  color: var(--verdict);
+  font-size: 14px;
+}
+.own-verdict small {
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 .review-verdicts {
   display: flex;

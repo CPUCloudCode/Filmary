@@ -96,6 +96,11 @@ export interface YearReview {
   /** Own viewings of the year with a place set, most frequent first (never shared). */
   places: { place: WatchPlace; views: number }[];
   books: YearReviewBooks;
+  /**
+   * Own viewings without a real date (catch-up, imports without date), in no year: films with no
+   * dated viewing at all and episode viewings. Never part of a share link.
+   */
+  undated: { movies: number; episodes: number };
 }
 
 /** Opt-in share link for one year; at most one per person and year, revocable. */

@@ -21,6 +21,7 @@ import { z } from 'zod';
 import {
   shareInput,
   SHARE_RECIPIENTS_MAX,
+  type RecommendationFriend,
   type RecommendationItem,
   type RecommendationPage,
   type ShareResult,
@@ -37,10 +38,12 @@ import { assertCanPublish } from '../users/sanctions.js';
 
 /** People one person may notify per hour by sharing. */
 const HOURLY_RECIPIENTS = 100;
+const username = z.string().regex(/^[a-z][a-z0-9_]{2,23}$/);
 
 /**
  * Sharing inside Filmary: a title, a community or a profile goes to accepted friends as an in-app
  * notice with an optional note. Blocks are respected both ways; switched-off notices are skipped.
+ * A title shared with `recommend` also lands in the recipients' "Recommended by friends" list.
  */
 @Injectable()
 export class ShareService {
@@ -52,12 +55,13 @@ export class ShareService {
 
   /**
    * Open recommendations grouped by title. Finished or dropped titles leave the list unless one
-   * title is asked for (title page). Senders blocked either way are left out.
+   * title is asked for (title page). Senders blocked either way are left out. `from` narrows the
+   * titles to one friend; the friend overview always covers every open recommendation.
    */
   async recommendations(
     viewerId: string,
     language: string,
-    mediaId?: string,
+    { mediaId, from }: { mediaId?: string; from?: string } = {},
   ): Promise<RecommendationPage> {
     const [rows, blocks] = await Promise.all([
       this.db.mediaRecommendation.findMany({
@@ -113,12 +117,36 @@ export class ShareService {
         }));
       return [{ media: card, senders, latestAt: senders[0]!.at, status }];
     });
-    return { items: items.slice(0, 60), total: items.length };
+    const friends = new Map<string, RecommendationFriend>();
+    for (const item of items)
+      for (const sender of item.senders) {
+        const known = friends.get(sender.user.username);
+        if (known) known.count += 1;
+        else
+          friends.set(sender.user.username, { user: sender.user, count: 1, latestAt: sender.at });
+      }
+    const shown = from
+      ? items.filter((item) => item.senders.some((sender) => sender.user.username === from))
+      : items;
+    return { items: shown.slice(0, 60), total: shown.length, friends: [...friends.values()] };
   }
-  async dismiss(viewerId: string, mediaId: string) {
+  /** Takes one title off the list; with `from` only that friend's recommendation of it. */
+  async dismiss(viewerId: string, mediaId: string, from?: string) {
     if (!z.uuid().safeParse(mediaId).success) throw new NotFoundException();
     await this.db.mediaRecommendation.updateMany({
-      where: { recipientId: viewerId, mediaId, dismissedAt: null },
+      where: {
+        recipientId: viewerId,
+        mediaId,
+        dismissedAt: null,
+        ...(from ? { sender: { username: from } } : {}),
+      },
+      data: { dismissedAt: new Date() },
+    });
+  }
+  /** Takes everything one friend recommended off the list. */
+  async dismissFrom(viewerId: string, from: string) {
+    await this.db.mediaRecommendation.updateMany({
+      where: { recipientId: viewerId, dismissedAt: null, sender: { username: from } },
       data: { dismissedAt: new Date() },
     });
   }
@@ -154,7 +182,7 @@ export class ShareService {
         'Wähle bis zu ' + SHARE_RECIPIENTS_MAX + ' Freund:innen und höchstens 300 Zeichen.',
       );
     await assertCanPublish(this.db, senderId);
-    const { kind, target, recipients, message } = parsed.data;
+    const { kind, target, recipients, message, recommend } = parsed.data;
     const subject = await this.target(kind, target);
     const key = 'share:' + senderId;
     const used = Number(
@@ -198,7 +226,7 @@ export class ShareService {
         user.id !== subject.sharedUserId &&
         settingsOf(user.notificationSettings).SHARED.app,
     );
-    if (receivers.length && subject.mediaId)
+    if (receivers.length && subject.mediaId && recommend)
       await this.db.mediaRecommendation.createMany({
         data: receivers.map((user) => ({
           recipientId: user.id,
@@ -241,6 +269,10 @@ class ShareController {
         target: { type: 'string' },
         recipients: { type: 'array', items: { type: 'string' }, maxItems: 20 },
         message: { type: 'string', maxLength: 300 },
+        recommend: {
+          type: 'boolean',
+          description: "Titles only: also add it to the recipients' recommendations from friends.",
+        },
       },
     },
   })
@@ -258,24 +290,50 @@ class RecommendationsController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(ShareService) private readonly shares: ShareService,
   ) {}
-  /** Titles friends sent to the viewer (open ones; `media` narrows to one title). */
+  /**
+   * Titles friends recommended to the viewer (open ones; `media` narrows to one title, `from` to
+   * one friend by username).
+   */
   @Get()
   @ApiQuery({ name: 'media', required: false })
-  async list(@Req() req: Request, @Query('media') media: unknown): Promise<RecommendationPage> {
+  @ApiQuery({ name: 'from', required: false })
+  async list(
+    @Req() req: Request,
+    @Query('media') media: unknown,
+    @Query('from') from: unknown,
+  ): Promise<RecommendationPage> {
     const { userId } = await this.auth.require(req);
     const parsed = z
-      .uuid()
-      .optional()
-      .safeParse(media || undefined);
-    if (!parsed.success) throw new BadRequestException('Ungültiger Titel.');
+      .object({ mediaId: z.uuid().optional(), from: username.optional() })
+      .safeParse({ mediaId: media || undefined, from: from || undefined });
+    if (!parsed.success) throw new BadRequestException('Ungültiger Filter.');
     return this.shares.recommendations(userId, requestLanguage(req), parsed.data);
   }
-  /** Marks the recommendations of one title as done; they leave the list. */
+  /**
+   * Marks the recommendations of one title as done; they leave the list. `from` limits it to one
+   * friend's recommendation.
+   */
   @Post(':mediaId/dismiss')
   @HttpCode(204)
-  async dismiss(@Req() req: Request, @Param('mediaId') mediaId: string) {
+  @ApiQuery({ name: 'from', required: false })
+  async dismiss(
+    @Req() req: Request,
+    @Param('mediaId') mediaId: string,
+    @Query('from') from: unknown,
+  ) {
     const { userId } = await this.auth.require(req);
-    await this.shares.dismiss(userId, mediaId);
+    const parsed = username.optional().safeParse(from || undefined);
+    if (!parsed.success) throw new BadRequestException('Ungültiger Filter.');
+    await this.shares.dismiss(userId, mediaId, parsed.data);
+  }
+  /** Removes every open recommendation of one friend. */
+  @Post('from/:username/dismiss')
+  @HttpCode(204)
+  async dismissFrom(@Req() req: Request, @Param('username') from: string) {
+    const { userId } = await this.auth.require(req);
+    const parsed = username.safeParse(from);
+    if (!parsed.success) throw new NotFoundException();
+    await this.shares.dismissFrom(userId, parsed.data);
   }
 }
 

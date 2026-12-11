@@ -1,4 +1,4 @@
-import { Queue, Worker } from 'bullmq';
+import { Queue, Worker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import pino from 'pino';
 import {
@@ -17,6 +17,7 @@ import { refreshAnalytics } from './analytics.js';
 import { startTransfers } from './transfers/worker.js';
 import {
   CALENDAR_QUEUE,
+  CALENDAR_REQUEST_QUEUE,
   isLocale,
   seasonKeyFor,
   shiftSeason,
@@ -228,7 +229,7 @@ await analyticsQueue.add('startup', {}, { removeOnComplete: true, removeOnFail: 
 /**
  * Watch calendar: tracked series (every 6 h, plus single series requested by the API), season
  * charts and movie releases (daily, at start when empty) and availability snapshots (every
- * 10 min). Concurrency 1 keeps all TMDB calls serial behind the shared rate gate.
+ * 10 min). Concurrency 1 per queue; all TMDB calls share the provider's rate gate.
  */
 const calendarQueue = new Queue(CALENDAR_QUEUE, { connection });
 const calendarContext = {
@@ -384,51 +385,57 @@ async function streamingNotices() {
     SELECT filmary_streaming_notices(${env.TMDB_REGION}) AS "created"`;
   return rows[0]?.created ?? 0;
 }
-const calendar = new Worker(
-  CALENDAR_QUEUE,
-  async (job) => {
-    if (!env.TMDB_ACCESS_TOKEN) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const result =
-      job.name === 'shows'
-        ? await refreshTrackedShows(
+async function calendarJob(job: Job) {
+  if (!env.TMDB_ACCESS_TOKEN) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const result =
+    job.name === 'shows'
+      ? await refreshTrackedShows(
+          calendarContext,
+          Array.isArray(job.data?.mediaIds)
+            ? (job.data.mediaIds as string[]).slice(0, 50)
+            : undefined,
+        )
+      : job.name === 'movies'
+        ? await refreshTrackedMovies(
             calendarContext,
             Array.isArray(job.data?.mediaIds)
               ? (job.data.mediaIds as string[]).slice(0, 50)
               : undefined,
           )
-        : job.name === 'movies'
-          ? await refreshTrackedMovies(
+        : job.name === 'season'
+          ? await refreshSeasonCharts(
               calendarContext,
-              Array.isArray(job.data?.mediaIds)
-                ? (job.data.mediaIds as string[]).slice(0, 50)
-                : undefined,
+              [-1, 0, 1].map((delta) => shiftSeason(seasonKeyFor(today), delta)),
             )
-          : job.name === 'season'
-            ? await refreshSeasonCharts(
-                calendarContext,
-                [-1, 0, 1].map((delta) => shiftSeason(seasonKeyFor(today), delta)),
-              )
-            : job.name === 'releases'
-              ? await refreshReleases(calendarContext)
-              : job.name === 'availability'
-                ? {
-                    ...(await backfillAvailability(calendarContext)),
-                    // Snapshot changes from API and worker are queued by a DB trigger; turn them
-                    // into "now in your subscription" notices (SECURITY DEFINER, worker-only).
-                    notices: await streamingNotices(),
-                    seasons: await seasonNotices(),
-                    digests: await dailyDigests(),
-                    parties: await partyReminders(),
-                  }
-                : null;
-    log.info({ job: job.name, result }, 'Calendar job completed');
-  },
-  { connection, concurrency: 1 },
-);
-calendar.on('failed', (job, error) =>
-  log.error({ jobId: job?.id, type: job?.name, errorType: error.name }, 'Calendar job failed'),
-);
+          : job.name === 'releases'
+            ? await refreshReleases(calendarContext)
+            : job.name === 'availability'
+              ? {
+                  ...(await backfillAvailability(calendarContext)),
+                  // Snapshot changes from API and worker are queued by a DB trigger; turn them
+                  // into "now in your subscription" notices (SECURITY DEFINER, worker-only).
+                  notices: await streamingNotices(),
+                  seasons: await seasonNotices(),
+                  digests: await dailyDigests(),
+                  parties: await partyReminders(),
+                }
+              : null;
+  log.info({ job: job.name, result }, 'Calendar job completed');
+}
+const calendar = new Worker(CALENDAR_QUEUE, calendarJob, { connection, concurrency: 1 });
+/**
+ * Single titles the API asks for run beside the scheduled jobs, so a new series gets its dates
+ * in seconds instead of waiting for a long run. TMDB calls still share the provider's rate gate.
+ */
+const calendarRequests = new Worker(CALENDAR_REQUEST_QUEUE, calendarJob, {
+  connection,
+  concurrency: 1,
+});
+for (const consumer of [calendar, calendarRequests])
+  consumer.on('failed', (job, error) =>
+    log.error({ jobId: job?.id, type: job?.name, errorType: error.name }, 'Calendar job failed'),
+  );
 const calendarOpts = {
   attempts: 2,
   backoff: { type: 'exponential' as const, delay: 30000 },
@@ -459,6 +466,7 @@ for (const emitter of [
   analytics,
   analyticsQueue,
   calendar,
+  calendarRequests,
   calendarQueue,
   mailQueue,
 ])
@@ -470,9 +478,14 @@ async function heartbeat() {
   try {
     await Promise.all([checkRedisWritable(healthConnection), db.$queryRaw`SELECT 1`]);
     if (
-      ![worker, popularity, analytics, calendar, ...(mailer ? [mailer] : [])].every(
-        (consumer) => consumer.isRunning() && !consumer.isPaused(),
-      ) ||
+      ![
+        worker,
+        popularity,
+        analytics,
+        calendar,
+        calendarRequests,
+        ...(mailer ? [mailer] : []),
+      ].every((consumer) => consumer.isRunning() && !consumer.isPaused()) ||
       !transfers.healthy()
     )
       throw new Error('A queue consumer is not running');
@@ -501,6 +514,7 @@ async function shutdown() {
   await analytics.close();
   await analyticsQueue.close();
   await calendar.close();
+  await calendarRequests.close();
   await calendarQueue.close();
   await mailQueue?.close();
   transport?.close();

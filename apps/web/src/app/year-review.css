@@ -3,6 +3,24 @@
   display: grid;
   gap: 24px;
 }
+.year-page > :not(.year-hero),
+.year-hero-stat {
+  transition: opacity 0.18s;
+}
+/* While another year loads, the current one stays visible but steps back. */
+.year-page.is-switching > :not(.year-hero),
+.year-page.is-switching .year-hero-stat {
+  opacity: 0.55;
+}
+.year-undated {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .year-page > :not(.year-hero),
+  .year-hero-stat {
+    transition: none;
+  }
+}
 .year-skeleton {
   height: 420px;
   border-radius: var(--r-lg);
@@ -695,6 +713,35 @@ a.year-moment:focus-visible {
 .send-friend small {
   color: var(--text-3);
   font-size: 12px;
+}
+.send-recommend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.send-recommend.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.send-recommend > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.send-recommend strong {
+  color: var(--text);
+  font-size: 14px;
+}
+.send-recommend small {
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 .notif-shared {
   display: flex;

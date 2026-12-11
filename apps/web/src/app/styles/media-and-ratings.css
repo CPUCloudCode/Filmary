@@ -17,22 +17,24 @@
 .credit-item > .credit {
   height: 100%;
 }
-.credit.has-fav {
-  padding-right: 40px;
+/*
+ * Favourite-character heart in the top-right corner of a cast card, above the card link (not
+ * inside it). Only the name keeps clear of it; a long character name below uses the full width.
+ */
+.credit.has-fav .credit-text strong {
+  padding-right: 22px;
 }
-/* Favourite-character heart on cast cards; sits above the card link, not inside it. */
 .credit-fav {
   position: absolute;
-  top: 50%;
-  right: 6px;
+  top: 5px;
+  right: 5px;
   z-index: 1;
-  transform: translateY(-50%);
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
@@ -49,10 +51,10 @@
 }
 .credit-fav:hover {
   background: var(--surface-3, var(--surface-2));
-  color: var(--st-dropped);
+  color: var(--fav);
 }
 .credit-fav.is-on {
-  color: var(--st-dropped);
+  color: var(--fav);
 }
 .credit-fav:disabled {
   cursor: progress;
@@ -729,7 +731,7 @@
   height: 22px;
   border-radius: 6px;
   background: rgb(10 11 14 / 0.75);
-  color: #ff8fc4;
+  color: color-mix(in srgb, var(--fav) 70%, #fff);
 }
 .ratings-meta {
   display: inline-flex;

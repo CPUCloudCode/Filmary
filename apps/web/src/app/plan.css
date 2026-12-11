@@ -770,6 +770,146 @@
   margin-top: 2px;
 }
 
+/* "For you" sub-navigation: own suggestions and recommendations from friends */
+.segmented.foryou-tabs {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 18px;
+}
+.foryou-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.foryou-tabs a:hover {
+  color: var(--text);
+}
+.foryou-tabs a[aria-current='page'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+:root[data-theme='dark'] .foryou-tabs a[aria-current='page'] {
+  background: var(--surface-3);
+}
+.foryou-tab-count,
+.reco-chip-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.foryou-tabs a[aria-current='page'] .foryou-tab-count,
+.chip-picker .chip[aria-pressed='true'] .reco-chip-count {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Recommendations page: friend filter, view switch and per-friend groups */
+.reco-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+.reco-friends {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.reco-friend-chip {
+  padding-left: 3px;
+}
+.reco-friend-chip .avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+.reco-toolbar .segmented {
+  width: fit-content;
+  max-width: 100%;
+}
+.reco-toolbar .segmented button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+.reco-group + .reco-group {
+  margin-top: 26px;
+}
+.reco-friend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.reco-friend-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+}
+.reco-friend-head h2 > span {
+  display: grid;
+  min-width: 0;
+}
+.reco-friend-head h2 a {
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reco-friend-head h2 a:hover {
+  color: var(--accent);
+}
+.reco-friend-head small {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.reco-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .reco-toolbar .segmented {
+    width: 100%;
+  }
+  .reco-toolbar .segmented button {
+    flex: 1;
+    justify-content: center;
+  }
+  .reco-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Friends on title pages */
 .title-social {
   display: grid;

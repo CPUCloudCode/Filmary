@@ -169,6 +169,16 @@ describe('Trakt sync planning', () => {
     expect(since.exports).toEqual([]);
   });
 
+  it('imports a Trakt play of unknown date (Unix epoch) once, as an undated viewing', () => {
+    const remote = [{ id: 9, watched_at: '1970-01-01T00:00:00.000Z', type: 'movie', movie }];
+    const options = { pull: true, push: true, since: null };
+    expect(planHistory(remote, [], options).imports.map((row) => row.id)).toEqual([9]);
+    // After the import Filmary keeps it undated (backfill): nothing to pull or push again.
+    const again = planHistory(remote, [viewing({ backfill: true })], options);
+    expect(again.imports).toEqual([]);
+    expect(again.exports).toEqual([]);
+  });
+
   it('builds Trakt history bodies grouped by show and season', () => {
     const body = historyBody([
       viewing({}),

@@ -38,6 +38,7 @@ import { communityPercent } from '../lib/format';
 import { useActions } from '../lib/hooks';
 import { useI18n } from '../i18n';
 import { PosterImage, Section } from './media';
+import { ForYouTabs } from './recommendations';
 import { useSession } from './providers';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from './states';
 import { useToast } from './toast';
@@ -402,18 +403,8 @@ export function ForYouPageView() {
   const data = query.data;
   return (
     <div className="container page">
-      <PageHeader
-        title={t('fy.title')}
-        description={t('fy.intro')}
-        actions={
-          <>
-            <Steering />
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/recommendations">{t('fy.fromFriends')}</Link>
-            </Button>
-          </>
-        }
-      />
+      <PageHeader title={t('fy.title')} description={t('fy.intro')} actions={<Steering />} />
+      <ForYouTabs active="suggestions" />
       <div className="fy-toolbar">
         <div className="segmented" role="group" aria-label={t('fy.typeLabel')}>
           {(['all', 'MOVIE', 'TV'] as const).map((value) => (

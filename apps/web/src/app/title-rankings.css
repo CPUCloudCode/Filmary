@@ -177,7 +177,8 @@
   margin-bottom: 6px;
 }
 .guidelines-short {
-  border-left: 3px solid var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 .guidelines-short h2,
 .guidelines-section h2 {

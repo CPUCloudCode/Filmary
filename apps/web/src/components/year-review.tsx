@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, type CSSProperties } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   CalendarCheck,
   Clapperboard,
@@ -20,6 +20,7 @@ import { useI18n } from '../i18n';
 import { intlLocales } from '../i18n/core';
 import { useSession } from './providers';
 import { PosterImage } from './media';
+import { startNavigationProgress } from './navigation-progress';
 import { EmptyState, ErrorState, LoginPrompt } from './states';
 import { YearStory } from './year-story';
 import { YearShareButton } from './year-share';
@@ -65,6 +66,24 @@ function TitleList({ items, kind }: { items: YearReviewTitle[]; kind: 'TV' | 'MO
   );
 }
 
+/**
+ * Viewings without a real date (catch-up, imports without date) belong to no year. Says how many
+ * there are, so "1 film" next to a library of hundreds does not look like a bug.
+ */
+function UndatedNote({ undated }: { undated: YearReview['undated'] }) {
+  const { t, tp } = useI18n();
+  if (!undated.movies && !undated.episodes) return null;
+  const parts = [
+    undated.movies ? tp('year.undatedMovies', undated.movies) : null,
+    undated.episodes ? tp('year.undatedEpisodes', undated.episodes) : null,
+  ].filter(Boolean);
+  return (
+    <p className="notice year-undated">
+      {t('year.undated', { what: parts.join(t('year.undatedAnd')) })}
+    </p>
+  );
+}
+
 /** Personal year in review from the own dated viewings; private to the signed-in person. */
 export function YearReviewPage() {
   const { t, tp, f, locale } = useI18n();
@@ -87,6 +106,8 @@ export function YearReviewPage() {
     queryKey: ['year-review', session.user?.id, requested ?? 'current'],
     enabled: !!session.user,
     queryFn: () => api<YearReview>('/year-review' + (requested ? '?year=' + requested : '')),
+    // Switching years keeps the current one on screen (dimmed) until the next has loaded.
+    placeholderData: keepPreviousData,
   });
   const monthName = useMemo(
     () => new Intl.DateTimeFormat(intlLocales[locale], { month: 'short', timeZone: 'UTC' }),
@@ -150,7 +171,10 @@ export function YearReviewPage() {
   );
 
   return (
-    <div className="container page year-page">
+    <div
+      className={'container page year-page' + (query.isPlaceholderData ? ' is-switching' : '')}
+      aria-busy={query.isPlaceholderData}
+    >
       <header className="year-hero">
         {backdrop && <img className="year-hero-art" src={backdrop} alt="" />}
         <div className="year-hero-body">
@@ -176,8 +200,13 @@ export function YearReviewPage() {
                 <button
                   key={year}
                   type="button"
-                  aria-current={year === data.year ? 'page' : undefined}
-                  onClick={() => router.replace(path + '?year=' + year, { scroll: false })}
+                  // The chosen year lights up right away, even while it still loads.
+                  aria-current={year === (requested ?? data.year) ? 'page' : undefined}
+                  onClick={() => {
+                    if (year === (requested ?? data.year)) return;
+                    startNavigationProgress();
+                    router.replace(path + '?year=' + year, { scroll: false });
+                  }}
                 >
                   {year}
                 </button>
@@ -210,9 +239,12 @@ export function YearReviewPage() {
       {empty && data.books.finished > 0 ? (
         <YearBooks books={data.books} monthName={(month) => monthLong.format(monthDate(month))} />
       ) : empty ? (
-        <EmptyState icon={CalendarCheck} title={t('year.empty', { year: data.year })}>
-          <p>{t('year.emptyHint')}</p>
-        </EmptyState>
+        <>
+          <EmptyState icon={CalendarCheck} title={t('year.empty', { year: data.year })}>
+            <p>{t('year.emptyHint')}</p>
+          </EmptyState>
+          <UndatedNote undated={data.undated} />
+        </>
       ) : (
         <>
           <dl className="year-stats">
@@ -256,6 +288,7 @@ export function YearReviewPage() {
               <dd>{f.number(totals.reviews)}</dd>
             </div>
           </dl>
+          <UndatedNote undated={data.undated} />
 
           <div className="year-grid">
             <section className="panel year-months" aria-labelledby="year-months-title">

@@ -774,11 +774,9 @@
   background: var(--danger-soft);
 }
 .report-choice input {
+  --check: var(--danger);
   width: 17px;
   height: 17px;
-  margin: 0;
-  flex: none;
-  accent-color: var(--danger);
 }
 .report-form textarea {
   width: 100%;

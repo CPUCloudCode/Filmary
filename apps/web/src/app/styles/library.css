@@ -231,7 +231,7 @@
   white-space: pre;
 }
 .lib-heart {
-  color: var(--st-dropped);
+  color: var(--fav);
   margin-right: 6px;
   flex: none;
 }
@@ -344,7 +344,7 @@
   position: absolute;
   right: 7px;
   top: 10px;
-  color: #ff8fc4;
+  color: color-mix(in srgb, var(--fav) 70%, #fff);
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
 }
 .lib-tile-edit {

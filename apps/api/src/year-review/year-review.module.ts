@@ -79,14 +79,15 @@ export class YearReviewService {
     const timezone = await userTimezone(this.db, userId);
     const current = Number(localDay(timezone).slice(0, 4));
     const year = parsed.data.year ?? current;
-    const [books, readYears, years, rows, previous, completedShows, reviews] = await Promise.all([
-      finishedBooks(this.db, userId, year),
-      bookYears(this.db, userId),
-      this.db.$queryRaw<{ year: number }[]>`
+    const [books, readYears, years, rows, previous, completedShows, reviews, undated] =
+      await Promise.all([
+        finishedBooks(this.db, userId, year),
+        bookYears(this.db, userId),
+        this.db.$queryRaw<{ year: number }[]>`
         SELECT DISTINCT EXTRACT(YEAR FROM "watchedAt" AT TIME ZONE ${timezone})::int AS "year"
         FROM "WatchEvent" WHERE "userId" = ${userId}::uuid AND "backfill" = false
         ORDER BY 1 DESC`,
-      this.db.$queryRaw<Row[]>`
+        this.db.$queryRaw<Row[]>`
         SELECT w."mediaId", m."type", w."episodeId", w."runtimeMinutes" AS "minutes",
                to_char((w."watchedAt" AT TIME ZONE ${timezone})::date, 'YYYY-MM-DD') AS "day",
                w."watchedAt", s."number" AS "season", e."number", w."place",
@@ -99,28 +100,38 @@ export class YearReviewService {
           AND (w."watchedAt" AT TIME ZONE ${timezone}) >= make_date(${year}::int, 1, 1)
           AND (w."watchedAt" AT TIME ZONE ${timezone}) < make_date(${year + 1}::int, 1, 1)
         ORDER BY w."watchedAt"`,
-      this.db.$queryRaw<{ minutes: number; views: number }[]>`
+        this.db.$queryRaw<{ minutes: number; views: number }[]>`
         SELECT coalesce(sum("runtimeMinutes"), 0)::int AS "minutes", count(*)::int AS "views"
         FROM "WatchEvent"
         WHERE "userId" = ${userId}::uuid AND "backfill" = false
           AND ("watchedAt" AT TIME ZONE ${timezone}) >= make_date(${year - 1}::int, 1, 1)
           AND ("watchedAt" AT TIME ZONE ${timezone}) < make_date(${year}::int, 1, 1)`,
-      this.db.userMediaEntry.count({
-        where: {
-          userId,
-          media: { type: 'TV' },
-          completedAt: {
-            gte: new Date(Date.UTC(year, 0, 1)),
-            lt: new Date(Date.UTC(year + 1, 0, 1)),
+        this.db.userMediaEntry.count({
+          where: {
+            userId,
+            media: { type: 'TV' },
+            completedAt: {
+              gte: new Date(Date.UTC(year, 0, 1)),
+              lt: new Date(Date.UTC(year + 1, 0, 1)),
+            },
           },
-        },
-      }),
-      this.db.$queryRaw<{ count: number }[]>`
+        }),
+        this.db.$queryRaw<{ count: number }[]>`
         SELECT count(*)::int AS "count" FROM "Review"
         WHERE "authorId" = ${userId}::uuid AND "published" = true AND "hiddenAt" IS NULL
           AND ("publishedAt" AT TIME ZONE ${timezone}) >= make_date(${year}::int, 1, 1)
           AND ("publishedAt" AT TIME ZONE ${timezone}) < make_date(${year + 1}::int, 1, 1)`,
-    ]);
+        // Without a real date nothing can be placed in a year; the page says how much that is.
+        this.db.$queryRaw<{ movies: number; episodes: number }[]>`
+        SELECT count(DISTINCT w."mediaId") FILTER (
+                 WHERE w."episodeId" IS NULL AND NOT EXISTS (
+                   SELECT 1 FROM "WatchEvent" d
+                   WHERE d."userId" = w."userId" AND d."mediaId" = w."mediaId" AND NOT d."backfill")
+               )::int AS "movies",
+               count(*) FILTER (WHERE w."episodeId" IS NOT NULL)::int AS "episodes"
+        FROM "WatchEvent" w
+        WHERE w."userId" = ${userId}::uuid AND w."backfill" = true`,
+      ]);
 
     const months = Array.from({ length: 12 }, (_, index) => ({
       month: index + 1,
@@ -298,6 +309,7 @@ export class YearReviewService {
         .map(([place, views]) => ({ place, views }))
         .sort((a, b) => b.views - a.views),
       books: summarizeBooks(year, books),
+      undated: undated[0] ?? { movies: 0, episodes: 0 },
     };
   }
 }

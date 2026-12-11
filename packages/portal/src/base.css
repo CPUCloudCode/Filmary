@@ -119,6 +119,70 @@ select {
   font: inherit;
   color: inherit;
 }
+/*
+ * Drawn checkboxes and radios, the same as in the Filmary app (apps/web styles/controls.css).
+ * The base sits in :where() so any component rule (hidden inputs in choice cards, sizes) wins;
+ * the states are specific enough to beat the generic input hover/focus rules. Switches keep
+ * their own track. `--check` changes the colour of a single group.
+ */
+:where(input[type='checkbox']:not([role='switch']), input[type='radio']) {
+  appearance: none;
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface) no-repeat center / 78%;
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    box-shadow 0.14s,
+    transform 0.14s;
+}
+:where(input[type='radio']) {
+  border-radius: 50%;
+}
+input:is([type='checkbox']:not([role='switch']), [type='radio']):hover:not(:disabled) {
+  border-color: var(--check, var(--accent));
+}
+input:is([type='checkbox']:not([role='switch']), [type='radio']):focus-visible {
+  outline: none;
+  border-color: var(--line-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--check, var(--accent)) 40%, transparent);
+}
+input:is([type='checkbox']:not([role='switch']), [type='radio']):active:not(:disabled) {
+  transform: scale(0.9);
+}
+input[type='checkbox']:not([role='switch']):is(:checked, :indeterminate),
+input[type='checkbox']:not([role='switch']):is(:checked, :indeterminate):hover {
+  border-color: var(--check, var(--accent-strong));
+  background-color: var(--check, var(--accent-strong));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l2.9 2.9 6.1-6.6'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:not([role='switch']):indeterminate,
+input[type='checkbox']:not([role='switch']):indeterminate:hover {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+}
+input[type='radio']:checked,
+input[type='radio']:checked:hover {
+  border-color: var(--check, var(--accent-strong));
+  background-color: var(--check, var(--accent-strong));
+  background-image: radial-gradient(circle, var(--on-accent) 0 28%, transparent 31%);
+  background-size: 100%;
+}
+input:is([type='checkbox'], [type='radio']):disabled {
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  input:is([type='checkbox'], [type='radio']) {
+    transition: none;
+  }
+}
 button {
   cursor: pointer;
 }

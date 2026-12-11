@@ -173,7 +173,7 @@ function CharacterFavoriteButton({ mediaId, credit }: { mediaId: string; credit:
           .finally(() => setBusy(false));
       }}
     >
-      <Heart size={15} fill={on ? 'currentColor' : 'none'} aria-hidden="true" />
+      <Heart size={14} fill={on ? 'currentColor' : 'none'} aria-hidden="true" />
     </button>
   );
 }
