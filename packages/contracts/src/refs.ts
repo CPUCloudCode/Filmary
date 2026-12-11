@@ -18,7 +18,9 @@ export function slugify(text: string, max = 60) {
     .toLowerCase()
     .replace(/['’`]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    // The line above leaves at most one dash at either end; plain trims keep this linear.
+    .replace(/^-/, '')
+    .replace(/-$/, '');
   return slug.length <= max
     ? slug
     : slug.slice(0, max).replace(/-[^-]*$/, '') || slug.slice(0, max);
