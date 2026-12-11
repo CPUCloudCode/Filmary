@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { OwnRestriction } from '@filmary/contracts';
 import { Ban, ShieldAlert } from 'lucide-react';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 import { useSupport } from './session';
 

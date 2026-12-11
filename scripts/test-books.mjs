@@ -23,6 +23,7 @@ const { BookCatalogService } = await import(prefix + 'catalog.js');
 const { BookLibraryService } = await import(prefix + 'library.js');
 const { BookContributionsService } = await import(prefix + 'contributions.js');
 const { BookReviewsService } = await import(prefix + 'reviews.js');
+const { BookSocialService } = await import(prefix + 'social.js');
 const { BookProviderCache, BOOK_CACHE } = await import(prefix + 'provider-cache.js');
 const { BookSources } = await import(prefix + 'sources.js');
 const { BookIngestService } = await import(prefix + 'ingest.js');
@@ -45,6 +46,7 @@ const catalog = new BookCatalogService(db, sources, ingest, redis);
 const library = new BookLibraryService(db);
 const contributions = new BookContributionsService(db, redis, ingest, log);
 const reviews = new BookReviewsService(db);
+const social = new BookSocialService(db);
 const fixture = randomUUID();
 const userIds = [];
 const workIds = [];
@@ -653,6 +655,61 @@ try {
       expiresAt: new Date(Date.now() + 60000),
     },
   });
+  const hiddenAuthors = await db.$queryRaw`
+    INSERT INTO "User" (id, issuer, subject, username, "displayName", visibility, privacy, "updatedAt")
+    SELECT gen_random_uuid(), 'https://test.invalid', ${fixture} || ':private:' || n,
+      'bpr_' || substr(replace(${fixture}, '-', ''), 1, 15) || n,
+      'Book privacy fixture', 'PUBLIC', ${JSON.stringify(contracts.publicPrivacy)}::jsonb, now()
+    FROM generate_series(1, 21) AS n
+    RETURNING id`;
+  userIds.push(...hiddenAuthors.map(({ id }) => id));
+  await db.bookEntry.createMany({
+    data: hiddenAuthors.map(({ id }) => ({
+      userId: id,
+      workId: book.id,
+      visibility: 'PRIVATE',
+      rating: 100,
+    })),
+  });
+  await db.bookReview.createMany({
+    data: hiddenAuthors.map(({ id }) => ({
+      authorId: id,
+      workId: book.id,
+      title: 'Private review fixture',
+      body: 'Private review text.'.repeat(6),
+      published: true,
+      publishedAt: new Date(),
+      visibility: 'PRIVATE',
+    })),
+  });
+  const outsiderPage = await reviews.list(book.id, null, 1);
+  check(
+    outsiderPage.nextPage === null &&
+      outsiderPage.items.every(({ author }) => !author.username.startsWith('bpr_')),
+  );
+  const withheldStats = await social.community(book.id);
+  check(
+    !withheldStats.available &&
+      withheldStats.readers === 0 &&
+      withheldStats.scored === 0 &&
+      withheldStats.reviews === 0,
+  );
+  await db.bookEntry.updateMany({
+    where: { workId: book.id, userId: { in: hiddenAuthors.slice(0, 5).map(({ id }) => id) } },
+    data: { visibility: 'PUBLIC', rating: 40 },
+  });
+  const publicStats = await social.community(book.id);
+  check(
+    publicStats.available &&
+      publicStats.readers <= 9 &&
+      publicStats.meanScore < 70 &&
+      publicStats.reviews === 0,
+  );
+  await db.user.update({
+    where: { id: hiddenAuthors[0].id },
+    data: { privacy: { ...contracts.publicPrivacy, stats: 'PRIVATE' } },
+  });
+  check((await social.community(book.id)).readers < publicStats.readers);
   // The scoped worker export function is not executable by this restricted API role.
   await rejects(db.$queryRaw`SELECT filmary_transfer_export(${transfer.id}::uuid)`);
   await library.remove(author, book.id, publicEntry.revision);

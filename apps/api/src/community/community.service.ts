@@ -1,3 +1,4 @@
+import type { Prisma } from '@filmary/database';
 import {
   BadRequestException,
   ForbiddenException,
@@ -30,17 +31,10 @@ import { refSelect, toRef, type RefRecord } from '../users/access.js';
 import { excerpt, mentionsIn } from './ranking.js';
 import { SpoilerService } from '../spoilers/spoilers.module.js';
 import { referenceInclude, toReference, type ReferenceRow } from './references.js';
+import { communityReadScope, isStaff } from './channel-access.js';
+export { isStaff } from './channel-access.js';
 
 const uuid = z.uuid();
-
-/**
- * App staff. They moderate official communities (which have no owner) and handle reports
- * everywhere; in communities of other people they are ordinary visitors otherwise.
- */
-export const isStaff = (session: AuthSession | null) =>
-  !!session?.roles.some(
-    (role) => role === 'admin' || role === 'moderator' || role === 'community_expert',
-  );
 
 type PostRow = {
   id: string;
@@ -261,13 +255,10 @@ export class CommunityService {
   }
   /** Closed communities show their threads to members only (official ones also to staff). */
   async readable(communityId: string, session: AuthSession | null) {
-    const community = await this.db.community.findUnique({
-      where: { id: communityId },
-      select: { access: true, official: true },
-    });
-    if (!community) return false;
-    if (community.access === 'OPEN' || (community.official && isStaff(session))) return true;
-    return !!(await this.role(communityId, session?.userId ?? null));
+    return !!(await this.db.community.findFirst({
+      where: { id: communityId, ...communityReadScope(session?.userId ?? null, isStaff(session)) },
+      select: { id: true },
+    }));
   }
   /**
    * `moderation` lets app staff reach reported content of closed communities for the
@@ -281,16 +272,8 @@ export class CommunityService {
       );
   }
   /** Post filter: open communities plus closed ones the viewer belongs to. */
-  closedScope(session: AuthSession | null) {
-    return {
-      community: {
-        OR: [
-          { access: 'OPEN' },
-          ...(isStaff(session) ? [{ official: true }] : []),
-          ...(session ? [{ members: { some: { userId: session.userId } } }] : []),
-        ],
-      },
-    };
+  closedScope(session: AuthSession | null): Prisma.CommunityPostWhereInput {
+    return { community: communityReadScope(session?.userId ?? null, isStaff(session)) };
   }
   /** Owner and moderators of the community (app staff in official communities). */
   async canModerate(communityId: string, session: AuthSession | null) {

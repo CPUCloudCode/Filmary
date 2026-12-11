@@ -24,7 +24,7 @@ import {
   type StaffOverview,
   type StaffPermission,
 } from '@filmary/contracts';
-import { api, ApiError } from './api';
+import { api, ApiError } from '@filmary/ui/api';
 import { Logo } from './brand';
 import { PortalLink } from './links';
 import { StaffIdentityProvider, useStaff, useSupport } from './session';

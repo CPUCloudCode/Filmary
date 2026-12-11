@@ -24,6 +24,12 @@ import {
 } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
+import {
+  communityReadScope,
+  isStaff,
+  liveCommunityContent,
+  type CommunityViewer,
+} from '../community/channel-access.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { localDay, userTimezone } from '../tracking/progress.js';
 import { privacyOf, restrictVisibility } from '../users/access.js';
@@ -145,26 +151,36 @@ function measure(source: Source): Partial<Record<MilestoneCategory, Measured>> {
 export class MilestonesService {
   constructor(@Inject(DB) private readonly db: PrismaClient) {}
 
-  /** Forum activity is public; moderated or withdrawn content does not count. */
-  private async community(ownerId: string): Promise<Source['community']> {
-    const live = { deletedAt: null, removedAt: null };
+  /** Omit withdrawn content and scope outside views to threads the viewer can open. */
+  private async community(ownerId: string, viewer?: CommunityViewer): Promise<Source['community']> {
+    const live = liveCommunityContent;
+    const scopedPost = {
+      ...live,
+      ...(viewer === undefined
+        ? {}
+        : { community: communityReadScope(viewer?.userId ?? null, isStaff(viewer)) }),
+    };
     const [posts, comments, postVotes, commentVotes] = await Promise.all([
       this.db.communityPost.findMany({
-        where: { authorId: ownerId, ...live },
+        where: { authorId: ownerId, ...scopedPost },
         orderBy: { createdAt: 'asc' },
         select: { createdAt: true },
       }),
       this.db.communityComment.findMany({
-        where: { authorId: ownerId, ...live },
+        where: { authorId: ownerId, ...live, post: scopedPost },
         orderBy: { createdAt: 'asc' },
         select: { createdAt: true },
       }),
       this.db.communityPostVote.findMany({
-        where: { value: 1, userId: { not: ownerId }, post: { authorId: ownerId, ...live } },
+        where: { value: 1, userId: { not: ownerId }, post: { authorId: ownerId, ...scopedPost } },
         select: { createdAt: true },
       }),
       this.db.communityCommentVote.findMany({
-        where: { value: 1, userId: { not: ownerId }, comment: { authorId: ownerId, ...live } },
+        where: {
+          value: 1,
+          userId: { not: ownerId },
+          comment: { authorId: ownerId, ...live, post: scopedPost },
+        },
         select: { createdAt: true },
       }),
     ]);
@@ -185,9 +201,16 @@ export class MilestonesService {
     {
       publicOnly,
       audience,
+      viewer = null,
       lists: showLists,
       social: showFollowers,
-    }: { publicOnly: boolean; audience: Visibility[]; lists: boolean; social: boolean },
+    }: {
+      publicOnly: boolean;
+      audience: Visibility[];
+      viewer?: CommunityViewer;
+      lists: boolean;
+      social: boolean;
+    },
   ): Promise<MilestoneSummary> {
     const [timezone, owner, entries, events, lists, followers, stored, reviews] = await Promise.all(
       [
@@ -245,7 +268,7 @@ export class MilestonesService {
         lists: lists.filter((list) => audience.includes(list.visibility)),
         followers,
         timezone,
-        community,
+        community: await this.community(ownerId, viewer),
         reviews: reviews.filter(
           (review) =>
             audience.includes(
@@ -285,8 +308,9 @@ export class MilestonesService {
       const unlocked: MilestoneBadge[] = [];
       thresholds.forEach((threshold, index) => {
         if (planned || value < threshold) return;
-        const at =
-          known.get(category + ':' + (index + 1)) ?? measured?.crossings[index] ?? new Date();
+        const recorded = publicOnly ? null : known.get(category + ':' + (index + 1));
+        const at = recorded ?? measured?.crossings[index];
+        if (!at) return;
         unlocked.push({ category, tier: index + 1, threshold, unlockedAt: at.toISOString() });
       });
       tracks.push({

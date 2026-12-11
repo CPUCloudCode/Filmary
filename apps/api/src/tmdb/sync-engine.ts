@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { randomBytes } from 'node:crypto';
 import { Redis } from 'ioredis';
+import { acquireLease } from '../sync/redis-lease.js';
 import {
   tmdbSettingsInput,
   tmdbSyncSummarySchema,
@@ -138,28 +138,10 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
       include: { connection: true },
     });
     if (!run || !BUSY_RUNS.includes(run.status)) return;
-    const key = 'tmdb:sync:' + run.userId;
-    const token = randomBytes(24).toString('hex');
-    if ((await this.redis.set(key, token, 'EX', 60, 'NX')) !== 'OK') return;
-    let lost = false;
-    const heartbeat = setInterval(() => {
-      void this.redis
-        .eval(
-          "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('EXPIRE',KEYS[1],60) end return 0",
-          1,
-          key,
-          token,
-        )
-        .then((value) => {
-          if (Number(value) !== 1) lost = true;
-        })
-        .catch(() => {
-          lost = true;
-        });
-    }, 10000);
-    heartbeat.unref();
+    const lock = await acquireLease(this.redis, 'tmdb:sync:' + run.userId);
+    if (!lock) return;
     const lease = async () => {
-      if (lost || this.stopping || (await this.redis.get(key)) !== token) throw new Interrupted();
+      if (this.stopping || !(await lock.owned())) throw new Interrupted();
     };
     const assertActive = async (repair = false) => {
       await lease();
@@ -270,11 +252,7 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
           });
       }
     } catch (error) {
-      if (
-        !(error instanceof Interrupted) &&
-        !lost &&
-        (await this.redis.get(key).catch(() => null)) === token
-      ) {
+      if (!(error instanceof Interrupted) && (await lock.owned())) {
         const auth = error instanceof TmdbError && [401, 403].includes(error.status);
         const message = auth
           ? 'Die TMDB-Verbindung ist abgelaufen. Bitte erneut verbinden.'
@@ -297,15 +275,7 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
         this.log.warn('TMDB sync interrupted; durable progress retained');
       }
     } finally {
-      clearInterval(heartbeat);
-      await this.redis
-        .eval(
-          "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",
-          1,
-          key,
-          token,
-        )
-        .catch(() => undefined);
+      await lock.release();
     }
   }
   private async finish(runId: string, userId: string) {

@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { PartiesPage } from '../../components/parties';
-import { PageFallback } from '../../components/page-fallback';
+import { PartiesPage } from '../../components/parties/parties';
+import { PageFallback } from '../../components/shared/feedback/page-fallback';
 import { pageTitle } from '../../i18n/server';
 
 export const generateMetadata = () => pageTitle('party.nav');

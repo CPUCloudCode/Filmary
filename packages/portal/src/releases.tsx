@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { APP_VERSION } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { Markdown } from './markdown';
 import { EmptyState, ErrorState, Loading, PageHeader } from './ui';
 

@@ -22,8 +22,8 @@ import type {
   TitleCriteria,
   TrackingState,
 } from '@filmary/contracts';
-import { useSession } from '../components/providers';
-import { api } from './api';
+import { useSession } from '../components/shell/providers';
+import { api } from '@filmary/ui/api';
 import { idempotencyKey } from './format';
 import { trackPending } from './pending';
 

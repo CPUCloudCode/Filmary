@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   Inject,
   Injectable,
@@ -8,6 +9,7 @@ import {
   OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
 import {
@@ -39,8 +41,15 @@ import {
   pkce,
 } from './hardcover-client.js';
 import { BookIngestService } from './ingest.js';
+import { acquireLease } from '../sync/redis-lease.js';
+import { bookReviewVisibility } from './visibility.js';
 
 type Connection = Prisma.HardcoverConnectionGetPayload<object>;
+class SyncInterrupted extends Error {}
+
+function connectionVersion(row: Connection) {
+  return { userId: row.userId, generation: row.generation };
+}
 type Status = 'PLANNING' | 'READING' | 'COMPLETED' | 'ON_HOLD' | 'DROPPED' | 'REREADING';
 const HOUR = 3600000;
 /** Manual syncs: one start per two minutes per account. */
@@ -127,6 +136,7 @@ const settingsOf = (row: Connection): HardcoverSettings => ({
 @Injectable()
 export class HardcoverService implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
+  private stopping = false;
   constructor(
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(CACHE) private readonly redis: Redis,
@@ -158,7 +168,18 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     this.timer.unref();
   }
   onModuleDestroy() {
+    this.stopping = true;
     clearInterval(this.timer);
+  }
+
+  private async changeConnection<T>(userId: string, action: () => Promise<T>) {
+    const lease = await acquireLease(this.redis, 'hardcover:sync:' + userId);
+    if (!lease) throw new ConflictException('Bitte warte, bis der Hardcover-Abgleich beendet ist.');
+    try {
+      return await action();
+    } finally {
+      await lease.release();
+    }
   }
 
   /* ───────────── Connection ───────────── */
@@ -285,11 +306,32 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         scopes: tokens.scopes,
         lastError: null,
       };
-      await this.db.hardcoverConnection.upsert({
-        where: { userId },
-        create: { userId, ...data },
-        update: data,
-      });
+      await this.changeConnection(userId, () =>
+        this.db.$transaction(async (tx) => {
+          const previous = await tx.hardcoverConnection.findUnique({ where: { userId } });
+          const switched = previous && previous.hardcoverUserId !== me.id;
+          if (switched) await this.clearLinks(tx, userId);
+          const connection = { ...data, generation: randomUUID() };
+          if (previous) {
+            await tx.hardcoverConnection.update({
+              where: connectionVersion(previous),
+              data: {
+                ...connection,
+                ...(switched
+                  ? {
+                      followSnapshot: [],
+                      lastSyncAt: null,
+                      lastSyncStatus: null,
+                      lastSyncSummary: {},
+                    }
+                  : {}),
+              },
+            });
+          } else {
+            await tx.hardcoverConnection.create({ data: { userId, ...connection } });
+          }
+        }),
+      );
       // The first import starts right away in the background.
       void this.run(userId).catch(() => undefined);
       return back('connected');
@@ -299,32 +341,36 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     }
   }
   async settings(userId: string, input: HardcoverSettings) {
-    const changed = await this.db.hardcoverConnection.updateMany({
-      where: { userId },
-      data: input,
+    await this.changeConnection(userId, async () => {
+      const changed = await this.db.hardcoverConnection.updateMany({
+        where: { userId },
+        data: { ...input, generation: randomUUID() },
+      });
+      if (!changed.count) throw new NotFoundException('Kein Hardcover-Konto verbunden.');
     });
-    if (!changed.count) throw new NotFoundException('Kein Hardcover-Konto verbunden.');
     return this.info(userId);
   }
   /** Revokes the tokens at Hardcover; synced Filmary data stays, only the links are removed. */
   async disconnect(userId: string) {
-    const row = await this.db.hardcoverConnection.findUnique({ where: { userId } });
-    if (!row) return;
-    const key = this.env.SESSION_ENCRYPTION_KEY;
-    try {
-      await hardcoverRevoke(this.client, decrypt(row.refreshToken ?? row.accessToken, key));
-    } catch {
-      /* Revocation is best effort; the tokens are deleted either way. */
-    }
-    await this.db.$transaction([
-      this.db.hardcoverConnection.delete({ where: { userId } }),
-      this.db
-        .$executeRaw`UPDATE "BookEntry" SET "hardcoverUserBookId" = NULL, "hardcoverSyncedAt" = NULL WHERE "userId" = ${userId}::uuid`,
-      this.db
-        .$executeRaw`UPDATE "BookList" SET "hardcoverListId" = NULL, "hardcoverSnapshot" = ARRAY[]::INTEGER[], "hardcoverSyncedAt" = NULL WHERE "ownerId" = ${userId}::uuid`,
-      this.db
-        .$executeRaw`UPDATE "BookGoal" SET "hardcoverGoalId" = NULL, "hardcoverSyncedAt" = NULL WHERE "userId" = ${userId}::uuid`,
-    ]);
+    await this.changeConnection(userId, async () => {
+      const row = await this.db.hardcoverConnection.findUnique({ where: { userId } });
+      if (!row) return;
+      await this.db.$transaction(async (tx) => {
+        await tx.hardcoverConnection.delete({ where: connectionVersion(row) });
+        await this.clearLinks(tx, userId);
+      });
+      await hardcoverRevoke(
+        this.client,
+        decrypt(row.refreshToken ?? row.accessToken, this.env.SESSION_ENCRYPTION_KEY),
+      ).catch(() => undefined);
+    });
+  }
+
+  private async clearLinks(tx: Prisma.TransactionClient, userId: string) {
+    await tx.$executeRaw`UPDATE "BookEntry" SET "hardcoverUserBookId" = NULL, "hardcoverSyncedAt" = NULL WHERE "userId" = ${userId}::uuid`;
+    await tx.$executeRaw`UPDATE "BookList" SET "hardcoverListId" = NULL, "hardcoverSnapshot" = ARRAY[]::INTEGER[], "hardcoverSyncedAt" = NULL WHERE "ownerId" = ${userId}::uuid`;
+    await tx.$executeRaw`UPDATE "BookGoal" SET "hardcoverGoalId" = NULL, "hardcoverSyncedAt" = NULL WHERE "userId" = ${userId}::uuid`;
+    await tx.$executeRaw`UPDATE "BookReview" SET "hardcoverSyncedAt" = NULL WHERE "authorId" = ${userId}::uuid`;
   }
   /** Manual sync: starts in the background; the settings page polls the state. */
   async requestSync(userId: string) {
@@ -405,7 +451,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     };
   }
   /** A fresh access token; refreshes shortly before expiry and stores the new pair. */
-  private tokenFor(row: Connection) {
+  private tokenFor(row: Connection, assertActive: () => Promise<void>) {
     const key = this.env.SESSION_ENCRYPTION_KEY;
     let current = row;
     return async () => {
@@ -416,8 +462,9 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         grant_type: 'refresh_token',
         refresh_token: decrypt(current.refreshToken, key),
       });
+      await assertActive();
       current = await this.db.hardcoverConnection.update({
-        where: { userId: row.userId },
+        where: connectionVersion(row),
         data: {
           accessToken: encrypt(tokens.accessToken, key),
           refreshToken: tokens.refreshToken
@@ -431,16 +478,31 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
   }
   /** One sync run per account at a time, across instances. */
   async run(userId: string) {
-    const lock = 'hardcover:sync:' + userId;
-    if ((await this.redis.set(lock, '1', 'EX', 1800, 'NX')) !== 'OK') return;
+    const lease = await acquireLease(this.redis, 'hardcover:sync:' + userId);
+    if (!lease) return;
     const summary = emptySummary();
+    let active: Connection | null = null;
+    const assertActive = async () => {
+      if (this.stopping || !(await lease.owned())) throw new SyncInterrupted();
+    };
     try {
       const row = await this.db.hardcoverConnection.findUnique({ where: { userId } });
       if (!row || row.mode === 'OFF') return;
-      const client = new HardcoverUserClient(this.tokenFor(row));
+      active = row;
+      const assertConnection = async () => {
+        await assertActive();
+        if (!(await this.db.hardcoverConnection.count({ where: connectionVersion(row) })))
+          throw new SyncInterrupted();
+      };
+      const client = new HardcoverUserClient(
+        this.tokenFor(row, assertConnection),
+        1100,
+        400,
+        assertConnection,
+      );
       const me = await this.me(client);
       await this.db.hardcoverConnection.update({
-        where: { userId },
+        where: connectionVersion(row),
         data: {
           username: me.username,
           roles: me.roles,
@@ -453,7 +515,10 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       const failed: string[] = [];
       try {
         await this.pullLibrary(row, client, summary, twoWay);
-        if (twoWay) await this.pushLibrary(row, client, summary);
+        if (twoWay) {
+          await this.pushLibrary(row, client, summary);
+          if (row.syncReviews) await this.pushReviews(row, client, summary);
+        }
         // Optional parts run on their own: a missing permission or a failure in one of them
         // skips only that part, the library sync above stays valid.
         const steps = [
@@ -486,7 +551,11 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
           try {
             await step.run();
           } catch (error) {
-            if (error instanceof HardcoverRateLimit || error instanceof HardcoverAuthError)
+            if (
+              error instanceof HardcoverRateLimit ||
+              error instanceof HardcoverAuthError ||
+              error instanceof SyncInterrupted
+            )
               throw error;
             this.log.warn(
               { step: step.label, error: String(error) },
@@ -501,8 +570,9 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         summary.partial = true;
       }
       if (denied.length || failed.length) summary.partial = true;
+      await assertConnection();
       await this.db.hardcoverConnection.update({
-        where: { userId },
+        where: connectionVersion(row),
         data: {
           lastSyncAt: new Date(),
           lastSyncStatus: summary.partial ? 'PARTIAL' : 'OK',
@@ -521,10 +591,11 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         },
       });
     } catch (error) {
+      if (!active || error instanceof SyncInterrupted || !(await lease.owned())) return;
       this.log.warn({ error: String(error) }, 'Hardcover sync failed');
       await this.db.hardcoverConnection
-        .update({
-          where: { userId },
+        .updateMany({
+          where: connectionVersion(active),
           data: {
             lastSyncAt: new Date(),
             lastSyncStatus: 'FAILED',
@@ -537,7 +608,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         })
         .catch(() => undefined);
     } finally {
-      await this.redis.del(lock).catch(() => undefined);
+      await lease.release();
     }
   }
   /** The catalog work for a Hardcover book: known link, else stored from the nested book data. */
@@ -570,9 +641,17 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     return (await this.hardcoverBookIds(workId))[0] ?? null;
   }
   /** Marks an entry as in sync without touching updatedAt (raw SQL: no @updatedAt). */
-  private async markEntry(userId: string, workId: string, userBookId: number) {
-    await this.db
-      .$executeRaw`UPDATE "BookEntry" SET "hardcoverUserBookId" = ${userBookId}, "hardcoverSyncedAt" = "updatedAt" WHERE "userId" = ${userId}::uuid AND "workId" = ${workId}::uuid`;
+  private async markEntry(
+    entry: { userId: string; workId: string; revision: number; updatedAt: Date },
+    userBookId: number,
+  ) {
+    await this.db.$executeRaw`
+      UPDATE "BookEntry"
+      SET "hardcoverUserBookId" = ${userBookId},
+        "hardcoverSyncedAt" = CASE WHEN revision = ${entry.revision} AND "updatedAt" = ${entry.updatedAt}
+          THEN "updatedAt" ELSE "hardcoverSyncedAt" END
+      WHERE "userId" = ${entry.userId}::uuid AND "workId" = ${entry.workId}::uuid
+        AND ("hardcoverUserBookId" IS NULL OR "hardcoverUserBookId" = ${userBookId})`;
   }
   private async pullLibrary(
     row: Connection,
@@ -596,9 +675,11 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
           summary.skipped++;
           continue;
         }
+        await client.assertActive();
         try {
           await this.pullEntry(row, parsed.data, summary, twoWay);
         } catch (error) {
+          if (error instanceof SyncInterrupted) throw error;
           this.log.warn({ error: String(error) }, 'Hardcover entry skipped');
           summary.skipped++;
         }
@@ -673,14 +754,19 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       completedAt: finished,
       rereadCount: Math.max(existing?.rereadCount ?? 0, (item.read_count ?? 1) - 1),
     };
-    if (existing)
-      await this.db.bookEntry.update({
-        where: { userId_workId: { userId: row.userId, workId: existing.workId } },
-        data: { ...data, revision: { increment: 1 } },
-      });
-    // New entries start private, like every Filmary entry.
-    else await this.db.bookEntry.create({ data: { userId: row.userId, workId, ...data } });
-    await this.markEntry(row.userId, existing?.workId ?? workId, item.id);
+    const written = existing
+      ? await this.db.bookEntry.update({
+          where: {
+            userId_workId: { userId: row.userId, workId: existing.workId },
+            revision: existing.revision,
+            updatedAt: existing.updatedAt,
+          },
+          data: { ...data, revision: { increment: 1 } },
+        })
+      : await this.db.bookEntry.create({
+          data: { userId: row.userId, workId, ...data, visibility: 'PRIVATE' },
+        });
+    await this.markEntry(written, item.id);
     if (existing) summary.updated++;
     else summary.imported++;
     if (row.syncReviews)
@@ -712,23 +798,21 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       where: { id: workId },
       select: { title: true },
     });
-    if (existing)
-      await this.db.bookReview.update({
-        where: { id: existing.id },
-        data: { body: text, spoiler: !!item.review_has_spoilers, revision: { increment: 1 } },
-      });
-    else
-      await this.db.bookReview.create({
-        data: {
-          authorId: userId,
-          workId,
-          title: (work?.title ?? 'Hardcover').slice(0, 120),
-          body: text,
-          spoiler: !!item.review_has_spoilers,
-        },
-      });
-    await this.db
-      .$executeRaw`UPDATE "BookReview" SET "hardcoverSyncedAt" = "updatedAt" WHERE "authorId" = ${userId}::uuid AND "workId" = ${workId}::uuid`;
+    const written = existing
+      ? await this.db.bookReview.update({
+          where: { id: existing.id, revision: existing.revision, updatedAt: existing.updatedAt },
+          data: { body: text, spoiler: !!item.review_has_spoilers, revision: { increment: 1 } },
+        })
+      : await this.db.bookReview.create({
+          data: {
+            authorId: userId,
+            workId,
+            title: (work?.title ?? 'Hardcover').slice(0, 120),
+            body: text,
+            spoiler: !!item.review_has_spoilers,
+          },
+        });
+    await this.markReview(written);
     summary.reviews++;
   }
   private async pushLibrary(
@@ -741,6 +825,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         AND ("hardcoverSyncedAt" IS NULL OR "updatedAt" > "hardcoverSyncedAt")
       ORDER BY "updatedAt" DESC LIMIT 100`;
     for (const { workId } of changed) {
+      await client.assertActive();
       const entry = await this.db.bookEntry.findUnique({
         where: { userId_workId: { userId: row.userId, workId } },
         include: { edition: { include: { isbns: true } } },
@@ -800,7 +885,8 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
             // Nothing at Hardcover matches this book: skip it until the entry changes again.
             summary.skipped++;
             await this.db
-              .$executeRaw`UPDATE "BookEntry" SET "hardcoverSyncedAt" = "updatedAt" WHERE "userId" = ${row.userId}::uuid AND "workId" = ${workId}::uuid`;
+              .$executeRaw`UPDATE "BookEntry" SET "hardcoverSyncedAt" = "updatedAt" WHERE "userId" = ${row.userId}::uuid AND "workId" = ${workId}::uuid
+                AND revision = ${entry.revision} AND "updatedAt" = ${entry.updatedAt}`;
             if (failure) this.log.info({ workId, error: failure }, 'Hardcover book not found');
             continue;
           }
@@ -845,50 +931,105 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
               }),
             );
         }
-        if (row.syncReviews) await this.pushReview(row.userId, workId, userBookId, client, summary);
-        await this.markEntry(row.userId, workId, userBookId);
+        await this.markEntry(entry, userBookId);
         summary.pushed++;
       } catch (error) {
-        if (error instanceof HardcoverRateLimit || error instanceof HardcoverAuthError) throw error;
+        if (
+          error instanceof HardcoverRateLimit ||
+          error instanceof HardcoverAuthError ||
+          error instanceof SyncInterrupted
+        )
+          throw error;
         this.log.warn({ error: String(error) }, 'Hardcover push skipped');
         summary.skipped++;
       }
     }
     if (changed.length === 100) summary.partial = true;
   }
-  /** Only published Filmary reviews go to Hardcover; drafts stay here. */
-  private async pushReview(
-    userId: string,
-    workId: string,
-    userBookId: number,
+  private async markReview(review: { id: string; revision: number; updatedAt: Date }) {
+    await this.db.$executeRaw`UPDATE "BookReview" SET "hardcoverSyncedAt" = "updatedAt"
+      WHERE id = ${review.id}::uuid AND revision = ${review.revision} AND "updatedAt" = ${review.updatedAt}`;
+  }
+
+  /** Review-only edits have their own sync cursor. Always enforce the full Filmary audience. */
+  private async pushReviews(
+    row: Connection,
     client: HardcoverUserClient,
     summary: HardcoverSyncSummary,
   ) {
-    const review = await this.db.bookReview.findUnique({
-      where: { authorId_workId: { authorId: userId, workId } },
+    const author = await this.db.user.findUnique({
+      where: { id: row.userId },
+      select: { visibility: true, privacy: true },
     });
-    if (
-      !review ||
-      !review.published ||
-      review.hiddenAt ||
-      (review.hardcoverSyncedAt && review.updatedAt <= review.hardcoverSyncedAt)
-    )
-      return;
-    await client.query(
-      'mutation Review($id: Int!, $object: UserBookUpdateInput!) { update_user_book(id: $id, object: $object) { error } }',
-      {
-        id: userBookId,
-        object: {
-          review_markdown: review.body,
-          review_has_spoilers: review.spoiler,
-          reviewed_at: isoDay(review.publishedAt ?? review.updatedAt),
+    if (!author || bookReviewVisibility(author, 'PUBLIC', 'PUBLIC') !== 'PUBLIC') return;
+    const pending = await this.db.$queryRaw<{ id: string; workId: string; userBookId: number }[]>`
+      SELECT r.id, r."workId", e."hardcoverUserBookId" AS "userBookId"
+      FROM "BookReview" r
+      JOIN "BookEntry" e ON e."userId" = r."authorId" AND e."workId" = r."workId"
+      WHERE r."authorId" = ${row.userId}::uuid AND r.published AND r."hiddenAt" IS NULL
+        AND r.visibility = 'PUBLIC' AND e.visibility = 'PUBLIC' AND e."hardcoverUserBookId" IS NOT NULL
+        AND (r."hardcoverSyncedAt" IS NULL OR r."updatedAt" > r."hardcoverSyncedAt")
+      ORDER BY r."updatedAt" ASC, r.id ASC LIMIT 100`;
+    for (const { id, workId, userBookId } of pending) {
+      await client.assertActive();
+      const review = await this.db.bookReview.findUnique({ where: { id } });
+      if (!review) continue;
+      const maySend = async () => {
+        const current = await this.db.bookReview.findFirst({
+          where: {
+            id,
+            authorId: row.userId,
+            revision: review.revision,
+            updatedAt: review.updatedAt,
+            published: true,
+            hiddenAt: null,
+          },
+          select: {
+            visibility: true,
+            author: {
+              select: {
+                visibility: true,
+                privacy: true,
+                bookEntries: {
+                  where: { workId, hardcoverUserBookId: userBookId },
+                  select: { visibility: true },
+                },
+              },
+            },
+          },
+        });
+        return (
+          !!current &&
+          bookReviewVisibility(
+            current.author,
+            current.visibility,
+            current.author.bookEntries[0]?.visibility,
+          ) === 'PUBLIC'
+        );
+      };
+      const sent = await client.query(
+        'mutation Review($id: Int!, $object: UserBookUpdateInput!) { update_user_book(id: $id, object: $object) { error } }',
+        {
+          id: userBookId,
+          object: {
+            review_markdown: review.body,
+            review_has_spoilers: review.spoiler,
+            reviewed_at: isoDay(review.publishedAt ?? review.updatedAt),
+          },
         },
-      },
-      z.object({ update_user_book: z.object({ error: z.string().nullable().optional() }) }),
-    );
-    await this.db
-      .$executeRaw`UPDATE "BookReview" SET "hardcoverSyncedAt" = "updatedAt" WHERE "id" = ${review.id}::uuid`;
-    summary.reviews++;
+        z.object({ update_user_book: z.object({ error: z.string().nullable().optional() }) }),
+        maySend,
+      );
+      if (!sent) continue;
+      if (sent.update_user_book.error) {
+        summary.partial = true;
+        summary.skipped++;
+        continue;
+      }
+      await this.markReview(review);
+      summary.reviews++;
+    }
+    if (pending.length === 100) summary.partial = true;
   }
   /**
    * Lists: compared with the state of the last sync, so additions and removals on either side are
@@ -928,6 +1069,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     // Hardcover's automatic "Owned" list reflects ownership, not a curated list.
     const remote = data.lists.filter((list) => list.name !== 'Owned');
     for (const list of remote) {
+      await client.assertActive();
       let local = await this.db.bookList.findUnique({ where: { hardcoverListId: list.id } });
       if (local && local.ownerId !== row.userId) continue;
       local ??= await this.db.bookList.create({
@@ -1056,6 +1198,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       }),
     );
     for (const goal of data.goals) {
+      await client.assertActive();
       const metric = goal.metric === 'book' ? 'BOOKS' : goal.metric === 'page' ? 'PAGES' : null;
       const start = date(goal.start_date);
       const end = date(goal.end_date);
@@ -1153,6 +1296,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     const snapshot = new Set(row.followSnapshot);
     const next = new Set<number>();
     for (const id of remote) {
+      await client.assertActive();
       const target = byHardcover.get(id)!;
       if (local.has(id)) next.add(id);
       else if (snapshot.has(id) && twoWay) {
@@ -1198,7 +1342,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       }
     }
     await this.db.hardcoverConnection.update({
-      where: { userId: row.userId },
+      where: connectionVersion(row),
       data: { followSnapshot: [...next] },
     });
   }

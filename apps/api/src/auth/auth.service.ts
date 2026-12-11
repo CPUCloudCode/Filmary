@@ -155,6 +155,10 @@ export function enforceCsrf(req: Request, session: AuthSession, origin: string) 
 export class AuthService {
   private configPromise?: Promise<oidc.Configuration>;
   private jwks?: ReturnType<typeof createRemoteJWKSet>;
+  private readonly requestSessions = new WeakMap<
+    Request,
+    Promise<(AuthSession & { staff: StaffIdentity }) | null>
+  >();
   readonly secure: boolean;
   readonly cookieName: string;
   readonly transactionName: string;
@@ -547,7 +551,17 @@ export class AuthService {
         return null;
     }
   }
-  async session(req: Request): Promise<(AuthSession & { staff: StaffIdentity }) | null> {
+  session(req: Request) {
+    const cached = this.requestSessions.get(req);
+    if (cached) return cached;
+    const session = this.resolveSession(req);
+    this.requestSessions.set(req, session);
+    return session;
+  }
+
+  private async resolveSession(
+    req: Request,
+  ): Promise<(AuthSession & { staff: StaffIdentity }) | null> {
     const session = await this.rawSession(req);
     if (!session) return null;
     const user = await this.db.user.findUnique({

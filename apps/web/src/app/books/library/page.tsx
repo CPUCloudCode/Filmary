@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { BookLibrary } from '../../../components/book-shelf';
-import { PageFallback } from '../../../components/page-fallback';
+import { BookLibrary } from '../../../components/books/book-shelf';
+import { PageFallback } from '../../../components/shared/feedback/page-fallback';
 import { pageTitle } from '../../../i18n/server';
 
 export const generateMetadata = () => pageTitle('books.myShelf');

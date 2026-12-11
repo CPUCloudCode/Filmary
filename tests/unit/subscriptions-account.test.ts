@@ -3,7 +3,7 @@ import { providerKind, STORE_MIN_SIGHTINGS } from '../../packages/contracts/src/
 import { watchProviderSnapshot } from '../../packages/metadata/src/index.js';
 import { deviceLabel } from '../../apps/api/src/auth/device.js';
 import { matchesSearchDetail } from '../../apps/api/src/catalog/filters.js';
-import { subscriptionAlternative } from '../../apps/web/src/components/streaming.js';
+import { subscriptionAlternative } from '../../apps/web/src/components/planning/streaming.js';
 
 const offer = (provider_id: number, provider_name = 'P' + provider_id) => ({
   provider_id,

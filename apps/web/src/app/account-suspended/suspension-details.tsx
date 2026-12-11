@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Ban } from 'lucide-react';
 import Link from 'next/link';
 import { useI18n } from '../../i18n';
-import { api } from '../../lib/api';
+import { api } from '@filmary/ui/api';
 
 export function SuspensionDetails() {
   const { t, f } = useI18n();

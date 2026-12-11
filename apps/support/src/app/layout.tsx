@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { PortalProviders, SupportShell, portalBootScript } from '@filmary/portal';
+import { headers } from 'next/headers';
+import { PortalProviders, SupportShell } from '@filmary/portal';
+import { portalBootScript } from '@filmary/portal/theme-boot';
 import '@filmary/portal/base.css';
 import '@filmary/portal/styles.css';
 export const dynamic = 'force-dynamic';
@@ -13,11 +15,12 @@ export const viewport: Viewport = {
     { media: '(prefers-color-scheme: light)', color: '#f4f5f8' },
   ],
 };
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get('x-filmary-nonce') ?? undefined;
   return (
     <html lang="de" data-theme="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: portalBootScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: portalBootScript }} />
       </head>
       <body className="sp-body">
         <PortalProviders

@@ -1,4 +1,4 @@
-import { BookReviewDetail } from '../../../../components/book-community';
+import { BookReviewDetail } from '../../../../components/books/book-community';
 import { pageTitle } from '../../../../i18n/server';
 
 export const generateMetadata = () => pageTitle('review.title');

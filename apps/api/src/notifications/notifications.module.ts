@@ -38,6 +38,12 @@ import {
 } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
+import {
+  communityReadScope,
+  isStaff,
+  liveCommunityContent,
+  type CommunityViewer,
+} from '../community/channel-access.js';
 import { SpoilersModule, SpoilerService } from '../spoilers/spoilers.module.js';
 import {
   CACHE,
@@ -70,6 +76,26 @@ export function settingsOf(value: unknown): NotificationSettings {
 }
 /** A reply notice points at its thread; each reply is its own notice. */
 export type NoticeTarget = { postId: string; commentId?: string };
+
+function readableNotices(session: NonNullable<CommunityViewer>) {
+  return {
+    userId: session.userId,
+    AND: [
+      {
+        OR: [
+          { postId: null },
+          {
+            post: {
+              ...liveCommunityContent,
+              community: communityReadScope(session.userId, isStaff(session)),
+            },
+          },
+        ],
+      },
+      { OR: [{ commentId: null }, { comment: liveCommunityContent }] },
+    ],
+  };
+}
 
 @Injectable()
 export class NotificationsService implements OnModuleDestroy {
@@ -189,6 +215,20 @@ export class NotificationsService implements OnModuleDestroy {
       ]);
       if (!recipient || !actor) return;
       const channels = settingsOf(recipient.notificationSettings)[type];
+      const thread = target
+        ? await this.db.communityPost.findFirst({
+            where: {
+              id: target.postId,
+              ...liveCommunityContent,
+              community: communityReadScope(userId),
+              ...(target.commentId
+                ? { comments: { some: { id: target.commentId, ...liveCommunityContent } } }
+                : {}),
+            },
+            select: { title: true, community: { select: { slug: true } } },
+          })
+        : null;
+      if (target && !thread) return;
       if (channels.app)
         await this.db.notification.create({
           data: {
@@ -199,15 +239,8 @@ export class NotificationsService implements OnModuleDestroy {
             commentId: target?.commentId ?? null,
           },
         });
-      const thread =
-        target && channels.email && recipient.email && this.queue
-          ? await this.db.communityPost.findUnique({
-              where: { id: target.postId },
-              select: { title: true, community: { select: { slug: true } } },
-            })
-          : null;
-      const withheld = thread && target ? await this.withheld(userId, [target.postId]) : null;
-      if (channels.email && recipient.email && this.queue && (!target || thread))
+      if (channels.email && recipient.email && this.queue) {
+        const withheld = thread && target ? await this.withheld(userId, [target.postId]) : null;
         await this.queue.add(
           type,
           {
@@ -229,6 +262,7 @@ export class NotificationsService implements OnModuleDestroy {
                   : undefined,
             }),
             recipientId: userId,
+            ...(target ? { postId: target.postId, commentId: target.commentId } : {}),
           },
           {
             attempts: 5,
@@ -238,6 +272,7 @@ export class NotificationsService implements OnModuleDestroy {
             removeOnFail: mailRetention,
           },
         );
+      }
     } catch (error) {
       this.log.warn({ type, errorType: (error as Error).name }, 'Notification not delivered');
     }
@@ -326,7 +361,7 @@ class NotificationsController {
       });
     const rows = await this.db.notification.findMany({
       where: {
-        userId,
+        ...readableNotices(session),
         ...(parsed.data.before ? { createdAt: { lt: new Date(parsed.data.before) } } : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -491,7 +526,7 @@ class NotificationsController {
   @Get('count') async count(@Req() req: Request): Promise<NotificationCount> {
     const session = await this.auth.require(req);
     const [unread, requests] = await Promise.all([
-      this.db.notification.count({ where: { userId: session.userId, readAt: null } }),
+      this.db.notification.count({ where: { ...readableNotices(session), readAt: null } }),
       this.db.friendship.count({
         where: { recipientId: session.userId, acceptedAt: null, declinedAt: null },
       }),

@@ -1,4 +1,4 @@
-import { InvitePage } from '../../../components/invite';
+import { InvitePage } from '../../../components/parties/invite';
 import { pageTitle } from '../../../i18n/server';
 
 type Props = { params: Promise<{ token: string }> };

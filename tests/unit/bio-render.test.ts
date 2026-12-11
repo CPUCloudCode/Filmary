@@ -8,7 +8,7 @@ const { renderToStaticMarkup } = fromWeb('react-dom/server') as typeof import('r
 
 // The renderer only needs translated labels; the real i18n module pulls in Next.js routing.
 vi.mock('../../apps/web/src/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
-const { Markdown } = await import('../../apps/web/src/components/markdown.js');
+const { Markdown } = await import('../../apps/web/src/components/shared/media/markdown.js');
 const render = (text: string) => renderToStaticMarkup(createElement(Markdown, { text }));
 
 describe('bio rendering', () => {

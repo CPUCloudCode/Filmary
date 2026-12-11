@@ -7,7 +7,7 @@ import {
   scoreToScale,
   type ScoreFormat,
 } from '@filmary/contracts';
-import { useSession } from '../components/providers';
+import { useSession } from '../components/shell/providers';
 import { useI18n } from '../i18n';
 import { intlLocales } from '../i18n/core';
 

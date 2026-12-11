@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Providers } from '../components/providers';
-import { Shell } from '../components/shell';
+import { headers } from 'next/headers';
+import { Providers } from '../components/shell/providers';
+import { Shell } from '../components/shell/shell';
 import { accentBootScript, storageRenameScript, themeBootScript } from '../lib/appearance-boot';
 import { createTranslator } from '../i18n/core';
 import { getLocale } from '../i18n/server';
 import './globals.css';
 import './milestones.css';
 import './notifications.css';
-import './forum.css';
+import '../components/community/forum.css';
 import './overview.css';
 import './reviews.css';
 import './analytics.css';
@@ -17,15 +18,15 @@ import './about.css';
 import './watch-tools.css';
 import './streaming.css';
 import './roadmap.css';
-import './calendar.css';
-import './my-calendar.css';
+import '../components/calendar/calendar.css';
+import '../components/calendar/my-calendar.css';
 import './comeback.css';
 import './year-review.css';
 import './year-story.css';
 import './taste-value.css';
 import './spoilers.css';
-import './plan.css';
-import './books.css';
+import '../components/planning/plan.css';
+import '../components/books/books.css';
 import './for-you.css';
 import './watch-details.css';
 import './people.css';
@@ -59,11 +60,12 @@ export const viewport: Viewport = {
   ],
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const locale = await getLocale();
+  const [locale, requestHeaders] = await Promise.all([getLocale(), headers()]);
   return (
     <html lang={locale} data-theme="dark" suppressHydrationWarning>
       <head>
         <script
+          nonce={requestHeaders.get('x-filmary-nonce') ?? undefined}
           dangerouslySetInnerHTML={{
             __html: storageRenameScript + themeBootScript + accentBootScript,
           }}

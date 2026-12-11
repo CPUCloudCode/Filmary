@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
-import { SearchPage } from '../../../components/search';
+import { SearchPage } from '../../../components/catalog/search/search';
 import { pageTitle } from '../../../i18n/server';
-import { PageFallback } from '../../../components/page-fallback';
+import { PageFallback } from '../../../components/shared/feedback/page-fallback';
 export const generateMetadata = () => pageTitle('searchUi.showsTitle');
 export default function Page() {
   return (

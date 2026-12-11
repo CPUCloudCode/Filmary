@@ -31,7 +31,7 @@ import {
   type ReportReason,
   composeReportReason,
 } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { ReportReasonPicker, reportReady } from './report-fields';
 import { CoworkerBanner } from './presence';
 import { PortalLink, usePortalNavigate } from './links';

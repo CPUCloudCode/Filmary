@@ -11,6 +11,8 @@ import {
 import { createHash, randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { Redis } from 'ioredis';
+import { acquireLease } from '../sync/redis-lease.js';
+import { writeSyncedMediaEntry } from '../sync/media-entry.js';
 import { z } from 'zod';
 import type { Prisma } from '@filmary/database';
 import {
@@ -447,28 +449,10 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       include: { connection: true },
     });
     if (!run || !BUSY_RUNS.includes(run.status)) return;
-    const key = 'trakt:sync:' + run.userId;
-    const token = randomBytes(24).toString('hex');
-    if ((await this.redis.set(key, token, 'EX', 60, 'NX')) !== 'OK') return;
-    let lost = false;
-    const heartbeat = setInterval(() => {
-      void this.redis
-        .eval(
-          "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('EXPIRE',KEYS[1],60) end return 0",
-          1,
-          key,
-          token,
-        )
-        .then((value) => {
-          if (Number(value) !== 1) lost = true;
-        })
-        .catch(() => {
-          lost = true;
-        });
-    }, 10000);
-    heartbeat.unref();
+    const lock = await acquireLease(this.redis, 'trakt:sync:' + run.userId);
+    if (!lock) return;
     const assertActive = async () => {
-      if (lost || this.stopping || (await this.redis.get(key)) !== token) throw new Interrupted();
+      if (this.stopping || !(await lock.owned())) throw new Interrupted();
       if (Date.now() - run.createdAt.getTime() > RUN_LIFETIME) throw new Error('Trakt run expired');
       if (!(await this.db.traktSyncRun.count({ where: { id: run.id, status: { in: BUSY_RUNS } } })))
         throw new Interrupted();
@@ -487,11 +471,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       if (run.status === 'PREPARING') await this.prepare(context);
       else await this.apply(context);
     } catch (error) {
-      if (
-        !(error instanceof Interrupted) &&
-        !lost &&
-        (await this.redis.get(key).catch(() => null)) === token
-      ) {
+      if (!(error instanceof Interrupted) && (await lock.owned())) {
         const auth = error instanceof TraktAuthError;
         const message = auth
           ? 'Die Trakt-Verbindung ist abgelaufen. Bitte verbinde dein Konto neu.'
@@ -514,15 +494,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         ]);
       }
     } finally {
-      clearInterval(heartbeat);
-      await this.redis
-        .eval(
-          "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",
-          1,
-          key,
-          token,
-        )
-        .catch(() => undefined);
+      await lock.release();
     }
   }
 
@@ -953,30 +925,14 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
             status = watched ? (task.type === 'MOVIE' ? 'COMPLETED' : 'WATCHING') : null;
           }
         }
-        if (current) {
-          const result = await tx.userMediaEntry.updateMany({
-            where: {
-              id: current.id,
-              updatedAt: current.updatedAt,
-              rating: current.rating,
-              favorite: current.favorite,
-              status: current.status,
-            },
-            data: { rating: plan.next.rating, favorite: plan.next.favorite, status },
-          });
-          if (result.count !== 1) throw new StalePlan();
-        } else if (plan.next.rating !== null || plan.next.favorite || plan.next.watchlist) {
-          await tx.userMediaEntry.create({
-            data: {
-              userId: run.userId,
-              mediaId: plan.mediaId,
-              rating: plan.next.rating,
-              favorite: plan.next.favorite,
-              status,
-              visibility: 'PRIVATE',
-            },
-          });
-        }
+        const applied = await writeSyncedMediaEntry(
+          tx,
+          { userId: run.userId, mediaId: plan.mediaId },
+          current,
+          { rating: plan.next.rating, favorite: plan.next.favorite, status },
+          plan.next.rating !== null || plan.next.favorite || plan.next.watchlist,
+        );
+        if (!applied) throw new StalePlan();
       }
       const snapshot: Snapshot = plan.previous
         ? structuredClone(plan.previous)

@@ -10,7 +10,7 @@ import {
   type SupportPage,
   type UserSanction,
 } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 import { useStaff, useSupport } from './session';
 import {

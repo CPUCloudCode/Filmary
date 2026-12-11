@@ -11,7 +11,7 @@ import {
   type IdeaStatus,
   type RoadmapItem,
 } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 import { useSupport } from './session';
 import {

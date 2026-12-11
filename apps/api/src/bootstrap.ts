@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { APP_VERSION } from '@filmary/contracts';
 import { AuthService } from './auth/auth.service.js';
+import { SessionWriteGuard } from './auth/session-write.guard.js';
 import { publicError } from './http-errors.js';
 import { ENV, CACHE, LOG, ErrorFilter, type Environment, type Logger } from './platform.js';
 export async function startApi(module: Type<unknown>) {
@@ -15,6 +16,8 @@ export async function startApi(module: Type<unknown>) {
   const env = app.get<Environment>(ENV);
   const redis = app.get<Redis>(CACHE);
   const logger = app.get<Logger>(LOG);
+  const auth = app.get(AuthService);
+  app.useGlobalGuards(new SessionWriteGuard(auth));
   app.useLogger({
     log: (message: unknown) => logger.info(String(message)),
     error: (message: unknown) => logger.error(String(message)),
@@ -64,7 +67,7 @@ export async function startApi(module: Type<unknown>) {
     // Signed-in people get their own budget, so a shared address (household, campus) does not
     // throttle everyone. A four times larger per-address cap still bounds rotating cookies;
     // sign-in itself stays limited per address.
-    const cookie: unknown = req.cookies?.[app.get(AuthService).cookieName];
+    const cookie: unknown = req.cookies?.[auth.cookieName];
     const session =
       bucket !== 'auth' &&
       !machineEndpoint &&

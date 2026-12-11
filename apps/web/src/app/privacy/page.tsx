@@ -1,4 +1,4 @@
-import { LegalOperator } from '../../components/about';
+import { LegalOperator } from '../../components/support/about';
 import { createTranslator, type MessageKey } from '../../i18n/core';
 import { getLocale, pageTitle } from '../../i18n/server';
 

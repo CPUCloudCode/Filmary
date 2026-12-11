@@ -16,6 +16,7 @@ import { ApiConsumes, ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagg
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { BOOK_COVER_UPLOAD, BOOK_COVER_UPLOAD_PATH } from '@filmary/contracts';
+import type { Prisma } from '@filmary/database';
 import { AuthService } from '../auth/auth.service.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { imageInfo } from '../profile/image.js';
@@ -56,30 +57,37 @@ export class BookCoversController {
     const { min, max } = BOOK_COVER_UPLOAD;
     if (info.width < min || info.height < min || info.width > max || info.height > max)
       throw new BadRequestException('Das Bild hat ungeeignete Abmessungen.');
-    const recent = await this.db.bookCoverUpload.count({
-      where: { uploaderId: session.userId, createdAt: { gte: new Date(Date.now() - 86_400_000) } },
-    });
-    if (recent >= BOOK_COVER_UPLOAD.perDay)
-      throw new HttpException(
-        'Heute wurden schon viele Cover hochgeladen. Bitte morgen erneut.',
-        429,
-      );
-    await this.cleanup(session.userId);
+    const userId = session.userId;
     const kind =
-      { character: 'CHARACTER', author: 'AUTHOR' }[String(req.query.kind ?? '')] ?? 'COVER';
-    const row = await this.db.bookCoverUpload.create({
-      data: {
-        uploaderId: session.userId,
-        kind,
-        mime: info.mime,
-        width: info.width,
-        height: info.height,
-        data: new Uint8Array(data),
-      },
-      select: { id: true },
-    });
-    await this.db.auditEvent.create({
-      data: { userId: session.userId, action: 'books.cover.upload' },
+      req.query.kind === 'character'
+        ? 'CHARACTER'
+        : req.query.kind === 'author'
+          ? 'AUTHOR'
+          : 'COVER';
+    const row = await this.db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'book-cover:' + userId}, 0))`;
+      const recent = await tx.bookCoverUpload.count({
+        where: { uploaderId: userId, createdAt: { gte: new Date(Date.now() - 86_400_000) } },
+      });
+      if (recent >= BOOK_COVER_UPLOAD.perDay)
+        throw new HttpException(
+          'Heute wurden schon viele Cover hochgeladen. Bitte morgen erneut.',
+          429,
+        );
+      await this.cleanup(tx, userId);
+      const cover = await tx.bookCoverUpload.create({
+        data: {
+          uploaderId: userId,
+          kind,
+          mime: info.mime,
+          width: info.width,
+          height: info.height,
+          data: new Uint8Array(data),
+        },
+        select: { id: true },
+      });
+      await tx.auditEvent.create({ data: { userId, action: 'books.cover.upload' } });
+      return cover;
     });
     return { id: row.id, url: BOOK_COVER_UPLOAD_PATH + row.id };
   }
@@ -113,8 +121,8 @@ export class BookCoversController {
   }
 
   /** Own unpublished uploads older than 30 days that no open proposal uses any more. */
-  private async cleanup(userId: string) {
-    await this.db.$executeRaw`
+  private async cleanup(tx: Prisma.TransactionClient, userId: string) {
+    await tx.$executeRaw`
       DELETE FROM "BookCoverUpload" c
       WHERE c."uploaderId" = ${userId}::uuid AND NOT c.published
         AND c."createdAt" < now() - interval '30 days'

@@ -25,6 +25,7 @@ import {
 } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
+import { SessionlessWrite } from '../auth/session-write.guard.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { clientId, oauthResponse, OAuthError, proof } from './credentials.js';
 import { DeveloperService } from './developer.service.js';
@@ -182,12 +183,18 @@ class OAuthController {
     return this.oauth.consent(req, body);
   }
 
-  @Post('token') @HttpCode(200) token(@Req() req: Request, @Res() res: Response) {
+  @SessionlessWrite()
+  @Post('token')
+  @HttpCode(200)
+  token(@Req() req: Request, @Res() res: Response) {
     res.setHeader('pragma', 'no-cache');
     return oauthResponse(res, () => this.oauth.token(req));
   }
 
-  @Post('revoke') @HttpCode(200) async revoke(@Req() req: Request, @Res() res: Response) {
+  @SessionlessWrite()
+  @Post('revoke')
+  @HttpCode(200)
+  async revoke(@Req() req: Request, @Res() res: Response) {
     return oauthResponse(res, async () => {
       await this.oauth.revoke(req);
       return {};

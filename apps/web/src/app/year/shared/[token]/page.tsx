@@ -1,4 +1,4 @@
-import { SharedYearPage } from '../../../../components/year-share';
+import { SharedYearPage } from '../../../../components/profile/year-review/year-share';
 import { createTranslator } from '../../../../i18n/core';
 import { getLocale } from '../../../../i18n/server';
 

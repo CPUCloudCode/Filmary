@@ -17,8 +17,8 @@ import type {
   readingStatus,
 } from '@filmary/contracts';
 import type { z } from 'zod';
-import { useSession } from '../components/providers';
-import { api } from './api';
+import { useSession } from '../components/shell/providers';
+import { api } from '@filmary/ui/api';
 
 export type ReadingStatus = z.infer<typeof readingStatus>;
 export type BookEntryValue = Omit<BookLibraryEntry, 'book' | 'edition' | 'progressPercent'>;

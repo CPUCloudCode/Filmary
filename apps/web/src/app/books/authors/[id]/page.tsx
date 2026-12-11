@@ -1,4 +1,4 @@
-import { AuthorPage } from '../../../../components/book-author';
+import { AuthorPage } from '../../../../components/books/book-author';
 import { pageTitle } from '../../../../i18n/server';
 
 export const generateMetadata = () => pageTitle('books.author.kicker');

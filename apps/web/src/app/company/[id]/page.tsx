@@ -1,4 +1,4 @@
-import { CompanyPage } from '../../../components/company';
+import { CompanyPage } from '../../../components/catalog/company';
 import { pageTitle } from '../../../i18n/server';
 export const generateMetadata = () => pageTitle('meta.company');
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

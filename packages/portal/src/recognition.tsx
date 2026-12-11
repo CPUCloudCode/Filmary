@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ShieldCheck, Sparkles } from 'lucide-react';
 import { ideaStatusLabels, staffRoleLabels, type ProfileRecognition } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 
 /**

@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { ThreadPage } from '../../../../../components/forum-thread';
-import { PageFallback } from '../../../../../components/page-fallback';
+import { ThreadPage } from '../../../../../components/community/forum-thread';
+import { PageFallback } from '../../../../../components/shared/feedback/page-fallback';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   return { title: 'c/' + (await params).slug };
 }

@@ -32,7 +32,7 @@ import {
   type SupportPerson,
   type SupportTicketDetail,
 } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { PortalLink, useAppAsset } from './links';
 import { ReportReasonText } from './report-fields';
 import { CoworkerBanner, useOptionalPresence } from './presence';

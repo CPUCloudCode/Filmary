@@ -8,8 +8,8 @@ import {
   developerTokenLifetimes,
   developerTokenLimit,
 } from '@filmary/contracts';
-import { DeveloperCode } from '../../components/developer-code';
-import { PageHeader } from '../../components/states';
+import { DeveloperCode } from '../../components/developer/developer-code';
+import { PageHeader } from '../../components/shared/feedback/states';
 import { createTranslator } from '../../i18n/core';
 import { getLocale, pageTitle } from '../../i18n/server';
 import '../styles/developer.css';

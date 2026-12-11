@@ -9,7 +9,7 @@ import {
   type TrackingStatus,
 } from '@filmary/contracts';
 import { createFormat } from '../lib/format';
-import { ApiError } from '../lib/api';
+import { ApiError } from '@filmary/ui/api';
 import { createTranslator, intlLocales, type MessageKey } from './core';
 
 function build(locale: Locale, timeZone: string) {

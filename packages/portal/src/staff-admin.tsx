@@ -13,7 +13,7 @@ import {
   type StaffRole,
   type SupportPage,
 } from '@filmary/contracts';
-import { api } from './api';
+import { api } from '@filmary/ui/api';
 import { auditAreas, auditLabels, permissionLabels, roleDescriptions } from './labels';
 import { PortalLink } from './links';
 import { useStaff, useSupport } from './session';
