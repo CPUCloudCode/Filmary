@@ -46,6 +46,7 @@ async function member(browser: Browser, request: APIRequestContext) {
     const seconds = Math.min(120, Math.max(1, Number(login.headers()['retry-after']) || 60));
     await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1000));
   }
+  await expect(page.locator('#username'), 'sign-in form (rate limit?)').toBeVisible();
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
@@ -70,6 +71,9 @@ async function toast(page: Page, text: string) {
     page.locator('[role="status"], .toast').filter({ hasText: text }).first(),
   ).toBeVisible();
 }
+
+// Actions and navigations fail with their line instead of running into the test timeout.
+test.use({ actionTimeout: 20_000, navigationTimeout: 30_000 });
 
 test.beforeAll(() => {
   if (

@@ -60,6 +60,10 @@ jobs:
             exit 1
           fi
           docker compose up -d --wait --wait-timeout 240
+      - name: Configure sign-in security on the imported realm
+        # The realm import cannot change the built-in browser flow; the script enables the second
+        # factors, self-service actions and passkey policy the app relies on.
+        run: node --env-file=.env scripts/configure-identity.mjs
       - name: Production beta gate boundary
         run: node scripts/test-beta-gate.mjs
       - name: Database integrity and privilege checks

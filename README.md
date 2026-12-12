@@ -165,9 +165,10 @@ Voraussetzungen: Docker Desktop mit Linux-Containern, Node.js 22.12+ und pnpm 9.
 ```powershell
 pnpm env:init
 docker compose up -d --build --wait
+node --env-file=.env scripts/configure-identity.mjs
 ```
 
-`pnpm env:init` erzeugt eine ignorierte `.env` mit unabhängigen Zufallsgeheimnissen und überschreibt keine vorhandene Konfiguration.
+`pnpm env:init` erzeugt eine ignorierte `.env` mit unabhängigen Zufallsgeheimnissen und überschreibt keine vorhandene Konfiguration. `configure-identity.mjs` richtet im frisch importierten Realm ein, was der Import nicht kann: zweiter Faktor (Authenticator-App, Sicherheitsschlüssel, Wiederherstellungscodes) im Anmelde-Flow, Selbstverwaltung in den Einstellungen und die Passkey-Richtlinie. Das Skript ist idempotent und lässt bestehende Konten und Sitzungen unverändert.
 
 | Dienst                              | Adresse                                |
 | ----------------------------------- | -------------------------------------- |
