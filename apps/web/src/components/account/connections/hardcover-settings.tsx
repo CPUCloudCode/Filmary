@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowDownToLine,
+  ArrowUpFromLine,
   ArrowLeftRight,
   BadgeCheck,
   CalendarClock,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
 import {
+  hardcoverSettingsInput,
   syncIntervals,
   type HardcoverBadge as Badge,
   type HardcoverConnectionInfo,
@@ -38,7 +40,12 @@ const results: Record<string, { key: MessageKey; tone: 'ok' | 'error' }> = {
   taken: { key: 'hardcover.result.taken', tone: 'error' },
 };
 const tiers: Badge[] = ['TEAM', 'LIBRARIAN', 'SUPPORTER', 'READER'];
-const modeIcon = { OFF: CirclePause, IMPORT: ArrowDownToLine, TWO_WAY: ArrowLeftRight } as const;
+const modeIcon = {
+  OFF: CirclePause,
+  IMPORT: ArrowDownToLine,
+  EXPORT: ArrowUpFromLine,
+  TWO_WAY: ArrowLeftRight,
+} as const;
 const scheduleIcon = { AUTO: CalendarClock, MANUAL: Hand } as const;
 
 export function HardcoverLogo({ size = 16 }: { size?: number }) {
@@ -173,7 +180,7 @@ export function HardcoverSettingsSection() {
   const [draft, setDraft] = useState<HardcoverSettings | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (info?.settings) setDraft(info.settings);
+    if (info?.settings) setDraft(hardcoverSettingsInput.parse(info.settings));
     setPoll(!!info?.syncing);
   }, [info]);
   const returned = useConnectionResult('hardcover', 'hardcover.result.connected');
@@ -365,6 +372,8 @@ export function HardcoverSettingsSection() {
                     ['hardcover.count.imported', summary.imported],
                     ['hardcover.count.updated', summary.updated],
                     ['hardcover.count.pushed', summary.pushed],
+                    ['tmdb.conflicts', summary.conflicts ?? 0],
+                    ['hardcover.sync.reviews', summary.reviews],
                     ['hardcover.count.lists', summary.lists],
                     ['hardcover.count.goals', summary.goals],
                   ] as const
@@ -406,7 +415,7 @@ export function HardcoverSettingsSection() {
                   legend={t('hardcover.mode')}
                   value={draft.mode}
                   onChange={(mode) => set('mode', mode)}
-                  options={(['IMPORT', 'TWO_WAY', 'OFF'] as const).map((mode) => ({
+                  options={(['IMPORT', 'EXPORT', 'TWO_WAY', 'OFF'] as const).map((mode) => ({
                     value: mode,
                     icon: modeIcon[mode],
                     title: t(('hardcover.mode.' + mode) as MessageKey),
@@ -449,43 +458,86 @@ export function HardcoverSettingsSection() {
                 <fieldset className="hc-group" disabled={off}>
                   <legend>{t('hardcover.what')}</legend>
                   <div className="hc-switches">
-                    <Switch
-                      id="hc-library"
-                      label={t('hardcover.sync.library')}
-                      hint={t('hardcover.libraryAlways')}
-                      checked
-                      disabled
-                      onChange={() => undefined}
-                    />
-                    <Switch
-                      id="hc-reviews"
-                      label={t('hardcover.sync.reviews')}
-                      hint={t('hardcover.sync.reviewsHint')}
-                      checked={draft.syncReviews}
-                      onChange={(value) => set('syncReviews', value)}
-                    />
-                    <Switch
-                      id="hc-lists"
-                      label={t('hardcover.sync.lists')}
-                      hint={t('hardcover.sync.listsHint')}
-                      checked={draft.syncLists}
-                      onChange={(value) => set('syncLists', value)}
-                    />
-                    <Switch
-                      id="hc-goals"
-                      label={t('hardcover.sync.goals')}
-                      hint={t('hardcover.sync.goalsHint')}
-                      checked={draft.syncGoals}
-                      onChange={(value) => set('syncGoals', value)}
-                    />
-                    <Switch
-                      id="hc-follows"
-                      label={t('hardcover.sync.follows')}
-                      hint={t('hardcover.sync.followsHint')}
-                      checked={draft.syncFollows}
-                      onChange={(value) => set('syncFollows', value)}
-                    />
+                    {(
+                      [
+                        ['syncLibrary', 'libraryDirection', 'hardcover.reading', undefined],
+                        ['syncRatings', 'ratingsDirection', 'tmdb.ratings', undefined],
+                        [
+                          'syncReviews',
+                          'reviewsDirection',
+                          'hardcover.sync.reviews',
+                          'hardcover.reviewDirectionHint',
+                        ],
+                        [
+                          'syncLists',
+                          'listsDirection',
+                          'hardcover.sync.lists',
+                          'hardcover.sync.listsHint',
+                        ],
+                        [
+                          'syncGoals',
+                          'goalsDirection',
+                          'hardcover.sync.goals',
+                          'hardcover.sync.goalsHint',
+                        ],
+                        [
+                          'syncFollows',
+                          'followsDirection',
+                          'hardcover.sync.follows',
+                          'hardcover.sync.followsHint',
+                        ],
+                      ] as const
+                    ).map(([enabled, direction, label, hint]) => (
+                      <div key={enabled}>
+                        <Switch
+                          id={'hc-' + enabled}
+                          label={t(label)}
+                          hint={hint ? t(hint) : undefined}
+                          checked={draft[enabled]}
+                          onChange={(value) => set(enabled, value)}
+                        />
+                        {draft[enabled] && (
+                          <Select
+                            label={t('tmdb.directionLabel', { field: t(label) })}
+                            value={draft[direction]}
+                            onValueChange={(value) =>
+                              set(direction, value as HardcoverSettings[typeof direction])
+                            }
+                          >
+                            {(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'] as const).map((value) => (
+                              <option key={value} value={value}>
+                                {t(
+                                  value === 'IMPORT' || value === 'EXPORT'
+                                    ? (('hardcover.direction.' + value) as MessageKey)
+                                    : (('tmdb.direction.' + value) as MessageKey),
+                                )}
+                              </option>
+                            ))}
+                          </Select>
+                        )}
+                      </div>
+                    ))}
                   </div>
+                  <div className="tmdb-select-row">
+                    <span className="field-label">{t('tmdb.conflict')}</span>
+                    <Select
+                      label={t('tmdb.conflict')}
+                      value={draft.conflictPolicy}
+                      onValueChange={(value) =>
+                        set('conflictPolicy', value as HardcoverSettings['conflictPolicy'])
+                      }
+                    >
+                      <option value="SKIP">{t('tmdb.conflict.SKIP')}</option>
+                      <option value="FILMARY">{t('tmdb.conflict.FILMARY')}</option>
+                      <option value="HARDCOVER">{t('hardcover.conflict.remote')}</option>
+                    </Select>
+                  </div>
+                  <Switch
+                    id="hc-removals"
+                    label={t('hardcover.removals')}
+                    checked={draft.syncRemovals}
+                    onChange={(value) => set('syncRemovals', value)}
+                  />
                 </fieldset>
                 <fieldset className="hc-group">
                   <legend>{t('hardcover.badgeTitle')}</legend>

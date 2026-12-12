@@ -35,6 +35,11 @@ Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nich
 | Folgenbewertungen                                            | Auf Abruf als prüfbarer Import, nur gesehene     | Nein                                        |
 | Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen | Keine Übernahme                                  | Keine Übernahme                             |
 
+TMDB-Gast-Sessions erlauben ausschließlich numerische Wertungen. Sie geben keinen Zugriff auf
+Rezensionen oder auf das Konto einer Person. Filmary verwendet für den persönlichen Abgleich die
+autorisierte Kontositzung. Entfernte Film- und Serienwertungen gehen beim nächsten Abgleich an
+TMDB, wenn die Wertungsrichtung Export erlaubt und **Entfernungen übernehmen** aktiv ist.
+
 **Übersicht und Listen/Folgenbewertungen (seit 6. Dezember 2026, ohne Migration):** Die
 Verbindungskarte zeigt auf Wunsch pro Datenart (Bewertungen, Favoriten, Watchlist, eigene Listen,
 Folgenbewertungen), wie viele Einträge das TMDB-Konto und Filmary haben und wie abgeglichen wird
@@ -109,6 +114,9 @@ Abgleich gelöscht. Aktive Sehstatus werden auch bei eingeschalteten Entfernunge
 3. **Vorschau anwenden** überträgt genau den gespeicherten Plan. Vor Änderungen werden TMDB-Zustand,
    lokale Revision und gegebenenfalls Quellrezension erneut geprüft. Zwischenzeitlich veränderte
    Titel werden übersprungen und benötigen eine neue Vorschau.
+   Strittige Felder können in der Vorschau je Titel einzeln aus Filmary oder TMDB ausgewählt
+   werden. Die Auswahl respektiert Richtung, Entfernungsoption und aktive Sehstatus. Titel ohne
+   vollständige Auswahl bleiben offen.
 4. Fortschritt und einzelne bestätigte Schreibzugriffe werden in `TmdbSyncRun` und `TmdbSyncTask`
    gespeichert. Batches bearbeiten höchstens 100 Titel beziehungsweise etwa 30 Sekunden und werden
    weitergeführt. Ein Prozessneustart liest den gespeicherten Fortschritt; abgeschlossene Titel

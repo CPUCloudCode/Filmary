@@ -17,6 +17,7 @@ import { refSelect, toRef, visibleTo } from '../users/access.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { bookConflict, bookId } from './catalog.js';
 import { bookReviewVisibility, publishedBookReviews } from './visibility.js';
+import { hardcoverReviewSnapshot } from './hardcover-state.js';
 
 const include = { author: { select: refSelect } } as const;
 type Review = Prisma.BookReviewGetPayload<{ include: typeof include }>;
@@ -87,26 +88,43 @@ export class BookReviewsService {
       include,
     });
     if (!row) throw new NotFoundException('Rezension nicht gefunden.');
-    return (await this.items([row], userId))[0]!;
+    const entry = await this.db.bookEntry.findUnique({
+      where: { userId_workId: { userId, workId } },
+      select: { hardcoverReviewSnapshot: true },
+    });
+    const snapshot = hardcoverReviewSnapshot.safeParse(entry?.hardcoverReviewSnapshot);
+    return {
+      ...(await this.items([row], userId))[0]!,
+      hardcoverSync: row.hardcoverSync as BookReviewItem['hardcoverSync'],
+      hardcoverConflict: snapshot.success ? snapshot.data.conflict : undefined,
+    };
   }
   async save(userId: string, workId: string, input: z.infer<typeof bookReviewInput>) {
     bookId(workId);
     if (input.published || input.visibility !== 'PRIVATE') await assertCanPublish(this.db, userId);
-    if (
-      !(await this.db.bookEntry.findUnique({
-        where: { userId_workId: { userId, workId } },
-        select: { userId: true },
-      }))
-    )
+    const entry = await this.db.bookEntry.findUnique({
+      where: { userId_workId: { userId, workId } },
+      select: { hardcoverReviewSnapshot: true, visibility: true },
+    });
+    if (!entry)
       throw new BadRequestException('Bitte das Buch zuerst zur eigenen Bibliothek hinzufügen.');
-    const { revision, ...fields } = input;
+    const { revision, hardcoverReplaceVersion, ...fields } = input;
+    const snapshot = hardcoverReviewSnapshot.safeParse(entry.hardcoverReviewSnapshot);
+    if (
+      hardcoverReplaceVersion &&
+      (!snapshot.success || snapshot.data.conflict?.version !== hardcoverReplaceVersion)
+    )
+      throw new ConflictException(
+        'Die Hardcover-Rezension wurde inzwischen geändert. Bitte neu laden.',
+      );
+    const payload = { ...fields, hardcoverReplaceVersion: hardcoverReplaceVersion ?? null };
     try {
       if (revision === null)
         await this.db.bookReview.create({
           data: {
             workId,
             authorId: userId,
-            ...fields,
+            ...payload,
             publishedAt: input.published ? new Date() : null,
           },
         });
@@ -117,7 +135,7 @@ export class BookReviewsService {
         const changed = await this.db.bookReview.updateMany({
           where: { authorId: userId, workId, revision },
           data: {
-            ...fields,
+            ...payload,
             publishedAt: input.published ? (previous?.publishedAt ?? new Date()) : null,
             revision: { increment: 1 },
           },
@@ -131,11 +149,30 @@ export class BookReviewsService {
     return this.own(userId, workId);
   }
   async remove(userId: string, workId: string, revision: number) {
-    const result = await this.db.bookReview.deleteMany({
-      where: { authorId: userId, workId: bookId(workId), revision },
+    await this.db.$transaction(async (tx) => {
+      const where = { authorId: userId, workId: bookId(workId), revision };
+      const review = await tx.bookReview.findFirst({
+        where,
+        select: { id: true, hardcoverSync: true },
+      });
+      if (!review || !(await tx.bookReview.deleteMany({ where })).count)
+        throw new ConflictException('Rezension fehlt oder wurde inzwischen geändert.');
+      const tombstone = {
+        localId: review.id,
+        localVersion: null,
+        remoteVersion: null,
+        exported: false,
+        manualExport: false,
+      };
+      await tx.$executeRaw`
+        UPDATE "BookEntry" SET "hardcoverReviewSnapshot" = CASE
+          WHEN "hardcoverReviewSnapshot"->>'localId' = ${review.id} AND ${review.hardcoverSync} <> 'OFF'
+            THEN "hardcoverReviewSnapshot" - 'conflict'
+          ELSE ${JSON.stringify(tombstone)}::jsonb
+        END
+        WHERE "userId" = ${userId}::uuid AND "workId" = ${workId}::uuid
+          AND EXISTS (SELECT 1 FROM "HardcoverConnection" WHERE "userId" = ${userId}::uuid)`;
     });
-    if (!result.count)
-      throw new ConflictException('Rezension fehlt oder wurde inzwischen geändert.');
   }
   async report(userId: string, id: string, reason: string) {
     await assertCanPublish(this.db, userId);

@@ -44,6 +44,7 @@ export const planSchema = z.object({
     watchlist: z.boolean().optional(),
   }),
   conflicts: z.array(z.enum(fields)),
+  protectedStatus: z.boolean().optional(),
   tracked: z.array(z.enum(fields)),
   previous: snapshotSchema.nullable(),
   review: reviewIntentSchema.nullable(),

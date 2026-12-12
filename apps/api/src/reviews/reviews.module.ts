@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   ForbiddenException,
@@ -567,7 +568,7 @@ class ReviewsController {
       select: { id: true, type: true },
     });
     if (!media) throw new NotFoundException();
-    const { rating, spoilerUntil, ...fields } = parsed.data;
+    const { rating, spoilerUntil, previous, ...fields } = parsed.data;
     if (
       spoilerUntil &&
       (media.type !== 'TV' ||
@@ -587,6 +588,12 @@ class ReviewsController {
       const existing = await tx.review.findUnique({
         where: { authorId_mediaId: { authorId: session.userId, mediaId } },
       });
+      if (
+        previous !== undefined &&
+        ((existing?.id ?? null) !== (previous?.id ?? null) ||
+          (existing?.updatedAt.toISOString() ?? null) !== (previous?.updatedAt ?? null))
+      )
+        throw new ConflictException('Die Rezension wurde inzwischen geändert. Bitte neu laden.');
       const publishedAt = existing?.publishedAt ?? (data.published ? new Date() : null);
       if (rating !== undefined) {
         const entry = await tx.userMediaEntry.findUnique({

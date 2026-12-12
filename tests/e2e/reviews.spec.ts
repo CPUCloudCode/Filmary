@@ -189,8 +189,40 @@ test(
     ).toBe(403);
     expect((await viewer.page.request.get('/api/moderation/reports')).status()).toBe(403);
     // Write a draft in the actual editor; drafts do not leak over lists or direct links.
+    await owner.page.route('**/api/me/trakt', (route) =>
+      route.fulfill({ json: { connected: true } }),
+    );
+    await owner.page.route('**/api/me/trakt/reviews/' + media.id, (route) => {
+      expect(route.request().method()).toBe('GET');
+      return route.fulfill({
+        json: {
+          snapshot: 'a'.repeat(64),
+          items: [
+            {
+              id: '42',
+              body: 'A separate Trakt review.',
+              spoiler: false,
+              createdAt: '2026-01-01T10:00:00Z',
+            },
+          ],
+        },
+      });
+    });
     await owner.page.goto('/media/' + media.id + '?tab=reviews');
     await owner.page.getByRole('button', { name: 'Rezension schreiben', exact: true }).click();
+    const compare = owner.page.getByRole('button', {
+      name: 'Eigene Trakt-Rezensionen vergleichen',
+      exact: true,
+    });
+    await compare.click();
+    await compare.click();
+    await owner.page.getByRole('menuitemradio', { name: /A separate Trakt review/ }).click();
+    await owner.page
+      .getByRole('button', { name: 'Stand von Trakt übernehmen', exact: true })
+      .click();
+    await expect(owner.page.getByLabel('Deine Rezension', { exact: true })).toHaveValue(
+      'A separate Trakt review.',
+    );
     await owner.page.getByLabel('Überschrift', { exact: true }).fill('REVIEW_SPOILER_HEAD');
     await owner.page.getByLabel('Deine Rezension', { exact: true }).fill(body);
     await owner.page.getByLabel('Enthält Spoiler', { exact: true }).check();
@@ -485,11 +517,18 @@ test(
     const root = viewer.page.locator('#comment-' + commentId);
     await root.getByRole('button', { name: 'Antworten', exact: true }).click();
     await root.getByLabel('Antwort auf ' + viewer.username, { exact: true }).fill('CHILD_REPLY');
+    const replySaved = viewer.page.waitForResponse(
+      (response) =>
+        response.url().endsWith(path + '/comments') && response.request().method() === 'POST',
+    );
     await root
       .locator('.review-reply-editor')
       .getByRole('button', { name: 'Kommentar senden', exact: true })
       .click();
-    await expect(root.getByText('CHILD_REPLY', { exact: true })).toBeVisible();
+    expect((await replySaved).ok()).toBe(true);
+    await expect(
+      root.locator('.review-replies').getByText('CHILD_REPLY', { exact: true }),
+    ).toBeVisible();
     const children = await (
       await viewer.page.request.get(path + '/comments?parentId=' + commentId)
     ).json();

@@ -6,7 +6,7 @@ Datenart, Regeln für den ersten Abgleich und für Konflikte, manuell oder autom
 Stunden). Was der Abgleich nicht laufend vergleicht (eigene Listen, Rezensionen, abgebrochene
 Serien, Folgen- und Staffelbewertungen), holt „Einmalig komplett importieren“ als normalen
 Trakt-Import mit Vorschau und Rücknahme (siehe [DATA_TRANSFERS.md](DATA_TRANSFERS.md)). Zu Trakt
-schreibt Filmary nur, wenn eine Richtung das erlaubt.
+schreibt Filmary, wenn eine Abgleichrichtung oder eine einmalige Aktion im Rezensionseditor es erlaubt.
 
 ## Einrichtung
 
@@ -31,8 +31,8 @@ Trakt gibt neuen Apps standardmäßig kein Client Secret aus. Filmary meldet des
 (Proof Key for Code Exchange, Verfahren `S256`) an:
 
 - Für jede Anmeldung entstehen ein neuer Verifier und der passende `code_challenge`. Beides liegt
-  zusammen mit dem State zehn Minuten in Redis und ist an das angemeldete Filmary-Konto gebunden.
-- Der Rückweg tauscht den Code nur, wenn State und Konto passen. Dabei geht der Verifier an
+  zusammen mit dem State zehn Minuten in Redis und ist an die ursprüngliche Filmary-Sitzung gebunden.
+- Der Rückweg tauscht den Code nur, wenn State, Sitzung und Konto passen. Dabei geht der Verifier an
   Trakt, aber kein Secret.
 - Anmeldung, Token-Tausch und Abmeldung laufen über `auth.trakt.tv`, die Datenabfragen über
   `api.trakt.tv`.
@@ -57,13 +57,24 @@ Ablauf (`TraktSyncRun`, `TraktSyncTask`):
 1. **Vorschau** (`POST /api/me/trakt/preview`): Filmary liest Trakt und die eigene Bibliothek und
    legt einen Plan an, schreibt aber nichts. Die Karte zeigt Zählungen, Beispiele und Konflikte.
    Eine Vorschau gilt eine Stunde; geänderte Regeln verwerfen sie.
-2. **Ausführen** (`POST /api/me/trakt/sync`): Erst die Schreibvorgänge zu Trakt (gebündelt, höchstens
-   einer pro Sekunde, wie Trakt verlangt), dann die Änderungen in Filmary je Titel in einer
-   Transaktion mit Vergleich gegen den Stand der Vorschau. Titel, die seitdem in Filmary geändert
-   wurden, werden übersprungen und beim nächsten Mal neu bewertet.
+2. **Ausführen** (`POST /api/me/trakt/sync`): In der Vorschau kann jedes strittige Feld eine
+   Quelle erhalten, soweit die Einstellung Richtung und Entfernen erlaubt. Ohne Auswahl bleibt der
+   Konflikttitel offen. Filmary liest den Trakt-Stand erneut, prüft seine eigene Bibliothek und
+   überspringt zwischenzeitlich geänderte Titel. Trakt-Schreibvorgänge erfolgen gebündelt.
 3. **Automatisch:** Nach dem ersten bestätigten Abgleich startet der Server im gewählten Abstand
    selbst einen Lauf mit den gespeicherten Regeln, ohne Vorschau. Konflikte bleiben dabei
    unverändert und erscheinen in der Karte.
+
+## Einzelne Rezensionen
+
+Im Film- und Serienrezensionseditor lassen sich die eigenen Trakt-Versionen nach Titel vergleichen.
+Eine ausgewählte Version kann in das Filmary-Formular kopiert, beim Veröffentlichen ausdrücklich
+ersetzt oder separat auf Trakt gelöscht werden. Filmary sendet öffentliche englische Rezensionen
+mit mindestens 200 Wörtern. Trakt erhält Text und die Spoilermarkierung. Vor einem Schreibzugriff
+werden Konto, Titelzuordnung und angezeigte Version erneut geprüft. Bei einer fehlenden
+Schreibbestätigung bleibt die Filmary-Rezension gespeichert, und die Oberfläche zeigt den Fehler.
+Das Löschen in Filmary startet keinen Trakt-Schreibzugriff. Trakt kann das Löschen älterer
+Rezensionen mit Antworten verweigern.
 
 Ein unterbrochener Lauf lässt sich fortsetzen; jeder Schritt ist wiederholbar, ohne doppelt zu
 schreiben.

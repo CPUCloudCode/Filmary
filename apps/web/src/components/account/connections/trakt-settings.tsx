@@ -1,4 +1,6 @@
 'use client';
+import type { SyncConflictResolution } from '@filmary/contracts';
+import { SyncConflicts, type ConflictChoice } from './sync-conflicts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -68,8 +70,12 @@ function RunPanel({
   dirty: boolean;
   busy: boolean;
   needsReauth: boolean;
-  action(kind: 'sync' | 'cancel' | 'retry'): void;
+  action(kind: 'sync' | 'cancel' | 'retry', resolutions?: SyncConflictResolution[]): void;
 }) {
+  const [choices, setChoices] = useState<ConflictChoice[]>([]);
+  const incomplete = choices.some(
+    (choice) => Object.keys(choice.fields).length !== choice.fieldCount,
+  );
   const { t, f } = useI18n();
   const active = run.status === 'PREPARING' || run.status === 'RUNNING';
   const stateText = (value: TraktAccountState) =>
@@ -148,6 +154,15 @@ function RunPanel({
       {run.status === 'PREVIEW' && (
         <p className="field-hint">{dirty ? t('tmdb.planChanged') : t('traktsync.previewHint')}</p>
       )}
+      {run.status === 'PREVIEW' && run.summary.conflicts > 0 && (
+        <SyncConflicts
+          provider="Trakt"
+          runId={run.id}
+          disabled={busy || dirty || needsReauth}
+          choices={choices}
+          onChange={setChoices}
+        />
+      )}
       {run.samples.length > 0 && (
         <details className="tmdb-samples">
           <summary>{t('tmdb.sampleTitle')}</summary>
@@ -181,7 +196,15 @@ function RunPanel({
       )}
       <div className="button-row">
         {run.status === 'PREVIEW' && (
-          <Button disabled={busy || dirty || needsReauth} onClick={() => action('sync')}>
+          <Button
+            disabled={busy || dirty || needsReauth || incomplete}
+            onClick={() =>
+              action(
+                'sync',
+                choices.map(({ taskId, fields }) => ({ taskId, fields })),
+              )
+            }
+          >
             <RefreshCw size={15} aria-hidden="true" />
             {t('traktsync.execute')}
           </Button>
@@ -268,7 +291,10 @@ export function TraktSettingsSection() {
     setDraft((current) => (current ? { ...current, [key]: value } : current));
   const off = draft?.mode === 'OFF';
   const disabled = !!busy || info.syncing;
-  async function action(kind: 'save' | 'preview' | 'sync' | 'cancel' | 'retry' | 'disconnect') {
+  async function action(
+    kind: 'save' | 'preview' | 'sync' | 'cancel' | 'retry' | 'disconnect',
+    resolutions?: SyncConflictResolution[],
+  ) {
     if (
       kind === 'disconnect' &&
       !(await confirm({ message: t('traktc.disconnectConfirm'), action: t('traktc.disconnect') }))
@@ -283,7 +309,12 @@ export function TraktSettingsSection() {
           ...(kind === 'save'
             ? { body: JSON.stringify(draft) }
             : kind === 'sync' || kind === 'cancel' || kind === 'retry'
-              ? { body: JSON.stringify({ runId: info?.run?.id }) }
+              ? {
+                  body: JSON.stringify({
+                    runId: info?.run?.id,
+                    resolutions: resolutions?.length ? resolutions : undefined,
+                  }),
+                }
               : {}),
         },
         session.csrfToken,
@@ -456,11 +487,12 @@ export function TraktSettingsSection() {
             )}
             {info.run && (
               <RunPanel
+                key={info.run.id}
                 run={info.run}
                 busy={!!busy}
                 dirty={dirty}
                 needsReauth={info.needsReauth}
-                action={(kind) => void action(kind)}
+                action={(kind, resolutions) => void action(kind, resolutions)}
               />
             )}
             {draft && (

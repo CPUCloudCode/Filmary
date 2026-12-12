@@ -43,8 +43,21 @@ import {
 import { BookIngestService } from './ingest.js';
 import { acquireLease } from '../sync/redis-lease.js';
 import { bookReviewVisibility } from './visibility.js';
+import { digest, reviewFingerprint } from '../tmdb/plan.js';
+import {
+  hardcoverDecision,
+  hardcoverDirection,
+  hardcoverReviewSnapshot,
+  hardcoverSnapshot,
+  fieldSnapshot,
+  receives,
+  sends,
+  type HardcoverSnapshot,
+  type HardcoverDirection,
+} from './hardcover-state.js';
 
 type Connection = Prisma.HardcoverConnectionGetPayload<object>;
+type Entry = Prisma.BookEntryGetPayload<object>;
 class SyncInterrupted extends Error {}
 
 function connectionVersion(row: Connection) {
@@ -76,8 +89,11 @@ export const ratingFrom = (value: number | null | undefined) =>
   value && value > 0 ? Math.max(1, Math.min(100, Math.round(value * 20))) : null;
 export const ratingTo = (value: number | null) =>
   value === null ? null : Math.max(0.5, Math.min(5, Math.round(value / 10) / 2));
-const date = (value: string | null | undefined) =>
-  value && /^\d{4}-\d{2}-\d{2}/.test(value) ? new Date(value.slice(0, 10) + 'T00:00:00Z') : null;
+const date = (value: string | null | undefined) => {
+  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return null;
+  const parsed = new Date(value.slice(0, 10) + 'T00:00:00Z');
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
 const isoDay = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
 
 const read = z.object({
@@ -90,7 +106,7 @@ const userBook = z.object({
   id: z.number().int().positive(),
   book_id: z.number().int().positive(),
   status_id: z.number().int(),
-  rating: z.number().nullable().optional(),
+  rating: z.number().nullable(),
   read_count: z.number().int().nullable().optional(),
   updated_at: z.string().nullable().optional(),
   has_review: z.boolean().nullable().optional(),
@@ -105,6 +121,54 @@ const userBook = z.object({
   book: hardcoverBookSchema,
 });
 type UserBook = z.infer<typeof userBook>;
+const libraryFields = `
+  id book_id status_id rating read_count updated_at has_review review_markdown review_raw review_has_spoilers
+  edition { isbn_13 pages }
+  user_book_reads(order_by: {id: desc}, limit: 1) { id started_at finished_at progress_pages }
+  book { ${HARDCOVER_BOOK_FIELDS} }
+`;
+const remoteBooks = z.object({ user_books: z.array(userBook) });
+const userBookResult = z.object({
+  error: z.string().nullable().optional(),
+  id: z.number().nullable().optional(),
+});
+const remoteReview = (item: UserBook) => {
+  const body = (item.review_markdown ?? item.review_raw ?? '').trim();
+  const spoiler = !!item.review_has_spoilers;
+  return item.has_review && body
+    ? { body, spoiler, version: digest(JSON.stringify([body, spoiler])) }
+    : null;
+};
+const reviewVersion = (review: { body: string; spoiler: boolean }) =>
+  digest(JSON.stringify([review.body.trim(), review.spoiler]));
+const localReading = (entry: Entry) =>
+  entry.status
+    ? JSON.stringify([
+        statusTo[entry.status as Status],
+        entry.status === 'COMPLETED' ? null : entry.pagesRead,
+        isoDay(entry.startedAt),
+        isoDay(entry.completedAt),
+      ])
+    : null;
+const remoteReading = (item: UserBook) => {
+  const read = item.user_book_reads[0];
+  return JSON.stringify([
+    item.status_id,
+    item.status_id === 3 ? null : (read?.progress_pages ?? 0),
+    isoDay(date(read?.started_at)),
+    isoDay(date(read?.finished_at)),
+  ]);
+};
+const hardcoverIsbn = (item: UserBook) => {
+  const isbn = item.edition?.isbn_13?.replace(/\D/g, '');
+  return isbn?.length === 13 ? isbn : null;
+};
+const revisionOf = (entry: Entry) => ({
+  userId: entry.userId,
+  workId: entry.workId,
+  revision: entry.revision,
+  updatedAt: entry.updatedAt,
+});
 const emptySummary = (): HardcoverSyncSummary => ({
   imported: 0,
   updated: 0,
@@ -114,24 +178,33 @@ const emptySummary = (): HardcoverSyncSummary => ({
   goals: 0,
   follows: 0,
   skipped: 0,
+  conflicts: 0,
   partial: false,
 });
 const settingsOf = (row: Connection): HardcoverSettings => ({
   mode: row.mode as HardcoverSettings['mode'],
   schedule: row.schedule as HardcoverSettings['schedule'],
   intervalHours: row.intervalHours as HardcoverSettings['intervalHours'],
+  syncLibrary: row.syncLibrary,
+  syncRatings: row.syncRatings,
   syncReviews: row.syncReviews,
+  libraryDirection: row.libraryDirection as HardcoverSettings['libraryDirection'],
+  ratingsDirection: row.ratingsDirection as HardcoverSettings['ratingsDirection'],
+  reviewsDirection: row.reviewsDirection as HardcoverSettings['reviewsDirection'],
+  conflictPolicy: row.conflictPolicy as HardcoverSettings['conflictPolicy'],
+  syncRemovals: row.syncRemovals,
   syncLists: row.syncLists,
   syncGoals: row.syncGoals,
   syncFollows: row.syncFollows,
+  listsDirection: row.listsDirection as HardcoverSettings['listsDirection'],
+  goalsDirection: row.goalsDirection as HardcoverSettings['goalsDirection'],
+  followsDirection: row.followsDirection as HardcoverSettings['followsDirection'],
   showBadge: row.showBadge,
 });
 
 /**
  * Connected Hardcover accounts: OAuth (confidential client with PKCE, issuer check), encrypted
- * tokens, and a sync that is one-way (Hardcover → Filmary) or two-way. Per item the newer change
- * wins; deletions are never propagated except for list entries and follows, which are compared
- * with the state of the previous sync. Private notes never leave Filmary.
+ * tokens, and field snapshots for library and review changes. Private notes never leave Filmary.
  */
 @Injectable()
 export class HardcoverService implements OnModuleInit, OnModuleDestroy {
@@ -213,6 +286,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         goals: z.number(),
         follows: z.number(),
         skipped: z.number(),
+        conflicts: z.number().default(0),
         partial: z.boolean(),
       })
       .safeParse(row.lastSyncSummary);
@@ -367,10 +441,12 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async clearLinks(tx: Prisma.TransactionClient, userId: string) {
-    await tx.$executeRaw`UPDATE "BookEntry" SET "hardcoverUserBookId" = NULL, "hardcoverSyncedAt" = NULL WHERE "userId" = ${userId}::uuid`;
+    await tx.$executeRaw`UPDATE "BookEntry" SET "hardcoverUserBookId" = NULL, "hardcoverSyncedAt" = NULL, "hardcoverSnapshot" = NULL, "hardcoverReviewSnapshot" = NULL WHERE "userId" = ${userId}::uuid`;
     await tx.$executeRaw`UPDATE "BookList" SET "hardcoverListId" = NULL, "hardcoverSnapshot" = ARRAY[]::INTEGER[], "hardcoverSyncedAt" = NULL WHERE "ownerId" = ${userId}::uuid`;
-    await tx.$executeRaw`UPDATE "BookGoal" SET "hardcoverGoalId" = NULL, "hardcoverSyncedAt" = NULL WHERE "userId" = ${userId}::uuid`;
-    await tx.$executeRaw`UPDATE "BookReview" SET "hardcoverSyncedAt" = NULL WHERE "authorId" = ${userId}::uuid`;
+    await tx.$executeRaw`UPDATE "BookGoal" SET "hardcoverGoalId" = NULL, "hardcoverSyncedAt" = NULL, "hardcoverSnapshot" = NULL WHERE "userId" = ${userId}::uuid`;
+    await tx.$executeRaw`UPDATE "BookReview" SET "hardcoverSyncedAt" = NULL, "hardcoverReplaceVersion" = NULL,
+      "hardcoverSync" = CASE WHEN "hardcoverSync" = 'EXPORT' THEN 'INHERIT' ELSE "hardcoverSync" END
+      WHERE "authorId" = ${userId}::uuid`;
   }
   /** Manual sync: starts in the background; the settings page polls the state. */
   async requestSync(userId: string) {
@@ -501,6 +577,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         assertConnection,
       );
       const me = await this.me(client);
+      if (me.id !== row.hardcoverUserId) throw new HardcoverAuthError('account changed');
       await this.db.hardcoverConnection.update({
         where: connectionVersion(row),
         data: {
@@ -510,46 +587,32 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
           avatarUrl: me.avatar,
         },
       });
-      const twoWay = row.mode === 'TWO_WAY';
+      const settings = settingsOf(row);
       const denied: string[] = [];
       const failed: string[] = [];
       try {
-        await this.pullLibrary(row, client, summary, twoWay);
-        if (twoWay) {
+        await this.pullLibrary(row, client, summary);
+        if (sends(hardcoverDirection(settings, 'library'))) {
           await this.pushLibrary(row, client, summary);
-          if (row.syncReviews) await this.pushReviews(row, client, summary);
         }
         // Optional parts run on their own: a missing permission or a failure in one of them
         // skips only that part, the library sync above stays valid.
         const steps = [
-          {
-            label: 'Listen',
-            enabled: row.syncLists,
-            scopes: ['read:lists', ...(twoWay ? ['write:lists'] : [])],
-            run: () => this.syncLists(row, client, summary, twoWay),
-          },
-          {
-            label: 'Leseziele',
-            enabled: row.syncGoals,
-            scopes: ['read:goals', ...(twoWay ? ['write:goals'] : [])],
-            run: () => this.syncGoals(row, client, summary, twoWay),
-          },
-          {
-            label: 'Follows',
-            enabled: row.syncFollows,
-            scopes: ['read:social', ...(twoWay ? ['write:social'] : [])],
-            run: () => this.syncFollows(row, client, summary, twoWay),
-          },
-        ];
-        for (const step of steps) {
-          if (!step.enabled) continue;
+          ['lists', 'Listen', 'lists', this.syncLists],
+          ['goals', 'Leseziele', 'goals', this.syncGoals],
+          ['follows', 'Follows', 'social', this.syncFollows],
+        ] as const;
+        for (const [kind, label, scope, sync] of steps) {
+          const direction = hardcoverDirection(settings, kind);
+          if (direction === 'OFF') continue;
+          const scopes = ['read:' + scope, ...(sends(direction) ? ['write:' + scope] : [])];
           // Older connections may have no stored scopes; then Hardcover's answer decides.
-          if (row.scopes.length && step.scopes.some((scope) => !row.scopes.includes(scope))) {
-            denied.push(step.label);
+          if (row.scopes.length && scopes.some((scope) => !row.scopes.includes(scope))) {
+            denied.push(label);
             continue;
           }
           try {
-            await step.run();
+            await sync.call(this, row, client, summary, direction);
           } catch (error) {
             if (
               error instanceof HardcoverRateLimit ||
@@ -557,11 +620,8 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
               error instanceof SyncInterrupted
             )
               throw error;
-            this.log.warn(
-              { step: step.label, error: String(error) },
-              'Hardcover sync step skipped',
-            );
-            (String(error).includes('insufficient_scope') ? denied : failed).push(step.label);
+            this.log.warn({ step: label, error: String(error) }, 'Hardcover sync step skipped');
+            (String(error).includes('insufficient_scope') ? denied : failed).push(label);
           }
         }
       } catch (error) {
@@ -569,7 +629,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         if (!(error instanceof HardcoverRateLimit)) throw error;
         summary.partial = true;
       }
-      if (denied.length || failed.length) summary.partial = true;
+      if (denied.length || failed.length || summary.conflicts) summary.partial = true;
       await assertConnection();
       await this.db.hardcoverConnection.update({
         where: connectionVersion(row),
@@ -640,84 +700,59 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
   private async hardcoverBookId(workId: string) {
     return (await this.hardcoverBookIds(workId))[0] ?? null;
   }
-  /** Marks an entry as in sync without touching updatedAt (raw SQL: no @updatedAt). */
-  private async markEntry(
-    entry: { userId: string; workId: string; revision: number; updatedAt: Date },
-    userBookId: number,
-  ) {
-    await this.db.$executeRaw`
-      UPDATE "BookEntry"
-      SET "hardcoverUserBookId" = ${userBookId},
-        "hardcoverSyncedAt" = CASE WHEN revision = ${entry.revision} AND "updatedAt" = ${entry.updatedAt}
-          THEN "updatedAt" ELSE "hardcoverSyncedAt" END
-      WHERE "userId" = ${entry.userId}::uuid AND "workId" = ${entry.workId}::uuid
-        AND ("hardcoverUserBookId" IS NULL OR "hardcoverUserBookId" = ${userBookId})`;
+
+  private async readUserBook(row: Connection, client: HardcoverUserClient, id: number) {
+    const data = await client.query(
+      `query LinkedBook($user: Int!, $id: Int!) {
+        user_books(where: {id: {_eq: $id}, user_id: {_eq: $user}}, limit: 1) { ${libraryFields} }
+      }`,
+      { user: row.hardcoverUserId, id },
+      remoteBooks,
+    );
+    return data.user_books[0] ?? null;
   }
+
   private async pullLibrary(
     row: Connection,
     client: HardcoverUserClient,
     summary: HardcoverSyncSummary,
-    twoWay: boolean,
   ) {
+    // IDs are monotonic. A removal on an earlier page must not shift later pages.
+    let after = 0;
     for (let page = 0; page < 20; page++) {
       const data = await client.query(
-        `query Library($user: Int!, $offset: Int!) { user_books(where: {user_id: {_eq: $user}}, order_by: {id: asc}, limit: 100, offset: $offset) {
-          id book_id status_id rating read_count updated_at has_review review_markdown review_raw review_has_spoilers
-          edition { isbn_13 pages }
-          user_book_reads(order_by: {id: desc}, limit: 1) { id started_at finished_at progress_pages }
-          book { ${HARDCOVER_BOOK_FIELDS} } } }`,
-        { user: row.hardcoverUserId, offset: page * 100 },
-        z.object({ user_books: z.array(z.unknown()) }),
+        `query Library($user: Int!, $after: Int!) { user_books(where: {user_id: {_eq: $user}, id: {_gt: $after}}, order_by: {id: asc}, limit: 100) {
+          ${libraryFields}
+        } }`,
+        { user: row.hardcoverUserId, after },
+        remoteBooks,
       );
-      for (const raw of data.user_books) {
-        const parsed = userBook.safeParse(raw);
-        if (!parsed.success) {
-          summary.skipped++;
-          continue;
-        }
+      for (const item of data.user_books) {
+        if (item.id <= after) throw new Error('Hardcover library pagination changed');
+        after = item.id;
         await client.assertActive();
         try {
-          await this.pullEntry(row, parsed.data, summary, twoWay);
+          await this.syncBook(row, client, item, summary);
         } catch (error) {
-          if (error instanceof SyncInterrupted) throw error;
-          this.log.warn({ error: String(error) }, 'Hardcover entry skipped');
+          if (
+            error instanceof SyncInterrupted ||
+            error instanceof HardcoverAuthError ||
+            error instanceof HardcoverRateLimit
+          )
+            throw error;
+          this.log.warn({ workId: item.book_id, error: String(error) }, 'Hardcover entry skipped');
           summary.skipped++;
+          summary.partial = true;
         }
       }
       if (data.user_books.length < 100) return;
     }
     summary.partial = true;
   }
-  private async pullEntry(
-    row: Connection,
-    item: UserBook,
-    summary: HardcoverSyncSummary,
-    twoWay: boolean,
-  ) {
+
+  private async readingData(workId: string, item: UserBook, existing: Entry | null) {
     const status = statusFrom[item.status_id];
-    if (status === undefined || status === null) {
-      summary.skipped++;
-      return;
-    }
-    const workId = await this.workFor(item.book);
-    const existing = await this.db.bookEntry.findFirst({
-      where: {
-        OR: [{ hardcoverUserBookId: item.id }, { userId: row.userId, workId }],
-        userId: row.userId,
-      },
-    });
-    const remoteChanged = item.updated_at ? new Date(item.updated_at) : new Date(0);
-    if (existing) {
-      const localChanged =
-        !existing.hardcoverSyncedAt || existing.updatedAt > existing.hardcoverSyncedAt;
-      const remoteNewer = !existing.hardcoverSyncedAt || remoteChanged > existing.hardcoverSyncedAt;
-      // Newer change wins; an unchanged remote never overwrites local edits.
-      if (!remoteNewer || (twoWay && localChanged && existing.updatedAt > remoteChanged)) {
-        if (!existing.hardcoverUserBookId)
-          await this.markLink(row.userId, existing.workId, item.id);
-        return;
-      }
-    }
+    if (!status) throw new Error('Unrecognized Hardcover status');
     const last = item.user_book_reads[0];
     const isbn = item.edition?.isbn_13?.replace(/\D/g, '');
     const edition = isbn
@@ -726,214 +761,364 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
           select: { edition: { select: { id: true, workId: true, pageCount: true } } },
         })
       : null;
-    const editionId = edition?.edition.workId === workId ? edition.edition.id : null;
+    const matched = edition?.edition.workId === workId ? edition.edition : null;
+    const pages = item.edition?.pages ?? 0;
     const totalPages =
       existing?.totalPages ??
-      (Number.isInteger(item.edition?.pages) && item.edition!.pages! > 0
-        ? Math.min(100000, item.edition!.pages!)
-        : (edition?.edition.pageCount ?? null));
-    const finished = status === 'COMPLETED' ? date(last?.finished_at) : null;
-    let started = date(last?.started_at);
-    if (started && finished && started > finished) started = finished;
-    const pagesRead = Math.min(
-      totalPages ?? 100000,
-      Math.max(
-        0,
-        status === 'COMPLETED' && totalPages
-          ? totalPages
-          : (last?.progress_pages ?? existing?.pagesRead ?? 0),
-      ),
-    );
-    const data = {
+      (Number.isInteger(pages) && pages > 0
+        ? Math.min(100000, pages)
+        : (matched?.pageCount ?? null));
+    const completedAt = status === 'COMPLETED' ? date(last?.finished_at) : null;
+    const started = date(last?.started_at);
+    return {
       status,
-      rating: ratingFrom(item.rating),
-      editionId: editionId ?? existing?.editionId ?? null,
       totalPages,
-      pagesRead,
-      startedAt: started,
-      completedAt: finished,
+      pagesRead: Math.min(
+        totalPages ?? 100000,
+        Math.max(
+          0,
+          status === 'COMPLETED' && totalPages
+            ? totalPages
+            : (last?.progress_pages ?? existing?.pagesRead ?? 0),
+        ),
+      ),
+      startedAt: started && completedAt && started > completedAt ? completedAt : started,
+      completedAt,
       rereadCount: Math.max(existing?.rereadCount ?? 0, (item.read_count ?? 1) - 1),
     };
-    const written = existing
-      ? await this.db.bookEntry.update({
-          where: {
-            userId_workId: { userId: row.userId, workId: existing.workId },
-            revision: existing.revision,
-            updatedAt: existing.updatedAt,
-          },
-          data: { ...data, revision: { increment: 1 } },
-        })
-      : await this.db.bookEntry.create({
-          data: { userId: row.userId, workId, ...data, visibility: 'PRIVATE' },
-        });
-    await this.markEntry(written, item.id);
-    if (existing) summary.updated++;
-    else summary.imported++;
-    if (row.syncReviews)
-      await this.pullReview(row.userId, existing?.workId ?? workId, item, summary);
   }
-  private async markLink(userId: string, workId: string, userBookId: number) {
-    await this.db
-      .$executeRaw`UPDATE "BookEntry" SET "hardcoverUserBookId" = ${userBookId} WHERE "userId" = ${userId}::uuid AND "workId" = ${workId}::uuid AND "hardcoverUserBookId" IS NULL`;
+
+  private async entryIsbn(entry: Entry | null) {
+    if (!entry?.editionId) return null;
+    const identifiers = await this.db.bookIsbn.findMany({
+      where: { editionId: entry.editionId },
+      select: { isbn: true },
+      orderBy: { isbn: 'asc' },
+    });
+    return identifiers.find(({ isbn }) => isbn.length === 13)?.isbn ?? null;
   }
-  /** Imported reviews start as private drafts: publishing on Filmary stays a deliberate step. */
-  private async pullReview(
-    userId: string,
-    workId: string,
+
+  private async syncBook(
+    row: Connection,
+    client: HardcoverUserClient,
     item: UserBook,
     summary: HardcoverSyncSummary,
   ) {
-    const text = (item.review_markdown ?? item.review_raw ?? '').trim().slice(0, 12000);
-    if (!item.has_review || !text) return;
-    const existing = await this.db.bookReview.findUnique({
-      where: { authorId_workId: { authorId: userId, workId } },
-    });
-    if (
-      existing &&
-      (!existing.hardcoverSyncedAt || existing.updatedAt > existing.hardcoverSyncedAt)
-    )
+    if (!statusFrom[item.status_id]) return;
+    const settings = settingsOf(row);
+    const library = hardcoverDirection(settings, 'library');
+    const ratings = hardcoverDirection(settings, 'ratings');
+    const linked = await this.db.bookEntry.findUnique({ where: { hardcoverUserBookId: item.id } });
+    if (linked && linked.userId !== row.userId)
+      throw new Error('Hardcover library entry belongs to another account');
+    const workId = linked?.workId ?? (await this.workFor(item.book));
+    let entry =
+      linked ??
+      (await this.db.bookEntry.findUnique({
+        where: { userId_workId: { userId: row.userId, workId } },
+      }));
+    if (entry?.hardcoverUserBookId && entry.hardcoverUserBookId !== item.id) {
+      summary.conflicts = (summary.conflicts ?? 0) + 1;
       return;
-    if (existing?.body === text) return;
-    const work = await this.db.bookWork.findUnique({
-      where: { id: workId },
-      select: { title: true },
-    });
-    const written = existing
-      ? await this.db.bookReview.update({
-          where: { id: existing.id, revision: existing.revision, updatedAt: existing.updatedAt },
-          data: { body: text, spoiler: !!item.review_has_spoilers, revision: { increment: 1 } },
-        })
-      : await this.db.bookReview.create({
-          data: {
-            authorId: userId,
-            workId,
-            title: (work?.title ?? 'Hardcover').slice(0, 120),
-            body: text,
-            spoiler: !!item.review_has_spoilers,
-          },
-        });
-    await this.markReview(written);
-    summary.reviews++;
+    }
+    if (!entry && !receives(library)) return;
+    if (!linked && (await this.hardcoverBookIds(workId)).length > 1) {
+      const isbn = hardcoverIsbn(item);
+      if (!isbn || isbn !== (await this.entryIsbn(entry))) {
+        summary.conflicts = (summary.conflicts ?? 0) + 1;
+        return;
+      }
+    }
+    const previous = hardcoverSnapshot.safeParse(entry?.hardcoverSnapshot);
+    const snapshot: HardcoverSnapshot = previous.success ? previous.data : {};
+    const localRating = ratingTo(entry?.rating ?? null);
+    const reading = entry ? localReading(entry) : null;
+    const from = remoteReading(item);
+    const localIsbn = library === 'OFF' ? null : await this.entryIsbn(entry);
+    const remoteIsbn = hardcoverIsbn(item);
+    const readAction = hardcoverDecision(
+      reading,
+      from,
+      snapshot.reading,
+      library,
+      settings.conflictPolicy,
+    );
+    const rateAction = hardcoverDecision(
+      localRating,
+      item.rating,
+      snapshot.rating,
+      ratings,
+      settings.conflictPolicy,
+      settings.syncRemovals,
+    );
+    const editionAction = hardcoverDecision(
+      localIsbn,
+      remoteIsbn,
+      snapshot.edition,
+      library,
+      settings.conflictPolicy,
+    );
+    const conflict =
+      readAction === 'CONFLICT' || rateAction === 'CONFLICT' || editionAction === 'CONFLICT';
+    if (conflict) summary.conflicts = (summary.conflicts ?? 0) + 1;
+
+    let remoteEditionId: number | undefined;
+    if (editionAction === 'PUSH') {
+      const { editions } = await client.query(
+        'query Edition($isbn: String!, $book: Int!) { editions(where: {isbn_13: {_eq: $isbn}, book_id: {_eq: $book}}, limit: 2) { id } }',
+        { isbn: localIsbn, book: item.book_id },
+        z.object({ editions: z.array(z.object({ id: z.number().int().positive() })) }),
+      );
+      if (editions.length === 1) remoteEditionId = editions[0]!.id;
+      else summary.skipped++;
+    }
+    let actual = item;
+    if (entry && (readAction === 'PUSH' || rateAction === 'PUSH' || remoteEditionId)) {
+      const fresh = await this.readUserBook(row, client, item.id);
+      if (
+        !fresh ||
+        fresh.book_id !== item.book_id ||
+        remoteReading(fresh) !== from ||
+        fresh.rating !== item.rating ||
+        hardcoverIsbn(fresh) !== remoteIsbn
+      )
+        throw new Error('Hardcover changed during sync');
+      const unchanged = async () =>
+        !!(await this.db.bookEntry.count({ where: revisionOf(entry!) }));
+      const updated = await this.updateUserBook(
+        client,
+        item.id,
+        {
+          ...(readAction === 'PUSH' ? { status_id: statusTo[entry.status as Status] } : {}),
+          ...(rateAction === 'PUSH' ? { rating: localRating } : {}),
+          ...(remoteEditionId ? { edition_id: remoteEditionId } : {}),
+        },
+        unchanged,
+      );
+      if (!updated) throw new Error('Filmary changed during Hardcover sync');
+      if (readAction === 'PUSH') await this.pushReading(client, item.id, entry, unchanged);
+      const confirmed = await this.readUserBook(row, client, item.id);
+      if (
+        !confirmed ||
+        (rateAction === 'PUSH' && confirmed.rating !== localRating) ||
+        (remoteEditionId && hardcoverIsbn(confirmed) !== localIsbn)
+      )
+        throw new Error('Hardcover update could not be verified');
+      actual = confirmed;
+      summary.pushed++;
+    }
+
+    const edition =
+      editionAction === 'PULL' && remoteIsbn
+        ? await this.db.bookIsbn.findUnique({
+            where: { isbn: remoteIsbn },
+            select: { edition: { select: { id: true, workId: true } } },
+          })
+        : null;
+    const editionId = edition?.edition.workId === workId ? edition.edition.id : undefined;
+    const rereadCount = (actual.read_count ?? 1) - 1;
+    const data = {
+      ...(!entry || readAction === 'PULL' ? await this.readingData(workId, actual, entry) : {}),
+      ...(rateAction === 'PULL' ? { rating: ratingFrom(actual.rating) } : {}),
+      ...(receives(library) && rereadCount > (entry?.rereadCount ?? 0) ? { rereadCount } : {}),
+      ...(editionId ? { editionId } : {}),
+    };
+    if (!entry) {
+      entry = await this.db.bookEntry.create({
+        data: {
+          userId: row.userId,
+          workId,
+          ...data,
+          hardcoverUserBookId: item.id,
+          visibility: 'PRIVATE',
+        },
+      });
+      summary.imported++;
+    } else if (Object.keys(data).length) {
+      entry = await this.db.bookEntry.update({
+        where: {
+          userId_workId: { userId: row.userId, workId },
+          revision: entry.revision,
+          updatedAt: entry.updatedAt,
+        },
+        data: { ...data, hardcoverUserBookId: item.id, revision: { increment: 1 } },
+      });
+      summary.updated++;
+    }
+    if (library !== 'OFF' && readAction !== 'CONFLICT')
+      snapshot.reading = {
+        local: localReading(entry),
+        remote: remoteReading(actual),
+        direction: library,
+      };
+    if (ratings !== 'OFF' && rateAction !== 'CONFLICT')
+      snapshot.rating = {
+        local: ratingTo(entry.rating),
+        remote: actual.rating,
+        direction: ratings,
+      };
+    if (
+      library !== 'OFF' &&
+      editionAction !== 'CONFLICT' &&
+      (editionAction !== 'PUSH' || remoteEditionId) &&
+      (editionAction !== 'PULL' || editionId)
+    )
+      snapshot.edition = {
+        local: editionId ? remoteIsbn : localIsbn,
+        remote: hardcoverIsbn(actual),
+        direction: library,
+      };
+    const saved = await this.db.$executeRaw`
+      UPDATE "BookEntry" SET "hardcoverUserBookId" = ${item.id}, "hardcoverSnapshot" = ${JSON.stringify(snapshot)}::jsonb
+      WHERE "userId" = ${row.userId}::uuid AND "workId" = ${workId}::uuid
+        AND revision = ${entry.revision} AND "updatedAt" = ${entry.updatedAt}
+        AND ("hardcoverUserBookId" IS NULL OR "hardcoverUserBookId" = ${item.id})`;
+    if (saved) await this.syncReview(row, client, entry, actual, summary);
   }
+
+  private async updateUserBook(
+    client: HardcoverUserClient,
+    id: number,
+    object: Record<string, unknown>,
+    permitted: () => Promise<boolean>,
+  ) {
+    const result = await client.query(
+      'mutation Update($id: Int!, $object: UserBookUpdateInput!) { update_user_book(id: $id, object: $object) { error id } }',
+      { id, object },
+      z.object({ update_user_book: userBookResult }),
+      permitted,
+    );
+    if (!result) return false;
+    if (result.update_user_book.error || result.update_user_book.id !== id)
+      throw new Error('Hardcover refused library update');
+    return true;
+  }
+
+  private async pushReading(
+    client: HardcoverUserClient,
+    id: number,
+    entry: Entry,
+    permitted: () => Promise<boolean>,
+  ) {
+    if (!entry.pagesRead && !entry.startedAt && !entry.completedAt) return;
+    const reads = await client.query(
+      'query Reads($id: Int!) { user_book_reads(where: {user_book_id: {_eq: $id}}, order_by: {id: desc}, limit: 1) { id } }',
+      { id },
+      z.object({ user_book_reads: z.array(z.object({ id: z.number() })) }),
+    );
+    const readId = reads.user_book_reads[0]?.id;
+    if (!readId) throw new Error('Hardcover reading record missing');
+    const result = await client.query(
+      'mutation Read($id: Int!, $object: DatesReadInput!) { update_user_book_read(id: $id, object: $object) { error } }',
+      {
+        id: readId,
+        object: {
+          ...(entry.status !== 'COMPLETED' ? { progress_pages: entry.pagesRead } : {}),
+          ...(entry.startedAt ? { started_at: isoDay(entry.startedAt) } : {}),
+          ...(entry.completedAt ? { finished_at: isoDay(entry.completedAt) } : {}),
+        },
+      },
+      z.object({ update_user_book_read: z.object({ error: z.string().nullable().optional() }) }),
+      permitted,
+    );
+    if (!result || result.update_user_book_read.error)
+      throw new Error('Hardcover refused reading progress update');
+  }
+
   private async pushLibrary(
     row: Connection,
     client: HardcoverUserClient,
     summary: HardcoverSyncSummary,
   ) {
-    const changed = await this.db.$queryRaw<{ workId: string }[]>`
-      SELECT "workId" FROM "BookEntry" WHERE "userId" = ${row.userId}::uuid
-        AND "status" IS NOT NULL
-        AND ("hardcoverSyncedAt" IS NULL OR "updatedAt" > "hardcoverSyncedAt")
-      ORDER BY "updatedAt" DESC LIMIT 100`;
-    for (const { workId } of changed) {
-      await client.assertActive();
-      const entry = await this.db.bookEntry.findUnique({
-        where: { userId_workId: { userId: row.userId, workId } },
-        include: { edition: { include: { isbns: true } } },
-      });
-      if (!entry) continue;
+    const settings = settingsOf(row);
+    const ratings = hardcoverDirection(settings, 'ratings');
+    const pending = await this.db.bookEntry.findMany({
+      where: { userId: row.userId, status: { not: null }, hardcoverUserBookId: null },
+      include: { edition: { include: { isbns: true } } },
+      orderBy: [{ updatedAt: 'asc' }, { workId: 'asc' }],
+    });
+    let requests = 0;
+    for (const entry of pending) {
+      const bookIds = await this.hardcoverBookIds(entry.workId);
+      const isbn = entry.edition?.isbns[0]?.isbn;
+      if (!bookIds.length && !isbn) continue;
+      if (++requests > 100) {
+        summary.partial = true;
+        break;
+      }
       try {
-        let editionId: number | null = null;
-        let editionBookId: number | null = null;
-        const isbn = entry.edition?.isbns[0]?.isbn;
-        if (isbn) {
-          const found = await client.query(
-            'query Edition($isbn: String!) { editions(where: {isbn_13: {_eq: $isbn}}, limit: 1) { id book_id } }',
-            { isbn },
-            z.object({ editions: z.array(z.object({ id: z.number(), book_id: z.number() })) }),
-          );
-          editionId = found.editions[0]?.id ?? null;
-          editionBookId = found.editions[0]?.book_id ?? null;
+        const edition = isbn
+          ? (
+              await client.query(
+                'query Edition($isbn: String!) { editions(where: {isbn_13: {_eq: $isbn}}, limit: 2) { id book_id } }',
+                { isbn },
+                z.object({ editions: z.array(z.object({ id: z.number(), book_id: z.number() })) }),
+              )
+            ).editions
+          : [];
+        const match = edition.length === 1 ? edition[0] : null;
+        const ids = [...new Set([...(match ? [match.book_id] : []), ...bookIds])];
+        if (!ids.length) continue;
+        const existing = await client.query(
+          `query Existing($user: Int!, $ids: [Int!]!) {
+            user_books(where: {user_id: {_eq: $user}, book_id: {_in: $ids}}, limit: 2) { ${libraryFields} }
+          }`,
+          { user: row.hardcoverUserId, ids },
+          remoteBooks,
+        );
+        if (existing.user_books.length > 1 || (!match && ids.length > 1)) {
+          summary.conflicts = (summary.conflicts ?? 0) + 1;
+          continue;
         }
-        // The book behind the ISBN is current at Hardcover; linked ids follow as fallbacks.
-        const bookIds = [
-          ...new Set([
-            ...(editionBookId ? [editionBookId] : []),
-            ...(await this.hardcoverBookIds(workId)),
-          ]),
-        ];
-        const result = z.object({
-          error: z.string().nullable().optional(),
-          id: z.number().nullable().optional(),
-        });
-        let userBookId = entry.hardcoverUserBookId;
-        if (!userBookId) {
-          let failure: string | null = null;
-          for (const bookId of bookIds) {
-            const created = await client.query(
-              'mutation Insert($object: UserBookCreateInput!) { insert_user_book(object: $object) { error id } }',
-              {
-                object: {
-                  book_id: bookId,
-                  status_id: statusTo[entry.status as Status],
-                  rating: ratingTo(entry.rating),
-                  ...(editionId && bookId === editionBookId ? { edition_id: editionId } : {}),
-                  privacy_setting_id: privacyTo[entry.visibility],
-                  ...(entry.startedAt ? { user_start_date: isoDay(entry.startedAt) } : {}),
-                },
-              },
-              z.object({ insert_user_book: result }),
-            );
-            if (created.insert_user_book.id && !created.insert_user_book.error) {
-              userBookId = created.insert_user_book.id;
-              break;
-            }
-            failure = created.insert_user_book.error ?? 'no id';
-            // A deleted or merged Hardcover book: try the next linked id.
-            if (!/find that book|deleted/i.test(failure)) throw new Error(failure);
-          }
-          if (!userBookId) {
-            // Nothing at Hardcover matches this book: skip it until the entry changes again.
-            summary.skipped++;
-            await this.db
-              .$executeRaw`UPDATE "BookEntry" SET "hardcoverSyncedAt" = "updatedAt" WHERE "userId" = ${row.userId}::uuid AND "workId" = ${workId}::uuid
-                AND revision = ${entry.revision} AND "updatedAt" = ${entry.updatedAt}`;
-            if (failure) this.log.info({ workId, error: failure }, 'Hardcover book not found');
+        if (existing.user_books[0]) {
+          if ((await this.workFor(existing.user_books[0].book)) !== entry.workId) {
+            summary.conflicts = (summary.conflicts ?? 0) + 1;
             continue;
           }
-        } else {
-          const updated = await client.query(
-            'mutation Update($id: Int!, $object: UserBookUpdateInput!) { update_user_book(id: $id, object: $object) { error id } }',
-            {
-              id: userBookId,
-              object: {
-                status_id: statusTo[entry.status as Status],
-                rating: ratingTo(entry.rating),
-                ...(editionId ? { edition_id: editionId } : {}),
-              },
+          await this.syncBook(row, client, existing.user_books[0], summary);
+          continue;
+        }
+        const unchanged = async () =>
+          !!(await this.db.bookEntry.count({
+            where: { ...revisionOf(entry), hardcoverUserBookId: null },
+          }));
+        const bookId = ids[0]!;
+        const created = await client.query(
+          'mutation Insert($object: UserBookCreateInput!) { insert_user_book(object: $object) { error id } }',
+          {
+            object: {
+              book_id: bookId,
+              status_id: statusTo[entry.status as Status],
+              ...(sends(ratings) && entry.rating !== null
+                ? { rating: ratingTo(entry.rating) }
+                : {}),
+              ...(match ? { edition_id: match.id } : {}),
+              privacy_setting_id: privacyTo[entry.visibility],
+              ...(entry.startedAt ? { user_start_date: isoDay(entry.startedAt) } : {}),
             },
-            z.object({ update_user_book: result }),
-          );
-          if (updated.update_user_book.error) throw new Error(updated.update_user_book.error);
-        }
-        // Progress and dates live on the latest read, which Hardcover opens/closes with the status.
-        if (entry.pagesRead > 0 || entry.startedAt || entry.completedAt) {
-          const reads = await client.query(
-            'query Reads($id: Int!) { user_book_reads(where: {user_book_id: {_eq: $id}}, order_by: {id: desc}, limit: 1) { id } }',
-            { id: userBookId },
-            z.object({ user_book_reads: z.array(z.object({ id: z.number() })) }),
-          );
-          const readId = reads.user_book_reads[0]?.id;
-          if (readId)
-            await client.query(
-              'mutation Read($id: Int!, $object: DatesReadInput!) { update_user_book_read(id: $id, object: $object) { error } }',
-              {
-                id: readId,
-                object: {
-                  ...(entry.pagesRead > 0 && entry.status !== 'COMPLETED'
-                    ? { progress_pages: entry.pagesRead }
-                    : {}),
-                  ...(entry.startedAt ? { started_at: isoDay(entry.startedAt) } : {}),
-                  ...(entry.completedAt ? { finished_at: isoDay(entry.completedAt) } : {}),
-                },
-              },
-              z.object({
-                update_user_book_read: z.object({ error: z.string().nullable().optional() }),
-              }),
-            );
-        }
-        await this.markEntry(entry, userBookId);
+          },
+          z.object({ insert_user_book: userBookResult }),
+          unchanged,
+        );
+        if (!created) continue;
+        if (!created.insert_user_book.id || created.insert_user_book.error)
+          throw new Error('Hardcover refused library insert');
+        const id = created.insert_user_book.id;
+        // Keep the new remote identifier even when progress is refused, so a retry never inserts again.
+        const linked = await this.db.$executeRaw`
+          UPDATE "BookEntry" SET "hardcoverUserBookId" = ${id}
+          WHERE "userId" = ${row.userId}::uuid AND "workId" = ${entry.workId}::uuid
+            AND "hardcoverUserBookId" IS NULL`;
         summary.pushed++;
+        if (!linked) continue;
+        const stillCurrent = async () =>
+          !!(await this.db.bookEntry.count({
+            where: { ...revisionOf(entry), hardcoverUserBookId: id },
+          }));
+        if (await stillCurrent()) await this.pushReading(client, id, entry, stillCurrent);
+        const remote = await this.readUserBook(row, client, id);
+        if (!remote) throw new Error('Hardcover insert could not be verified');
+        await this.syncBook(row, client, remote, summary);
       } catch (error) {
         if (
           error instanceof HardcoverRateLimit ||
@@ -941,97 +1126,227 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
           error instanceof SyncInterrupted
         )
           throw error;
-        this.log.warn({ error: String(error) }, 'Hardcover push skipped');
+        this.log.warn({ workId: entry.workId, error: String(error) }, 'Hardcover push skipped');
         summary.skipped++;
+        summary.partial = true;
       }
     }
-    if (changed.length === 100) summary.partial = true;
-  }
-  private async markReview(review: { id: string; revision: number; updatedAt: Date }) {
-    await this.db.$executeRaw`UPDATE "BookReview" SET "hardcoverSyncedAt" = "updatedAt"
-      WHERE id = ${review.id}::uuid AND revision = ${review.revision} AND "updatedAt" = ${review.updatedAt}`;
   }
 
-  /** Review-only edits have their own sync cursor. Always enforce the full Filmary audience. */
-  private async pushReviews(
+  private async saveReviewSnapshot(
+    tx: Prisma.TransactionClient,
+    row: Connection,
+    entry: Entry,
+    id: number,
+    snapshot: z.infer<typeof hardcoverReviewSnapshot>,
+  ) {
+    await tx.$executeRaw`
+      UPDATE "BookEntry" SET "hardcoverReviewSnapshot" = ${JSON.stringify(snapshot)}::jsonb
+      WHERE "userId" = ${row.userId}::uuid AND "workId" = ${entry.workId}::uuid
+        AND "hardcoverUserBookId" = ${id}
+        AND EXISTS (SELECT 1 FROM "HardcoverConnection" WHERE "userId" = ${row.userId}::uuid AND generation = ${row.generation}::uuid)`;
+  }
+
+  private async syncReview(
     row: Connection,
     client: HardcoverUserClient,
+    entry: Entry,
+    item: UserBook,
     summary: HardcoverSyncSummary,
   ) {
-    const author = await this.db.user.findUnique({
-      where: { id: row.userId },
-      select: { visibility: true, privacy: true },
-    });
-    if (!author || bookReviewVisibility(author, 'PUBLIC', 'PUBLIC') !== 'PUBLIC') return;
-    const pending = await this.db.$queryRaw<{ id: string; workId: string; userBookId: number }[]>`
-      SELECT r.id, r."workId", e."hardcoverUserBookId" AS "userBookId"
-      FROM "BookReview" r
-      JOIN "BookEntry" e ON e."userId" = r."authorId" AND e."workId" = r."workId"
-      WHERE r."authorId" = ${row.userId}::uuid AND r.published AND r."hiddenAt" IS NULL
-        AND r.visibility = 'PUBLIC' AND e.visibility = 'PUBLIC' AND e."hardcoverUserBookId" IS NOT NULL
-        AND (r."hardcoverSyncedAt" IS NULL OR r."updatedAt" > r."hardcoverSyncedAt")
-      ORDER BY r."updatedAt" ASC, r.id ASC LIMIT 100`;
-    for (const { id, workId, userBookId } of pending) {
-      await client.assertActive();
-      const review = await this.db.bookReview.findUnique({ where: { id } });
-      if (!review) continue;
-      const maySend = async () => {
+    const key = { authorId: row.userId, workId: entry.workId };
+    const review = await this.db.bookReview.findUnique({ where: { authorId_workId: key } });
+    if (review?.hardcoverSync === 'OFF' || item.has_review == null) return;
+    const settings = settingsOf(row);
+    const direction = hardcoverDirection(settings, 'reviews');
+    const parsed = hardcoverReviewSnapshot.safeParse(entry.hardcoverReviewSnapshot);
+    const previous = parsed.success ? parsed.data : null;
+    const manualExport = review ? review.hardcoverSync === 'EXPORT' : !!previous?.manualExport;
+    const mayImport = receives(direction) && !manualExport;
+    const mayExport = sends(direction) || manualExport;
+    if (!mayImport && !mayExport) return;
+    const external = remoteReview(item);
+    if (item.has_review && (!external || external.body.length > 12000)) {
+      summary.skipped++;
+      summary.partial = true;
+      return;
+    }
+    const remoteVersion = external?.version ?? null;
+    const state = {
+      localId: review?.id ?? previous?.localId ?? null,
+      localVersion: review ? reviewFingerprint(review) : (previous?.localVersion ?? null),
+      remoteVersion,
+      exported: previous?.exported ?? false,
+      manualExport,
+    };
+    const save = (snapshot: z.infer<typeof hardcoverReviewSnapshot>) =>
+      this.saveReviewSnapshot(this.db, row, entry, item.id, snapshot);
+    const conflict = async () => {
+      summary.conflicts = (summary.conflicts ?? 0) + 1;
+      if (external && review)
+        await save({
+          ...state,
+          remoteVersion: previous?.remoteVersion ?? null,
+          localVersion: previous?.localVersion ?? null,
+          conflict: external,
+        });
+    };
+
+    if (!review) {
+      if (previous?.localId) {
+        if (!external || !mayExport || !settings.syncRemovals || !previous.exported) return;
+        if (remoteVersion !== previous.remoteVersion) return conflict();
+        const fresh = await this.readUserBook(row, client, item.id);
+        if (!fresh || remoteReview(fresh)?.version !== remoteVersion) return conflict();
+        const removed = await this.updateUserBook(
+          client,
+          item.id,
+          {
+            review_markdown: '',
+            review_has_spoilers: false,
+            reviewed_at: null,
+          },
+          async () => !(await this.db.bookReview.count({ where: key })),
+        );
+        if (!removed) return;
+        const confirmed = await this.readUserBook(row, client, item.id);
+        if (!confirmed || confirmed.has_review !== false)
+          throw new Error('Hardcover review removal not confirmed');
+        await save({ ...state, remoteVersion: null, exported: false });
+        summary.reviews++;
+        return;
+      }
+      if (!external || !mayImport) return;
+      const title = await this.db.bookWork.findUniqueOrThrow({
+        where: { id: entry.workId },
+        select: { title: true },
+      });
+      await this.db.$transaction(async (tx) => {
+        const written = await tx.bookReview.create({
+          data: {
+            ...key,
+            title: title.title.slice(0, 120),
+            body: external.body,
+            spoiler: external.spoiler,
+          },
+        });
+        await this.saveReviewSnapshot(tx, row, entry, item.id, {
+          ...state,
+          localId: written.id,
+          localVersion: reviewFingerprint(written),
+        });
+      });
+      summary.reviews++;
+      return;
+    }
+
+    if (remoteVersion === reviewVersion(review)) {
+      await save(state);
+      return;
+    }
+    const sameLocal =
+      previous?.localId === review.id && previous.localVersion === state.localVersion;
+    const sameRemote = previous?.remoteVersion === remoteVersion;
+    const guardedOverride =
+      remoteVersion !== null && review.hardcoverReplaceVersion === remoteVersion;
+    const editedRemotely =
+      previous?.localId === review.id && previous.remoteVersion !== null && !sameRemote;
+    if (
+      sameLocal &&
+      editedRemotely &&
+      mayImport &&
+      !review.published &&
+      !review.hiddenAt &&
+      review.visibility === 'PRIVATE'
+    ) {
+      if (!external && (!settings.syncRemovals || previous.exported)) return;
+      await this.db.$transaction(async (tx) => {
+        const where = { id: review.id, revision: review.revision, updatedAt: review.updatedAt };
+        if (!external) {
+          await tx.bookReview.delete({ where });
+          await this.saveReviewSnapshot(tx, row, entry, item.id, state);
+        } else {
+          const written = await tx.bookReview.update({
+            where,
+            data: { body: external.body, spoiler: external.spoiler, revision: { increment: 1 } },
+          });
+          await this.saveReviewSnapshot(tx, row, entry, item.id, {
+            ...state,
+            localVersion: reviewFingerprint(written),
+          });
+        }
+      });
+      summary.reviews++;
+      return;
+    }
+    if (!mayExport || !review.published || review.hiddenAt || review.visibility !== 'PUBLIC') {
+      if (external && (!sameLocal || !sameRemote)) await conflict();
+      return;
+    }
+    // A previous import grants no right to replace an independently authored comment.
+    if (
+      !guardedOverride &&
+      ((external && !(previous?.exported && sameRemote && previous.localId === review.id)) ||
+        (!external && editedRemotely))
+    ) {
+      await conflict();
+      return;
+    }
+    const fresh = await this.readUserBook(row, client, item.id);
+    if (
+      !fresh ||
+      fresh.has_review == null ||
+      (remoteReview(fresh)?.version ?? null) !== remoteVersion ||
+      (fresh.has_review && !remoteReview(fresh))
+    )
+      return conflict();
+    const sent = await this.updateUserBook(
+      client,
+      item.id,
+      {
+        review_markdown: review.body,
+        review_has_spoilers: review.spoiler,
+        reviewed_at: isoDay(review.publishedAt ?? review.updatedAt),
+      },
+      async () => {
         const current = await this.db.bookReview.findFirst({
           where: {
-            id,
-            authorId: row.userId,
+            id: review.id,
             revision: review.revision,
             updatedAt: review.updatedAt,
             published: true,
             hiddenAt: null,
+            visibility: 'PUBLIC',
           },
           select: {
-            visibility: true,
             author: {
               select: {
                 visibility: true,
                 privacy: true,
                 bookEntries: {
-                  where: { workId, hardcoverUserBookId: userBookId },
+                  where: { workId: entry.workId, hardcoverUserBookId: item.id },
                   select: { visibility: true },
                 },
               },
             },
           },
         });
+        const shelf = current?.author.bookEntries[0];
         return (
           !!current &&
-          bookReviewVisibility(
-            current.author,
-            current.visibility,
-            current.author.bookEntries[0]?.visibility,
-          ) === 'PUBLIC'
+          !!shelf &&
+          bookReviewVisibility(current.author, 'PUBLIC', shelf.visibility) === 'PUBLIC'
         );
-      };
-      const sent = await client.query(
-        'mutation Review($id: Int!, $object: UserBookUpdateInput!) { update_user_book(id: $id, object: $object) { error } }',
-        {
-          id: userBookId,
-          object: {
-            review_markdown: review.body,
-            review_has_spoilers: review.spoiler,
-            reviewed_at: isoDay(review.publishedAt ?? review.updatedAt),
-          },
-        },
-        z.object({ update_user_book: z.object({ error: z.string().nullable().optional() }) }),
-        maySend,
-      );
-      if (!sent) continue;
-      if (sent.update_user_book.error) {
-        summary.partial = true;
-        summary.skipped++;
-        continue;
-      }
-      await this.markReview(review);
-      summary.reviews++;
-    }
-    if (pending.length === 100) summary.partial = true;
+      },
+    );
+    if (!sent) return;
+    const confirmed = await this.readUserBook(row, client, item.id);
+    const version = confirmed ? remoteReview(confirmed)?.version : null;
+    if (version !== reviewVersion(review)) throw new Error('Hardcover review update not confirmed');
+    await save({ ...state, remoteVersion: version, exported: true });
+    summary.reviews++;
   }
+
   /**
    * Lists: compared with the state of the last sync, so additions and removals on either side are
    * applied to the other. Lists themselves are never deleted automatically, only unlinked.
@@ -1040,7 +1355,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     row: Connection,
     client: HardcoverUserClient,
     summary: HardcoverSyncSummary,
-    twoWay: boolean,
+    direction: HardcoverDirection,
   ) {
     const data = await client.query(
       `query Lists($user: Int!) { lists(where: {user_id: {_eq: $user}}, limit: 50, order_by: {id: asc}) {
@@ -1067,12 +1382,28 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         ),
       }),
     );
+    if (data.lists.length === 50 || data.lists.some((list) => list.list_books.length === 500))
+      throw new Error('Hardcover list snapshot exceeds the supported size');
     // Hardcover's automatic "Owned" list reflects ownership, not a curated list.
     const remote = data.lists.filter((list) => list.name !== 'Owned');
     for (const list of remote) {
       await client.assertActive();
       let local = await this.db.bookList.findUnique({ where: { hardcoverListId: list.id } });
       if (local && local.ownerId !== row.userId) continue;
+      if (!local && !receives(direction)) continue;
+      if (
+        !local &&
+        (await this.db.bookList.count({
+          where: {
+            ownerId: row.userId,
+            hardcoverListId: null,
+            name: { equals: list.name.trim().slice(0, 120), mode: 'insensitive' },
+          },
+        }))
+      ) {
+        summary.conflicts = (summary.conflicts ?? 0) + 1;
+        continue;
+      }
       local ??= await this.db.bookList.create({
         data: {
           ownerId: row.userId,
@@ -1095,7 +1426,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       const next = new Set<number>();
       for (const [bookId, item] of remoteIds) {
         if (localIds.has(bookId)) next.add(bookId);
-        else if (!snapshot.has(bookId) || !twoWay) {
+        else if (!snapshot.has(bookId) && receives(direction)) {
           const workId = await this.workFor(item.book);
           await this.db.bookListItem.upsert({
             where: { listId_workId: { listId: local.id, workId } },
@@ -1103,44 +1434,45 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
             update: {},
           });
           next.add(bookId);
-        } else if (twoWay) {
+        } else if (snapshot.has(bookId) && sends(direction) && row.syncRemovals) {
           // Removed here since the last sync: remove on Hardcover too.
           await client.query(
             'mutation Remove($id: Int!) { delete_list_book(id: $id) { id } }',
             { id: item.id },
             z.object({ delete_list_book: z.unknown() }),
           );
-        }
+        } else if (snapshot.has(bookId)) next.add(bookId);
       }
       for (const [bookId, workId] of localIds) {
         if (remoteIds.has(bookId)) continue;
-        if (snapshot.has(bookId)) {
+        if (snapshot.has(bookId) && receives(direction) && row.syncRemovals) {
           // Removed on Hardcover since the last sync.
           await this.db.bookListItem.deleteMany({ where: { listId: local.id, workId } });
-        } else if (twoWay) {
+        } else if (!snapshot.has(bookId) && sends(direction)) {
           await client.query(
             'mutation Add($object: ListBookInput!) { insert_list_book(object: $object) { id } }',
             { object: { list_id: list.id, book_id: bookId } },
             z.object({ insert_list_book: z.unknown() }),
           );
           next.add(bookId);
-        }
+        } else if (snapshot.has(bookId)) next.add(bookId);
       }
       await this.db
         .$executeRaw`UPDATE "BookList" SET "hardcoverSnapshot" = ${[...next]}::integer[], "hardcoverSyncedAt" = now() WHERE "id" = ${local.id}::uuid`;
       summary.lists++;
     }
-    const remoteIds = new Set(remote.map((list) => list.id));
-    await this.db.bookList.updateMany({
-      where: { ownerId: row.userId, hardcoverListId: { not: null, notIn: [...remoteIds] } },
-      data: { hardcoverListId: null, hardcoverSnapshot: [] },
-    });
-    if (!twoWay) return;
+    if (!sends(direction)) return;
     const unlinked = await this.db.bookList.findMany({
       where: { ownerId: row.userId, hardcoverListId: null },
       take: 20,
     });
     for (const list of unlinked) {
+      if (
+        remote.some((other) => other.name.trim().toLowerCase() === list.name.trim().toLowerCase())
+      ) {
+        summary.conflicts = (summary.conflicts ?? 0) + 1;
+        continue;
+      }
       const created = await client.query(
         'mutation List($object: ListInput!) { insert_list(object: $object) { errors id } }',
         {
@@ -1157,6 +1489,12 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       );
       const id = created.insert_list.id;
       if (!id) continue;
+      // Link immediately. A partial member upload must never create a second list on retry.
+      const linked = await this.db.bookList.updateMany({
+        where: { id: list.id, ownerId: row.userId, hardcoverListId: null },
+        data: { hardcoverListId: id },
+      });
+      if (!linked.count) continue;
       const items = await this.db.bookListItem.findMany({ where: { listId: list.id }, take: 200 });
       const pushed: number[] = [];
       for (const item of items) {
@@ -1179,46 +1517,104 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     row: Connection,
     client: HardcoverUserClient,
     summary: HardcoverSyncSummary,
-    twoWay: boolean,
+    direction: HardcoverDirection,
   ) {
-    const data = await client.query(
-      'query Goals($user: Int!) { goals(where: {user_id: {_eq: $user}, archived: {_eq: false}}, limit: 50) { id metric goal start_date end_date privacy_setting_id description } }',
-      { user: row.hardcoverUserId },
-      z.object({
-        goals: z.array(
-          z.object({
-            id: z.number(),
-            metric: z.string(),
-            goal: z.number(),
-            start_date: z.string(),
-            end_date: z.string(),
-            privacy_setting_id: z.number().nullable().optional(),
-            description: z.string().nullable().optional(),
-          }),
-        ),
-      }),
-    );
-    for (const goal of data.goals) {
-      await client.assertActive();
+    if (direction === 'OFF') return;
+    const goalFields = z.object({
+      id: z.number(),
+      metric: z.string(),
+      goal: z.number(),
+      start_date: z.string(),
+      end_date: z.string(),
+      description: z.string().nullable().optional(),
+    });
+    const fingerprint = (values: {
+      metric: string;
+      target: number;
+      title: string;
+      startDate: Date;
+      endDate: Date;
+    }) =>
+      JSON.stringify([
+        values.metric,
+        values.target,
+        values.title,
+        isoDay(values.startDate),
+        isoDay(values.endDate),
+      ]);
+    const valuesOf = (goal: z.infer<typeof goalFields>) => {
       const metric = goal.metric === 'book' ? 'BOOKS' : goal.metric === 'page' ? 'PAGES' : null;
       const start = date(goal.start_date);
       const end = date(goal.end_date);
-      if (!metric || !start || !end || end < start || goal.goal < 1) continue;
-      const values = {
+      if (!metric || !start || !end || end < start || goal.goal < 1) return null;
+      return {
         metric,
         target: Math.min(1000000, Math.round(goal.goal)),
         title: (goal.description?.trim() || 'Leseziel').slice(0, 120),
         startDate: start,
         endDate: end,
       };
+    };
+    const data = await client.query(
+      'query Goals($user: Int!) { goals(where: {user_id: {_eq: $user}, archived: {_eq: false}}, limit: 50) { id metric goal start_date end_date privacy_setting_id description } }',
+      { user: row.hardcoverUserId },
+      z.object({ goals: z.array(goalFields) }),
+    );
+    if (data.goals.length === 50)
+      throw new Error('Hardcover goals snapshot exceeds the supported size');
+    const remoteGoals = new Set<string>();
+    for (const goal of data.goals) {
+      await client.assertActive();
+      const values = valuesOf(goal);
+      if (!values) continue;
+      let remote = fingerprint(values);
+      remoteGoals.add(remote);
       const local = await this.db.bookGoal.findUnique({ where: { hardcoverGoalId: goal.id } });
       if (local && local.userId !== row.userId) continue;
-      if (!local)
-        await this.db.bookGoal.create({
-          data: { userId: row.userId, ...values, hardcoverGoalId: goal.id },
+      if (!local && !receives(direction)) continue;
+      const saved = fieldSnapshot.safeParse(local?.hardcoverSnapshot);
+      const localValue = local ? fingerprint(local) : null;
+      const action = hardcoverDecision(
+        localValue,
+        remote,
+        saved.success ? saved.data : undefined,
+        direction,
+        settingsOf(row).conflictPolicy,
+      );
+      if (action === 'CONFLICT') {
+        summary.conflicts = (summary.conflicts ?? 0) + 1;
+        continue;
+      }
+      let written = local;
+      if (!local) {
+        const same = await this.db.bookGoal.findMany({
+          where: { userId: row.userId, hardcoverGoalId: null, ...values },
+          take: 2,
         });
-      else if (local.hardcoverSyncedAt && local.updatedAt > local.hardcoverSyncedAt && twoWay)
-        await client.query(
+        if (same.length > 1) {
+          summary.conflicts = (summary.conflicts ?? 0) + 1;
+          continue;
+        }
+        written = same[0]
+          ? await this.db.bookGoal.update({
+              where: { id: same[0].id, updatedAt: same[0].updatedAt },
+              data: { hardcoverGoalId: goal.id },
+            })
+          : await this.db.bookGoal.create({
+              data: { userId: row.userId, ...values, hardcoverGoalId: goal.id },
+            });
+      } else if (action === 'PUSH') {
+        const fresh = await client.query(
+          'query Goal($user: Int!, $id: Int!) { goals(where: {id: {_eq: $id}, user_id: {_eq: $user}, archived: {_eq: false}}, limit: 1) { id metric goal start_date end_date description } }',
+          { user: row.hardcoverUserId, id: goal.id },
+          z.object({ goals: z.array(goalFields) }),
+        );
+        const current = fresh.goals[0] ? valuesOf(fresh.goals[0]) : null;
+        if (!current || fingerprint(current) !== remote) {
+          summary.conflicts = (summary.conflicts ?? 0) + 1;
+          continue;
+        }
+        const result = await client.query(
           'mutation Goal($id: Int!, $object: GoalInput!) { update_goal(id: $id, object: $object) { errors id } }',
           {
             id: goal.id,
@@ -1230,19 +1626,39 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
               description: local.title,
             },
           },
-          z.object({ update_goal: z.unknown() }),
+          z.object({ update_goal: z.object({ id: z.number().nullable() }) }),
+          async () =>
+            !!(await this.db.bookGoal.count({
+              where: { id: local.id, updatedAt: local.updatedAt },
+            })),
         );
-      else await this.db.bookGoal.update({ where: { id: local.id }, data: values });
-      await this.db
-        .$executeRaw`UPDATE "BookGoal" SET "hardcoverSyncedAt" = "updatedAt" WHERE "hardcoverGoalId" = ${goal.id}`;
-      summary.goals++;
+        if (!result || result.update_goal.id !== goal.id)
+          throw new Error('Hardcover goal update refused');
+        remote = fingerprint(local);
+      } else if (action === 'PULL') {
+        written = await this.db.bookGoal.update({
+          where: { id: local.id, updatedAt: local.updatedAt },
+          data: values,
+        });
+      }
+      if (written) {
+        const snapshot = { local: fingerprint(written), remote, direction };
+        await this.db
+          .$executeRaw`UPDATE "BookGoal" SET "hardcoverSnapshot" = ${JSON.stringify(snapshot)}::jsonb
+          WHERE id = ${written.id}::uuid AND "updatedAt" = ${written.updatedAt}`;
+      }
+      if (!local || action === 'PUSH' || action === 'PULL') summary.goals++;
     }
-    if (!twoWay) return;
+    if (!sends(direction)) return;
     const unlinked = await this.db.bookGoal.findMany({
       where: { userId: row.userId, hardcoverGoalId: null },
       take: 20,
     });
     for (const goal of unlinked) {
+      if (remoteGoals.has(fingerprint(goal))) {
+        summary.conflicts = (summary.conflicts ?? 0) + 1;
+        continue;
+      }
       const created = await client.query(
         'mutation Goal($object: GoalInput!) { insert_goal(object: $object) { errors id } }',
         {
@@ -1260,8 +1676,10 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         }),
       );
       if (!created.insert_goal.id) continue;
-      await this.db
-        .$executeRaw`UPDATE "BookGoal" SET "hardcoverGoalId" = ${created.insert_goal.id}, "hardcoverSyncedAt" = "updatedAt" WHERE "id" = ${goal.id}::uuid`;
+      const snapshot = { local: fingerprint(goal), remote: fingerprint(goal), direction };
+      await this.db.$executeRaw`UPDATE "BookGoal" SET "hardcoverGoalId" = ${created.insert_goal.id},
+        "hardcoverSnapshot" = CASE WHEN "updatedAt" = ${goal.updatedAt} THEN ${JSON.stringify(snapshot)}::jsonb ELSE NULL END
+        WHERE id = ${goal.id}::uuid AND "hardcoverGoalId" IS NULL`;
       summary.goals++;
     }
   }
@@ -1273,15 +1691,17 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     row: Connection,
     client: HardcoverUserClient,
     summary: HardcoverSyncSummary,
-    twoWay: boolean,
+    direction: HardcoverDirection,
   ) {
     const data = await client.query(
       'query Follows($user: Int!) { followed_users(where: {user_id: {_eq: $user}}, limit: 1000) { followed_user_id } }',
       { user: row.hardcoverUserId },
       z.object({ followed_users: z.array(z.object({ followed_user_id: z.number() })) }),
     );
+    if (data.followed_users.length === 1000)
+      throw new Error('Hardcover follows snapshot exceeds the supported size');
     const linked = await this.db.hardcoverConnection.findMany({
-      where: { userId: { not: row.userId }, syncFollows: true },
+      where: { userId: { not: row.userId }, syncFollows: true, mode: { not: 'OFF' } },
       select: { userId: true, hardcoverUserId: true },
     });
     const byHardcover = new Map(linked.map((item) => [item.hardcoverUserId, item.userId]));
@@ -1300,14 +1720,14 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       await client.assertActive();
       const target = byHardcover.get(id)!;
       if (local.has(id)) next.add(id);
-      else if (snapshot.has(id) && twoWay) {
+      else if (snapshot.has(id) && sends(direction) && row.syncRemovals) {
         await client.query(
           'mutation Unfollow($id: Int!) { delete_followed_user(user_id: $id) { success } }',
           { id },
           z.object({ delete_followed_user: z.unknown() }),
         );
         summary.follows++;
-      } else {
+      } else if (!snapshot.has(id) && receives(direction)) {
         const blocked = await this.db.block.count({
           where: {
             OR: [
@@ -1323,16 +1743,16 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         });
         next.add(id);
         summary.follows++;
-      }
+      } else if (snapshot.has(id)) next.add(id);
     }
     for (const id of local) {
       if (remote.has(id)) continue;
-      if (snapshot.has(id)) {
+      if (snapshot.has(id) && receives(direction) && row.syncRemovals) {
         await this.db.follow.deleteMany({
           where: { followerId: row.userId, followingId: byHardcover.get(id)! },
         });
         summary.follows++;
-      } else if (twoWay) {
+      } else if (!snapshot.has(id) && sends(direction)) {
         await client.query(
           'mutation Follow($id: Int!) { insert_followed_user(user_id: $id) { id error } }',
           { id },
@@ -1340,7 +1760,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         );
         next.add(id);
         summary.follows++;
-      }
+      } else if (snapshot.has(id)) next.add(id);
     }
     await this.db.hardcoverConnection.update({
       where: connectionVersion(row),

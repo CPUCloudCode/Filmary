@@ -9,11 +9,13 @@ import {
   Module,
   Post,
   Put,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { syncApplyRequest, syncConflictsQuery } from '@filmary/contracts';
 import {
   tmdbSettingsInput,
   tmdbRunRequest,
@@ -67,11 +69,17 @@ class TmdbController {
   @Post('preview') @HttpCode(202) async preview(@Req() req: Request) {
     return this.tmdb.preview((await this.auth.require(req)).userId);
   }
+  @Get('conflicts') async conflicts(@Req() req: Request, @Query() query: unknown) {
+    const userId = (await this.auth.require(req)).userId;
+    const input = syncConflictsQuery.safeParse(query);
+    if (!input.success) throw new BadRequestException('Ungültige Vorschau.');
+    return this.tmdb.conflicts(userId, input.data.runId, input.data.after);
+  }
   @Post('sync') @HttpCode(202) async sync(@Req() req: Request, @Body() body: unknown) {
     const userId = (await this.auth.require(req)).userId;
-    const input = tmdbRunRequest.safeParse(body);
+    const input = syncApplyRequest.safeParse(body);
     if (!input.success) throw new BadRequestException('Bitte zuerst eine Vorschau erstellen.');
-    return this.tmdb.requestSync(userId, input.data.runId);
+    return this.tmdb.requestSync(userId, input.data.runId, input.data.resolutions);
   }
   @Post('cancel') async cancel(@Req() req: Request, @Body() body: unknown) {
     const userId = (await this.auth.require(req)).userId;

@@ -121,7 +121,11 @@ export async function applyTask(context: SyncContext, task: Task) {
       const canBeOurUnacknowledgedWrite =
         task.attempts > 0 && field in plan.push && remote[field] === desired[field];
       const canBeRatingSideEffect =
-        task.attempts > 0 && hasRatingWrite && field === 'watchlist' && !remote.watchlist;
+        task.attempts > 0 &&
+        hasRatingWrite &&
+        field === 'watchlist' &&
+        !remote.watchlist &&
+        remote.rating === desired.rating;
       if (
         remote[field] !== plan.remote[field] &&
         !canBeOurUnacknowledgedWrite &&
@@ -138,6 +142,7 @@ export async function applyTask(context: SyncContext, task: Task) {
       task.attempts > 0 &&
       hasRatingWrite &&
       progress.restoreWatchlist &&
+      remote.rating === desired.rating &&
       !remote.watchlist &&
       !progress.acknowledged.includes('watchlist')
     ) {

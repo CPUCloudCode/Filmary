@@ -1,3 +1,5 @@
+import { conflictPage, conflictPageSize, resolveConflicts } from '../sync/conflicts.js';
+import type { SyncConflictResolution } from '@filmary/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -425,7 +427,21 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
     void this.engine.pump();
     return this.info(userId);
   }
-  async requestSync(userId: string, runId: string) {
+  async conflicts(userId: string, runId: string, after?: string) {
+    const row = await this.connection(userId);
+    const tasks = await this.db.tmdbSyncTask.findMany({
+      where: {
+        run: { id: runId, userId, status: 'PREVIEW', tmdbUserId: row.tmdbUserId },
+        status: 'CONFLICT',
+        ...(after ? { id: { gt: after } } : {}),
+      },
+      orderBy: { id: 'asc' },
+      take: conflictPageSize + 1,
+      select: { id: true, title: true, type: true, plan: true },
+    });
+    return conflictPage(tasks, settingsOf(row));
+  }
+  async requestSync(userId: string, runId: string, resolutions: SyncConflictResolution[] = []) {
     const lock = await this.lock(userId);
     if (!lock) throw new ConflictException('Der TMDB-Abgleich ist beschäftigt.');
     try {
@@ -443,9 +459,20 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
         throw new ConflictException(
           'Die Vorschau ist veraltet. Bitte eine neue Vorschau erstellen.',
         );
-      await this.db.tmdbSyncRun.updateMany({
-        where: { id: runId, userId, status: 'PREVIEW' },
-        data: { status: 'RUNNING' },
+      await this.db.$transaction(async (tx) => {
+        const claimed = await tx.tmdbSyncRun.updateMany({
+          where: { id: runId, userId, status: 'PREVIEW' },
+          data: { status: 'RUNNING' },
+        });
+        if (!claimed.count) throw new ConflictException('Die Vorschau ist nicht mehr verfügbar.');
+        if (!resolutions.length) return;
+        const tasks = await tx.tmdbSyncTask.findMany({
+          where: { runId, status: 'CONFLICT', id: { in: resolutions.map((item) => item.taskId) } },
+          select: { id: true, plan: true },
+        });
+        for (const { id, plan } of resolveConflicts(tasks, resolutions, settingsOf(row))) {
+          await tx.tmdbSyncTask.update({ where: { id }, data: { plan, status: 'PENDING' } });
+        }
       });
     } finally {
       await this.unlock(userId, lock);

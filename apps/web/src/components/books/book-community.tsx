@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Check, Flag, GitPullRequestArrow, Loader2, Lock, Shield, Trash2 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog, Select } from '@filmary/ui';
 import {
   changeSetSize,
   type BookContributionItem,
   type BookDetail,
   type BookReviewItem,
+  type HardcoverConnectionInfo,
   type UserRef,
   type Visibility,
 } from '@filmary/contracts';
@@ -165,6 +166,7 @@ function BookReviewEditor({
   onDone: () => void;
 }) {
   const { t, error: describe } = useI18n();
+  const { session } = useSession();
   const actions = useBookActions();
   const toast = useToast();
   const [title, setTitle] = useState(value?.title ?? '');
@@ -172,6 +174,14 @@ function BookReviewEditor({
   const [spoiler, setSpoiler] = useState(value?.spoiler ?? false);
   const [published, setPublished] = useState(value?.published ?? false);
   const [visibility, setVisibility] = useState<Visibility>(value?.visibility ?? 'PRIVATE');
+  const [hardcoverSync, setHardcoverSync] = useState(value?.hardcoverSync ?? 'INHERIT');
+  const [replaceHardcover, setReplaceHardcover] = useState(false);
+  const hardcover = useQuery({
+    queryKey: ['hardcover-connection', session.user?.id],
+    queryFn: () => api<HardcoverConnectionInfo>('/books/hardcover'),
+    enabled: !!session.user,
+  });
+  const conflict = value?.hardcoverConflict;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -196,6 +206,15 @@ function BookReviewEditor({
         spoiler,
         published,
         visibility,
+        ...(hardcover.data?.connected
+          ? {
+              hardcoverSync,
+              hardcoverReplaceVersion:
+                replaceHardcover && hardcoverSync !== 'OFF' && published && visibility === 'PUBLIC'
+                  ? conflict?.version
+                  : null,
+            }
+          : {}),
       });
       toast(t(published ? 'books.review.published' : 'books.review.savedDraft'));
       onDone();
@@ -286,6 +305,57 @@ function BookReviewEditor({
         <p className="field-hint">{t('books.review.audienceHint')}</p>
       </div>
       {value?.hidden && <p className="notice small">{t('books.review.hiddenNotice')}</p>}
+      {hardcover.data?.connected && (
+        <div className="field">
+          <span className="field-label">{t('hardcover.sync.reviews')} · Hardcover</span>
+          <Select
+            label={t('hardcover.reviewChoice')}
+            value={hardcoverSync}
+            onValueChange={(mode) => setHardcoverSync(mode as typeof hardcoverSync)}
+            disabled={busy}
+          >
+            <option value="INHERIT">{t('tmdb.direction.INHERIT')}</option>
+            <option value="OFF">{t('hardcover.reviewLocal')}</option>
+            <option value="EXPORT">{t('hardcover.reviewExport')}</option>
+          </Select>
+          <p className="field-hint">{t('hardcover.reviewDirectionHint')}</p>
+        </div>
+      )}
+      {conflict && hardcover.data?.connected && (
+        <details className="tmdb-samples">
+          <summary>{t('hardcover.reviewConflict')}</summary>
+          <Spoiler spoiler={conflict.spoiler}>
+            <p className="review-body">{conflict.body}</p>
+          </Spoiler>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setBody(conflict.body);
+              setSpoiler(conflict.spoiler);
+              setReplaceHardcover(false);
+            }}
+          >
+            {t('tmdb.conflict.use', { source: 'Hardcover' })}
+          </Button>
+          {published && visibility === 'PUBLIC' && hardcoverSync !== 'OFF' && (
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={replaceHardcover}
+                disabled={busy}
+                onChange={(event) => {
+                  setReplaceHardcover(event.target.checked);
+                  if (event.target.checked) setHardcoverSync('EXPORT');
+                }}
+              />
+              {t('hardcover.reviewReplace')}
+            </label>
+          )}
+        </details>
+      )}
       {problem && (
         <p className="form-error" role="alert">
           {problem}

@@ -149,6 +149,15 @@ it('does not block selected ratings because an unselected remote favorite exists
   expect(remote.favorite).toBe(true);
   expect(remote.rating).toBe(95);
 });
+it('clears a planned TMDB rating without touching favorites or watchlist', async () => {
+  const { context, task, plan, remote, client } = fixture();
+  context.settings.syncRemovals = true;
+  plan.push = { rating: null };
+  await applyTask(context, task as never);
+  expect(client.set).toHaveBeenCalledExactlyOnceWith(42, 'secret', 'movie', 11, 'rating', null);
+  expect(remote).toEqual({ rating: null, favorite: true, watchlist: true });
+  expect(task.status).toBe('APPLIED');
+});
 it('can import only reviews without reading or changing disabled tracking fields', async () => {
   const { context, task, plan, client, db } = fixture({ review: true });
   plan.tracked = [];

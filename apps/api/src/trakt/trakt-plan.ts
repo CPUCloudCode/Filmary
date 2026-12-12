@@ -60,6 +60,7 @@ export function remoteStates(rows: { ratings?: Json[]; watchlist?: Json[]; favor
   const titles = new Map<string, RemoteTitle>();
   let unmatched = 0;
   const each = (list: Json[] | undefined, apply: (state: AccountState, row: Json) => void) => {
+    const seen = new Set<string>();
     for (const row of list ?? []) {
       const type = row.movie ? 'MOVIE' : row.show && !row.season && !row.episode ? 'TV' : null;
       if (!type) continue;
@@ -69,14 +70,22 @@ export function remoteStates(rows: { ratings?: Json[]; watchlist?: Json[]; favor
         continue;
       }
       const key = type + ':' + tmdb;
+      if (seen.has(key)) throw new Error('Doppelter Titel in einer Trakt-Kontoliste.');
+      seen.add(key);
       const title = titles.get(key) ?? { type, tmdb, state: emptyState() };
       apply(title.state, row);
       titles.set(key, title);
     }
   };
   each(rows.ratings, (state, row) => {
-    if (typeof row.rating === 'number' && row.rating >= 1 && row.rating <= 10)
-      state.rating = Math.round(row.rating) * 10;
+    if (
+      typeof row.rating !== 'number' ||
+      !Number.isInteger(row.rating) ||
+      row.rating < 1 ||
+      row.rating > 10
+    )
+      throw new Error('Ungültige Bewertung in einer Trakt-Kontoliste.');
+    state.rating = row.rating * 10;
   });
   each(rows.watchlist, (state) => (state.watchlist = true));
   each(rows.favorites, (state) => (state.favorite = true));

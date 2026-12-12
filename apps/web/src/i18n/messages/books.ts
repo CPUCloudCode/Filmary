@@ -282,7 +282,7 @@ const de = {
   'hardcover.modeHint.IMPORT':
     'Hardcover → Filmary. In Filmary bleibt alles privat, bis du es freigibst.',
   'hardcover.modeHint.TWO_WAY':
-    'Pro Buch gewinnt die neuere Änderung. Löschen wird nicht übertragen, private Notizen bleiben in Filmary.',
+    'Einseitige Änderungen folgen der gewählten Richtung. Bei unterschiedlichen Ständen gilt deine Konfliktregel.',
   'hardcover.schedule': 'Zeitpunkt',
   'hardcover.schedule.MANUAL': 'Nur manuell',
   'hardcover.nextSync': 'Nächster Abgleich frühestens {date}',
@@ -1099,7 +1099,7 @@ const en: Record<Keys, string> = {
   'hardcover.modeHint.IMPORT':
     'Hardcover → Filmary. Everything stays private in Filmary until you share it.',
   'hardcover.modeHint.TWO_WAY':
-    'Per book the newer change wins. Deletions are not synced; private notes stay in Filmary.',
+    'One-sided changes follow the selected direction. Your conflict rule handles differences.',
   'hardcover.schedule': 'When',
   'hardcover.schedule.MANUAL': 'Manual only',
   'hardcover.nextSync': 'Next sync from {date}',
@@ -1906,7 +1906,7 @@ const fr: Record<Keys, string> = {
   'hardcover.modeHint.IMPORT':
     'Hardcover → Filmary. Tout reste privé dans Filmary jusqu’au partage.',
   'hardcover.modeHint.TWO_WAY':
-    'Par livre, la modification la plus récente gagne. Les suppressions ne sont pas synchronisées.',
+    'Les modifications d’un seul côté suivent le sens choisi. Votre règle s’applique en cas de conflit.',
   'hardcover.schedule': 'Quand',
   'hardcover.schedule.MANUAL': 'Manuel uniquement',
   'hardcover.nextSync': 'Prochaine synchro dès {date}',
@@ -2718,7 +2718,7 @@ const es: Record<Keys, string> = {
   'hardcover.modeHint.IMPORT':
     'Hardcover → Filmary. Todo queda privado en Filmary hasta que lo compartas.',
   'hardcover.modeHint.TWO_WAY':
-    'Por libro gana el cambio más reciente. Las eliminaciones no se sincronizan.',
+    'Los cambios en un solo lado siguen la dirección seleccionada. Tu regla se aplica en caso de conflicto.',
   'hardcover.schedule': 'Cuándo',
   'hardcover.schedule.MANUAL': 'Solo manual',
   'hardcover.nextSync': 'Próxima sincronización desde {date}',
@@ -3522,7 +3522,7 @@ const it: Record<Keys, string> = {
   'hardcover.modeHint.IMPORT':
     'Hardcover → Filmary. Tutto resta privato su Filmary finché non lo condividi.',
   'hardcover.modeHint.TWO_WAY':
-    'Per libro vince la modifica più recente. Le eliminazioni non vengono sincronizzate.',
+    'Le modifiche da un solo lato seguono la direzione scelta. In caso di conflitto si applica la tua regola.',
   'hardcover.schedule': 'Quando',
   'hardcover.schedule.MANUAL': 'Solo manuale',
   'hardcover.nextSync': 'Prossima sincronizzazione dal {date}',

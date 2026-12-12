@@ -69,8 +69,23 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     let run: TmdbRunInfo | null = null;
     let syncRequests = 0;
     const runId = '11111111-1111-4111-8111-111111111111';
+    const taskId = '22222222-2222-4222-8222-222222222222';
     await user.page.route(tmdbRoutes, async (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/conflicts'))
+        return route.fulfill({
+          json: {
+            items: [
+              {
+                id: taskId,
+                title: 'Testfilm mit unterschiedlichen Bewertungen',
+                type: 'MOVIE',
+                fields: [{ field: 'rating', local: 80, remote: 90, sources: ['FILMARY'] }],
+              },
+            ],
+            next: null,
+          },
+        });
       if (route.request().method() === 'PUT' && path.endsWith('/badge')) {
         settings = { ...settings, showBadge: route.request().postDataJSON().showBadge };
       } else if (route.request().method() === 'PUT') {
@@ -113,7 +128,10 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
           ],
         };
       if (path.endsWith('/sync')) {
-        expect(route.request().postDataJSON()).toEqual({ runId });
+        expect(route.request().postDataJSON()).toEqual({
+          runId,
+          resolutions: [{ taskId, fields: { rating: 'FILMARY' } }],
+        });
         syncRequests++;
         run = { ...run!, status: 'RUNNING' };
       }
@@ -186,12 +204,18 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await expect(section.locator('.tmdb-profile-badge')).toBeVisible();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeEnabled();
     await section.getByText('Beispiele und Konflikte', { exact: true }).click();
-    await expect(section.getByText('Testfilm mit unterschiedlichen Bewertungen')).toBeVisible();
+    await expect(
+      section.getByText('Testfilm mit unterschiedlichen Bewertungen', { exact: true }),
+    ).toBeVisible();
     expect(
       await user.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
     await user.page.evaluate(() => window.scrollTo(0, 0));
     await user.page.screenshot({ path: 'test-results/tmdb-connected-mobile.png', fullPage: true });
+    await section
+      .getByRole('button', { name: 'Testfilm mit unterschiedlichen Bewertungen · Bewertungen' })
+      .click();
+    await user.page.getByRole('menuitemradio', { name: 'Stand von Filmary übernehmen' }).click();
     await section.getByRole('button', { name: 'Vorschau anwenden' }).click();
     await expect(
       section

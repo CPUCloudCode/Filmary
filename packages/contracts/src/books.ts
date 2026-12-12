@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Locale, UserRef, Visibility } from './index.js';
 import { criteriaFit, criteriaValues, type TitleCriteria } from './criteria.js';
-import { syncInterval } from './sync.js';
+import { syncFieldDirection, syncInterval } from './sync.js';
 
 export const openLibraryWorkId = z.string().regex(/^OL[1-9][0-9]{0,11}W$/);
 export const openLibraryEditionId = z.string().regex(/^OL[1-9][0-9]{0,11}M$/);
@@ -655,13 +655,23 @@ export interface BookGoalItem {
 export type HardcoverBadge = 'TEAM' | 'LIBRARIAN' | 'SUPPORTER' | 'READER';
 export const hardcoverSettingsInput = z
   .object({
-    mode: z.enum(['OFF', 'IMPORT', 'TWO_WAY']),
+    mode: z.enum(['OFF', 'IMPORT', 'EXPORT', 'TWO_WAY']),
     schedule: z.enum(['MANUAL', 'AUTO']),
     intervalHours: syncInterval.default(6),
+    syncLibrary: z.boolean().default(true),
+    syncRatings: z.boolean().default(true),
     syncReviews: z.boolean(),
+    libraryDirection: syncFieldDirection.default('INHERIT'),
+    ratingsDirection: syncFieldDirection.default('INHERIT'),
+    reviewsDirection: syncFieldDirection.default('INHERIT'),
+    conflictPolicy: z.enum(['SKIP', 'FILMARY', 'HARDCOVER']).default('SKIP'),
+    syncRemovals: z.boolean().default(false),
     syncLists: z.boolean(),
     syncGoals: z.boolean(),
     syncFollows: z.boolean(),
+    listsDirection: syncFieldDirection.default('INHERIT'),
+    goalsDirection: syncFieldDirection.default('INHERIT'),
+    followsDirection: syncFieldDirection.default('INHERIT'),
     showBadge: z.boolean(),
   })
   .strict();
@@ -675,6 +685,7 @@ export interface HardcoverSyncSummary {
   goals: number;
   follows: number;
   skipped: number;
+  conflicts?: number;
   /** More remain; the next run continues (keeps each run within the rate limits). */
   partial: boolean;
 }
@@ -853,6 +864,7 @@ export function preferredEdition<T extends EditionChoice>(
   if (originals.length) return best(originals);
   return reference ?? best(editions);
 }
+export const bookReviewSyncMode = z.enum(['INHERIT', 'OFF', 'EXPORT']);
 export const bookReviewInput = z
   .object({
     revision: z.number().int().positive().nullable(),
@@ -861,6 +873,12 @@ export const bookReviewInput = z
     spoiler: z.boolean().default(false),
     published: z.boolean().default(false),
     visibility: audience.default('PRIVATE'),
+    hardcoverSync: bookReviewSyncMode.optional(),
+    hardcoverReplaceVersion: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullable()
+      .optional(),
   })
   .strict()
   .refine((value) => !value.published || value.body.length >= 80, {
@@ -1105,6 +1123,9 @@ export interface BookLibraryEntry {
   criteria?: TitleCriteria;
 }
 export interface BookReviewItem {
+  /** Available to the author on the edit endpoint. */
+  hardcoverSync?: z.infer<typeof bookReviewSyncMode>;
+  hardcoverConflict?: { body: string; spoiler: boolean; version: string };
   id: string;
   bookId: string;
   author: UserRef;
