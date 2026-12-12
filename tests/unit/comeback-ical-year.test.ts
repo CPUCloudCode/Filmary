@@ -5,7 +5,11 @@ import {
   yearReviewInput,
 } from '../../packages/contracts/src/index.js';
 import { buildCalendar, escapeText, foldLine } from '../../apps/api/src/calendar/ical.js';
-import { isoWeekday, longestStreak } from '../../apps/api/src/year-review/rules.js';
+import {
+  isoWeekday,
+  longestStreak,
+  yearReviewWindow,
+} from '../../apps/api/src/year-review/rules.js';
 
 describe('"Where was I?" notes', () => {
   it('needs at least one non-empty note and trims each field', () => {
@@ -97,5 +101,24 @@ describe('year in review', () => {
     expect(yearReviewInput.parse({ year: '2026' })).toEqual({ year: 2026 });
     expect(yearReviewInput.parse({})).toEqual({});
     expect(yearReviewInput.safeParse({ year: '20x6' }).success).toBe(false);
+  });
+  it('opens in December only, unless the test switch keeps it open', () => {
+    expect(yearReviewWindow('2026-12-01')).toEqual({
+      open: true,
+      year: 2026,
+      opensOn: '2026-12-01',
+    });
+    expect(yearReviewWindow('2026-12-31').open).toBe(true);
+    expect(yearReviewWindow('2027-01-01')).toEqual({
+      open: false,
+      year: 2027,
+      opensOn: '2027-12-01',
+    });
+    expect(yearReviewWindow('2026-11-30')).toEqual({
+      open: false,
+      year: 2026,
+      opensOn: '2026-12-01',
+    });
+    expect(yearReviewWindow('2026-06-15', true).open).toBe(true);
   });
 });

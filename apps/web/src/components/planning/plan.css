@@ -42,18 +42,65 @@
 }
 
 .plan-section {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 14px 16px;
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--r);
-  min-width: 0;
 }
-.plan-section legend {
-  padding: 0 4px;
+.plan-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plan-toggle:hover {
+  background: var(--surface-2);
+}
+.plan-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.plan-toggle-title {
+  flex: none;
   font-size: 13px;
   font-weight: 600;
+}
+.plan-toggle-summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan-toggle-icon {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-3);
+  transition: transform 0.15s ease;
+}
+.plan-section.is-open .plan-toggle-icon {
+  transform: rotate(180deg);
+}
+.plan-section.is-open .plan-toggle {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.plan-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 16px 16px;
+  border: 0;
 }
 .plan-section .field-hint {
   margin: 0;
@@ -122,6 +169,15 @@
 @media (max-width: 560px) {
   .plan-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Four priorities as an even 2 × 2 grid instead of a wrapped row with a two-line button. */
+  .segmented.plan-priorities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .plan-priorities button {
+    white-space: nowrap;
   }
 }
 

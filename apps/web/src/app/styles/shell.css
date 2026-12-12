@@ -668,8 +668,33 @@
   .footer-cta::before {
     background: linear-gradient(180deg, var(--surface) 45%, transparent);
   }
+  /* Phones: one group per row with its links in two even columns, instead of two uneven
+     columns that leave large gaps. */
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 32px 0 8px;
+  }
+  .footer-brand {
+    padding-bottom: 24px;
+  }
+  .footer-column {
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .footer-column ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px 16px;
+  }
+  /* Credits and version centred. */
   .footer-bottom {
     flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .footer-attribution {
+    flex-direction: column;
+    justify-content: center;
   }
 }
 

@@ -494,6 +494,17 @@ function BadgeButton({
   // the badge the mouse moved to sees "focus outside" and closes again right away.
   const hoverClosed = useRef(false);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // On narrow screens there is no room beside the badge: the card opens below and shifts
+  // sideways into the viewport instead of running off its left edge.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 640px)');
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const placement = side === 'right' && narrow ? 'bottom' : side;
   const earned = track.unlocked.some((badge) => badge.tier === tier);
   const threshold = milestoneThresholds[track.category][tier - 1]!;
   const later = (value: boolean, delay: number) => {
@@ -538,7 +549,7 @@ function BadgeButton({
       </PopoverTrigger>
       <PopoverPortal>
         <PopoverContent
-          side={side}
+          side={placement}
           align="center"
           sideOffset={12}
           collisionPadding={12}
@@ -967,9 +978,7 @@ export function MilestonesTab({ profile }: { profile: PublicProfile }) {
             />
           </div>
           <div className="ms-hero-text">
-            <span className="ms-eyebrow">
-              <Sparkles size={13} aria-hidden="true" /> {t('ms.current')}
-            </span>
+            <span className="ms-eyebrow">{t('ms.current')}</span>
             <h2 id="ms-hero-title">{text.title(current.category, current.tier)}</h2>
             <p className="ms-hero-desc">
               {text.desc(current.category, current.threshold)}

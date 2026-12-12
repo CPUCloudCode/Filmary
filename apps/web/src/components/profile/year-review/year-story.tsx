@@ -12,6 +12,7 @@ import { useI18n } from '../../../i18n';
 import { intlLocales } from '../../../i18n/core';
 import { useSession } from '../../shell/providers';
 import { PosterImage } from '../../shared/media/media';
+import { useYearReviewWindow } from '../../../lib/hooks';
 
 /** Seen state is a per-browser convenience only; the story stays available on /year. */
 const seenKey = (year: number) => 'filmary:year-story:' + year;
@@ -714,19 +715,18 @@ export function YearStory({ data, onClose }: { data: YearReview; onClose: () => 
 }
 
 /**
- * Once at the end of the year (December and January) the home page announces the story until
- * it was watched to the end or hidden in this browser. Only with dated viewings in that year.
+ * While the year in review is open (December) the home page announces the story until it was
+ * watched to the end or hidden in this browser. Only with dated viewings in that year.
  */
 export function YearStoryPromo({ onOpen }: { onOpen?: (year: number) => void }) {
   const { t } = useI18n();
   const { session } = useSession();
-  const [now] = useState(() => new Date());
-  const month = now.getMonth();
-  const season = month === 11 || month === 0;
-  const year = month === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const yearWindow = useYearReviewWindow().data;
+  const season = yearWindow?.open === true;
+  const year = yearWindow?.year ?? 0;
   const [dismissed, setDismissed] = useState(true);
   const [open, setOpen] = useState(false);
-  useEffect(() => setDismissed(storySeen(year)), [year]);
+  useEffect(() => setDismissed(!year || storySeen(year)), [year]);
   const query = useQuery({
     queryKey: ['year-review', session.user?.id, year],
     enabled: !!session.user && season && !dismissed,

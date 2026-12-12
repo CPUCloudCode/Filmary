@@ -21,6 +21,7 @@ import type {
   preferencesInput,
   TitleCriteria,
   TrackingState,
+  YearReviewAvailability,
 } from '@filmary/contracts';
 import { useSession } from '../components/shell/providers';
 import { api } from '@filmary/ui/api';
@@ -65,6 +66,19 @@ const personalKeys = [
   'person-ratings',
   'person-insights',
 ];
+/**
+ * The year in review opens in December only (account time zone, decided by the API). Until the
+ * answer is there, links to it stay hidden.
+ */
+export function useYearReviewWindow() {
+  const { session, loading } = useSession();
+  return useQuery({
+    queryKey: ['year-review', 'availability', session.user?.id ?? null],
+    enabled: !loading,
+    staleTime: 3_600_000,
+    queryFn: () => api<YearReviewAvailability>('/year-review/availability'),
+  });
+}
 export function useLibraryIndex() {
   const { session } = useSession();
   const query = useQuery({

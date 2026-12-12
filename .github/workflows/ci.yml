@@ -54,6 +54,8 @@ jobs:
         env:
           REQUIRE_PROVIDERS: ${{ inputs.provider_e2e && 'true' || 'false' }}
           TMDB_ACCESS_TOKEN: ${{ inputs.provider_e2e && secrets.FILMARY_TMDB_ACCESS_TOKEN || '' }}
+          # The browser tests cover the year in review in every month, not only in December.
+          YEAR_REVIEW_ALWAYS_OPEN: 'true'
         run: |
           if [ "$REQUIRE_PROVIDERS" = "true" ] && [ -z "$TMDB_ACCESS_TOKEN" ]; then
             echo '::error::Provider E2E requires the FILMARY_TMDB_ACCESS_TOKEN Actions secret.'

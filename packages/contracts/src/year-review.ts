@@ -105,6 +105,15 @@ export interface YearReview {
 
 /** Opt-in share link for one year; at most one per person and year, revocable. */
 export const yearShareInput = z.object({ year: z.number().int().min(1900).max(2100) }).strict();
+/** The year in review opens in December only, in the account time zone. */
+export interface YearReviewAvailability {
+  open: boolean;
+  /** Year the review is about (the current one in the account time zone). */
+  year: number;
+  /** First day it opens again (YYYY-MM-DD); today while it is open. */
+  opensOn: string;
+}
+
 export interface YearShareStatus {
   year: number;
   /** Unguessable token of the public link; null while the year is not shared. */

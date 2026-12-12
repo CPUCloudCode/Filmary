@@ -1,7 +1,7 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
-import { AlarmClock, CalendarClock, Flag, Layers, RotateCcw } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { AlarmClock, CalendarClock, ChevronDown, Flag, Layers, RotateCcw } from 'lucide-react';
 import {
   planPriorities,
   snoozableStatuses,
@@ -146,8 +146,19 @@ export function PlanSection({ entry, type }: { entry: LibraryEntry; type: 'MOVIE
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState(false);
   const snoozeId = useId();
+  const bodyId = useId();
   const today = todayIso();
   const open = !!entry.status && (snoozableStatuses as readonly string[]).includes(entry.status);
+  // Planning matters for what is still ahead: folded for watching and completed titles, and
+  // folded again whenever the status changes to one of them.
+  const folded = entry.status === 'WATCHING' || entry.status === 'COMPLETED';
+  const [expanded, setExpanded] = useState(!folded);
+  useEffect(() => setExpanded(!folded), [folded]);
+  const summary = [
+    entry.priority > 0 ? t(('plan.p' + entry.priority) as MessageKey) : null,
+    entry.tags.length ? entry.tags.map((tag) => '#' + tag).join(' ') : null,
+    snoozed(entry) ? t('plan.until', { date: f.date(entry.snoozedUntil) ?? '' }) : null,
+  ].filter(Boolean);
   const save = async (value: PlanInput) => {
     setBusy(true);
     try {
@@ -176,108 +187,125 @@ export function PlanSection({ entry, type }: { entry: LibraryEntry; type: 'MOVIE
     ['plan.quarter', addMonths(today, 3)],
   ];
   return (
-    <fieldset className="plan-section" disabled={busy}>
-      <legend>{t('plan.title')}</legend>
-      <div className="plan-row">
-        <span className="field-label">{t('plan.priority')}</span>
-        <div className="segmented plan-priorities" role="group" aria-label={t('plan.priority')}>
-          {planPriorities.map((value: PlanPriority) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={entry.priority === value}
-              className={'is-p' + value}
-              onClick={() => void save({ priority: value })}
-            >
-              {t(('plan.p' + value) as MessageKey)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="plan-row is-top">
-        <span className="field-label">{t('tags.title')}</span>
-        <TagEditor tags={entry.tags} onChange={(tags) => void save({ tags })} />
-      </div>
-      <div className="plan-row is-top">
-        <span className="field-label">{t('with.title')}</span>
-        <CompanionEditor
-          value={entry.companions}
-          onChange={(companions) => void save({ companions })}
-        />
-      </div>
-      <div className="plan-row">
-        <span className="field-label">{t('plan.plannedAt')}</span>
-        <PlannedAt entry={entry} save={save} />
-      </div>
-      <p className="field-hint">{t('plan.plannedAtHint')}</p>
-      <div className="plan-row">
-        <span className="field-label">{t('plan.snooze')}</span>
-        {snoozed(entry) ? (
-          <div className="plan-snoozed">
-            <span className="plan-badge is-snoozed">
-              <AlarmClock size={12} aria-hidden="true" />
-              {t('plan.until', { date: f.date(entry.snoozedUntil) ?? '' })}
-            </span>
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => void save({ snoozedUntil: null })}
-            >
-              {t('plan.unsnooze')}
-            </button>
+    <section className={'plan-section' + (expanded ? ' is-open' : '')}>
+      <button
+        type="button"
+        className="plan-toggle"
+        aria-expanded={expanded}
+        aria-controls={bodyId}
+        onClick={() => setExpanded((value) => !value)}
+      >
+        <span className="plan-toggle-title">{t('plan.title')}</span>
+        {!expanded && summary.length > 0 && (
+          <span className="plan-toggle-summary">{summary.join(' · ')}</span>
+        )}
+        <ChevronDown size={16} aria-hidden="true" className="plan-toggle-icon" />
+      </button>
+      {expanded && (
+        <fieldset className="plan-body" id={bodyId} disabled={busy}>
+          <legend className="sr-only">{t('plan.title')}</legend>
+          <div className="plan-row">
+            <span className="field-label">{t('plan.priority')}</span>
+            <div className="segmented plan-priorities" role="group" aria-label={t('plan.priority')}>
+              {planPriorities.map((value: PlanPriority) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={entry.priority === value}
+                  className={'is-p' + value}
+                  onClick={() => void save({ priority: value })}
+                >
+                  {t(('plan.p' + value) as MessageKey)}
+                </button>
+              ))}
+            </div>
           </div>
-        ) : open ? (
-          <div className="plan-snooze-options">
-            {presets.map(([key, day]) => (
-              <button
-                key={key}
-                type="button"
-                className="plan-chip"
-                onClick={() => void save({ snoozedUntil: day })}
-              >
-                {t(key)}
-              </button>
-            ))}
-            {custom ? (
-              <CalendarField
-                id={snoozeId}
-                ariaLabel={t('plan.pickDate')}
-                value=""
-                min={addDays(today, 1)}
-                max={addDays(today, 730)}
-                defaultOpen
-                onValueChange={(day) => {
-                  if (day > today) void save({ snoozedUntil: day });
-                }}
-              />
+          <div className="plan-row is-top">
+            <span className="field-label">{t('tags.title')}</span>
+            <TagEditor tags={entry.tags} onChange={(tags) => void save({ tags })} />
+          </div>
+          <div className="plan-row is-top">
+            <span className="field-label">{t('with.title')}</span>
+            <CompanionEditor
+              value={entry.companions}
+              onChange={(companions) => void save({ companions })}
+            />
+          </div>
+          <div className="plan-row">
+            <span className="field-label">{t('plan.plannedAt')}</span>
+            <PlannedAt entry={entry} save={save} />
+          </div>
+          <p className="field-hint">{t('plan.plannedAtHint')}</p>
+          <div className="plan-row">
+            <span className="field-label">{t('plan.snooze')}</span>
+            {snoozed(entry) ? (
+              <div className="plan-snoozed">
+                <span className="plan-badge is-snoozed">
+                  <AlarmClock size={12} aria-hidden="true" />
+                  {t('plan.until', { date: f.date(entry.snoozedUntil) ?? '' })}
+                </span>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => void save({ snoozedUntil: null })}
+                >
+                  {t('plan.unsnooze')}
+                </button>
+              </div>
+            ) : open ? (
+              <div className="plan-snooze-options">
+                {presets.map(([key, day]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="plan-chip"
+                    onClick={() => void save({ snoozedUntil: day })}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+                {custom ? (
+                  <CalendarField
+                    id={snoozeId}
+                    ariaLabel={t('plan.pickDate')}
+                    value=""
+                    min={addDays(today, 1)}
+                    max={addDays(today, 730)}
+                    defaultOpen
+                    onValueChange={(day) => {
+                      if (day > today) void save({ snoozedUntil: day });
+                    }}
+                  />
+                ) : (
+                  <button type="button" className="plan-chip" onClick={() => setCustom(true)}>
+                    {t('plan.pickDate')}
+                  </button>
+                )}
+              </div>
             ) : (
-              <button type="button" className="plan-chip" onClick={() => setCustom(true)}>
-                {t('plan.pickDate')}
-              </button>
+              <span className="field-hint">{t('plan.onlyOpen')}</span>
             )}
           </div>
-        ) : (
-          <span className="field-hint">{t('plan.onlyOpen')}</span>
-        )}
-      </div>
-      <p className="field-hint">{t('plan.snoozeHint')}</p>
-      {type === 'TV' && (
-        <>
-          <label className="switch-row plan-wait">
-            <span>
-              <Layers size={14} aria-hidden="true" /> {t('plan.wait')}
-            </span>
-            <input
-              role="switch"
-              type="checkbox"
-              checked={entry.bingeWait}
-              onChange={(event) => void save({ bingeWait: event.target.checked })}
-            />
-            <span className="switch-track" aria-hidden="true" />
-          </label>
-          <p className="field-hint">{t('plan.waitHint')}</p>
-        </>
+          <p className="field-hint">{t('plan.snoozeHint')}</p>
+          {type === 'TV' && (
+            <>
+              <label className="switch-row plan-wait">
+                <span>
+                  <Layers size={14} aria-hidden="true" /> {t('plan.wait')}
+                </span>
+                <input
+                  role="switch"
+                  type="checkbox"
+                  checked={entry.bingeWait}
+                  onChange={(event) => void save({ bingeWait: event.target.checked })}
+                />
+                <span className="switch-track" aria-hidden="true" />
+              </label>
+              <p className="field-hint">{t('plan.waitHint')}</p>
+            </>
+          )}
+        </fieldset>
       )}
-    </fieldset>
+    </section>
   );
 }

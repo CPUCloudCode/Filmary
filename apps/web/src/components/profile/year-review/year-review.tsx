@@ -5,6 +5,7 @@ import { useMemo, type CSSProperties } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   CalendarCheck,
+  CalendarClock,
   Clapperboard,
   Flame,
   MessageSquareText,
@@ -13,7 +14,9 @@ import {
   Tv,
 } from 'lucide-react';
 import type { YearReview, YearReviewTitle } from '@filmary/contracts';
+import { Button } from '@filmary/ui';
 import { api } from '@filmary/ui/api';
+import { useYearReviewWindow } from '../../../lib/hooks';
 import { episodeCode, tmdbImage } from '../../../lib/format';
 import { useScore } from '../../../lib/score';
 import { useI18n } from '../../../i18n';
@@ -102,9 +105,11 @@ export function YearReviewPage() {
     const query = next.toString();
     router.replace(path + (query ? '?' + query : ''), { scroll: false });
   }
+  // Open in December only; outside it the page explains when it opens.
+  const yearWindow = useYearReviewWindow().data;
   const query = useQuery({
     queryKey: ['year-review', session.user?.id, requested ?? 'current'],
-    enabled: !!session.user,
+    enabled: !!session.user && yearWindow?.open === true,
     queryFn: () => api<YearReview>('/year-review' + (requested ? '?year=' + requested : '')),
     // Switching years keeps the current one on screen (dimmed) until the next has loaded.
     placeholderData: keepPreviousData,
@@ -134,6 +139,27 @@ export function YearReviewPage() {
           text={t('year.loginText')}
           returnTo={path + (requested ? '?year=' + requested : '')}
         />
+      </div>
+    );
+  if (yearWindow && !yearWindow.open)
+    return (
+      <div className="container page">
+        <EmptyState icon={CalendarClock} title={t('year.closedTitle')}>
+          <p>
+            {t('year.closedText', {
+              year: yearWindow.year,
+              date: new Intl.DateTimeFormat(intlLocales[locale], {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              }).format(new Date(yearWindow.opensOn + 'T00:00:00Z')),
+            })}
+          </p>
+          <Button asChild>
+            <Link href="/profile/stats">{t('year.closedStats')}</Link>
+          </Button>
+        </EmptyState>
       </div>
     );
   if (query.error)

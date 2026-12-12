@@ -8,7 +8,7 @@ import { Button } from '@filmary/ui';
 import type { AiringItem, ContinueItem, Discovery, LibraryStats } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { episodeCode, tmdbImage } from '../../lib/format';
-import { loginHref, useActions } from '../../lib/hooks';
+import { loginHref, useActions, useYearReviewWindow } from '../../lib/hooks';
 import { useScore } from '../../lib/score';
 import { ActivityFeed } from '../profile/activity';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -350,15 +350,14 @@ function Numbers() {
     </section>
   );
 }
-/** From November to January the personal year in review gets a teaser on the home page. */
+/** In December, while the year in review is open, it gets a teaser on the home page. */
 function YearTeaser() {
   const { t } = useI18n();
-  const now = new Date();
-  const month = now.getMonth();
-  if (month > 0 && month < 10) return null;
-  const year = month === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const yearWindow = useYearReviewWindow().data;
+  if (!yearWindow?.open) return null;
+  const year = yearWindow.year;
   return (
-    <Link href={month === 0 ? '/year?year=' + year : '/year'} className="year-teaser">
+    <Link href="/year" className="year-teaser">
       <Sparkles size={16} aria-hidden="true" />
       <span>
         <strong>{t('year.teaser', { year })}</strong>
