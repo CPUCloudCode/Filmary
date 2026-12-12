@@ -212,4 +212,16 @@ describe('session revalidation', () => {
     expect(result.status).toBe('unchanged');
     expect(refresh).not.toHaveBeenCalled();
   });
+  it('refreshes on demand for an account API call without storing the access token', async () => {
+    // Revalidated a minute ago: an ordinary request would not refresh.
+    const recent = session({ revalidateAt: now + SESSION_REVALIDATE_MS - 60_000 });
+    const { store, state } = memoryStore(recent);
+    const refresh = vi.fn(async () => grant({ accessToken: 'access-1' }));
+    expect((await revalidateSession(store, 'h', recent, refresh, now)).status).toBe('unchanged');
+    const result = await revalidateSession(store, 'h', recent, refresh, now, true);
+    expect(result).toMatchObject({ status: 'renewed', accessToken: 'access-1' });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(state.session)).not.toContain('access-1');
+    expect(state.session?.refreshToken).toBe('refresh-2');
+  });
 });

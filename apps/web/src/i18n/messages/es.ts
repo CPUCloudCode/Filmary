@@ -34,6 +34,7 @@ import { versusMessages } from './versus';
 import { friendStreamingMessages } from './friend-streaming';
 import { communitySearchMessages } from './community-search';
 import { colorPickerMessages } from './color-picker';
+import { securityMessages } from './security';
 import { editorWatchMessages } from './editor-watches';
 import { menuMessages } from './menu';
 import { bookMessages } from './books';
@@ -99,6 +100,7 @@ export const es: Messages = {
   ...friendStreamingMessages.es,
   ...communitySearchMessages.es,
   ...colorPickerMessages.es,
+  ...securityMessages.es,
   ...editorWatchMessages.es,
   ...menuMessages.es,
   ...bookMessages.es,
@@ -648,9 +650,6 @@ export const es: Messages = {
   'settings.language': 'Idioma',
   'settings.languageText': 'Se aplica a la interfaz y a títulos, descripciones y géneros de TMDB.',
   'settings.account': 'Cuenta y privacidad',
-  'settings.accountText':
-    'Contraseña, correo electrónico y verificación en dos pasos se gestionan en el servicio de identidad independiente. Filmary no guarda contraseñas.',
-  'settings.accountButton': 'Gestionar cuenta',
   'settings.statsTitle': 'Estadísticas',
   'settings.statsText':
     'Tus estadísticas se calculan de antemano y se actualizan automáticamente en segundo plano tras cada cambio. La duración de un visionado se guarda al registrarlo; si TMDB aún no la conocía, cuenta 0 minutos. «Recalcular» aplica las duraciones actuales y reconstruye tus estadísticas por completo. Las clasificaciones públicas se actualizan cada noche.',

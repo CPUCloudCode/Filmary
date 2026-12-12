@@ -18,7 +18,6 @@ import {
 import {
   Bell,
   Check,
-  ExternalLink,
   Eye,
   Globe2,
   Lock,
@@ -68,6 +67,7 @@ import { EpisodeShieldSettings } from '../reviews/spoiler-gate';
 import { StreamingSettingsSection } from '../planning/streaming';
 import { SubscriptionValuePanel } from '../planning/subscription-value';
 import { DeleteAccountSection, SessionsSection } from './account';
+import { SecuritySections } from './security';
 import { DeveloperSettings } from '../developer/developer-settings';
 
 type Section =
@@ -201,20 +201,7 @@ export function SettingsPage() {
           )}
           {section === 'account' && (
             <>
-              <section className="panel settings-section is-row" aria-labelledby="account-title">
-                <div className="settings-intro">
-                  <h2 id="account-title">{t('settings.login')}</h2>
-                  <p>{t('settings.accountText')}</p>
-                </div>
-                <div className="settings-actions">
-                  <Button asChild variant="secondary">
-                    <a href="/api/auth/account">
-                      <ShieldCheck size={16} /> {t('settings.accountButton')}{' '}
-                      <ExternalLink size={14} />
-                    </a>
-                  </Button>
-                </div>
-              </section>
+              <SecuritySections />
               <SessionsSection />
               <BlockedSection />
               <DeleteAccountSection />

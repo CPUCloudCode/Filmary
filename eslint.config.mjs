@@ -62,4 +62,16 @@ export default ts.config(
       },
     },
   },
+  {
+    // Keycloak login theme scripts run in the browser.
+    files: ['apps/identity/themes/**/*.js'],
+    languageOptions: {
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        navigator: 'readonly',
+        DOMException: 'readonly',
+      },
+    },
+  },
 );

@@ -3,11 +3,13 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Req,
   Res,
   Body,
   HttpCode,
   Inject,
+  Param,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -31,8 +33,29 @@ class AuthController {
   @Get('suspension') suspension(@Req() req: Request) {
     return this.auth.suspension(req);
   }
+  /** Former link to Keycloak's account console; sign-in security now lives in the app. */
   @Get('account') account(@Res() res: Response) {
-    res.redirect(this.auth.env.OIDC_ISSUER + '/account');
+    res.redirect('/settings?section=account');
+  }
+  /** Stored sign-in methods (password, authenticator app, passkeys, recovery codes). */
+  @Get('security') security(@Req() req: Request) {
+    return this.auth.security(req);
+  }
+  /** Renames a passkey, security key or authenticator app. */
+  @Put('security/credentials/:id/label') renameCredential(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.auth.renameCredential(req, id, body);
+  }
+  /** Starts one self-service step as Keycloak's own application-initiated action. */
+  @Get('security/:step') securityAction(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Param('step') step: string,
+  ) {
+    return this.auth.securityAction(req, res, step);
   }
   @Get('callback') async callback(@Req() req: Request, @Res() res: Response) {
     try {
