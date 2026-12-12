@@ -110,6 +110,8 @@ async function member(
     locale: 'de-DE',
     viewport: { width: 1440, height: 1000 },
   });
+  // A missing element fails the step with its name instead of running into the test timeout.
+  context.setDefaultTimeout(30_000);
   const page = await context.newPage();
   let lastOtp = -1;
   const submitOtp = async () => {
