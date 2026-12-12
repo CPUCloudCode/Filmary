@@ -302,6 +302,8 @@ model BookEntry {
   revision Int @default(1)
   /// Hardcover library entry this entry is synced with (user_books.id).
   hardcoverUserBookId Int? @unique
+  hardcoverSnapshot Json? @db.JsonB
+  hardcoverReviewSnapshot Json? @db.JsonB
   /// Time of the last successful sync; changes after it are pushed or pulled.
   hardcoverSyncedAt DateTime? @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -479,6 +481,8 @@ model BookReview {
   revision Int @default(1)
   /// Last time this review was mirrored to or from Hardcover.
   hardcoverSyncedAt DateTime? @db.Timestamptz(3)
+  hardcoverSync String @default("INHERIT") @db.VarChar(16)
+  hardcoverReplaceVersion String? @db.VarChar(64)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -544,6 +548,7 @@ model BookGoal {
   visibility Visibility @default(PRIVATE)
   hardcoverGoalId Int? @unique
   hardcoverSyncedAt DateTime? @db.Timestamptz(3)
+  hardcoverSnapshot Json?
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -757,15 +762,25 @@ model HardcoverConnection {
   refreshToken String?
   expiresAt DateTime @db.Timestamptz(3)
   scopes String[] @default([])
-  /// OFF | IMPORT (Hardcover → Filmary) | TWO_WAY
+  /// OFF | IMPORT | EXPORT | TWO_WAY
   mode String @default("IMPORT") @db.VarChar(16)
   /// MANUAL | AUTO (every intervalHours)
   schedule String @default("AUTO") @db.VarChar(16)
   intervalHours Int @default(6) @db.SmallInt
+  syncLibrary Boolean @default(true)
+  syncRatings Boolean @default(true)
   syncReviews Boolean @default(true)
+  libraryDirection String @default("INHERIT") @db.VarChar(16)
+  ratingsDirection String @default("INHERIT") @db.VarChar(16)
+  reviewsDirection String @default("INHERIT") @db.VarChar(16)
+  conflictPolicy String @default("SKIP") @db.VarChar(16)
+  syncRemovals Boolean @default(false)
   syncLists Boolean @default(true)
   syncGoals Boolean @default(true)
   syncFollows Boolean @default(true)
+  listsDirection String @default("INHERIT") @db.VarChar(16)
+  goalsDirection String @default("INHERIT") @db.VarChar(16)
+  followsDirection String @default("INHERIT") @db.VarChar(16)
   /// Hardcover user ids followed at the last sync, to tell follows from unfollows.
   followSnapshot Int[] @default([])
   lastSyncAt DateTime? @db.Timestamptz(3)

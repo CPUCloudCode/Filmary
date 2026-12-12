@@ -182,6 +182,7 @@ export async function prepareRun(context: SyncContext, username: string) {
       local,
       remote: item.state,
       ...merged,
+      protectedStatus: !!entry?.status && entry.status !== 'PLANNING',
       previous: baseline,
       review: null,
       reason: null,

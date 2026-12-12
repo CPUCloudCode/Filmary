@@ -24,6 +24,7 @@ import {
   type PrismaClient,
 } from '../platform.js';
 import { createTransfer } from '../transfers/transfers.module.js';
+import { acquireLease } from '../sync/redis-lease.js';
 import {
   TRAKT,
   TraktAuthError,
@@ -37,7 +38,12 @@ import {
 export const MAX_UPLOAD = 10 * 1024 * 1024;
 /** One full account fetch per two minutes; the transfer pipeline limits further. */
 const PAUSE = 120;
-const oauthState = z.object({ userId: z.string().min(1), verifier: z.string().min(43).max(128) });
+const oauthState = z.object({
+  userId: z.string().min(1),
+  verifier: z.string().min(43).max(128),
+  session: z.string().length(64),
+});
+const sessionDigest = (cookie: string) => createHash('sha256').update(cookie).digest('hex');
 const safeJson = (value: string): unknown => {
   try {
     return JSON.parse(value);
@@ -77,11 +83,20 @@ export class TraktService {
     return this.env.TRAKT_REDIRECT_URI ?? this.env.APP_ORIGIN + '/api/me/trakt/callback';
   }
   /** Step 1: state and PKCE verifier bound to the signed-in account for ten minutes. */
-  async start(userId: string) {
+  async start(userId: string, sessionCookie: string) {
     if (!this.configured)
       throw new ServiceUnavailableException('Die Trakt-Verbindung ist nicht eingerichtet.');
     const { verifier, challenge, state } = pkce();
-    await this.redis.set('trakt:oauth:' + state, JSON.stringify({ userId, verifier }), 'EX', 600);
+    await this.redis.set(
+      'trakt:oauth:' + state,
+      JSON.stringify({
+        userId,
+        verifier,
+        session: sessionDigest(sessionCookie),
+      }),
+      'EX',
+      600,
+    );
     return (
       TRAKT.authorize +
       '?' +
@@ -96,16 +111,31 @@ export class TraktService {
     );
   }
   /** Step 2: state and account checks, token exchange, profile; returns a page path. */
-  async callback(userId: string | null, query: Record<string, unknown>) {
+  async callback(
+    userId: string | null,
+    sessionCookie: string | null,
+    query: Record<string, unknown>,
+  ) {
     const back = (result: string) => '/settings?section=connections&trakt=' + result;
-    const state = typeof query.state === 'string' ? query.state : '';
+    const state =
+      typeof query.state === 'string' && /^[A-Za-z0-9_-]{32}$/.test(query.state) ? query.state : '';
     const raw = state ? await this.redis.getdel('trakt:oauth:' + state).catch(() => null) : null;
     const stored = oauthState.safeParse(raw ? safeJson(raw) : null);
     if (typeof query.error === 'string') return back('denied');
-    if (!stored.success || !userId || stored.data.userId !== userId) return back('expired');
+    if (
+      !stored.success ||
+      !userId ||
+      !sessionCookie ||
+      stored.data.userId !== userId ||
+      stored.data.session !== sessionDigest(sessionCookie)
+    )
+      return back('expired');
     if (typeof query.code !== 'string' || !this.configured) return back('failed');
+    const lease = await acquireLease(this.redis, 'trakt:sync:' + userId);
+    if (!lease) return back('failed');
+    let tokens: TraktTokens | null = null;
     try {
-      const tokens = await traktToken(
+      tokens = await traktToken(
         this.client,
         {
           code: query.code,
@@ -117,11 +147,8 @@ export class TraktService {
       );
       const me = await new TraktUserClient(this.client.id, tokens.accessToken, this.fetcher).me();
       const taken = await this.db.traktConnection.findUnique({ where: { traktUserId: me.id } });
-      if (taken && taken.userId !== userId) {
-        await traktRevoke(this.client, tokens.accessToken, this.fetcher);
-        return back('taken');
-      }
-      const old = await this.db.traktConnection.findUnique({ where: { userId } });
+      if (taken && taken.userId !== userId) return back('taken');
+      if (!(await lease.owned())) return back('failed');
       const data = {
         traktUserId: me.id,
         username: me.username,
@@ -131,8 +158,7 @@ export class TraktService {
       };
       await this.db.$transaction(async (tx) => {
         // Another Trakt account: its sync state (baselines, sent viewings, runs) does not apply.
-        if (old && old.traktUserId !== me.id)
-          await tx.traktConnection.delete({ where: { userId } });
+        await tx.traktConnection.deleteMany({ where: { userId, traktUserId: { not: me.id } } });
         await tx.traktConnection.upsert({
           where: { userId },
           create: { userId, ...data },
@@ -140,10 +166,14 @@ export class TraktService {
         });
         await tx.auditEvent.create({ data: { userId, action: 'trakt.connected' } });
       });
+      tokens = null;
       return back('connected');
     } catch (error) {
       this.log.warn({ error: String(error) }, 'Trakt connection failed');
       return back('failed');
+    } finally {
+      if (tokens) await traktRevoke(this.client, tokens.accessToken, this.fetcher);
+      await lease.release();
     }
   }
   private sealed(tokens: TraktTokens) {
@@ -166,12 +196,14 @@ export class TraktService {
       if (!row) throw new NotFoundException('Kein Trakt-Konto verbunden.');
       if (row.needsReauth) throw new TraktAuthError('Die Trakt-Verbindung ist abgelaufen.');
       if (row.expiresAt.getTime() - Date.now() > 5 * 60000) return decrypt(row.accessToken, key);
-      const lock = 'trakt:refresh:' + userId;
-      if ((await this.redis.set(lock, '1', 'EX', 30, 'NX')) !== 'OK') {
+      const lock = await acquireLease(this.redis, 'trakt:refresh:' + userId);
+      if (!lock) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         continue;
       }
+      const unchanged = { userId, traktUserId: row.traktUserId, refreshToken: row.refreshToken };
       try {
+        if (!(await this.db.traktConnection.count({ where: unchanged }))) continue;
         const tokens = await traktToken(
           this.client,
           {
@@ -181,13 +213,28 @@ export class TraktService {
           },
           this.fetcher,
         );
-        await this.db.traktConnection.update({ where: { userId }, data: this.sealed(tokens) });
-        return tokens.accessToken;
+        if (await lock.owned()) {
+          const stored = await this.db.traktConnection.updateMany({
+            where: unchanged,
+            data: this.sealed(tokens),
+          });
+          if (stored.count) return tokens.accessToken;
+        }
+        await traktRevoke(this.client, tokens.accessToken, this.fetcher);
       } catch (error) {
-        if (error instanceof TraktAuthError) await this.expire(userId);
+        if (error instanceof TraktAuthError) {
+          const changed = await this.db.traktConnection.updateMany({
+            where: unchanged,
+            data: {
+              needsReauth: true,
+              lastError: 'Die Trakt-Verbindung ist abgelaufen. Bitte verbinde dein Konto neu.',
+            },
+          });
+          if (!changed.count) continue;
+        }
         throw error;
       } finally {
-        await this.redis.del(lock).catch(() => undefined);
+        await lock.release();
       }
     }
     throw new ServiceUnavailableException('Trakt ist gerade beschäftigt. Bitte später erneut.');
@@ -270,18 +317,26 @@ export class TraktService {
   }
   /** Revokes the token; sync state goes with the connection, Filmary data stays. */
   async disconnect(userId: string) {
-    const row = await this.db.traktConnection.findUnique({ where: { userId } });
-    if (!row) return;
+    const lease = await acquireLease(this.redis, 'trakt:sync:' + userId);
+    if (!lease) throw new ConflictException('Bitte warte, bis der Trakt-Abgleich beendet ist.');
     try {
-      await traktRevoke(
-        this.client,
-        decrypt(row.accessToken, this.env.SESSION_ENCRYPTION_KEY),
-        this.fetcher,
-      );
-    } catch {
-      // Revocation is best effort; the stored tokens are deleted either way.
+      const row = await this.db.traktConnection.findUnique({ where: { userId } });
+      if (!row) return;
+      await this.db.$transaction([
+        this.db.traktConnection.deleteMany({ where: { userId, traktUserId: row.traktUserId } }),
+        this.db.auditEvent.create({ data: { userId, action: 'trakt.disconnected' } }),
+      ]);
+      try {
+        await traktRevoke(
+          this.client,
+          decrypt(row.accessToken, this.env.SESSION_ENCRYPTION_KEY),
+          this.fetcher,
+        );
+      } catch {
+        // The account is already disconnected even if the old token cannot be revoked.
+      }
+    } finally {
+      await lease.release();
     }
-    await this.db.traktConnection.deleteMany({ where: { userId } });
-    await this.db.auditEvent.create({ data: { userId, action: 'trakt.disconnected' } });
   }
 }

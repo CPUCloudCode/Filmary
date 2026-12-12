@@ -30,6 +30,22 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
       syncFavorites: true,
     });
     const runId = '22222222-2222-4222-8222-222222222222';
+    const taskId = '33333333-3333-4333-8333-333333333333';
+    await user.page.route(/\/api\/me\/trakt\/conflicts\?/, (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: taskId,
+              title: 'Testfilm mit zwei Bewertungen',
+              type: 'MOVIE',
+              fields: [{ field: 'rating', local: 60, remote: 90, sources: ['FILMARY', 'REMOTE'] }],
+            },
+          ],
+          next: null,
+        },
+      }),
+    );
     let run: TraktRunInfo | null = null;
     let lastSyncAt: string | null = null;
     const puts: unknown[] = [];
@@ -80,7 +96,10 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
           ],
         };
       if (path.endsWith('/sync')) {
-        expect(route.request().postDataJSON()).toEqual({ runId });
+        expect(route.request().postDataJSON()).toEqual({
+          runId,
+          resolutions: [{ taskId, fields: { rating: 'REMOTE' } }],
+        });
         run = { ...run!, status: 'COMPLETED', processed: 3, transferId: runId };
         lastSyncAt = new Date().toISOString();
       }
@@ -143,6 +162,8 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
     await expect(card.locator('.tmdb-summary')).toContainText('37');
     await card.getByText('Beispiele und Konflikte').click();
     await expect(card).toContainText('Konflikt: bleibt auf beiden Seiten unverändert');
+    await card.getByRole('button', { name: 'Testfilm mit zwei Bewertungen · Bewertungen' }).click();
+    await user.page.getByRole('menuitemradio', { name: 'Stand von Trakt übernehmen' }).click();
     await user.page.screenshot({ path: 'test-results/trakt-sync-preview.png', fullPage: true });
     await card.getByRole('button', { name: 'Abgleich ausführen' }).click();
     await expect(card.getByText('Abgeschlossen')).toBeVisible();

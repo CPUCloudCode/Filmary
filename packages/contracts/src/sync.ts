@@ -8,6 +8,63 @@ export const syncInterval = z.literal(syncIntervals);
 /** Direction of one data kind; INHERIT follows the connection's mode. */
 export const syncFieldDirection = z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']);
 
+export const syncConflictField = z.enum(['rating', 'favorite', 'watchlist']);
+export const syncConflictSource = z.enum(['FILMARY', 'REMOTE']);
+export const syncConflictResolution = z
+  .object({
+    taskId: z.uuid(),
+    fields: z.partialRecord(syncConflictField, syncConflictSource),
+  })
+  .strict();
+export type SyncConflictResolution = z.infer<typeof syncConflictResolution>;
+export const syncApplyRequest = z
+  .object({
+    runId: z.uuid(),
+    resolutions: z.array(syncConflictResolution).max(1000).default([]),
+  })
+  .strict();
+export const syncConflictsQuery = z.object({ runId: z.uuid(), after: z.uuid().optional() });
+export interface SyncConflictsPage {
+  items: {
+    id: string;
+    title: string;
+    type: 'MOVIE' | 'TV';
+    fields: {
+      field: z.infer<typeof syncConflictField>;
+      local: number | boolean | null;
+      remote: number | boolean | null;
+      sources: z.infer<typeof syncConflictSource>[];
+    }[];
+  }[];
+  next: string | null;
+}
+const remoteReviewId = z.string().regex(/^[1-9][0-9]{0,18}$/);
+const remoteReviewVersion = z.string().regex(/^[0-9a-f]{64}$/);
+export const traktReviewRequest = z.discriminatedUnion('action', [
+  z
+    .object({
+      action: z.literal('EXPORT'),
+      snapshot: remoteReviewVersion,
+      remoteId: remoteReviewId.nullable(),
+      localId: z.uuid(),
+      localAt: z.iso.datetime(),
+      english: z.literal(true),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('DELETE'),
+      snapshot: remoteReviewVersion,
+      remoteId: remoteReviewId,
+    })
+    .strict(),
+]);
+export type TraktReviewRequest = z.infer<typeof traktReviewRequest>;
+export interface TraktReviewVersions {
+  snapshot: string;
+  items: { id: string; body: string; spoiler: boolean; createdAt: string }[];
+}
+
 /**
  * Trakt sync rules. History is additive in both directions (never removed); ratings, watchlist
  * and favourites are compared with the state of the last sync, so only real changes move.

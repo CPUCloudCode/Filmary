@@ -9,6 +9,9 @@ import {
   scoreFilterBounds,
   type ReviewItem,
   type ReviewInput,
+  type TraktConnectionInfo,
+  type TraktReviewRequest,
+  type TraktReviewVersions,
   type ReviewPage,
   type ReviewCommentItem,
   type ReviewCommentPage,
@@ -29,6 +32,7 @@ import { Avatar } from '../shared/media/media';
 import { ProfileShell } from '../profile/profile';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
+import { useConfirm } from '../shared/feedback/confirm';
 import { VisibilityPicker } from '../shared/forms/fields';
 import { ScoreInput } from '../library/editor/list-editor';
 import { ReportDialog } from '../support/report-dialog';
@@ -145,6 +149,7 @@ export function ReviewEditor({
   const { t, error, f } = useI18n();
   const send = useReviewActions();
   const toast = useToast();
+  const confirm = useConfirm();
   const [title, setTitle] = useState(value?.title ?? '');
   const [body, setBody] = useState(value?.body ?? '');
   const [spoiler, setSpoiler] = useState(value?.spoiler ?? false);
@@ -153,6 +158,29 @@ export function ReviewEditor({
     value?.visibility ?? 'PUBLIC',
   );
   const { session } = useSession();
+  const [base, setBase] = useState(value ? { id: value.id, updatedAt: value.updatedAt } : null);
+  const [traktOpen, setTraktOpen] = useState(false);
+  const [traktSelected, setTraktSelected] = useState<string | null>(null);
+  const [sendToTrakt, setSendToTrakt] = useState(false);
+  const traktConnection = useQuery({
+    queryKey: ['trakt-connection', session.user?.id],
+    queryFn: () => api<TraktConnectionInfo>('/me/trakt'),
+    enabled: !!session.user,
+  });
+  const traktPath = '/me/trakt/reviews/' + mediaId;
+  const trakt = useQuery({
+    queryKey: ['trakt-review-versions', session.user?.id, mediaId],
+    queryFn: () => api<TraktReviewVersions>(traktPath),
+    enabled: traktOpen && traktConnection.data?.connected === true,
+    refetchOnWindowFocus: false,
+  });
+  const otherReview = trakt.data?.items.find((item) => item.id === traktSelected);
+  const canSend =
+    !!trakt.data &&
+    !trakt.isFetching &&
+    !trakt.error &&
+    (!!otherReview || !trakt.data.items.length) &&
+    visibility === 'PUBLIC';
   const scoreId = useId();
   const entry = useQuery({
     queryKey: ['entry', mediaId, session.user?.id],
@@ -167,6 +195,11 @@ export function ReviewEditor({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const save = async (published: boolean) => {
+    const exportReview = published && sendToTrakt;
+    if (exportReview && (!canSend || body.trim().split(/\s+/u).length < 200)) {
+      setFailure(t('review.trakt.rule'));
+      return;
+    }
     const parsed = reviewInput.safeParse({
       title,
       body,
@@ -174,6 +207,7 @@ export function ReviewEditor({
       spoilerUntil,
       visibility,
       published,
+      previous: base,
       ...(ratingDraft ? { rating: ratingDraft.value } : {}),
     });
     if (!parsed.success) {
@@ -182,13 +216,62 @@ export function ReviewEditor({
     }
     setBusy(true);
     setFailure(null);
+    let saved: ReviewItem | undefined;
     try {
-      await send('/reviews/mine/' + mediaId, 'PUT', parsed.data);
+      saved = await send<ReviewItem>('/reviews/mine/' + mediaId, 'PUT', parsed.data);
+      setBase({ id: saved.id, updatedAt: saved.updatedAt });
+      setRatingDraft(null);
+      if (exportReview && trakt.data) {
+        const request: TraktReviewRequest = {
+          action: 'EXPORT',
+          snapshot: trakt.data.snapshot,
+          remoteId: otherReview?.id ?? null,
+          localId: saved.id,
+          localAt: saved.updatedAt,
+          english: true,
+        };
+        await send(traktPath, 'POST', request);
+        await trakt.refetch();
+        toast(t('review.trakt.sent'));
+      }
       toast(t('review.saved'));
       onClose();
     } catch (e) {
+      setFailure(saved ? t('review.trakt.partial', { problem: error(e) }) : error(e));
+      if (saved) {
+        setSendToTrakt(false);
+        await trakt.refetch();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  const removeTrakt = async () => {
+    if (
+      !otherReview ||
+      !trakt.data ||
+      !(await confirm({
+        message: t('review.trakt.removeQuestion'),
+        action: t('review.trakt.remove'),
+      }))
+    )
+      return;
+    const request: TraktReviewRequest = {
+      action: 'DELETE',
+      snapshot: trakt.data.snapshot,
+      remoteId: otherReview.id,
+    };
+    setBusy(true);
+    setFailure(null);
+    setSendToTrakt(false);
+    try {
+      await send(traktPath, 'POST', request);
+      toast(t('review.trakt.removed'));
+    } catch (e) {
       setFailure(error(e));
     } finally {
+      setTraktSelected(null);
+      await trakt.refetch();
       setBusy(false);
     }
   };
@@ -221,6 +304,7 @@ export function ReviewEditor({
         <label>
           {t('review.body')}
           <textarea
+            aria-label={t('review.body')}
             required
             maxLength={12000}
             rows={12}
@@ -275,12 +359,104 @@ export function ReviewEditor({
           <span className="review-field-label">{t('review.visibility')}</span>
           <VisibilityPicker
             value={visibility}
-            onChange={setVisibility}
+            onChange={(audience) => {
+              setVisibility(audience);
+              if (audience !== 'PUBLIC') setSendToTrakt(false);
+            }}
             label={t('review.visibility')}
             disabled={busy}
           />
         </div>
         <p className="caption">{t('review.privacy')}</p>
+        {traktConnection.data?.connected && (
+          <div className="field">
+            {!traktOpen ? (
+              <Button
+                variant="secondary"
+                type="button"
+                size="sm"
+                onClick={() => setTraktOpen(true)}
+              >
+                {t('review.trakt.compare')}
+              </Button>
+            ) : (
+              <>
+                <span className="field-label">Trakt</span>
+                {trakt.isPending ? (
+                  <p role="status">{t('common.loading')}</p>
+                ) : trakt.error ? (
+                  <ErrorState error={trakt.error} onRetry={() => void trakt.refetch()} />
+                ) : (
+                  <>
+                    {trakt.data?.items.length ? (
+                      <Select
+                        label={t('review.trakt.compare')}
+                        value={otherReview?.id ?? 'LEAVE'}
+                        disabled={busy || trakt.isFetching}
+                        onValueChange={(id) => {
+                          setTraktSelected(id === 'LEAVE' ? null : id);
+                          setSendToTrakt(false);
+                        }}
+                      >
+                        <option value="LEAVE">{t('review.trakt.leave')}</option>
+                        {trakt.data.items.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {f.dateTime(item.createdAt)} ·{' '}
+                            {item.spoiler ? t('review.spoiler') : item.body.slice(0, 60)}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <p className="field-hint">{t('review.trakt.empty')}</p>
+                    )}
+                    {otherReview && (
+                      <>
+                        <Spoiler key={otherReview.id} spoiler={otherReview.spoiler}>
+                          <p className="review-body">{otherReview.body}</p>
+                        </Spoiler>
+                        <div className="button-row">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={busy || otherReview.body.length > 12000}
+                            onClick={() => {
+                              setBody(otherReview.body);
+                              setSpoiler(otherReview.spoiler);
+                              setSpoilerUntil(null);
+                              setSendToTrakt(false);
+                            }}
+                          >
+                            {t('tmdb.conflict.use', { source: 'Trakt' })}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            disabled={busy || trakt.isFetching}
+                            onClick={() => void removeTrakt()}
+                          >
+                            {t('review.trakt.remove')}
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                    <label className="review-check">
+                      <input
+                        type="checkbox"
+                        checked={sendToTrakt && canSend}
+                        disabled={busy || !canSend}
+                        onChange={(event) => setSendToTrakt(event.target.checked)}
+                      />
+                      {t(otherReview ? 'review.trakt.replace' : 'review.trakt.export')}
+                    </label>
+                    <p className="field-hint">{t('review.trakt.rule')}</p>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        )}
         {value?.hidden && <p className="notice">{t('review.hidden')}</p>}
         {failure && (
           <p role="alert" className="form-error">

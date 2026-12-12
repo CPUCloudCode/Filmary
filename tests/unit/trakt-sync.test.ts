@@ -229,4 +229,61 @@ describe('Trakt sync planning', () => {
       TraktLimitError,
     );
   });
+
+  it('does not mistake an unavailable or truncated Trakt list for removals', async () => {
+    const { TraktUserClient } = await import('../../apps/api/src/trakt/trakt-client.js');
+    const missing = new TraktUserClient(
+      'client',
+      'token',
+      async () => new Response(null, { status: 404 }),
+    );
+    await expect(missing.state('ratings')).rejects.toThrow('404');
+    const truncated = new TraktUserClient('client', 'token', async () =>
+      Response.json([], {
+        headers: { 'x-pagination-page-count': '1', 'x-pagination-item-count': '1' },
+      }),
+    );
+    await expect(truncated.state('ratings')).rejects.toThrow('während des Abrufs');
+  });
+
+  it('limits review writes to the selected Trakt item and accepts an empty deletion response', async () => {
+    const { TraktUserClient } = await import('../../apps/api/src/trakt/trakt-client.js');
+    const calls: { url: string; method: string | undefined; body: unknown }[] = [];
+    const client = new TraktUserClient(
+      'client',
+      'token',
+      async (input, init) => {
+        calls.push({
+          url: String(input),
+          method: init?.method,
+          body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        });
+        return init?.method === 'DELETE'
+          ? new Response(null, { status: 204 })
+          : Response.json({ id: 12 });
+      },
+      async () => undefined,
+    );
+    await client.writeReview('movie', 329865, 'New review', true, null);
+    await client.writeReview('movie', 329865, 'Changed review', false, '12');
+    await client.deleteReview('12');
+    expect(calls).toEqual([
+      {
+        url: 'https://api.trakt.tv/comments',
+        method: 'POST',
+        body: {
+          movie: { ids: { tmdb: 329865 } },
+          comment: 'New review',
+          spoiler: true,
+          sharing: { twitter: false, tumblr: false, medium: false },
+        },
+      },
+      {
+        url: 'https://api.trakt.tv/comments/12',
+        method: 'PUT',
+        body: { comment: 'Changed review', spoiler: false },
+      },
+      { url: 'https://api.trakt.tv/comments/12', method: 'DELETE', body: undefined },
+    ]);
+  });
 });

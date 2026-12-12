@@ -18,6 +18,8 @@ const MAX_PAGES = 400;
 const MAX_LISTS = 100;
 
 export class TraktAuthError extends Error {}
+export class TraktCommentConflict extends Error {}
+export class TraktCommentPermission extends Error {}
 /** HTTP 420: the Trakt account reached a limit of its plan (e.g. watchlist size without VIP). */
 export class TraktLimitError extends Error {}
 /** Trakt allows one write per second and account. */
@@ -126,15 +128,20 @@ export class TraktUserClient {
     private readonly sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
   ) {}
 
-  private async request(path: string, body?: unknown): Promise<{ data: unknown; pages: number }> {
+  private async request(
+    path: string,
+    body?: unknown,
+    strict = false,
+    method = body === undefined ? 'GET' : 'POST',
+  ) {
     for (let attempt = 0; ; attempt++) {
-      if (body !== undefined) {
+      if (method !== 'GET') {
         const wait = this.lastWrite + WRITE_GAP - Date.now();
         if (wait > 0) await this.sleep(wait);
         this.lastWrite = Date.now();
       }
       const response = await this.fetcher(TRAKT.api + path, {
-        method: body === undefined ? 'GET' : 'POST',
+        method,
         headers: {
           'content-type': 'application/json',
           'user-agent': 'Filmary',
@@ -150,17 +157,23 @@ export class TraktUserClient {
         await this.sleep(wait * 1000);
         continue;
       }
-      if (response.status === 401 || response.status === 403)
-        throw new TraktAuthError('Die Trakt-Verbindung ist abgelaufen.');
+      if (response.status === 401 && method !== 'GET' && path.startsWith('/comments'))
+        throw new TraktCommentPermission();
+      if (response.status === 401) throw new TraktAuthError('Die Trakt-Verbindung ist abgelaufen.');
       if (response.status === 420)
         throw new TraktLimitError(
           'Trakt-Kontolimit erreicht (z. B. Größe der Merkliste ohne Trakt VIP).',
         );
-      if (response.status === 404 && body === undefined) return { data: [], pages: 1 };
+      if (response.status === 404 && method === 'GET' && !strict)
+        return { data: [], pages: 1, total: null };
+      if (response.status === 409 && method === 'DELETE') throw new TraktCommentConflict();
       if (!response.ok) throw new Error('Trakt antwortet nicht (HTTP ' + response.status + ')');
+      const count = response.headers.get('x-pagination-page-count');
+      const total = response.headers.get('x-pagination-item-count');
       return {
-        data: await response.json(),
-        pages: Number(response.headers.get('x-pagination-page-count')) || 1,
+        data: response.status === 204 ? null : await response.json(),
+        pages: count === null ? 1 : Number(count),
+        total: total === null ? null : Number(total),
       };
     }
   }
@@ -174,29 +187,79 @@ export class TraktUserClient {
     return this.all(
       '/sync/history' + (startAt ? '?start_at=' + encodeURIComponent(startAt.toISOString()) : ''),
       ['id', 'watched_at', 'action'],
+      true,
     );
   }
   /** Ratings, watchlist or favourites of movies and shows (the state compared by the sync). */
   async state(kind: 'ratings' | 'watchlist' | 'favorites') {
     const fields = kind === 'ratings' ? ['rating', 'rated_at'] : ['listed_at'];
     return [
-      ...(await this.all('/sync/' + kind + '/movies', fields)),
-      ...(await this.all('/sync/' + kind + '/shows', fields)),
+      ...(await this.all('/sync/' + kind + '/movies', fields, true)),
+      ...(await this.all('/sync/' + kind + '/shows', fields, true)),
     ];
   }
 
-  private async all(path: string, fields: string[]) {
+  ownReviews() {
+    return this.all('/users/me/comments/reviews/all', ['comment'], true);
+  }
+
+  async writeReview(
+    type: 'movie' | 'show',
+    tmdbId: number,
+    comment: string,
+    spoiler: boolean,
+    remoteId: string | null,
+  ) {
+    const body = { comment, spoiler };
+    const { data } = remoteId
+      ? await this.request('/comments/' + remoteId, body, true, 'PUT')
+      : await this.request(
+          '/comments',
+          {
+            ...body,
+            [type]: { ids: { tmdb: tmdbId } },
+            sharing: { twitter: false, tumblr: false, medium: false },
+          },
+          true,
+        );
+    return data;
+  }
+
+  async deleteReview(id: string) {
+    await this.request('/comments/' + id, undefined, true, 'DELETE');
+  }
+
+  private async all(path: string, fields: string[], strict = false) {
     const rows: Json[] = [];
     const join = path.includes('?') ? '&' : '?';
+    let expected: { pages: number; total: number | null } | undefined;
     for (let page = 1, pages = 1; page <= pages && page <= MAX_PAGES; page++) {
-      const result = await this.request(path + join + 'page=' + page + '&limit=1000');
-      pages = result.pages;
-      if (!Array.isArray(result.data)) break;
+      const result = await this.request(
+        path + join + 'page=' + page + '&limit=1000',
+        undefined,
+        strict,
+      );
+      if (
+        strict &&
+        (!Array.isArray(result.data) ||
+          !Number.isSafeInteger(result.pages) ||
+          result.pages < 0 ||
+          result.pages > MAX_PAGES ||
+          (result.total !== null && (!Number.isSafeInteger(result.total) || result.total < 0)) ||
+          (expected && (expected.pages !== result.pages || expected.total !== result.total)))
+      )
+        throw new Error('Unvollständige Trakt-Liste. Bitte den Abgleich erneut starten.');
+      expected ??= result;
+      pages = Math.max(1, result.pages || 1);
+      if (!Array.isArray(result.data)) return rows;
       for (const row of result.data) {
         const item = slim(row, fields);
+        if (strict && !item) throw new Error('Ungültiger Eintrag in einer Trakt-Liste.');
         if (item) rows.push(item);
       }
     }
+    if (strict && expected?.total != null && rows.length !== expected.total)
+      throw new Error('Die Trakt-Liste wurde während des Abrufs geändert.');
     return rows;
   }
 

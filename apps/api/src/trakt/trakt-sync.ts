@@ -1,3 +1,5 @@
+import { conflictPage, conflictPageSize, resolveConflicts } from '../sync/conflicts.js';
+import type { SyncConflictResolution } from '@filmary/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -82,6 +84,7 @@ const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.Inp
 const progressSchema = z.object({
   /** Ratings, watchlist and favourites were written to Trakt. */
   state: z.boolean().default(false),
+  stateStarted: z.boolean().default(false),
   /** Fields whose write Trakt refused (account limit): their baseline stays unchanged. */
   refused: z.array(z.enum(fields)).default([]),
   /** Titles Trakt did not know ("MOVIE:603"): their written fields keep the old baseline. */
@@ -266,7 +269,21 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     void this.pump();
     return this.info(userId);
   }
-  async requestSync(userId: string, runId: string) {
+  async conflicts(userId: string, runId: string, after?: string) {
+    const row = await this.connection(userId);
+    const tasks = await this.db.traktSyncTask.findMany({
+      where: {
+        run: { id: runId, userId, status: 'PREVIEW', traktUserId: row.traktUserId },
+        status: 'CONFLICT',
+        ...(after ? { id: { gt: after } } : {}),
+      },
+      orderBy: { id: 'asc' },
+      take: conflictPageSize + 1,
+      select: { id: true, title: true, type: true, plan: true },
+    });
+    return conflictPage(tasks, traktRules(settingsOf(row)));
+  }
+  async requestSync(userId: string, runId: string, resolutions: SyncConflictResolution[] = []) {
     const lock = await this.lock(userId);
     if (!lock) throw new ConflictException('Der Trakt-Abgleich ist beschäftigt.');
     try {
@@ -284,9 +301,24 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         throw new ConflictException(
           'Die Vorschau ist veraltet. Bitte eine neue Vorschau erstellen.',
         );
-      await this.db.traktSyncRun.updateMany({
-        where: { id: runId, userId, status: 'PREVIEW' },
-        data: { status: 'RUNNING' },
+      await this.db.$transaction(async (tx) => {
+        const claimed = await tx.traktSyncRun.updateMany({
+          where: { id: runId, userId, status: 'PREVIEW' },
+          data: { status: 'RUNNING' },
+        });
+        if (!claimed.count) throw new ConflictException('Die Vorschau ist nicht mehr verfügbar.');
+        if (!resolutions.length) return;
+        const tasks = await tx.traktSyncTask.findMany({
+          where: { runId, status: 'CONFLICT', id: { in: resolutions.map((item) => item.taskId) } },
+          select: { id: true, plan: true },
+        });
+        for (const { id, plan } of resolveConflicts(
+          tasks,
+          resolutions,
+          traktRules(settingsOf(row)),
+        )) {
+          await tx.traktSyncTask.update({ where: { id }, data: { plan, status: 'PENDING' } });
+        }
       });
     } finally {
       await this.unlock(userId, lock);
@@ -499,6 +531,15 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Reads Trakt and Filmary and stores the plan; writes nothing to either side. */
+  private async readStates(client: TraktUserClient, rules: ReturnType<typeof traktRules>) {
+    const wanted = (field: Field) => direction(rules, field) !== 'OFF';
+    return remoteStates({
+      ratings: wanted('rating') ? await client.state('ratings') : [],
+      watchlist: wanted('watchlist') ? await client.state('watchlist') : [],
+      favorites: wanted('favorite') ? await client.state('favorites') : [],
+    });
+  }
+
   private async prepare(context: Context) {
     const { run, settings, client } = context;
     const rules = traktRules(settings);
@@ -507,11 +548,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     const progress = progressSchema.parse({});
     const wanted = (field: Field) => direction(rules, field) !== 'OFF';
     if (fields.some(wanted)) {
-      const remote = remoteStates({
-        ratings: wanted('rating') ? await client.state('ratings') : [],
-        watchlist: wanted('watchlist') ? await client.state('watchlist') : [],
-        favorites: wanted('favorite') ? await client.state('favorites') : [],
-      });
+      const remote = await this.readStates(client, rules);
       await context.assertActive();
       progress.unavailable = remote.unmatched;
       await this.prepareStates(context, remote.titles, summary, progress);
@@ -674,6 +711,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         local,
         remote: item.state,
         ...merged,
+        protectedStatus: !!entry?.status && entry.status !== 'PLANNING',
         previous: baseline,
         review: null,
         reason: null,
@@ -748,8 +786,11 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         data: { progress: json(progress) },
       });
     };
+    const remote = await this.checkedStates(context);
     if (!progress.state) {
-      await this.pushStates(context);
+      progress.stateStarted = true;
+      await save();
+      await this.pushStates(context, remote);
       progress.state = true;
       await save();
     }
@@ -823,7 +864,43 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     await this.finish(context);
   }
   /** Batch writes per data kind; refused kinds and unknown titles are remembered. */
-  private async pushStates(context: Context) {
+  private async checkedStates(context: Context) {
+    const { run, client, settings, progress } = context;
+    const tasks = await this.db.traktSyncTask.findMany({
+      where: { runId: run.id, status: 'PENDING' },
+      select: { id: true, type: true, externalId: true, plan: true },
+    });
+    const current = new Map<string, AccountState>();
+    if (!tasks.length) return current;
+    const { titles } = await this.readStates(client, traktRules(settings));
+    const stale: string[] = [];
+    for (const task of tasks) {
+      const plan = planSchema.parse(task.plan);
+      const key = task.type + ':' + task.externalId;
+      const actual = titles.get(key)?.state ?? emptyState();
+      const matches = plan.tracked.every((field) => {
+        const attempted =
+          (progress.stateStarted || progress.state) &&
+          field in plan.push &&
+          !progress.refused.includes(field) &&
+          !progress.unknown.includes(key);
+        const desired = remoteValue(field, plan.push[field] ?? null);
+        if (progress.state && attempted) return actual[field] === desired;
+        return actual[field] === plan.remote[field] || (attempted && actual[field] === desired);
+      });
+      if (matches) current.set(task.id, actual);
+      else stale.push(task.id);
+    }
+    await context.assertActive();
+    if (stale.length)
+      await this.db.traktSyncTask.updateMany({
+        where: { runId: run.id, status: 'PENDING', id: { in: stale } },
+        data: { status: 'SKIPPED', error: 'CHANGED_AFTER_PREVIEW' },
+      });
+    return current;
+  }
+
+  private async pushStates(context: Context, remote: Map<string, AccountState>) {
     const { run, client, progress } = context;
     const tasks = await this.db.traktSyncTask.findMany({
       where: { runId: run.id, status: 'PENDING' },
@@ -839,6 +916,8 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     for (const task of tasks) {
       const plan = planSchema.parse(task.plan);
       if (!Object.keys(plan.push).length) continue;
+      const current = remote.get(task.id);
+      if (!current) throw new Error('Trakt sync task was not verified');
       if (!(await this.localUnchanged(run.userId, plan))) {
         await this.db.traktSyncTask.update({
           where: { id: task.id },
@@ -847,15 +926,20 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         continue;
       }
       const ids = { ids: { tmdb: Number(task.externalId) } };
-      if ('rating' in plan.push)
+      if (
+        'rating' in plan.push &&
+        current.rating !== remoteValue('rating', plan.push.rating ?? null)
+      )
         add(
           'rating',
           plan.push.rating === null,
           task.type,
           plan.push.rating === null ? ids : { ...ids, rating: traktScale(plan.push.rating!) },
         );
-      if ('watchlist' in plan.push) add('watchlist', !plan.push.watchlist, task.type, ids);
-      if ('favorite' in plan.push) add('favorite', !plan.push.favorite, task.type, ids);
+      if ('watchlist' in plan.push && current.watchlist !== plan.push.watchlist)
+        add('watchlist', !plan.push.watchlist, task.type, ids);
+      if ('favorite' in plan.push && current.favorite !== plan.push.favorite)
+        add('favorite', !plan.push.favorite, task.type, ids);
     }
     for (const [path, { field, bucket }] of writes) {
       const all = [
@@ -970,24 +1054,41 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
   /** Sends unsent Filmary viewings once; remembers sent, present and unknown ones. */
   private async pushHistory(context: Context) {
     const { run, client } = context;
-    if (run.historyPresent.length) {
-      const existing = await this.db.watchEvent.findMany({
-        where: { id: { in: run.historyPresent }, userId: run.userId },
-        select: { id: true },
-      });
+    const toSend = new Set(run.historyExport);
+    const planned = new Set([...run.historyExport, ...run.historyPresent]);
+    if (!planned.size) return;
+    const viewings = await this.viewings(run.userId);
+    const candidates = viewings.filter(
+      (viewing) => planned.has(viewing.id) && !viewing.known && exportable(viewing),
+    );
+    if (!candidates.length) return;
+    const since = new Date(
+      candidates.reduce(
+        (earliest, item) => Math.min(earliest, item.watchedAt.getTime()),
+        Infinity,
+      ) - DAY,
+    );
+    // A previous POST can have succeeded even if its response or the local receipt was lost.
+    const observed = await client.history(since);
+    await context.assertActive();
+    const checked = planHistory(
+      observed,
+      viewings.map((viewing) => (planned.has(viewing.id) ? viewing : { ...viewing, known: true })),
+      { pull: false, push: true, since: null },
+    );
+    if (checked.present.length) {
       await this.db.traktHistoryExport.createMany({
-        data: existing.map((row) => ({
-          watchEventId: row.id,
+        data: checked.present.map((id) => ({
+          watchEventId: id,
           userId: run.userId,
           result: 'PRESENT',
         })),
         skipDuplicates: true,
       });
     }
-    if (!run.historyExport.length) return;
-    const wanted = new Set(run.historyExport);
-    const pending = (await this.viewings(run.userId)).filter(
-      (viewing) => wanted.has(viewing.id) && !viewing.known && viewing.tmdb,
+    const wanted = new Set(checked.exports);
+    const pending = candidates.filter(
+      (viewing) => wanted.has(viewing.id) && toSend.has(viewing.id),
     );
     for (let start = 0; start < pending.length; start += WRITE_BATCH) {
       await context.assertActive();

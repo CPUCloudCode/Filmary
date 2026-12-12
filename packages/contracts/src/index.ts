@@ -91,6 +91,7 @@ export const reviewInput = z
     published: z.boolean().default(false),
     /** Omitted leaves the shared library score unchanged; null clears it. */
     rating: z.number().int().min(1).max(100).nullable().optional(),
+    previous: z.object({ id: z.uuid(), updatedAt: z.iso.datetime() }).nullable().optional(),
   })
   .strict()
   .refine((value) => !value.published || value.body.length >= 80, {
