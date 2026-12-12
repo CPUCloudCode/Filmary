@@ -69,7 +69,8 @@ try {
   assert.equal(user.privacy.library, 'PRIVATE');
   assert.equal(user.quickAdd, false);
   const entry = await db.userMediaEntry.create({ data: { userId: user.id, mediaId: media.id } });
-  assert.equal(entry.visibility, 'PRIVATE');
+  // Entries start public like books; the private profile and library still hide them.
+  assert.equal(entry.visibility, 'PUBLIC');
   await assert.rejects(db.userMediaEntry.create({ data: { userId: user.id, mediaId: media.id } }));
   await assert.rejects(
     db.userMediaEntry.updateMany({ where: { userId: user.id }, data: { rating: 101 } }),
@@ -386,7 +387,7 @@ try {
   );
   assert.equal(await db.userMediaEntry.count({ where: { userId: user.id } }), 0);
   console.log(
-    'Database integration checks passed: private profile and entry defaults, uniqueness, rating constraints, limited roles and cascades.',
+    'Database integration checks passed: private profile, public entry defaults, uniqueness, rating constraints, limited roles and cascades.',
   );
 } finally {
   await db.user.deleteMany({ where: { subject: fixture } });
