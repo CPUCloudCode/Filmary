@@ -27,7 +27,9 @@ import {
   ideaPageInput,
   ideaStatuses,
   ideaVoteInput,
+  IDEA_CANDIDATE_SCORE,
   openTicketStatuses,
+  publicFaqQuery,
   supportMessageInput,
   supportPageInput,
   supportReplyMailInput,
@@ -39,8 +41,17 @@ import {
 } from '@filmary/contracts';
 import { Prisma } from '@filmary/database';
 import { AuthModule } from '../auth/auth.module.js';
-import { parse, personSelect, SupportService, ticketInclude, uuid } from './support.service.js';
+import {
+  parse,
+  personSelect,
+  SupportService,
+  ticketInclude,
+  toPerson,
+  uuid,
+} from './support.service.js';
 import { StaffController } from './staff.controller.js';
+import { StaffEditorialController } from './editorial.controller.js';
+import { StaffDeletions } from './deletions.js';
 import { ReleasesController } from './releases.controller.js';
 
 const pageInput = z.object({ page: z.coerce.number().int().min(1).max(10000).default(1) });
@@ -50,17 +61,11 @@ const PAGE = 30;
 @Controller('support')
 export class SupportController {
   constructor(@Inject(SupportService) private readonly support: SupportService) {}
-  @Get('faqs') async faqs() {
-    return this.support.db.supportFaq.findMany({
-      where: { published: true },
-      orderBy: [{ position: 'asc' }, { id: 'asc' }],
-    });
+  @Get('faqs') async faqs(@Query() query: unknown) {
+    return this.support.publicFaqs(parse(publicFaqQuery, query).locale);
   }
   @Get('roadmap') async roadmap() {
-    return this.support.db.roadmapItem.findMany({
-      where: { published: true },
-      orderBy: [{ position: 'asc' }, { id: 'asc' }],
-    });
+    return this.support.roadmapItems({ published: true });
   }
   @Get('tickets') async tickets(@Req() req: Request, @Query() query: unknown) {
     const session = await this.support.auth.require(req);
@@ -168,6 +173,10 @@ export class SupportController {
     const conditions = [Prisma.sql`i."hiddenAt" IS NULL`];
     if (input.status) conditions.push(Prisma.sql`i."status" = ${input.status}`);
     if (input.mine && session) conditions.push(Prisma.sql`i."authorId" = ${session.userId}::uuid`);
+    if (input.candidates)
+      conditions.push(
+        Prisma.sql`i."status" = 'REVIEW' AND COALESCE((SELECT sum(v."value") FROM "ImprovementVote" v WHERE v."ideaId" = i."id"), 0) >= ${IDEA_CANDIDATE_SCORE}`,
+      );
     if (input.q) {
       const like = '%' + input.q.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
       conditions.push(Prisma.sql`(i."title" ILIKE ${like} OR i."body" ILIKE ${like})`);
@@ -221,7 +230,7 @@ export class SupportController {
       response: string;
       version: number;
       createdAt: Date;
-      author: Idea['author'];
+      author: Parameters<typeof toPerson>[0];
       _count: { comments: number };
     }[],
     viewerId: string | null,
@@ -247,7 +256,7 @@ export class SupportController {
         title: r.title,
         body: r.body,
         anonymous: r.anonymous,
-        author: r.anonymous ? null : r.author,
+        author: r.anonymous ? null : toPerson(r.author),
         status: r.status as Idea['status'],
         response: r.response,
         score: upvotes - downvotes,
@@ -370,7 +379,7 @@ export class SupportController {
       items: rows.slice(0, PAGE).map((r) => ({
         id: r.id,
         body: r.body,
-        author: r.author,
+        author: toPerson(r.author),
         createdAt: r.createdAt.toISOString(),
         canDelete: !!session && r.authorId === session.userId,
       })),
@@ -453,7 +462,7 @@ export class SupportController {
 }
 @Module({
   imports: [AuthModule],
-  providers: [SupportService],
-  controllers: [SupportController, StaffController, ReleasesController],
+  providers: [SupportService, StaffDeletions],
+  controllers: [SupportController, StaffController, StaffEditorialController, ReleasesController],
 })
 export class SupportModule {}

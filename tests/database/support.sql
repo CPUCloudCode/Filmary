@@ -59,6 +59,9 @@ BEGIN
   ASSERT NOT has_table_privilege('filmary_support','"DataTransfer"','SELECT'), 'Support must not read transfer payloads';
   ASSERT NOT has_table_privilege('filmary_support','"StaffOwner"','DELETE'), 'Support may not delete owner';
   ASSERT NOT has_table_privilege('filmary_support','"StaffAudit"','UPDATE'), 'Support may not rewrite audit';
+  ASSERT has_table_privilege('filmary_support','"SupportFaqTranslation"','INSERT'), 'Editors must translate FAQ';
+  ASSERT has_table_privilege('filmary_support','"StaffDeletionVote"','INSERT'), 'Staff must vote on deletions';
+  ASSERT NOT has_table_privilege('filmary_support','"StaffDeletionRequest"','DELETE'), 'Deletion requests stay traceable';
   ASSERT NOT has_column_privilege('filmary_support','"User"','visibility','UPDATE'), 'Support may not change privacy';
   ASSERT NOT has_column_privilege('filmary_app','"User"','staffRoles','UPDATE'), 'Main API may not change staff roles';
   ASSERT NOT has_column_privilege('filmary_app','"User"','staffRoles','INSERT'), 'Main API may not initialize staff roles';

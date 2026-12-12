@@ -72,10 +72,11 @@
   color: var(--type);
   background: color-mix(in srgb, var(--type) 14%, transparent);
 }
+/* Equal gaps between the figures whatever their width („8“ next to „1.641“). */
 .summary-seg dl {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px 16px;
 }
 .summary-seg dl > div {
   display: grid;
@@ -105,6 +106,7 @@
 }
 @container (max-width: 330px) {
   .summary-seg dl {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -470,6 +472,15 @@
 }
 .library-split .split-bar span {
   background: var(--type);
+}
+/* Status counts: each number right after its status, the same gap between all of them. */
+.legend.status-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.legend.status-counts strong {
+  margin-left: 0;
 }
 .legend.is-stacked {
   grid-template-columns: minmax(0, 1fr);

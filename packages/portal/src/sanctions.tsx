@@ -13,6 +13,7 @@ import {
 import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 import { useStaff, useSupport } from './session';
+import { useT } from './i18n';
 import {
   Avatar,
   ConfirmButton,
@@ -30,6 +31,7 @@ import {
 
 function SanctionForm({ onClose }: { onClose: () => void }) {
   const { run, busy } = useSupport();
+  const t = useT();
   const staff = useStaff();
   const canSuspend = staff.permissions.includes('reports');
   const [username, setUsername] = useState('');
@@ -51,12 +53,15 @@ function SanctionForm({ onClose }: { onClose: () => void }) {
             reason,
             note,
           },
-          { success: sanctionKindLabels[kind] + ' gilt ab sofort', done: onClose },
+          {
+            success: t('{kind} gilt ab sofort', { kind: t(sanctionKindLabels[kind]) }),
+            done: onClose,
+          },
         );
       }}
     >
       <fieldset disabled={busy}>
-        <Field label="Benutzername">
+        <Field label={t('Benutzername')}>
           <div className="sp-input-prefix">
             <span>@</span>
             <input
@@ -70,37 +75,39 @@ function SanctionForm({ onClose }: { onClose: () => void }) {
           </div>
         </Field>
         <div className="sp-field">
-          <span className="sp-field-label">Art</span>
+          <span className="sp-field-label">{t('Art')}</span>
           <Segmented
-            label="Art"
+            label={t('Art')}
             value={kind}
             onChange={setKind}
             options={[
-              { value: 'MUTE', label: 'Timeout' },
-              ...(canSuspend ? [{ value: 'SUSPEND' as const, label: 'Kontosperre' }] : []),
+              { value: 'MUTE', label: t('Timeout') },
+              ...(canSuspend ? [{ value: 'SUSPEND' as const, label: t('Kontosperre') }] : []),
             ]}
           />
           <small className="sp-field-hint">
-            {kind === 'MUTE'
-              ? 'Kann lesen und die Bibliothek pflegen, aber nichts veröffentlichen, kommentieren oder das öffentliche Profil ändern.'
-              : 'Wird sofort abgemeldet und kann sich bis zum Ablauf nicht anmelden.'}
+            {t(
+              kind === 'MUTE'
+                ? 'Kann lesen und die Bibliothek pflegen, aber nichts veröffentlichen, kommentieren oder das öffentliche Profil ändern.'
+                : 'Wird sofort abgemeldet und kann sich bis zum Ablauf nicht anmelden.',
+            )}
           </small>
         </div>
         <div className="sp-field">
-          <span className="sp-field-label">Dauer</span>
+          <span className="sp-field-label">{t('Dauer')}</span>
           <Dropdown
-            label="Dauer"
+            label={t('Dauer')}
             value={hours}
             onChange={setHours}
             options={sanctionDurations.map((d) => ({
               value: d.hours === null ? '' : String(d.hours),
-              label: d.label,
+              label: t(d.label),
             }))}
           />
         </div>
         <Field
-          label="Begründung für die Person"
-          hint="Sieht die Person im Hinweis bzw. auf der Sperrseite."
+          label={t('Begründung für die Person')}
+          hint={t('Sieht die Person im Hinweis bzw. auf der Sperrseite.')}
         >
           <textarea
             value={reason}
@@ -111,7 +118,7 @@ function SanctionForm({ onClose }: { onClose: () => void }) {
             rows={2}
           />
         </Field>
-        <Field label="Interne Notiz (optional)">
+        <Field label={t('Interne Notiz (optional)')}>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -121,10 +128,10 @@ function SanctionForm({ onClose }: { onClose: () => void }) {
         </Field>
         <div className="sp-form-foot">
           <button type="button" className="sp-btn sp-btn-ghost" onClick={onClose}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
           <button type="submit" className="sp-btn sp-btn-danger-solid">
-            {sanctionKindLabels[kind]} verhängen
+            {t('{kind} verhängen', { kind: t(sanctionKindLabels[kind]) })}
           </button>
         </div>
       </fieldset>
@@ -134,6 +141,7 @@ function SanctionForm({ onClose }: { onClose: () => void }) {
 
 export function SanctionsPage() {
   const { run } = useSupport();
+  const t = useT();
   const staff = useStaff();
   const [active, setActive] = useState<'1' | '0'>('1');
   const [page, setPage] = useState(1);
@@ -146,9 +154,11 @@ export function SanctionsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Moderation"
-        title="Sperren & Timeouts"
-        description="Aktive Einschränkungen von Konten. Timeouts verhindern das Veröffentlichen, Kontosperren den Zugang. Alles wird im Audit-Protokoll festgehalten."
+        eyebrow={t('Moderation')}
+        title={t('Sperren & Timeouts')}
+        description={t(
+          'Aktive Einschränkungen von Konten. Timeouts verhindern das Veröffentlichen, Kontosperren den Zugang. Alles wird im Audit-Protokoll festgehalten.',
+        )}
         actions={
           staff.permissions.includes('reports') && (
             <button
@@ -156,22 +166,22 @@ export function SanctionsPage() {
               className="sp-btn sp-btn-primary"
               onClick={() => setCreating(true)}
             >
-              <Plus size={17} /> Konto einschränken
+              <Plus size={17} /> {t('Konto einschränken')}
             </button>
           )
         }
       />
       <div className="sp-toolbar">
         <Segmented
-          label="Anzeige"
+          label={t('Anzeige')}
           value={active}
           onChange={(value) => {
             setActive(value);
             setPage(1);
           }}
           options={[
-            { value: '1', label: 'Aktiv' },
-            { value: '0', label: 'Alle' },
+            { value: '1', label: t('Aktiv') },
+            { value: '0', label: t('Alle') },
           ]}
         />
       </div>
@@ -182,15 +192,15 @@ export function SanctionsPage() {
       ) : !query.data.items.length ? (
         <EmptyState
           icon={<ShieldCheck size={22} />}
-          title={active === '1' ? 'Keine aktiven Einschränkungen' : 'Noch keine Maßnahmen'}
-          text="Maßnahmen entstehen aus Meldungen oder über „Konto einschränken“."
+          title={active === '1' ? t('Keine aktiven Einschränkungen') : t('Noch keine Maßnahmen')}
+          text={t('Maßnahmen entstehen aus Meldungen oder über „Konto einschränken“.')}
         />
       ) : (
         <>
           <div className="sp-list sp-card">
             {query.data.items.map((x) => (
               <div key={x.id} className={cx('sp-sanction-row', !x.active && 'is-past')}>
-                <Avatar name={x.user?.displayName ?? '?'} size={36} />
+                <Avatar name={x.user?.displayName ?? '?'} src={x.user?.avatarUrl} size={36} />
                 <div className="sp-sanction-main">
                   <strong>
                     {x.user ? (
@@ -199,51 +209,57 @@ export function SanctionsPage() {
                         <ArrowUpRight size={12} />
                       </PortalLink>
                     ) : (
-                      'Gelöschtes Konto'
+                      t('Gelöschtes Konto')
                     )}
                   </strong>
                   <span className="sp-sanction-reason">{x.reason}</span>
                   <small>
-                    von {x.createdBy?.displayName ?? 'Gelöschtes Konto'} ·{' '}
+                    {t('von {name}', { name: x.createdBy?.displayName ?? t('Gelöschtes Konto') })} ·{' '}
                     <Time date={x.createdAt} />
                     {x.ticketId && (
                       <>
                         {' · '}
-                        <PortalLink href={'/staff/reports/' + x.ticketId}>Zur Meldung</PortalLink>
+                        <PortalLink href={'/staff/reports/' + x.ticketId}>
+                          {t('Zur Meldung')}
+                        </PortalLink>
                       </>
                     )}
-                    {x.note && <> · Notiz: {x.note}</>}
+                    {x.note && (
+                      <>
+                        {' · '}
+                        {t('Notiz')}: {x.note}
+                      </>
+                    )}
                   </small>
                 </div>
                 <div className="sp-sanction-state">
                   <span className={cx('sp-chip', x.active ? 'is-danger' : 'is-muted')}>
                     {x.kind === 'SUSPEND' && <Ban size={12} />}
-                    {sanctionKindLabels[x.kind]}
+                    {t(sanctionKindLabels[x.kind])}
                   </span>
                   <small>
                     {x.liftedAt ? (
                       <>
-                        aufgehoben <Time date={x.liftedAt} relative />
+                        {t('aufgehoben')} <Time date={x.liftedAt} relative />
                       </>
                     ) : x.endsAt ? (
                       <>
-                        {x.active ? 'bis ' : 'abgelaufen '}
-                        <Time date={x.endsAt} />
+                        {x.active ? t('bis') : t('abgelaufen')} <Time date={x.endsAt} />
                       </>
                     ) : (
-                      'bis zur Aufhebung'
+                      t('bis zur Aufhebung')
                     )}
                   </small>
                   {x.active && x.canLift && (
                     <ConfirmButton
-                      confirm="Wirklich aufheben?"
+                      confirm={t('Wirklich aufheben?')}
                       onConfirm={() =>
                         void run('/staff/sanctions/' + x.id + '/lift', undefined, {
-                          success: 'Aufgehoben',
+                          success: t('Aufgehoben'),
                         })
                       }
                     >
-                      Aufheben
+                      {t('Aufheben')}
                     </ConfirmButton>
                   )}
                 </div>
@@ -256,8 +272,8 @@ export function SanctionsPage() {
       <Dialog
         open={creating}
         onOpenChange={setCreating}
-        title="Konto einschränken"
-        description="Für Fälle ohne Meldung. Bei Meldungen die Maßnahme direkt dort wählen."
+        title={t('Konto einschränken')}
+        description={t('Für Fälle ohne Meldung. Bei Meldungen die Maßnahme direkt dort wählen.')}
       >
         {creating && <SanctionForm onClose={() => setCreating(false)} />}
       </Dialog>

@@ -1,6 +1,7 @@
 'use client';
 import {
   ChevronDown,
+  Globe,
   Inbox,
   Lightbulb,
   LogOut,
@@ -8,8 +9,8 @@ import {
   Moon,
   Settings,
   ShieldCheck,
-  Sparkles,
   Sun,
+  Tag,
   UserRound,
   LifeBuoy,
   ArrowUpRight,
@@ -30,11 +31,41 @@ import { PortalLink, usePortalLinks } from './links';
 import { isStaffSession, useOptionalStaff, useSupport } from './session';
 import { themeLabels, useTheme, type ThemePreference } from './theme';
 import { Avatar, loginHref, RoleBadge } from './ui';
+import { portalLocaleLabels, usePortalI18n, useT } from './i18n';
+import { portalLocales, type PortalLocale } from './locale';
+
+/** Interface language of the support site and staff panel (shared cookie with Filmary). */
+export function LanguageMenu() {
+  const { locale, setLocale, t } = usePortalI18n();
+  return (
+    <Menu>
+      <MenuTrigger
+        className="sp-lang-trigger"
+        aria-label={t('Sprache: {language}', { language: portalLocaleLabels[locale] })}
+        title={t('Sprache')}
+      >
+        <Globe size={16} />
+        <span>{locale.toUpperCase()}</span>
+      </MenuTrigger>
+      <MenuContent>
+        <MenuLabel>{t('Sprache')}</MenuLabel>
+        <MenuRadioGroup value={locale} onValueChange={(value) => setLocale(value as PortalLocale)}>
+          {portalLocales.map((value) => (
+            <MenuRadioItem key={value} value={value}>
+              {portalLocaleLabels[value]}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
+  );
+}
 
 export function ThemeToggle() {
   const { resolved, set } = useTheme();
+  const t = useT();
   const next = resolved === 'dark' ? 'light' : 'dark';
-  const label = next === 'light' ? 'Helles Design' : 'Dunkles Design';
+  const label = next === 'light' ? t('Helles Design') : t('Dunkles Design');
   return (
     <button
       type="button"
@@ -52,6 +83,7 @@ const themeIcons = { system: Monitor, light: Sun, dark: Moon };
 
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const { session, ready, toast } = useSupport();
+  const { t, error, locale, setLocale } = usePortalI18n();
   const { app } = usePortalLinks();
   const staff = useOptionalStaff();
   const theme = useTheme();
@@ -65,7 +97,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search,
         )}
       >
-        Anmelden
+        {t('Anmelden')}
       </a>
     );
   // The session carries staff roles in lower case; the staff panel knows the exact set.
@@ -83,14 +115,14 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
       );
       window.location.assign(data.url);
     } catch (failure) {
-      toast(failure instanceof Error ? failure.message : 'Abmelden fehlgeschlagen.', 'error');
+      toast(failure instanceof Error ? error(failure) : t('Abmelden fehlgeschlagen.'), 'error');
     }
   }
   return (
     <Menu>
       <MenuTrigger
         className={'sp-user-trigger' + (compact ? ' is-compact' : '')}
-        aria-label="Konto"
+        aria-label={t('Konto')}
       >
         <Avatar name={user.displayName} src={user.avatarUrl} size={30} />
         {!compact && <span className="sp-user-name">{user.displayName}</span>}
@@ -114,43 +146,43 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         <MenuSeparator />
         <MenuItem asChild>
           <PortalLink href="/support/tickets">
-            <Inbox size={16} /> Meine Anfragen
+            <Inbox size={16} /> {t('Meine Anfragen')}
           </PortalLink>
         </MenuItem>
         <MenuItem asChild>
           <PortalLink href="/support/ideas?mine=1">
-            <Lightbulb size={16} /> Meine Ideen
+            <Lightbulb size={16} /> {t('Meine Ideen')}
           </PortalLink>
         </MenuItem>
         <MenuItem asChild>
           <PortalLink href={'/u/' + user.username}>
-            <UserRound size={16} /> Profil in Filmary
+            <UserRound size={16} /> {t('Profil in Filmary')}
             <ArrowUpRight size={14} className="sp-menu-end" />
           </PortalLink>
         </MenuItem>
         <MenuItem asChild>
           <PortalLink href="/settings">
-            <Settings size={16} /> Einstellungen
+            <Settings size={16} /> {t('Einstellungen')}
             <ArrowUpRight size={14} className="sp-menu-end" />
           </PortalLink>
         </MenuItem>
         {app === 'staff' ? (
           <MenuItem asChild>
             <PortalLink href="/support">
-              <LifeBuoy size={16} /> Öffentliche Supportseite
+              <LifeBuoy size={16} /> {t('Öffentliche Supportseite')}
             </PortalLink>
           </MenuItem>
         ) : (
           isStaffSession(session) && (
             <MenuItem asChild>
               <PortalLink href="/staff">
-                <ShieldCheck size={16} /> Staff-Panel
+                <ShieldCheck size={16} /> {t('Staff-Panel')}
               </PortalLink>
             </MenuItem>
           )
         )}
         <MenuSeparator />
-        <MenuLabel>Darstellung</MenuLabel>
+        <MenuLabel>{t('Darstellung')}</MenuLabel>
         <MenuRadioGroup
           value={theme.preference}
           onValueChange={(value) => theme.set(value as ThemePreference)}
@@ -159,20 +191,29 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             const Icon = themeIcons[value];
             return (
               <MenuRadioItem key={value} value={value}>
-                <Icon size={15} /> {themeLabels[value]}
+                <Icon size={15} /> {t(themeLabels[value])}
               </MenuRadioItem>
             );
           })}
         </MenuRadioGroup>
         <MenuSeparator />
+        <MenuLabel>{t('Sprache')}</MenuLabel>
+        <MenuRadioGroup value={locale} onValueChange={(value) => setLocale(value as PortalLocale)}>
+          {portalLocales.map((value) => (
+            <MenuRadioItem key={value} value={value}>
+              <Globe size={15} /> {portalLocaleLabels[value]}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+        <MenuSeparator />
         <MenuItem asChild>
           <PortalLink href="/support/changelog" className="sp-menu-version">
-            <Sparkles size={16} /> Neuigkeiten
+            <Tag size={16} /> {t('Neuigkeiten')}
             <span className="sp-version-chip">v{APP_VERSION}</span>
           </PortalLink>
         </MenuItem>
         <MenuItem className="menu-item-danger" onSelect={() => void logout()}>
-          <LogOut size={16} /> Abmelden
+          <LogOut size={16} /> {t('Abmelden')}
         </MenuItem>
       </MenuContent>
     </Menu>

@@ -206,6 +206,8 @@ class UsersController {
     );
     res.setHeader('content-security-policy', "default-src 'none'; sandbox");
     res.setHeader('content-disposition', 'inline');
+    // The support and staff apps on their own (same-site) origin show avatars too.
+    res.setHeader('cross-origin-resource-policy', 'same-site');
     res.end(Buffer.from(image.data));
   }
   @Get(':username') async profile(

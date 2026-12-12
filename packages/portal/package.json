@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./theme-boot": "./src/theme-boot.ts",
     "./styles.css": "./src/styles.css",
-    "./base.css": "./src/base.css"
+    "./base.css": "./src/base.css",
+    "./locale": "./src/locale.ts"
   },
   "types": "./src/index.ts",
   "scripts": {

@@ -43,19 +43,16 @@ export function seriesStatus(
   return { status, completes, rewatch };
 }
 /**
- * What setting the progress to the first `target.length` aired episodes changes. Jumping ahead is
- * catching up: the skipped episodes are logged without a date (`caughtUp`), only the newest added
- * one is a viewing of now, unless `allWatchedNow` says every added episode was just watched.
- * `target` is in episode order; `seen` are the regular episodes already marked.
+ * What setting the progress to the first `target.length` aired episodes changes. Every added
+ * episode is a viewing of now, also when the progress jumps ahead: dates can be corrected later in
+ * the diary. `target` is in episode order; `seen` are the regular episodes already marked.
  */
-export function progressChanges(target: string[], seen: Iterable<string>, allWatchedNow = false) {
+export function progressChanges(target: string[], seen: Iterable<string>) {
   const have = new Set(seen);
   const wanted = new Set(target);
-  const add = target.filter((id) => !have.has(id));
   return {
     remove: [...have].filter((id) => !wanted.has(id)),
-    caughtUp: allWatchedNow ? [] : add.slice(0, -1),
-    watchedNow: allWatchedNow ? add : add.slice(-1),
+    watchedNow: target.filter((id) => !have.has(id)),
   };
 }
 /** Calendar day in the user's timezone as YYYY-MM-DD. */

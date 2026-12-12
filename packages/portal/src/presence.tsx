@@ -11,6 +11,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, PenLine } from 'lucide-react';
+import { useT } from './i18n';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@filmary/ui';
 import { staffAreaLabels, type StaffArea, type StaffPresence } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
@@ -98,11 +99,11 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={{ others, setTyping }}>{children}</Context.Provider>;
 }
 
-function where(p: StaffPresence) {
-  if (p.typing) return 'antwortet auf ein Ticket';
-  if (p.ticketId) return p.area === 'reports' ? 'prüft eine Meldung' : 'sieht ein Ticket an';
-  if (p.ideaId) return 'sieht eine Idee an';
-  return 'in ' + staffAreaLabels[p.area];
+function where(p: StaffPresence, t: (s: string, v?: Record<string, string>) => string) {
+  if (p.typing) return t('antwortet auf ein Ticket');
+  if (p.ticketId) return p.area === 'reports' ? t('prüft eine Meldung') : t('sieht ein Ticket an');
+  if (p.ideaId) return t('sieht eine Idee an');
+  return t('in {area}', { area: t(staffAreaLabels[p.area]) });
 }
 function hrefOf(p: StaffPresence) {
   if (p.ticketId)
@@ -114,11 +115,12 @@ function hrefOf(p: StaffPresence) {
 /** Avatar stack in the top bar; opens a list of who is working where. */
 export function PresenceStack() {
   const presence = useOptionalPresence();
+  const t = useT();
   const others = presence?.others ?? [];
   if (!others.length)
     return (
-      <span className="sp-presence-solo" title="Gerade ist niemand sonst im Panel">
-        <i className="sp-online-dot" aria-hidden="true" /> Nur du
+      <span className="sp-presence-solo" title={t('Gerade ist niemand sonst im Panel')}>
+        <i className="sp-online-dot" aria-hidden="true" /> {t('Nur du')}
       </span>
     );
   const shown = others.slice(0, 4);
@@ -127,12 +129,14 @@ export function PresenceStack() {
       <MenuTrigger
         className="sp-presence-stack"
         aria-label={
-          others.length + (others.length === 1 ? ' Person' : ' Personen') + ' gerade im Panel'
+          others.length === 1
+            ? t('1 Person gerade im Panel')
+            : t('{count} Personen gerade im Panel', { count: others.length })
         }
       >
         {shown.map((p) => (
           <span key={p.userId} className={cx('sp-presence-avatar', p.idle && 'is-idle')}>
-            <Avatar name={p.displayName} size={28} />
+            <Avatar name={p.displayName} src={p.avatarUrl} size={28} />
           </span>
         ))}
         {others.length > shown.length && (
@@ -140,18 +144,18 @@ export function PresenceStack() {
         )}
       </MenuTrigger>
       <MenuContent className="sp-presence-menu">
-        <MenuLabel>Gerade im Panel</MenuLabel>
+        <MenuLabel>{t('Gerade im Panel')}</MenuLabel>
         {others.map((p) => (
           <MenuItem key={p.userId} asChild>
             <PortalLink href={hrefOf(p)}>
               <span className={cx('sp-presence-avatar', p.idle && 'is-idle')}>
-                <Avatar name={p.displayName} size={28} />
+                <Avatar name={p.displayName} src={p.avatarUrl} size={28} />
               </span>
               <span className="sp-presence-text">
                 <strong>{p.displayName}</strong>
                 <small>
-                  {p.idle ? 'abwesend · ' : ''}
-                  {where(p)}
+                  {p.idle ? t('abwesend') + ' · ' : ''}
+                  {where(p, t)}
                 </small>
               </span>
             </PortalLink>
@@ -175,18 +179,20 @@ export function useViewersOf() {
   );
 }
 export function Viewers({ people }: { people: StaffPresence[] }) {
+  const t = useT();
   if (!people.length) return null;
   return (
     <span
       className="sp-viewers"
-      title={
-        people.map((p) => p.displayName + (p.typing ? ' (schreibt)' : '')).join(', ') +
-        ' gerade hier'
-      }
+      title={t('{names} gerade hier', {
+        names: people
+          .map((p) => p.displayName + (p.typing ? ' (' + t('schreibt') + ')' : ''))
+          .join(', '),
+      })}
     >
       {people.some((p) => p.typing) ? <PenLine size={12} /> : <Eye size={12} />}
       {people.slice(0, 3).map((p) => (
-        <Avatar key={p.userId} name={p.displayName} size={18} />
+        <Avatar key={p.userId} name={p.displayName} src={p.avatarUrl} size={18} />
       ))}
     </span>
   );
@@ -195,6 +201,7 @@ export function Viewers({ people }: { people: StaffPresence[] }) {
 /** Banner on a ticket or idea that someone else is looking at or replying to. */
 export function CoworkerBanner({ ticketId, ideaId }: { ticketId?: string; ideaId?: string }) {
   const viewersOf = useViewersOf();
+  const t = useT();
   const people = viewersOf({ ticketId, ideaId });
   if (!people.length) return null;
   const writing = people.filter((p) => p.typing);
@@ -205,20 +212,24 @@ export function CoworkerBanner({ ticketId, ideaId }: { ticketId?: string; ideaId
           .slice(0, -1)
           .map((p) => p.displayName)
           .join(', ') +
-        ' und ' +
+        ' ' +
+        t('und') +
+        ' ' +
         list.at(-1)!.displayName;
   return (
     <div className={cx('sp-coworkers', writing.length > 0 && 'is-typing')} role="status">
       <span className="sp-coworker-avatars">
         {people.slice(0, 3).map((p) => (
-          <Avatar key={p.userId} name={p.displayName} size={26} />
+          <Avatar key={p.userId} name={p.displayName} src={p.avatarUrl} size={26} />
         ))}
       </span>
       <span>
         {writing.length ? (
           <>
-            <strong>{names(writing)}</strong> {writing.length === 1 ? 'schreibt' : 'schreiben'}{' '}
-            gerade eine Antwort
+            <strong>{names(writing)}</strong>{' '}
+            {writing.length === 1
+              ? t('schreibt gerade eine Antwort')
+              : t('schreiben gerade eine Antwort')}
             <span className="sp-typing" aria-hidden="true">
               <i />
               <i />
@@ -227,8 +238,10 @@ export function CoworkerBanner({ ticketId, ideaId }: { ticketId?: string; ideaId
           </>
         ) : (
           <>
-            <strong>{names(people)}</strong> {people.length === 1 ? 'sieht' : 'sehen'} sich das
-            gerade auch an.
+            <strong>{names(people)}</strong>{' '}
+            {people.length === 1
+              ? t('sieht sich das gerade auch an.')
+              : t('sehen sich das gerade auch an.')}
           </>
         )}
       </span>
@@ -240,6 +253,7 @@ export function CoworkerBanner({ ticketId, ideaId }: { ticketId?: string; ideaId
 export function OnlineTeam() {
   const presence = useOptionalPresence();
   const { session } = useSupport();
+  const t = useT();
   const others = presence?.others ?? [];
   return (
     <div className="sp-card sp-online-list">
@@ -248,27 +262,27 @@ export function OnlineTeam() {
           <Avatar name={session.user?.displayName ?? '?'} src={session.user?.avatarUrl} size={30} />
         </span>
         <span className="sp-presence-text">
-          <strong>Du</strong>
-          <small>online</small>
+          <strong>{t('Du')}</strong>
+          <small>{t('online')}</small>
         </span>
       </div>
       {others.map((p) => (
         <PortalLink key={p.userId} href={hrefOf(p)} className="sp-online-row">
           <span className={cx('sp-presence-avatar', p.idle && 'is-idle')}>
-            <Avatar name={p.displayName} size={30} />
+            <Avatar name={p.displayName} src={p.avatarUrl} size={30} />
           </span>
           <span className="sp-presence-text">
             <strong>{p.displayName}</strong>
             <small>
-              {p.idle ? 'abwesend · ' : ''}
-              {where(p)}
+              {p.idle ? t('abwesend') + ' · ' : ''}
+              {where(p, t)}
             </small>
           </span>
         </PortalLink>
       ))}
       {!others.length && (
         <p className="sp-muted sp-small sp-online-empty">
-          Gerade ist niemand sonst aus dem Team im Panel.
+          {t('Gerade ist niemand sonst aus dem Team im Panel.')}
         </p>
       )}
     </div>

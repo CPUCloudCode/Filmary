@@ -281,14 +281,15 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
     const title = catalog.items[0];
     const details = await (await page.request.get('/api/catalog/' + title.id)).json();
     const entry = '/api/library/' + title.id;
-    const save = (visibility?: 'PUBLIC') =>
+    const save = (visibility?: 'PRIVATE') =>
       page.request.put(entry, {
         headers: transferHeaders,
         data: { status: 'PLANNING', ...(visibility ? { visibility } : {}) },
       });
-    expect(await (await save()).json()).toMatchObject({ visibility: 'PRIVATE' });
-    expect(await (await save('PUBLIC')).json()).toMatchObject({ visibility: 'PUBLIC' });
+    // New titles are public (profile and library privacy still restrict them); missing keeps it.
     expect(await (await save()).json()).toMatchObject({ visibility: 'PUBLIC' });
+    expect(await (await save('PRIVATE')).json()).toMatchObject({ visibility: 'PRIVATE' });
+    expect(await (await save()).json()).toMatchObject({ visibility: 'PRIVATE' });
     expect((await page.request.delete(entry, { headers: transferHeaders })).status()).toBe(204);
     const importCsv =
       'Title,TMDB ID,Rating,Watched Date,Favorite,Notes,List,Review\n' +

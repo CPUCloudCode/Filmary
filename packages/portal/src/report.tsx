@@ -6,9 +6,11 @@ import { PortalLink } from './links';
 import { ReportReasonPicker, reportReady } from './report-fields';
 import { useSupport } from './session';
 import { EmptyState, Field, Loading, LoginPrompt, PageHeader } from './ui';
+import { useT } from './i18n';
 
 export function ReportUserPage() {
   const { session, ready, run, busy } = useSupport();
+  const t = useT();
   const [username, setUsername] = useState('');
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -20,11 +22,13 @@ export function ReportUserPage() {
     <PageHeader
       eyebrow={
         <>
-          <Flag size={14} /> Vertrauliche Meldung
+          <Flag size={14} /> {t('Vertrauliche Meldung')}
         </>
       }
-      title="Ein Profil melden"
-      description="Verstößt ein Profil gegen die Community-Richtlinien? Die Moderation prüft deine Meldung vertraulich. Die gemeldete Person erfährt nicht, wer gemeldet hat."
+      title={t('Ein Profil melden')}
+      description={t(
+        'Verstößt ein Profil gegen die Community-Richtlinien? Die Moderation prüft deine Meldung vertraulich. Die gemeldete Person erfährt nicht, wer gemeldet hat.',
+      )}
     />
   );
   if (!ready) return <Loading />;
@@ -43,11 +47,11 @@ export function ReportUserPage() {
         {header}
         <EmptyState
           icon={<CircleCheck size={22} />}
-          title="Danke für deine Meldung."
-          text="Die Moderation prüft den Vorgang. Den Stand findest du bei deinen Anfragen."
+          title={t('Danke für deine Meldung.')}
+          text={t('Die Moderation prüft den Vorgang. Den Stand findest du bei deinen Anfragen.')}
           action={
             <PortalLink className="sp-btn sp-btn-secondary" href={'/support/tickets/' + sent}>
-              Meldung ansehen
+              {t('Meldung ansehen')}
             </PortalLink>
           }
         />
@@ -68,7 +72,7 @@ export function ReportUserPage() {
         }}
       >
         <fieldset disabled={busy}>
-          <Field label="Benutzername">
+          <Field label={t('Benutzername')}>
             <div className="sp-input-prefix">
               <span>@</span>
               <input
@@ -81,7 +85,7 @@ export function ReportUserPage() {
             </div>
           </Field>
           <div className="sp-field">
-            <span className="sp-field-label">Was stimmt mit dem Profil nicht?</span>
+            <span className="sp-field-label">{t('Was stimmt mit dem Profil nicht?')}</span>
             <ReportReasonPicker
               target="profile"
               reason={reason}
@@ -93,14 +97,14 @@ export function ReportUserPage() {
           </div>
           <div className="sp-form-foot">
             <span className="sp-muted">
-              <LockKeyhole size={14} /> Nur für dich und die Moderation sichtbar
+              <LockKeyhole size={14} /> {t('Nur für dich und die Moderation sichtbar')}
             </span>
             <button
               className="sp-btn sp-btn-danger-solid"
               type="submit"
               disabled={!reportReady(reason, details)}
             >
-              Meldung absenden
+              {t('Meldung absenden')}
             </button>
           </div>
         </fieldset>

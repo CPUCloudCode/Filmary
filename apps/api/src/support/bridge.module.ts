@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Inject, Module, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Module, Param, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
+import { publicFaqQuery } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
-import { SupportService } from './support.service.js';
+import { parse, SupportService } from './support.service.js';
 import { profileRecognition } from './recognition.js';
 import { ReleasesController } from './releases.controller.js';
 
@@ -12,11 +13,8 @@ import { ReleasesController } from './releases.controller.js';
 @Controller('support')
 class SupportReadController {
   constructor(@Inject(SupportService) private readonly support: SupportService) {}
-  @Get('faqs') async faqs() {
-    return this.support.db.supportFaq.findMany({
-      where: { published: true },
-      orderBy: [{ position: 'asc' }, { id: 'asc' }],
-    });
+  @Get('faqs') async faqs(@Query() query: unknown) {
+    return this.support.publicFaqs(parse(publicFaqQuery, query).locale);
   }
   @Get('roadmap') async roadmap() {
     return this.support.db.roadmapItem.findMany({

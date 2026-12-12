@@ -13,22 +13,27 @@ export function safeMarkdownHref(value: string): string | null {
   }
 }
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\([^\s)]+\))/g).map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**'))
-      return <strong key={i}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith('`') && part.endsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>;
-    const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
-    if (link) {
-      const href = safeMarkdownHref(link[2]!);
-      if (href)
-        return (
-          <PortalLink key={i} href={href} rel="noreferrer noopener">
-            {link[1]}
-          </PortalLink>
-        );
-    }
-    return <Fragment key={i}>{part}</Fragment>;
-  });
+  return text
+    .split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\[[^\]\n]+\]\([^\s)]+\))/g)
+    .map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4)
+        return <strong key={i}>{part.slice(2, -2)}</strong>;
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2)
+        return <em key={i}>{part.slice(1, -1)}</em>;
+      if (part.startsWith('`') && part.endsWith('`'))
+        return <code key={i}>{part.slice(1, -1)}</code>;
+      const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+      if (link) {
+        const href = safeMarkdownHref(link[2]!);
+        if (href)
+          return (
+            <PortalLink key={i} href={href} rel="noreferrer noopener">
+              {link[1]}
+            </PortalLink>
+          );
+      }
+      return <Fragment key={i}>{part}</Fragment>;
+    });
 }
 export function Markdown({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
@@ -68,6 +73,16 @@ export function Markdown({ text }: { text: string }) {
       } while (i < lines.length && /^-\s+/.test(lines[i]!));
       i--;
       blocks.push(<ul key={i}>{items}</ul>);
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      const items: ReactNode[] = [];
+      do {
+        items.push(<li key={i}>{inline(lines[i]!.replace(/^\d+\.\s+/, ''))}</li>);
+        i++;
+      } while (i < lines.length && /^\d+\.\s+/.test(lines[i]!));
+      i--;
+      blocks.push(<ol key={i}>{items}</ol>);
       continue;
     }
     blocks.push(<p key={i}>{inline(line)}</p>);

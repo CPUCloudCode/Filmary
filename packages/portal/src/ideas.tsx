@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
+  Award,
   Check,
   EyeOff,
   Flag,
@@ -14,10 +15,11 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
+  Target,
   Trash2,
 } from 'lucide-react';
 import {
+  IDEA_CANDIDATE_SCORE,
   ideaProgress,
   ideaStatusDescriptions,
   ideaStatuses,
@@ -36,6 +38,7 @@ import { ReportReasonPicker, reportReady } from './report-fields';
 import { CoworkerBanner } from './presence';
 import { PortalLink, usePortalNavigate } from './links';
 import { isStaffSession, useOptionalStaff, useSupport } from './session';
+import { useT } from './i18n';
 import {
   Avatar,
   ConfirmButton,
@@ -64,11 +67,12 @@ function useDebounced<T>(value: T, ms = 300) {
 
 export function IdeaVotes({ idea, large = false }: { idea: Idea; large?: boolean }) {
   const { session, busy, run } = useSupport();
+  const t = useT();
   const disabled = !session.user || idea.isMine || busy;
   const title = !session.user
-    ? 'Zum Abstimmen anmelden'
+    ? t('Zum Abstimmen anmelden')
     : idea.isMine
-      ? 'Für eigene Ideen kannst du nicht abstimmen'
+      ? t('Für eigene Ideen kannst du nicht abstimmen')
       : undefined;
   const vote = (n: 1 | -1) =>
     void run(
@@ -80,17 +84,17 @@ export function IdeaVotes({ idea, large = false }: { idea: Idea; large?: boolean
     <div className={cx('sp-votes', large && 'is-large')} title={title}>
       <button
         type="button"
-        aria-label="Dafür stimmen"
+        aria-label={t('Dafür stimmen')}
         aria-pressed={idea.myVote === 1}
         disabled={disabled}
         onClick={() => vote(1)}
       >
         <ArrowUp size={large ? 20 : 17} />
       </button>
-      <strong aria-label={'Punktestand ' + idea.score}>{idea.score}</strong>
+      <strong aria-label={t('Punktestand {score}', { score: idea.score })}>{idea.score}</strong>
       <button
         type="button"
-        aria-label="Dagegen stimmen"
+        aria-label={t('Dagegen stimmen')}
         aria-pressed={idea.myVote === -1}
         disabled={disabled}
         onClick={() => vote(-1)}
@@ -109,16 +113,17 @@ export function IdeaProgress({
   status: IdeaStatus;
   vertical?: boolean;
 }) {
+  const t = useT();
   if (status === 'DECLINED')
     return (
       <div className="sp-declined">
         <IdeaStatusBadge status="DECLINED" />
-        <p>{ideaStatusDescriptions.DECLINED}</p>
+        <p>{t(ideaStatusDescriptions.DECLINED)}</p>
       </div>
     );
   const index = ideaProgress.indexOf(status as (typeof ideaProgress)[number]);
   return (
-    <ol className={cx('sp-progress', vertical && 'is-vertical')} aria-label="Umsetzungsstand">
+    <ol className={cx('sp-progress', vertical && 'is-vertical')} aria-label={t('Umsetzungsstand')}>
       {ideaProgress.map((s, i) => (
         <li
           key={s}
@@ -129,8 +134,8 @@ export function IdeaProgress({
             {i < index || (s === 'LIVE' && i === index) ? <Check size={12} /> : null}
           </span>
           <span>
-            {ideaStatusLabels[s]}
-            {vertical && i === index && <small>{ideaStatusDescriptions[s]}</small>}
+            {t(ideaStatusLabels[s])}
+            {vertical && i === index && <small>{t(ideaStatusDescriptions[s])}</small>}
           </span>
         </li>
       ))}
@@ -138,7 +143,9 @@ export function IdeaProgress({
   );
 }
 
-function IdeaCard({ idea, href }: { idea: Idea; href: string }) {
+function IdeaCard({ idea, href, staff = false }: { idea: Idea; href: string; staff?: boolean }) {
+  const t = useT();
+  const candidate = staff && idea.status === 'REVIEW' && idea.score >= IDEA_CANDIDATE_SCORE;
   return (
     <article className="sp-idea-card">
       <IdeaVotes idea={idea} />
@@ -149,13 +156,21 @@ function IdeaCard({ idea, href }: { idea: Idea; href: string }) {
         <p className="sp-excerpt">{idea.body}</p>
         <div className="sp-idea-meta">
           <IdeaStatusBadge status={idea.status} />
+          {candidate && (
+            <span
+              className="sp-chip is-accent"
+              title={t('Genug Zuspruch, um sie für die Roadmap zu prüfen')}
+            >
+              <Target size={12} /> {t('Roadmap-Kandidat')}
+            </span>
+          )}
           <span>
             {idea.anonymous ? (
               <>
-                <EyeOff size={13} /> Anonym
+                <EyeOff size={13} /> {t('Anonym')}
               </>
             ) : (
-              (idea.author?.displayName ?? 'Gelöschtes Konto')
+              (idea.author?.displayName ?? t('Gelöschtes Konto'))
             )}
           </span>
           <Time date={idea.createdAt} relative />
@@ -164,7 +179,7 @@ function IdeaCard({ idea, href }: { idea: Idea; href: string }) {
           </span>
           {idea.response && (
             <span className="sp-team-tag">
-              <ShieldCheck size={12} /> Antwort vom Team
+              <ShieldCheck size={12} /> {t('Antwort vom Team')}
             </span>
           )}
         </div>
@@ -175,20 +190,27 @@ function IdeaCard({ idea, href }: { idea: Idea; href: string }) {
 
 export function IdeasBoard({ staff = false }: { staff?: boolean }) {
   const { session } = useSupport();
+  const t = useT();
   const [sort, setSort] = useState<'top' | 'new' | 'discussed'>(staff ? 'new' : 'top');
   const [status, setStatus] = useState<IdeaStatus | ''>('');
   const [mine, setMine] = useState(false);
+  const [candidates, setCandidates] = useState(false);
   const [search, setSearch] = useState('');
   const q = useDebounced(search.trim());
   const [page, setPage] = useState(1);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('mine') === '1') setMine(true);
-  }, []);
-  useEffect(() => setPage(1), [sort, status, mine, q]);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mine') === '1') setMine(true);
+    if (staff && params.get('candidates') === '1') {
+      setCandidates(true);
+      setSort('top');
+    }
+  }, [staff]);
+  useEffect(() => setPage(1), [sort, status, mine, q, candidates]);
   const qs = new URLSearchParams({
     page: String(page),
     sort,
-    ...(status ? { status } : {}),
+    ...(candidates ? { candidates: '1' } : status ? { status } : {}),
     ...(mine && session.user ? { mine: '1' } : {}),
     ...(q ? { q } : {}),
   });
@@ -203,13 +225,13 @@ export function IdeasBoard({ staff = false }: { staff?: boolean }) {
     <>
       <div className="sp-toolbar is-wrap">
         <Segmented
-          label="Sortierung"
+          label={t('Sortierung')}
           value={sort}
           onChange={setSort}
           options={[
-            { value: 'top', label: 'Beliebt' },
-            { value: 'new', label: 'Neu' },
-            { value: 'discussed', label: 'Meist diskutiert' },
+            { value: 'top', label: t('Beliebt') },
+            { value: 'new', label: t('Neu') },
+            { value: 'discussed', label: t('Meist diskutiert') },
           ]}
         />
         <div className="sp-toolbar-fields">
@@ -217,8 +239,8 @@ export function IdeasBoard({ staff = false }: { staff?: boolean }) {
             <Search size={16} />
             <input
               type="search"
-              aria-label="Ideen durchsuchen"
-              placeholder="Ideen durchsuchen …"
+              aria-label={t('Ideen durchsuchen')}
+              placeholder={t('Ideen durchsuchen …')}
               value={search}
               maxLength={160}
               onChange={(e) => setSearch(e.target.value)}
@@ -227,22 +249,63 @@ export function IdeasBoard({ staff = false }: { staff?: boolean }) {
           {session.user && !staff && (
             <label className="sp-check sp-toggle">
               <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
-              Nur meine
+              {t('Nur meine')}
             </label>
           )}
         </div>
       </div>
-      <div className="sp-chips" role="group" aria-label="Nach Stand filtern">
-        <button type="button" aria-pressed={status === ''} onClick={() => setStatus('')}>
-          Alle {total !== undefined && <span className="sp-count">{total}</span>}
+      <div className="sp-chips" role="group" aria-label={t('Nach Stand filtern')}>
+        <button
+          type="button"
+          aria-pressed={status === '' && !candidates}
+          onClick={() => {
+            setStatus('');
+            setCandidates(false);
+          }}
+        >
+          {t('Alle')} {total !== undefined && <span className="sp-count">{total}</span>}
         </button>
+        {staff && (
+          <button
+            type="button"
+            className="is-accent"
+            aria-pressed={candidates}
+            title={t('Ideen in Prüfung mit mindestens {score} Punkten', {
+              score: IDEA_CANDIDATE_SCORE,
+            })}
+            onClick={() => {
+              setCandidates(true);
+              setStatus('');
+              setSort('top');
+            }}
+          >
+            <Target size={13} /> {t('Roadmap-Kandidaten')}
+          </button>
+        )}
         {ideaStatuses.map((s) => (
-          <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}>
-            {ideaStatusLabels[s]}
+          <button
+            key={s}
+            type="button"
+            aria-pressed={status === s && !candidates}
+            onClick={() => {
+              setStatus(s);
+              setCandidates(false);
+            }}
+          >
+            {t(ideaStatusLabels[s])}
             {counts && <span className="sp-count">{counts[s]}</span>}
           </button>
         ))}
       </div>
+      {candidates && (
+        <p className="sp-callout sp-small">
+          <Target size={15} />{' '}
+          {t(
+            'Ideen in Prüfung mit mindestens {score} Punkten. Prüfe sie und lege passende als Roadmap-Entwurf an – auf die Roadmap kommt nur, was das Team bewusst übernimmt.',
+            { score: IDEA_CANDIDATE_SCORE },
+          )}
+        </p>
+      )}
       {query.isPending ? (
         <Loading />
       ) : query.isError ? (
@@ -250,16 +313,20 @@ export function IdeasBoard({ staff = false }: { staff?: boolean }) {
       ) : !query.data.items.length ? (
         <EmptyState
           icon={<Lightbulb size={22} />}
-          title={q || status || mine ? 'Keine passenden Ideen' : 'Hier beginnt die nächste Idee.'}
-          text={
-            q || status || mine
-              ? 'Ändere die Filter oder reiche selbst eine Idee ein.'
-              : 'Sei die erste Person, die Filmary mit einem Vorschlag weiterbringt.'
+          title={
+            q || status || mine || candidates
+              ? t('Keine passenden Ideen')
+              : t('Hier beginnt die nächste Idee.')
           }
+          text={t(
+            q || status || mine || candidates
+              ? 'Ändere die Filter oder reiche selbst eine Idee ein.'
+              : 'Sei die erste Person, die Filmary mit einem Vorschlag weiterbringt.',
+          )}
           action={
             !staff && (
               <PortalLink className="sp-btn sp-btn-secondary" href="/support/ideas/new">
-                Idee einreichen
+                {t('Idee einreichen')}
               </PortalLink>
             )
           }
@@ -271,6 +338,7 @@ export function IdeasBoard({ staff = false }: { staff?: boolean }) {
               <IdeaCard
                 key={idea.id}
                 idea={idea}
+                staff={staff}
                 href={(staff ? '/staff/ideas/' : '/support/ideas/') + idea.id}
               />
             ))}
@@ -284,30 +352,37 @@ export function IdeasBoard({ staff = false }: { staff?: boolean }) {
 
 export function IdeasPage() {
   const { session } = useSupport();
+  const t = useT();
   return (
     <>
       <PageHeader
-        eyebrow="Ideen & Abstimmungen"
-        title="Filmary entsteht mit dir"
-        description="Teile Vorschläge, stimme für die besten Ideen und verfolge öffentlich, was daraus wird."
+        eyebrow={t('Ideen & Abstimmungen')}
+        title={t('Filmary entsteht mit dir')}
+        description={t(
+          'Teile Vorschläge, stimme für die besten Ideen und verfolge öffentlich, was daraus wird.',
+        )}
         actions={
           session.user ? (
             <PortalLink className="sp-btn sp-btn-primary" href="/support/ideas/new">
-              <Plus size={17} /> Idee einreichen
+              <Plus size={17} /> {t('Idee einreichen')}
             </PortalLink>
           ) : (
             <a className="sp-btn sp-btn-primary" href={loginHref('/ideas/new')}>
-              Anmelden & mitmachen
+              {t('Anmelden & mitmachen')}
             </a>
           )
         }
       />
       <aside className="sp-banner">
-        <Sparkles size={20} />
+        <Award size={20} />
         <div>
-          <strong>Werde Mitgestalter.</strong> Wird deine öffentliche Idee übernommen, erhältst du
-          das Mitgestalter-Abzeichen in deinem Filmary-Profil – mit Zähler und Liste deiner
-          Beiträge.
+          <strong>{t('So kommt eine Idee auf die Roadmap.')}</strong>{' '}
+          {t(
+            'Ideen mit viel Zuspruch prüft das Team regelmäßig. Was wir übernehmen, erscheint auf der Roadmap und die Idee zeigt den Fortschritt. Wird deine öffentliche Idee übernommen, erhältst du das Mitgestalter-Abzeichen in deinem Filmary-Profil.',
+          )}{' '}
+          <PortalLink href="/support/roadmap" className="sp-strong-link">
+            {t('Zur Roadmap')}
+          </PortalLink>
         </div>
       </aside>
       <IdeasBoard />
@@ -317,6 +392,7 @@ export function IdeasPage() {
 
 export function NewIdeaPage() {
   const { session, ready, run, busy } = useSupport();
+  const t = useT();
   const navigate = usePortalNavigate();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -332,8 +408,8 @@ export function NewIdeaPage() {
     return (
       <>
         <PageHeader
-          back={{ href: '/support/ideas', label: 'Alle Ideen' }}
-          title="Idee einreichen"
+          back={{ href: '/support/ideas', label: t('Alle Ideen') }}
+          title={t('Idee einreichen')}
         />
         <LoginPrompt returnTo="/ideas/new" />
       </>
@@ -341,10 +417,12 @@ export function NewIdeaPage() {
   return (
     <>
       <PageHeader
-        back={{ href: '/support/ideas', label: 'Alle Ideen' }}
-        eyebrow="Ideen & Abstimmungen"
-        title="Deine Idee für Filmary"
-        description="Beschreibe, was dir fehlt und warum. Die Idee ist sofort öffentlich, andere können abstimmen und kommentieren."
+        back={{ href: '/support/ideas', label: t('Alle Ideen') }}
+        eyebrow={t('Ideen & Abstimmungen')}
+        title={t('Deine Idee für Filmary')}
+        description={t(
+          'Beschreibe, was dir fehlt und warum. Die Idee ist sofort öffentlich, andere können abstimmen und kommentieren.',
+        )}
       />
       <div className="sp-split">
         <form
@@ -355,14 +433,17 @@ export function NewIdeaPage() {
               '/support/ideas',
               { title, body, anonymous },
               {
-                success: 'Danke! Deine Idee ist veröffentlicht.',
+                success: t('Danke! Deine Idee ist veröffentlicht.'),
                 done: (data) => navigate('/support/ideas/' + (data as { id: string }).id),
               },
             );
           }}
         >
           <fieldset disabled={busy}>
-            <Field label="Titel" hint="Kurz und konkret, z. B. „Listen nach Laufzeit sortieren“">
+            <Field
+              label={t('Titel')}
+              hint={t('Kurz und konkret, z. B. „Listen nach Laufzeit sortieren“')}
+            >
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -372,8 +453,8 @@ export function NewIdeaPage() {
               />
             </Field>
             <Field
-              label="Beschreibung"
-              hint="Welches Problem löst die Idee? Wie stellst du dir die Lösung vor?"
+              label={t('Beschreibung')}
+              hint={t('Welches Problem löst die Idee? Wie stellst du dir die Lösung vor?')}
             >
               <textarea
                 value={body}
@@ -391,20 +472,22 @@ export function NewIdeaPage() {
                 onChange={(e) => setAnonymous(e.target.checked)}
               />
               <span>
-                <strong>Ohne meinen Namen veröffentlichen</strong>
+                <strong>{t('Ohne meinen Namen veröffentlichen')}</strong>
                 <small>
-                  Dein Profil wird nicht angezeigt; intern bleibt die Idee zur Missbrauchsprävention
-                  deinem Konto zugeordnet. Anonyme Ideen zählen nicht für das
-                  Mitgestalter-Abzeichen. Die Wahl ist danach nicht mehr änderbar.
+                  {t(
+                    'Dein Profil wird nicht angezeigt; intern bleibt die Idee zur Missbrauchsprävention deinem Konto zugeordnet. Anonyme Ideen zählen nicht für das Mitgestalter-Abzeichen. Die Wahl ist danach nicht mehr änderbar.',
+                  )}
                 </small>
               </span>
             </label>
             <div className="sp-form-foot">
               <span className="sp-muted">
-                {anonymous ? 'Erscheint als „Anonym“' : 'Erscheint als ' + session.user.displayName}
+                {anonymous
+                  ? t('Erscheint als „Anonym“')
+                  : t('Erscheint als {name}', { name: session.user.displayName })}
               </span>
               <button className="sp-btn sp-btn-primary" type="submit">
-                <Send size={16} /> Öffentlich einreichen
+                <Send size={16} /> {t('Öffentlich einreichen')}
               </button>
             </div>
           </fieldset>
@@ -412,22 +495,25 @@ export function NewIdeaPage() {
         <aside className="sp-aside">
           <div className="sp-card sp-aside-card">
             <h2>
-              <Search size={16} /> Gibt es das schon?
+              <Search size={16} /> {t('Gibt es das schon?')}
             </h2>
             {q.length < 4 ? (
-              <p className="sp-muted">Sobald du einen Titel eingibst, zeigen wir ähnliche Ideen.</p>
+              <p className="sp-muted">
+                {t('Sobald du einen Titel eingibst, zeigen wir ähnliche Ideen.')}
+              </p>
             ) : similar.isPending ? (
               <Loading compact />
             ) : similar.data?.items.length ? (
               <>
-                <p className="sp-muted">Stimme lieber für eine bestehende Idee ab:</p>
+                <p className="sp-muted">{t('Stimme lieber für eine bestehende Idee ab:')}</p>
                 <ul className="sp-similar">
                   {similar.data.items.slice(0, 5).map((i) => (
                     <li key={i.id}>
                       <PortalLink href={'/support/ideas/' + i.id} target="_blank">
                         <strong>{i.title}</strong>
                         <small>
-                          {i.score} Punkte · {ideaStatusLabels[i.status]}
+                          {t('{score} Punkte', { score: i.score })} ·{' '}
+                          {t(ideaStatusLabels[i.status])}
                         </small>
                       </PortalLink>
                     </li>
@@ -435,12 +521,12 @@ export function NewIdeaPage() {
                 </ul>
               </>
             ) : (
-              <p className="sp-muted">Keine ähnliche Idee gefunden. Leg los!</p>
+              <p className="sp-muted">{t('Keine ähnliche Idee gefunden. Leg los!')}</p>
             )}
           </div>
           <div className="sp-card sp-aside-card">
             <h2>
-              <Map size={16} /> Was danach passiert
+              <Map size={16} /> {t('Was danach passiert')}
             </h2>
             <IdeaProgress status="REVIEW" vertical />
           </div>
@@ -452,6 +538,7 @@ export function NewIdeaPage() {
 
 function ReportForm({ path, onDone }: { path: string; onDone: () => void }) {
   const { run, busy } = useSupport();
+  const t = useT();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   return (
@@ -464,15 +551,16 @@ function ReportForm({ path, onDone }: { path: string; onDone: () => void }) {
           path,
           { reason: composeReportReason(reason, details, 1000) },
           {
-            success:
+            success: t(
               'Danke! Die Moderation prüft deine Meldung. Den Stand siehst du unter „Meine Anfragen“.',
+            ),
             done: onDone,
           },
         );
       }}
     >
       <strong className="sp-report-title">
-        <Flag size={14} /> Was stimmt damit nicht?
+        <Flag size={14} /> {t('Was stimmt damit nicht?')}
       </strong>
       <fieldset disabled={busy} className="sp-report-fields">
         <ReportReasonPicker
@@ -485,18 +573,18 @@ function ReportForm({ path, onDone }: { path: string; onDone: () => void }) {
         />
       </fieldset>
       <p className="sp-muted sp-small">
-        Vertraulich: Die gemeldete Person erfährt nicht, wer gemeldet hat.
+        {t('Vertraulich: Die gemeldete Person erfährt nicht, wer gemeldet hat.')}
       </p>
       <div className="sp-inline-actions">
         <button type="button" className="sp-btn sp-btn-ghost sp-btn-sm" onClick={onDone}>
-          Abbrechen
+          {t('Abbrechen')}
         </button>
         <button
           type="submit"
           className="sp-btn sp-btn-danger-solid sp-btn-sm"
           disabled={busy || !reportReady(reason, details)}
         >
-          Meldung senden
+          {t('Meldung senden')}
         </button>
       </div>
     </form>
@@ -505,6 +593,7 @@ function ReportForm({ path, onDone }: { path: string; onDone: () => void }) {
 
 function Comments({ idea }: { idea: Idea }) {
   const { session, run, busy } = useSupport();
+  const t = useT();
   const [page, setPage] = useState(1);
   const [body, setBody] = useState('');
   const [report, setReport] = useState<string | null>(null);
@@ -517,7 +606,7 @@ function Comments({ idea }: { idea: Idea }) {
     <section className="sp-section" aria-labelledby="sp-comments">
       <div className="sp-section-head">
         <h2 id="sp-comments">
-          Diskussion <span className="sp-count">{idea.commentCount}</span>
+          {t('Diskussion')} <span className="sp-count">{idea.commentCount}</span>
         </h2>
       </div>
       {comments.isPending ? (
@@ -527,11 +616,11 @@ function Comments({ idea }: { idea: Idea }) {
       ) : (
         <div className="sp-comments">
           {!comments.data.items.length && (
-            <p className="sp-muted">Noch keine Kommentare. Was denkst du über die Idee?</p>
+            <p className="sp-muted">{t('Noch keine Kommentare. Was denkst du über die Idee?')}</p>
           )}
           {comments.data.items.map((c) => (
             <article key={c.id} className="sp-comment">
-              <Avatar name={c.author?.displayName ?? '?'} size={32} />
+              <Avatar name={c.author?.displayName ?? '?'} src={c.author?.avatarUrl} size={32} />
               <div>
                 <header>
                   {c.author ? (
@@ -539,7 +628,7 @@ function Comments({ idea }: { idea: Idea }) {
                       {c.author.displayName}
                     </PortalLink>
                   ) : (
-                    <strong>Gelöschtes Konto</strong>
+                    <strong>{t('Gelöschtes Konto')}</strong>
                   )}
                   <Time date={c.createdAt} relative />
                 </header>
@@ -548,15 +637,15 @@ function Comments({ idea }: { idea: Idea }) {
                   {c.canDelete ? (
                     <ConfirmButton
                       className="sp-link-btn is-muted"
-                      confirm="Wirklich löschen?"
+                      confirm={t('Wirklich löschen?')}
                       onConfirm={() =>
                         void run('/support/ideas/' + idea.id + '/comments/' + c.id, undefined, {
                           method: 'DELETE',
-                          success: 'Kommentar gelöscht',
+                          success: t('Kommentar gelöscht'),
                         })
                       }
                     >
-                      <Trash2 size={13} /> Löschen
+                      <Trash2 size={13} /> {t('Löschen')}
                     </ConfirmButton>
                   ) : (
                     session.user && (
@@ -565,7 +654,7 @@ function Comments({ idea }: { idea: Idea }) {
                         className="sp-link-btn is-muted"
                         onClick={() => setReport(report === c.id ? null : c.id)}
                       >
-                        <Flag size={13} /> Melden
+                        <Flag size={13} /> {t('Melden')}
                       </button>
                     )
                   )}
@@ -590,37 +679,39 @@ function Comments({ idea }: { idea: Idea }) {
             void run(
               '/support/ideas/' + idea.id + '/comments',
               { body },
-              { success: 'Kommentar veröffentlicht', done: () => setBody('') },
+              { success: t('Kommentar veröffentlicht'), done: () => setBody('') },
             );
           }}
         >
           <label className="sr-only" htmlFor="sp-comment-body">
-            Dein öffentlicher Kommentar
+            {t('Dein öffentlicher Kommentar')}
           </label>
           <textarea
             id="sp-comment-body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Öffentlich kommentieren …"
+            placeholder={t('Öffentlich kommentieren …')}
             required
             maxLength={3000}
             rows={3}
           />
           <div className="sp-composer-foot">
-            <span className="sp-muted">Du kommentierst als @{session.user.username}.</span>
+            <span className="sp-muted">
+              {t('Du kommentierst als @{user}.', { user: session.user.username })}
+            </span>
             <button
               className="sp-btn sp-btn-primary sp-btn-sm"
               type="submit"
               disabled={busy || !body.trim()}
             >
-              Kommentieren
+              {t('Kommentieren')}
             </button>
           </div>
         </form>
       ) : (
         <p className="sp-callout">
-          <a href={loginHref('/ideas/' + idea.id)}>Melde dich an</a>, um mitzudiskutieren und
-          abzustimmen.
+          <a href={loginHref('/ideas/' + idea.id)}>{t('Melde dich an')}</a>
+          {t(', um mitzudiskutieren und abzustimmen.')}
         </p>
       )}
     </section>
@@ -628,6 +719,7 @@ function Comments({ idea }: { idea: Idea }) {
 }
 
 function TeamResponse({ idea }: { idea: Idea }) {
+  const t = useT();
   if (!idea.response) return null;
   return (
     <aside className="sp-official">
@@ -635,7 +727,7 @@ function TeamResponse({ idea }: { idea: Idea }) {
         <ShieldCheck size={18} />
       </span>
       <div>
-        <strong>Antwort vom Filmary-Team</strong>
+        <strong>{t('Antwort vom Filmary-Team')}</strong>
         <div className="sp-prose">{idea.response}</div>
       </div>
     </aside>
@@ -644,6 +736,7 @@ function TeamResponse({ idea }: { idea: Idea }) {
 
 function StaffIdeaPanel({ idea }: { idea: Idea }) {
   const { run, busy } = useSupport();
+  const t = useT();
   const staff = useOptionalStaff();
   const [status, setStatus] = useState<IdeaStatus>(idea.status);
   const [response, setResponse] = useState(idea.response);
@@ -661,7 +754,7 @@ function StaffIdeaPanel({ idea }: { idea: Idea }) {
   const dirty = status !== idea.status || response.trim() !== idea.response;
   return (
     <div className="sp-card sp-side-card">
-      <h2 className="sp-side-title">Idee einordnen</h2>
+      <h2 className="sp-side-title">{t('Idee einordnen')}</h2>
       <form
         className="sp-form"
         onSubmit={(event) => {
@@ -669,14 +762,19 @@ function StaffIdeaPanel({ idea }: { idea: Idea }) {
           void run(
             '/staff/ideas/' + idea.id,
             { status, response, version: idea.version },
-            { method: 'PATCH', success: 'Idee aktualisiert' },
+            { method: 'PATCH', success: t('Idee aktualisiert') },
           );
         }}
       >
         <fieldset disabled={busy}>
           <div className="sp-field">
-            <span className="sp-field-label">Stand</span>
-            <div className="sp-status-picker" role="radiogroup" aria-label="Stand">
+            <div className="sp-field-row">
+              <span className="sp-field-label">{t('Stand')}</span>
+              <span className="sp-status-current">
+                {t('Aktuell')}: <IdeaStatusBadge status={idea.status} />
+              </span>
+            </div>
+            <div className="sp-status-picker" role="radiogroup" aria-label={t('Stand')}>
               {ideaStatuses.map((s) => (
                 <label key={s} data-tone={s}>
                   <input
@@ -685,14 +783,25 @@ function StaffIdeaPanel({ idea }: { idea: Idea }) {
                     checked={status === s}
                     onChange={() => setStatus(s)}
                   />
-                  {ideaStatusLabels[s]}
+                  {t(ideaStatusLabels[s])}
+                  {s === idea.status && <span className="sp-chip is-muted">{t('aktuell')}</span>}
+                  {s === status && s !== idea.status && (
+                    <span className="sp-chip is-accent">{t('neu, noch nicht gespeichert')}</span>
+                  )}
                 </label>
               ))}
             </div>
+            {linked.some((r) => r.published) && (
+              <small className="sp-field-hint">
+                {t(
+                  'Die Idee hängt an einem öffentlichen Roadmap-Eintrag; verschiebst du den Eintrag, zieht der Stand automatisch mit.',
+                )}
+              </small>
+            )}
           </div>
           <Field
-            label="Öffentliche Antwort des Teams"
-            hint="Erscheint hervorgehoben unter der Idee."
+            label={t('Öffentliche Antwort des Teams')}
+            hint={t('Erscheint hervorgehoben unter der Idee.')}
           >
             <textarea
               value={response}
@@ -703,30 +812,35 @@ function StaffIdeaPanel({ idea }: { idea: Idea }) {
           </Field>
           {['ACCEPTED', 'DEVELOPING', 'LIVE'].includes(status) && !idea.anonymous && (
             <p className="sp-callout is-accent sp-small">
-              <Sparkles size={14} /> Der Urheber erhält damit die Mitgestalter-Anerkennung.
+              <Award size={14} /> {t('Der Urheber erhält damit die Mitgestalter-Anerkennung.')}
             </p>
           )}
           <button className="sp-btn sp-btn-primary" type="submit" disabled={!dirty}>
-            Speichern
+            {t('Speichern')}
           </button>
         </fieldset>
       </form>
       {canRoadmap && (
         <div className="sp-side-block">
-          <h3>Roadmap</h3>
+          <h3>{t('Roadmap')}</h3>
           {linked.length ? (
             <ul className="sp-linked">
               {linked.map((r) => (
                 <li key={r.id}>
                   <PortalLink href="/staff/roadmap">{r.title}</PortalLink>
                   <small>
-                    {ideaStatusLabels[r.status]} · {r.published ? 'veröffentlicht' : 'Entwurf'}
+                    {t(ideaStatusLabels[r.status])} ·{' '}
+                    {r.published ? t('veröffentlicht') : t('Entwurf')}
                   </small>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="sp-muted sp-small">Noch nicht mit der Roadmap verbunden.</p>
+            <p className="sp-muted sp-small">
+              {idea.status === 'REVIEW' && idea.score >= IDEA_CANDIDATE_SCORE
+                ? t('Roadmap-Kandidat: genug Zuspruch, noch nicht übernommen.')
+                : t('Noch nicht mit der Roadmap verbunden.')}
+            </p>
           )}
           <button
             type="button"
@@ -739,15 +853,14 @@ function StaffIdeaPanel({ idea }: { idea: Idea }) {
                   title: idea.title.length >= 4 ? idea.title : idea.title + ' …',
                   body: idea.body.slice(0, 5000),
                   status: idea.status === 'DECLINED' ? 'REVIEW' : idea.status,
-                  position: 100,
                   published: false,
                   ideaId: idea.id,
                 },
-                { success: 'Roadmap-Entwurf angelegt' },
+                { success: t('Roadmap-Entwurf angelegt') },
               )
             }
           >
-            <Map size={15} /> Als Roadmap-Entwurf anlegen
+            <Map size={15} /> {t('Als Roadmap-Entwurf anlegen')}
           </button>
         </div>
       )}
@@ -757,6 +870,7 @@ function StaffIdeaPanel({ idea }: { idea: Idea }) {
 
 export function IdeaDetailPage({ id, staff = false }: { id: string; staff?: boolean }) {
   const { session } = useSupport();
+  const t = useT();
   const [reporting, setReporting] = useState(false);
   const idea = useQuery({
     queryKey: ['support', 'idea', id],
@@ -770,24 +884,24 @@ export function IdeaDetailPage({ id, staff = false }: { id: string; staff?: bool
       <PageHeader
         back={
           staff
-            ? { href: '/staff/ideas', label: 'Ideen' }
-            : { href: '/support/ideas', label: 'Alle Ideen' }
+            ? { href: '/staff/ideas', label: t('Ideen') }
+            : { href: '/support/ideas', label: t('Alle Ideen') }
         }
         eyebrow={<IdeaStatusBadge status={item.status} />}
         title={item.title}
         description={
           <>
             {item.anonymous ? (
-              'Anonym eingereicht'
+              t('Anonym eingereicht')
             ) : item.author ? (
               <>
-                Von{' '}
+                {t('Von')}{' '}
                 <PortalLink href={'/u/' + item.author.username} className="sp-strong-link">
                   {item.author.displayName}
                 </PortalLink>
               </>
             ) : (
-              'Gelöschtes Konto'
+              t('Gelöschtes Konto')
             )}{' '}
             · <Time date={item.createdAt} />
           </>
@@ -796,7 +910,7 @@ export function IdeaDetailPage({ id, staff = false }: { id: string; staff?: bool
           !staff &&
           isStaffSession(session) && (
             <PortalLink className="sp-btn sp-btn-ghost sp-btn-sm" href={'/staff/ideas/' + item.id}>
-              <ShieldCheck size={15} /> Im Staff-Panel öffnen
+              <ShieldCheck size={15} /> {t('Im Staff-Panel öffnen')}
             </PortalLink>
           )
         }
@@ -814,24 +928,24 @@ export function IdeaDetailPage({ id, staff = false }: { id: string; staff?: bool
         <aside className="sp-ticket-side">
           {staff && <StaffIdeaPanel idea={item} />}
           <div className="sp-card sp-side-card">
-            <h2 className="sp-side-title">Fortschritt</h2>
+            <h2 className="sp-side-title">{t('Fortschritt')}</h2>
             <IdeaProgress status={item.status} vertical />
             <div className="sp-vote-split">
               <span>
-                <ArrowUp size={14} /> {item.upvotes} dafür
+                <ArrowUp size={14} /> {t('{count} dafür', { count: item.upvotes })}
               </span>
               <span>
-                <ArrowDown size={14} /> {item.downvotes} dagegen
+                <ArrowDown size={14} /> {t('{count} dagegen', { count: item.downvotes })}
               </span>
             </div>
             {!!item.roadmap?.length && (
               <div className="sp-side-block">
-                <h3>Auf der Roadmap</h3>
+                <h3>{t('Auf der Roadmap')}</h3>
                 <ul className="sp-linked">
                   {item.roadmap.map((r) => (
                     <li key={r.id}>
                       <PortalLink href="/support/roadmap">{r.title}</PortalLink>
-                      <small>{ideaStatusLabels[r.status]}</small>
+                      <small>{t(ideaStatusLabels[r.status])}</small>
                     </li>
                   ))}
                 </ul>
@@ -851,7 +965,7 @@ export function IdeaDetailPage({ id, staff = false }: { id: string; staff?: bool
                   className="sp-link-btn is-muted"
                   onClick={() => setReporting(true)}
                 >
-                  <Flag size={13} /> Idee melden
+                  <Flag size={13} /> {t('Idee melden')}
                 </button>
               )}
             </div>
@@ -863,19 +977,22 @@ export function IdeaDetailPage({ id, staff = false }: { id: string; staff?: bool
 }
 
 export function StaffIdeasPage() {
+  const t = useT();
   return (
     <>
       <PageHeader
-        eyebrow="Produkt"
-        title="Ideen"
-        description="Vorschläge sichten, einordnen, öffentlich beantworten und mit der Roadmap verbinden."
+        eyebrow={t('Produkt')}
+        title={t('Ideen')}
+        description={t(
+          'Vorschläge sichten, einordnen, öffentlich beantworten und mit der Roadmap verbinden. Auf die Roadmap kommt eine Idee nur, wenn das Team sie bewusst übernimmt.',
+        )}
         actions={
           <PortalLink
             className="sp-btn sp-btn-ghost sp-btn-sm"
             href="/support/ideas"
             target="_blank"
           >
-            Öffentliche Ansicht
+            {t('Öffentliche Ansicht')}
           </PortalLink>
         }
       />

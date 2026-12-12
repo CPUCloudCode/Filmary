@@ -282,7 +282,7 @@ export function StatusBar({ stats }: { stats: LibraryStats }) {
           />
         ))}
       </div>
-      <ul className="legend">
+      <ul className="legend status-counts">
         {stats.statuses.map((item) => (
           <li key={item.status}>
             <span className={'status-dot tone-' + statusTone[item.status]} aria-hidden="true" />

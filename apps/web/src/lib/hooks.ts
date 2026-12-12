@@ -124,21 +124,12 @@ export function useActions() {
           watched,
           idempotencyKey: idempotencyKey(),
         }),
-      /**
-       * Skipped episodes are logged as catch-up without a date unless `allWatchedNow`; `place`
-       * goes with the episodes watched now.
-       */
-      progress: (
-        mediaId: string,
-        count: number,
-        place: WatchPlace | null = null,
-        allWatchedNow = false,
-      ) =>
+      /** Every added episode is logged as watched now; `place` goes with them. */
+      progress: (mediaId: string, count: number, place: WatchPlace | null = null) =>
         send<TrackingState>('/tracking/' + mediaId + '/progress', 'POST', {
           count,
           idempotencyKey: idempotencyKey(),
           place,
-          allWatchedNow,
         }),
       rewatch: (mediaId: string) =>
         send<TrackingState>('/tracking/' + mediaId + '/rewatch', 'POST', {}),

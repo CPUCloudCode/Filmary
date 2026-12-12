@@ -15,6 +15,7 @@ import { api, ApiError } from '@filmary/ui/api';
 import { Dialog } from '@filmary/ui';
 import { PortalLinksProvider, type PortalApp } from './links';
 import { useAccent } from './theme';
+import { PortalI18nProvider, usePortalI18n, type PortalLocale } from './i18n';
 
 const anonymous: Session = { user: null, csrfToken: null, roles: [] };
 type Toast = { id: number; text: string; kind: 'success' | 'error' };
@@ -54,6 +55,7 @@ function SessionProvider({ children }: { children: ReactNode }) {
     staleTime: 30000,
   });
   const session = query.data ?? anonymous;
+  const { t, error } = usePortalI18n();
   useAccent(session.user?.accent);
   const [busy, setBusy] = useState(false);
   const [verification, setVerification] = useState(false);
@@ -62,7 +64,7 @@ function SessionProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((text: string, kind: Toast['kind'] = 'success') => {
     const id = Date.now() + Math.random();
     setToasts((list) => [...list.slice(-2), { id, text, kind }]);
-    window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 4500);
+    window.setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), 4500);
   }, []);
   const run = useCallback(
     async (path: string, body?: unknown, options: RunOptions = {}) => {
@@ -90,17 +92,14 @@ function SessionProvider({ children }: { children: ReactNode }) {
           setVerification(true);
           return false;
         }
-        toast(
-          failure instanceof Error ? failure.message : 'Die Anfrage ist fehlgeschlagen.',
-          'error',
-        );
+        toast(error(failure), 'error');
         return false;
       } finally {
         busyRef.current = false;
         setBusy(false);
       }
     },
-    [client, session.csrfToken, toast],
+    [client, session.csrfToken, toast, error],
   );
   const value = useMemo(
     () => ({ session, ready: !query.isPending, busy, run, toast }),
@@ -112,8 +111,10 @@ function SessionProvider({ children }: { children: ReactNode }) {
       <Dialog
         open={verification}
         onOpenChange={setVerification}
-        title="Identität bestätigen"
-        description="Bestätige deinen zweiten Faktor bei Keycloak. Führe die Aktion danach erneut aus."
+        title={t('Identität bestätigen')}
+        description={t(
+          'Bestätige deinen zweiten Faktor bei Keycloak. Führe die Aktion danach erneut aus.',
+        )}
       >
         {verification && (
           <div className="sp-form-foot">
@@ -122,7 +123,7 @@ function SessionProvider({ children }: { children: ReactNode }) {
               className="sp-btn sp-btn-ghost"
               onClick={() => setVerification(false)}
             >
-              Abbrechen
+              {t('Abbrechen')}
             </button>
             <a
               className="sp-btn sp-btn-primary"
@@ -130,24 +131,24 @@ function SessionProvider({ children }: { children: ReactNode }) {
                 '/api/auth/staff-verify?returnTo=' + encodeURIComponent(window.location.pathname)
               }
             >
-              Zu Keycloak
+              {t('Zu Keycloak')}
             </a>
           </div>
         )}
       </Dialog>
       <div className="sp-toasts" aria-live="polite">
-        {toasts.map((t) => (
+        {toasts.map((item) => (
           <div
-            key={t.id}
-            className={'sp-toast sp-toast-' + t.kind}
-            role={t.kind === 'error' ? 'alert' : 'status'}
+            key={item.id}
+            className={'sp-toast sp-toast-' + item.kind}
+            role={item.kind === 'error' ? 'alert' : 'status'}
           >
-            {t.kind === 'error' ? <CircleAlert size={17} /> : <CircleCheck size={17} />}
-            <span>{t.text}</span>
+            {item.kind === 'error' ? <CircleAlert size={17} /> : <CircleCheck size={17} />}
+            <span>{item.text}</span>
             <button
               type="button"
-              aria-label="Hinweis schließen"
-              onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))}
+              aria-label={t('Hinweis schließen')}
+              onClick={() => setToasts((list) => list.filter((x) => x.id !== item.id))}
             >
               <X size={15} />
             </button>
@@ -163,11 +164,14 @@ export function PortalProviders({
   appOrigin,
   supportOrigin,
   app = 'support',
+  locale = 'de',
 }: {
   children: ReactNode;
   appOrigin: string;
   supportOrigin: string;
   app?: PortalApp;
+  /** Interface language, resolved on the server with resolvePortalLocale. */
+  locale?: PortalLocale;
 }) {
   const [client] = useState(
     () =>
@@ -178,7 +182,9 @@ export function PortalProviders({
   return (
     <QueryClientProvider client={client}>
       <PortalLinksProvider appOrigin={appOrigin} supportOrigin={supportOrigin} app={app}>
-        <SessionProvider>{children}</SessionProvider>
+        <PortalI18nProvider locale={locale}>
+          <SessionProvider>{children}</SessionProvider>
+        </PortalI18nProvider>
       </PortalLinksProvider>
     </QueryClientProvider>
   );

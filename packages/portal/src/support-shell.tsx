@@ -8,13 +8,15 @@ import {
   Lightbulb,
   Map,
   Menu as MenuIcon,
-  Sparkles,
+  Tag,
   X,
 } from 'lucide-react';
 import { APP_VERSION } from '@filmary/contracts';
 import { Logo } from './brand';
 import { PortalLink } from './links';
-import { ThemeToggle, UserMenu } from './user-menu';
+import { LanguageMenu, ThemeToggle, UserMenu } from './user-menu';
+import { portalLocaleLabels, usePortalI18n } from './i18n';
+import { portalLocales } from './locale';
 import { themeLabels, useTheme } from './theme';
 import { RestrictionBanner } from './suspended';
 import { Segmented, cx } from './ui';
@@ -24,7 +26,7 @@ const navigation = [
   { href: '/support/tickets', match: '/tickets', label: 'Meine Anfragen', icon: Inbox },
   { href: '/support/ideas', match: '/ideas', label: 'Ideen', icon: Lightbulb },
   { href: '/support/roadmap', match: '/roadmap', label: 'Roadmap', icon: Map },
-  { href: '/support/changelog', match: '/changelog', label: 'Neuigkeiten', icon: Sparkles },
+  { href: '/support/changelog', match: '/changelog', label: 'Neuigkeiten', icon: Tag },
 ];
 function active(path: string, match: string) {
   return match === '/' ? path === '/' : path === match || path.startsWith(match + '/');
@@ -34,6 +36,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   const theme = useTheme();
+  const { t, locale, setLocale } = usePortalI18n();
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
@@ -49,31 +52,34 @@ export function SupportShell({ children }: { children: ReactNode }) {
       aria-current={active(path, item.match) ? 'page' : undefined}
     >
       <item.icon size={16} />
-      {item.label}
+      {t(item.label)}
     </PortalLink>
   ));
   return (
     <div className="sp-app">
       <a className="sp-skip" href="#main">
-        Zum Inhalt springen
+        {t('Zum Inhalt springen')}
       </a>
       <header className="sp-topnav">
         <div className="sp-container sp-topnav-inner">
           <PortalLink
             href="/support"
             className="sp-brand"
-            aria-label="Filmary Support – Startseite"
+            aria-label={t('Filmary Support – Startseite')}
           >
             <Logo product="Support" />
           </PortalLink>
-          <nav className="sp-topnav-links" aria-label="Hauptnavigation">
+          <nav className="sp-topnav-links" aria-label={t('Hauptnavigation')}>
             {links}
           </nav>
           <div className="sp-topnav-actions">
             <PortalLink href="/" className="sp-btn sp-btn-ghost sp-btn-sm sp-hide-sm">
-              Zu Filmary <ArrowUpRight size={15} />
+              {t('Zu Filmary')} <ArrowUpRight size={15} />
             </PortalLink>
-            {/* On phones the theme choice lives in the menu. */}
+            {/* On phones theme and language live in the menu. */}
+            <span className="sp-hide-sm">
+              <LanguageMenu />
+            </span>
             <span className="sp-hide-sm">
               <ThemeToggle />
             </span>
@@ -81,7 +87,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="sp-icon-btn sp-menu-toggle"
-              aria-label={open ? 'Menü schließen' : 'Menü öffnen'}
+              aria-label={open ? t('Menü schließen') : t('Menü öffnen')}
               aria-expanded={open}
               aria-controls="sp-mobile-nav"
               onClick={() => setOpen(!open)}
@@ -91,20 +97,32 @@ export function SupportShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         {open && (
-          <nav id="sp-mobile-nav" className="sp-mobile-nav" aria-label="Mobile Navigation">
+          <nav id="sp-mobile-nav" className="sp-mobile-nav" aria-label={t('Mobile Navigation')}>
             {links}
             <PortalLink href="/" className="sp-nav-link">
-              <ArrowUpRight size={16} /> Zu Filmary
+              <ArrowUpRight size={16} /> {t('Zu Filmary')}
             </PortalLink>
             <div className="sp-mobile-theme">
-              <span>Darstellung</span>
+              <span>{t('Darstellung')}</span>
               <Segmented
-                label="Darstellung"
+                label={t('Darstellung')}
                 value={theme.preference}
                 onChange={(value) => theme.set(value)}
                 options={(['system', 'light', 'dark'] as const).map((value) => ({
                   value,
-                  label: themeLabels[value],
+                  label: t(themeLabels[value]),
+                }))}
+              />
+            </div>
+            <div className="sp-mobile-theme">
+              <span>{t('Sprache')}</span>
+              <Segmented
+                label={t('Sprache')}
+                value={locale}
+                onChange={setLocale}
+                options={portalLocales.map((value) => ({
+                  value,
+                  label: portalLocaleLabels[value],
                 }))}
               />
             </div>
@@ -119,31 +137,31 @@ export function SupportShell({ children }: { children: ReactNode }) {
         <div className="sp-container sp-footer-grid">
           <div className="sp-footer-brand">
             <Logo product="Support" />
-            <p>Hilfe, Ideen und Neuigkeiten rund um Filmary. Mit deinem Filmary-Konto.</p>
+            <p>{t('Hilfe, Ideen und Neuigkeiten rund um Filmary. Mit deinem Filmary-Konto.')}</p>
           </div>
           <div>
-            <h2>Hilfe</h2>
-            <PortalLink href="/support">Häufige Fragen</PortalLink>
-            <PortalLink href="/support/tickets/new">Anfrage stellen</PortalLink>
-            <PortalLink href="/support/report">Profil melden</PortalLink>
+            <h2>{t('Hilfe')}</h2>
+            <PortalLink href="/support">{t('Häufige Fragen')}</PortalLink>
+            <PortalLink href="/support/tickets/new">{t('Anfrage stellen')}</PortalLink>
+            <PortalLink href="/support/report">{t('Profil melden')}</PortalLink>
           </div>
           <div>
-            <h2>Mitgestalten</h2>
-            <PortalLink href="/support/ideas">Ideen & Abstimmungen</PortalLink>
-            <PortalLink href="/support/roadmap">Roadmap</PortalLink>
-            <PortalLink href="/support/changelog">Versionshinweise</PortalLink>
+            <h2>{t('Mitgestalten')}</h2>
+            <PortalLink href="/support/ideas">{t('Ideen & Abstimmungen')}</PortalLink>
+            <PortalLink href="/support/roadmap">{t('Roadmap')}</PortalLink>
+            <PortalLink href="/support/changelog">{t('Versionshinweise')}</PortalLink>
           </div>
           <div>
             <h2>Filmary</h2>
-            <PortalLink href="/">Zur App</PortalLink>
-            <PortalLink href="/guidelines">Community-Richtlinien</PortalLink>
-            <PortalLink href="/privacy">Datenschutz</PortalLink>
+            <PortalLink href="/">{t('Zur App')}</PortalLink>
+            <PortalLink href="/guidelines">{t('Community-Richtlinien')}</PortalLink>
+            <PortalLink href="/privacy">{t('Datenschutz')}</PortalLink>
           </div>
         </div>
         <div className="sp-container sp-footer-bottom">
           <span>© {new Date().getFullYear()} Filmary</span>
           <PortalLink href="/support/changelog" className="sp-version-chip">
-            Version {APP_VERSION}
+            {t('Version {version}', { version: APP_VERSION })}
           </PortalLink>
         </div>
       </footer>

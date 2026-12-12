@@ -34,10 +34,23 @@ export type RefRecord = {
   images?: ImageRow[];
 };
 /** Versioned same-origin URL so browsers may cache images until they change. */
+/**
+ * Image responses are cached as immutable. Raise this when their headers change (r2: the
+ * support host may embed them, Cross-Origin-Resource-Policy same-site), so browsers do not
+ * keep using an older cached answer.
+ */
+const imageRevision = 'r2';
 export function imageUrl(userId: string, images: ImageRow[] | undefined, kind: ImageRow['kind']) {
   const row = images?.find((image) => image.kind === kind);
   return row
-    ? '/api/users/' + userId + '/images/' + kind.toLowerCase() + '?v=' + row.version
+    ? '/api/users/' +
+        userId +
+        '/images/' +
+        kind.toLowerCase() +
+        '?v=' +
+        row.version +
+        '&' +
+        imageRevision
     : null;
 }
 /** Stored profile colour: a palette name or an own #rrggbb colour, otherwise the default. */

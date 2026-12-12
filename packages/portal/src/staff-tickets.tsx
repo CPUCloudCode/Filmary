@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { TicketBoardView } from './board';
+import { useT } from './i18n';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -7,10 +9,15 @@ import {
   CircleCheck,
   Flag,
   Inbox,
+  Layers,
   Lightbulb,
+  List,
   Map,
   Search,
+  SquareKanban,
   Users,
+  CircleDot,
+  Trash2,
 } from 'lucide-react';
 import {
   ticketPriorities,
@@ -51,7 +58,26 @@ function useDebounced<T>(value: T, ms = 300) {
 }
 
 type Scope = 'all' | 'assigned' | 'watching' | 'unassigned';
+type View = 'list' | 'board';
+/** List or board, remembered per queue in this browser. */
+function useView(key: string) {
+  const [view, setView] = useState<View>('list');
+  useEffect(() => {
+    if (localStorage.getItem(key) === 'board') setView('board');
+  }, [key]);
+  return [
+    view,
+    (next: View) => {
+      localStorage.setItem(key, next);
+      setView(next);
+    },
+  ] as const;
+}
 export function StaffTicketQueue({ reports = false }: { reports?: boolean }) {
+  const t = useT();
+  const [view, setView] = useView(
+    reports ? 'filmary.staff.reports.view' : 'filmary.staff.tickets.view',
+  );
   const [scope, setScope] = useState<Scope>('all');
   const [status, setStatus] = useState('ACTIVE');
   const [priority, setPriority] = useState('');
@@ -77,98 +103,129 @@ export function StaffTicketQueue({ reports = false }: { reports?: boolean }) {
   return (
     <>
       <PageHeader
-        eyebrow={reports ? 'Moderation' : 'Support'}
-        title={reports ? 'Meldungen' : 'Tickets'}
-        description={
+        eyebrow={reports ? t('Moderation') : t('Support')}
+        title={reports ? t('Meldungen') : t('Tickets')}
+        description={t(
           reports
             ? 'Gemeldete Profile, Beiträge, Kommentare und Rezensionen. Du siehst die Meldungen, die zu deiner Rolle gehören.'
-            : 'Anfragen übernehmen, beantworten und nachvollziehbar abschließen.'
+            : 'Anfragen übernehmen, beantworten und nachvollziehbar abschließen.',
+        )}
+        actions={
+          <Segmented
+            label={t('Ansicht')}
+            value={view}
+            onChange={setView}
+            options={[
+              {
+                value: 'list',
+                label: (
+                  <>
+                    <List size={15} /> {t('Liste')}
+                  </>
+                ),
+              },
+              {
+                value: 'board',
+                label: (
+                  <>
+                    <SquareKanban size={15} /> {t('Board')}
+                  </>
+                ),
+              },
+            ]}
+          />
         }
       />
-      <div className="sp-toolbar is-wrap">
-        <Segmented
-          label="Zuständigkeit"
-          value={scope}
-          onChange={setScope}
-          options={[
-            { value: 'all', label: 'Alle' },
-            { value: 'assigned', label: 'Mir zugewiesen' },
-            { value: 'watching', label: 'Beobachtet' },
-            { value: 'unassigned', label: 'Nicht zugewiesen' },
-          ]}
-        />
-        <div className="sp-toolbar-fields">
-          <label className="sp-search">
-            <Search size={16} />
-            <input
-              type="search"
-              aria-label={reports ? 'Meldungen durchsuchen' : 'Tickets durchsuchen'}
-              placeholder="Titel oder Nummer …"
-              value={search}
-              maxLength={160}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          <Dropdown
-            label="Status"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: 'ACTIVE', label: 'Aktiv' },
-              { value: '', label: 'Alle Status' },
-              ...ticketStatuses.map((s) => ({
-                value: s,
-                label: ticketStatusLabels[s],
-                icon: <ToneDot tone={toneOfTicket(s)} />,
-              })),
-            ]}
-          />
-          <Dropdown
-            label="Priorität"
-            value={priority}
-            onChange={setPriority}
-            options={[
-              { value: '', label: 'Alle Prioritäten' },
-              ...ticketPriorities.map((p) => ({
-                value: p,
-                label: ticketPriorityLabels[p],
-                icon: <PriorityIcon priority={p} />,
-              })),
-            ]}
-          />
-        </div>
-      </div>
-      {query.isPending ? (
-        <Loading />
-      ) : query.isError ? (
-        <ErrorState error={query.error} retry={() => void query.refetch()} />
-      ) : !query.data.items.length ? (
-        <EmptyState
-          icon={<CircleCheck size={22} />}
-          title="Hier ist alles erledigt."
-          text="Keine Vorgänge für diese Filter."
-        />
+      {view === 'board' ? (
+        <TicketBoardView reports={reports} />
       ) : (
         <>
-          <div className="sp-list sp-card sp-table">
-            <div className="sp-table-head" aria-hidden="true">
-              <span>Nr.</span>
-              <span>Vorgang</span>
-              <span>Status</span>
-              <span>Priorität</span>
-              <span>Bearbeiter</span>
-            </div>
-            {query.data.items.map((t) => (
-              <TicketRow
-                key={t.id}
-                ticket={t}
-                staff
-                href={(reports ? '/staff/reports/' : '/staff/tickets/') + t.id}
-                viewers={<Viewers people={viewersOf({ ticketId: t.id })} />}
+          <div className="sp-toolbar is-wrap">
+            <Segmented
+              label={t('Zuständigkeit')}
+              value={scope}
+              onChange={setScope}
+              options={[
+                { value: 'all', label: t('Alle') },
+                { value: 'assigned', label: t('Mir zugewiesen') },
+                { value: 'watching', label: t('Beobachtet') },
+                { value: 'unassigned', label: t('Nicht zugewiesen') },
+              ]}
+            />
+            <div className="sp-toolbar-fields">
+              <label className="sp-search">
+                <Search size={16} />
+                <input
+                  type="search"
+                  aria-label={reports ? t('Meldungen durchsuchen') : t('Tickets durchsuchen')}
+                  placeholder={t('Titel oder Nummer …')}
+                  value={search}
+                  maxLength={160}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </label>
+              <Dropdown
+                label={t('Status')}
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: 'ACTIVE', label: t('Aktiv'), icon: <CircleDot size={15} /> },
+                  { value: '', label: t('Alle Status'), icon: <Layers size={15} /> },
+                  ...ticketStatuses.map((s) => ({
+                    value: s,
+                    label: t(ticketStatusLabels[s]),
+                    icon: <ToneDot tone={toneOfTicket(s)} />,
+                  })),
+                ]}
               />
-            ))}
+              <Dropdown
+                label={t('Priorität')}
+                value={priority}
+                onChange={setPriority}
+                options={[
+                  { value: '', label: t('Alle Prioritäten'), icon: <Layers size={15} /> },
+                  ...ticketPriorities.map((p) => ({
+                    value: p,
+                    label: t(ticketPriorityLabels[p]),
+                    icon: <PriorityIcon priority={p} />,
+                  })),
+                ]}
+              />
+            </div>
           </div>
-          <Pager page={page} more={query.data.hasMore} change={setPage} />
+          {query.isPending ? (
+            <Loading />
+          ) : query.isError ? (
+            <ErrorState error={query.error} retry={() => void query.refetch()} />
+          ) : !query.data.items.length ? (
+            <EmptyState
+              icon={<CircleCheck size={22} />}
+              title={t('Hier ist alles erledigt.')}
+              text={t('Keine Vorgänge für diese Filter.')}
+            />
+          ) : (
+            <>
+              <div className="sp-list sp-card sp-table">
+                <div className="sp-table-head" aria-hidden="true">
+                  <span>{t('Nr.')}</span>
+                  <span>{t('Vorgang')}</span>
+                  <span>{t('Status')}</span>
+                  <span>{t('Priorität')}</span>
+                  <span>{t('Bearbeiter')}</span>
+                </div>
+                {query.data.items.map((t) => (
+                  <TicketRow
+                    key={t.id}
+                    ticket={t}
+                    staff
+                    href={(reports ? '/staff/reports/' : '/staff/tickets/') + t.id}
+                    viewers={<Viewers people={viewersOf({ ticketId: t.id })} />}
+                  />
+                ))}
+              </div>
+              <Pager page={page} more={query.data.hasMore} change={setPage} />
+            </>
+          )}
         </>
       )}
     </>
@@ -202,18 +259,19 @@ function Stat({
 
 export function StaffDashboard() {
   const { session } = useSupport();
+  const t = useT();
   const staff = useStaff();
   const overview = useStaffOverview();
   const o = overview.data;
   const first = session.user?.displayName.split(' ')[0] ?? '';
   const hour = new Date().getHours();
-  const greeting = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
+  const greeting = t(hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend');
   return (
     <>
       <PageHeader
-        eyebrow="Übersicht"
+        eyebrow={t('Übersicht')}
         title={greeting + (first ? ', ' + first : '')}
-        description="Was gerade ansteht – passend zu deinen Rollen."
+        description={t('Was gerade ansteht – passend zu deinen Rollen.')}
       />
       {overview.isPending ? (
         <Loading />
@@ -225,56 +283,69 @@ export function StaffDashboard() {
             {o!.tickets && (
               <Stat
                 icon={Inbox}
-                label="Offene Tickets"
+                label={t('Offene Tickets')}
                 value={o!.tickets.open}
-                hint={o!.tickets.unassigned + ' nicht zugewiesen'}
+                hint={t('{count} nicht zugewiesen', { count: o!.tickets.unassigned })}
                 href="/staff/tickets"
               />
             )}
             {o!.reports && (
               <Stat
                 icon={Flag}
-                label="Offene Meldungen"
+                label={t('Offene Meldungen')}
                 value={o!.reports.open}
-                hint={o!.reports.unassigned + ' nicht zugewiesen'}
+                hint={t('{count} nicht zugewiesen', { count: o!.reports.unassigned })}
                 href="/staff/reports"
               />
             )}
             {o!.ideas && (
               <Stat
                 icon={Lightbulb}
-                label="Ideen in Prüfung"
+                label={t('Ideen in Prüfung')}
                 value={o!.ideas.review}
-                hint={o!.ideas.total + ' Ideen insgesamt'}
-                href="/staff/ideas"
+                hint={
+                  o!.ideas.candidates
+                    ? t('{count} Roadmap-Kandidaten', { count: o!.ideas.candidates })
+                    : t('{count} Ideen insgesamt', { count: o!.ideas.total })
+                }
+                href={o!.ideas.candidates ? '/staff/ideas?candidates=1' : '/staff/ideas'}
               />
             )}
             {o!.roadmap && (
               <Stat
                 icon={Map}
-                label="Roadmap-Einträge"
+                label={t('Roadmap-Einträge')}
                 value={o!.roadmap.published}
-                hint={o!.roadmap.drafts + ' Entwürfe'}
+                hint={t('{count} Entwürfe', { count: o!.roadmap.drafts })}
                 href="/staff/roadmap"
               />
             )}
             {o!.faqs && (
               <Stat
                 icon={BookOpen}
-                label="FAQ veröffentlicht"
+                label={t('FAQ veröffentlicht')}
                 value={o!.faqs.published}
-                hint={o!.faqs.drafts + ' Entwürfe'}
+                hint={t('{count} Entwürfe', { count: o!.faqs.drafts })}
                 href="/staff/faq"
               />
             )}
+            {!!o!.deletions && (
+              <Stat
+                icon={Trash2}
+                label={t('Offene Löschanträge')}
+                value={o!.deletions}
+                hint={t('Warten auf deine Entscheidung')}
+                href={o!.faqs ? '/staff/faq' : '/staff/roadmap'}
+              />
+            )}
             {o!.team !== null && (
-              <Stat icon={Users} label="Teammitglieder" value={o!.team} href="/staff/team" />
+              <Stat icon={Users} label={t('Teammitglieder')} value={o!.team} href="/staff/team" />
             )}
           </div>
           <section className="sp-section">
             <div className="sp-section-head">
               <h2>
-                <i className="sp-online-dot" aria-hidden="true" /> Gerade im Panel
+                <i className="sp-online-dot" aria-hidden="true" /> {t('Gerade im Panel')}
               </h2>
             </div>
             <OnlineTeam />
@@ -282,12 +353,12 @@ export function StaffDashboard() {
           {(o!.tickets || o!.reports) && (
             <section className="sp-section">
               <div className="sp-section-head">
-                <h2>Dir zugewiesen</h2>
+                <h2>{t('Dir zugewiesen')}</h2>
                 <PortalLink
                   href={o!.tickets ? '/staff/tickets' : '/staff/reports'}
                   className="sp-link-btn"
                 >
-                  Zur Queue <ArrowRight size={14} />
+                  {t('Zur Queue')} <ArrowRight size={14} />
                 </PortalLink>
               </div>
               {o!.assigned.length ? (
@@ -305,23 +376,23 @@ export function StaffDashboard() {
                 <EmptyState
                   compact
                   icon={<CircleCheck size={20} />}
-                  title="Nichts offen für dich."
-                  text={
+                  title={t('Nichts offen für dich.')}
+                  text={t(
                     (o!.tickets?.unassigned ?? 0) + (o!.reports?.unassigned ?? 0) > 0
                       ? 'In der Queue warten nicht zugewiesene Vorgänge.'
-                      : 'Gerade wartet nichts auf dich.'
-                  }
+                      : 'Gerade wartet nichts auf dich.',
+                  )}
                 />
               )}
             </section>
           )}
           <section className="sp-section">
             <div className="sp-section-head">
-              <h2>Dein Zugang</h2>
+              <h2>{t('Dein Zugang')}</h2>
             </div>
             <div className="sp-card sp-rights">
               <div>
-                <span>Rollen</span>
+                <span>{t('Rollen')}</span>
                 {staff.owner && <RoleBadge role="OWNER" />}
                 {staff.roles
                   .filter((r) => !(staff.owner && r === 'ADMIN'))
@@ -330,17 +401,18 @@ export function StaffDashboard() {
                   ))}
               </div>
               <div>
-                <span>Bereiche</span>
+                <span>{t('Bereiche')}</span>
                 {staff.permissions.map((p) => (
                   <span key={p} className="sp-chip">
-                    {permissionLabels[p]}
+                    {t(permissionLabels[p])}
                   </span>
                 ))}
               </div>
               {staff.owner && (
                 <p className="sp-muted sp-small">
-                  Die Admin-Bindung deines Kontos ist geschützt und kann nicht im Panel geändert
-                  werden.
+                  {t(
+                    'Die Admin-Bindung deines Kontos ist geschützt und kann nicht im Panel geändert werden.',
+                  )}
                 </p>
               )}
             </div>

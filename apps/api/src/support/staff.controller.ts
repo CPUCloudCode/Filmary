@@ -20,7 +20,6 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
 import {
-  faqInput,
   effectiveStaffRoles,
   ideaUpdateInput,
   permissionsFor,
@@ -37,11 +36,20 @@ import {
   ticketWatcherInput,
   staffPresenceInput,
   manualSanctionInput,
+  auditPageInput,
+  IDEA_CANDIDATE_SCORE,
+  roadmapOrderInput,
+  ticketBoardInput,
+  ticketStatuses,
+  type StaffAuditEntry,
+  type StaffAuditSubject,
   type StaffIdentity,
   type StaffMember,
   type StaffOverview,
+  type TicketBoard,
 } from '@filmary/contracts';
 import { Prisma } from '@filmary/database';
+import { StaffDeletions } from './deletions.js';
 import {
   parse,
   personSelect,
@@ -49,13 +57,18 @@ import {
   sanctionInclude,
   SupportService,
   ticketInclude,
+  ticketTitle,
+  toPerson,
   uuid,
 } from './support.service.js';
 
 @ApiTags('Staff')
 @Controller('staff')
 export class StaffController {
-  constructor(@Inject(SupportService) private readonly support: SupportService) {}
+  constructor(
+    @Inject(SupportService) private readonly support: SupportService,
+    @Inject(StaffDeletions) private readonly deletions: StaffDeletions,
+  ) {}
   @Get('me') me(@Req() req: Request) {
     return this.support.staff(req);
   }
@@ -104,6 +117,7 @@ export class StaffController {
       reportsUnassigned,
       review,
       ideas,
+      candidates,
       roadmap,
       faqs,
       team,
@@ -117,6 +131,13 @@ export class StaffController {
       reports ? tickets({ kind: 'REPORT', assigneeId: null }) : 0,
       can('ideas') ? db.improvementIdea.count({ where: { hiddenAt: null, status: 'REVIEW' } }) : 0,
       can('ideas') ? db.improvementIdea.count({ where: { hiddenAt: null } }) : 0,
+      can('ideas')
+        ? db.$queryRaw<{ count: bigint }[]>`
+            SELECT count(*) AS count FROM "ImprovementIdea" i
+            WHERE i."hiddenAt" IS NULL AND i."status" = 'REVIEW'
+              AND COALESCE((SELECT sum(v."value") FROM "ImprovementVote" v WHERE v."ideaId" = i."id"), 0)
+                >= ${IDEA_CANDIDATE_SCORE}`.then((rows) => Number(rows[0]?.count ?? 0))
+        : 0,
       can('roadmap') ? db.roadmapItem.groupBy({ by: ['published'], _count: true }) : [],
       can('content') ? db.supportFaq.groupBy({ by: ['published'], _count: true }) : [],
       can('team')
@@ -144,9 +165,10 @@ export class StaffController {
         ? { open: supportOpen, unassigned: supportUnassigned, assigned: assignedCount, watching }
         : null,
       reports: reports ? { open: reportsOpen, unassigned: reportsUnassigned } : null,
-      ideas: can('ideas') ? { review, total: ideas } : null,
+      ideas: can('ideas') ? { review, total: ideas, candidates } : null,
       roadmap: can('roadmap') ? split(roadmap) : null,
       faqs: can('content') ? split(faqs) : null,
+      deletions: await this.deletions.openCount(actor),
       team: can('team') ? team : null,
       assigned: assigned.map((r) => this.support.serialize(r, actor.userId, true)),
     };
@@ -166,18 +188,15 @@ export class StaffController {
     });
     return rows.map((row) => this.member(row));
   }
-  private member(row: {
-    id: string;
-    username: string;
-    displayName: string;
-    staffRoles: string[];
-    staffRealmRoles: string[];
-    staffOwnership: unknown;
-  }): StaffMember {
+  private member(
+    row: Parameters<typeof toPerson>[0] & {
+      staffRoles: string[];
+      staffRealmRoles: string[];
+      staffOwnership: unknown;
+    },
+  ): StaffMember {
     return {
-      id: row.id,
-      username: row.username,
-      displayName: row.displayName,
+      ...toPerson(row),
       roles: row.staffRoles.filter((role): role is StaffMember['roles'][number] =>
         staffRoles.some((known) => known === role),
       ),
@@ -267,8 +286,20 @@ export class StaffController {
   ) {
     const { row, session, identity } = await this.support.ticket(req, id, true);
     const { version, ...input } = parse(ticketUpdateInput, body);
-    if (row.targetKind === 'BOOK_PROPOSAL' && input.status && input.status !== row.status)
-      throw new BadRequestException('Der Status folgt der Prüfung des Buchvorschlags in Filmary.');
+    // A proposal ticket mirrors the review in Filmary. Only once the proposal is gone can the
+    // team close it by hand.
+    if (row.targetKind === 'BOOK_PROPOSAL' && input.status && input.status !== row.status) {
+      const proposal = row.targetId
+        ? await this.support.db.bookContribution.findUnique({
+            where: { id: row.targetId },
+            select: { id: true },
+          })
+        : null;
+      if (proposal)
+        throw new BadRequestException(
+          'Der Status folgt der Prüfung des Buchvorschlags in Filmary.',
+        );
+    }
     let assigneeLabel = 'Nicht zugewiesen';
     if (
       row.kind === 'REPORT' &&
@@ -495,51 +526,109 @@ export class StaffController {
     });
     return { ok: true };
   }
-  @Get('faqs') async faqs(@Req() req: Request) {
-    await this.support.staff(req, 'content');
-    return this.support.db.supportFaq.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }] });
-  }
-  @Post('faqs') async createFaq(@Req() req: Request, @Body() body: unknown) {
-    const actor = await this.support.staff(req, 'content');
-    const input = parse(faqInput, body);
-    return this.support.db.$transaction(async (tx) => {
-      const row = await tx.supportFaq.create({ data: input });
-      await this.support.audit(tx, actor.userId, 'faq.create', row.id, input);
-      return row;
-    });
-  }
-  @Put('faqs/:id') async updateFaq(
-    @Req() req: Request,
-    @Param('id') id: string,
-    @Body() body: unknown,
-  ) {
-    const actor = await this.support.staff(req, 'content');
-    const input = parse(faqInput, body);
-    return this.support.db.$transaction(async (tx) => {
-      const row = await tx.supportFaq.update({ where: { id: uuid(id) }, data: input });
-      await this.support.audit(tx, actor.userId, 'faq.update', row.id, input);
-      return row;
-    });
-  }
-  @Delete('faqs/:id') @HttpCode(204) async deleteFaq(@Req() req: Request, @Param('id') id: string) {
-    const actor = await this.support.staff(req, 'content');
-    await this.support.db.$transaction(async (tx) => {
-      await tx.supportFaq.delete({ where: { id: uuid(id) } });
-      await this.support.audit(tx, actor.userId, 'faq.delete', id);
-    });
-  }
   @Get('roadmap') async roadmap(@Req() req: Request) {
-    await this.support.staff(req, 'roadmap');
-    return this.support.db.roadmapItem.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }] });
+    const actor = await this.support.staff(req, 'roadmap');
+    const [items, creators] = await Promise.all([
+      this.support.roadmapItems({}),
+      this.support.db.roadmapItem.findMany({
+        select: { id: true, createdById: true, createdBy: { select: personSelect } },
+      }),
+    ]);
+    const byId = new Map(
+      creators.map((c) => [c.id, { creatorId: c.createdById, creator: c.createdBy }]),
+    );
+    const pending = await this.deletions.pendingFor(actor, 'ROADMAP', byId);
+    return items.map((item) => {
+      const creator = byId.get(item.id);
+      return {
+        ...item,
+        createdBy: toPerson(creator?.creator ?? null),
+        deleteMode: this.deletions.mode(actor, creator?.creatorId ?? null),
+        pendingDeletion: pending.get(item.id) ?? null,
+      };
+    });
+  }
+  /**
+   * A published roadmap entry carries its community idea along: the idea's public status
+   * follows the entry (planned, in development, live), so voters see where it stands.
+   */
+  private async followIdea(
+    tx: Prisma.TransactionClient,
+    actorId: string,
+    item: { ideaId: string | null; status: string; published: boolean },
+  ) {
+    if (!item.ideaId || !item.published) return;
+    const idea = await tx.improvementIdea.findUnique({ where: { id: item.ideaId } });
+    if (!idea || idea.status === item.status) return;
+    await tx.improvementIdea.update({
+      where: { id: idea.id },
+      data: {
+        status: item.status,
+        version: { increment: 1 },
+        ...(['ACCEPTED', 'DEVELOPING', 'LIVE'].includes(item.status) && !idea.acceptedAt
+          ? { acceptedAt: new Date() }
+          : {}),
+      },
+    });
+    await this.support.audit(tx, actorId, 'idea.status', idea.id, {
+      before: idea.status,
+      status: item.status,
+      title: idea.title,
+      via: 'roadmap',
+    });
   }
   @Post('roadmap') async createRoadmap(@Req() req: Request, @Body() body: unknown) {
     const actor = await this.support.staff(req, 'roadmap');
     const input = parse(roadmapItemInput, body);
     return this.support.db.$transaction(async (tx) => {
-      const row = await tx.roadmapItem.create({ data: input });
-      await this.support.audit(tx, actor.userId, 'roadmap.create', row.id, input);
+      const last = await tx.roadmapItem.aggregate({
+        where: { status: input.status },
+        _max: { position: true },
+      });
+      const position = input.position ?? Math.min(10000, (last._max.position ?? 0) + 10);
+      const row = await tx.roadmapItem.create({
+        data: { ...input, position, createdById: actor.userId },
+      });
+      await this.support.audit(tx, actor.userId, 'roadmap.create', row.id, { ...input, position });
+      await this.followIdea(tx, actor.userId, row);
       return row;
     });
+  }
+  @Put('roadmap/order') async orderRoadmap(@Req() req: Request, @Body() body: unknown) {
+    const actor = await this.support.staff(req, 'roadmap');
+    const { items } = parse(roadmapOrderInput, body);
+    await this.support.db.$transaction(async (tx) => {
+      const rows = await tx.roadmapItem.findMany({ where: { id: { in: items.map((i) => i.id) } } });
+      if (rows.length !== items.length)
+        throw new NotFoundException('Ein Eintrag existiert nicht mehr.');
+      const index: Record<string, number> = {};
+      let changed = 0;
+      for (const item of items) {
+        const position = (index[item.status] = (index[item.status] ?? 0) + 1) * 10;
+        const before = rows.find((r) => r.id === item.id)!;
+        if (before.position === position && before.status === item.status) continue;
+        changed++;
+        const row = await tx.roadmapItem.update({
+          where: { id: item.id },
+          data: { position, status: item.status },
+        });
+        if (before.status !== item.status) {
+          await this.support.audit(tx, actor.userId, 'roadmap.update', row.id, {
+            title: row.title,
+            before: before.status,
+            status: row.status,
+            changed: ['status'],
+          });
+          await this.followIdea(tx, actor.userId, row);
+        }
+      }
+      if (changed)
+        await this.support.audit(tx, actor.userId, 'roadmap.reorder', 'roadmap', {
+          moved: changed,
+          order: items.map((item) => rows.find((r) => r.id === item.id)!.title),
+        });
+    });
+    return { ok: true };
   }
   @Put('roadmap/:id') async updateRoadmap(
     @Req() req: Request,
@@ -549,30 +638,255 @@ export class StaffController {
     const actor = await this.support.staff(req, 'roadmap');
     const input = parse(roadmapItemInput, body);
     return this.support.db.$transaction(async (tx) => {
-      const row = await tx.roadmapItem.update({ where: { id: uuid(id) }, data: input });
-      await this.support.audit(tx, actor.userId, 'roadmap.update', row.id, input);
+      const before = await tx.roadmapItem.findUnique({ where: { id: uuid(id) } });
+      if (!before) throw new NotFoundException('Eintrag nicht gefunden.');
+      const row = await tx.roadmapItem.update({
+        where: { id: before.id },
+        data: { ...input, position: input.position ?? before.position },
+      });
+      await this.support.audit(tx, actor.userId, 'roadmap.update', row.id, {
+        ...input,
+        before: before.status,
+        changed: (['title', 'body', 'status', 'published', 'ideaId'] as const).filter(
+          (key) => before[key] !== row[key],
+        ),
+      });
+      await this.followIdea(tx, actor.userId, row);
       return row;
     });
   }
-  @Delete('roadmap/:id') @HttpCode(204) async deleteRoadmap(
-    @Req() req: Request,
-    @Param('id') id: string,
-  ) {
+  @Delete('roadmap/:id') async deleteRoadmap(@Req() req: Request, @Param('id') id: string) {
     const actor = await this.support.staff(req, 'roadmap');
-    await this.support.db.$transaction(async (tx) => {
-      await tx.roadmapItem.delete({ where: { id: uuid(id) } });
-      await this.support.audit(tx, actor.userId, 'roadmap.delete', id);
-    });
+    return this.deletions.remove(actor, { kind: 'ROADMAP', targetId: uuid(id), reason: '' });
+  }
+  /** Tickets by status for the board view; finished columns only show the last two weeks. */
+  @Get('board') async board(@Req() req: Request, @Query() query: unknown): Promise<TicketBoard> {
+    const actor = await this.support.staff(req);
+    const input = parse(ticketBoardInput, query);
+    const scopes = this.scopes(actor).filter((scope) => scope.kind === input.kind);
+    if (!scopes.length) throw new ForbiddenException('Kein Zugriff auf diese Vorgänge.');
+    const recent = new Date(Date.now() - 14 * 86400_000);
+    const base: Prisma.SupportTicketWhereInput = {
+      AND: [{ OR: scopes }],
+      ...(input.scope === 'mine' ? { assigneeId: actor.userId } : {}),
+      ...(input.priority ? { priority: input.priority } : {}),
+    };
+    const columns = await Promise.all(
+      ticketStatuses.map(async (status) => {
+        const where: Prisma.SupportTicketWhereInput = {
+          ...base,
+          status,
+          ...(['RESOLVED', 'CLOSED'].includes(status) ? { updatedAt: { gte: recent } } : {}),
+        };
+        const [rows, total] = await Promise.all([
+          this.support.db.supportTicket.findMany({
+            where,
+            include: ticketInclude,
+            orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+            take: 50,
+          }),
+          this.support.db.supportTicket.count({ where }),
+        ]);
+        return {
+          status,
+          total,
+          items: rows.map((r) => this.support.serialize(r, actor.userId, true)),
+        };
+      }),
+    );
+    const proposals = columns.flatMap((c) =>
+      c.items.flatMap((item) => (item.targetKind === 'BOOK_PROPOSAL' ? [item] : [])),
+    );
+    const existing = proposals.length
+      ? await this.support.db.supportTicket.findMany({
+          where: { id: { in: proposals.map((p) => p.id) } },
+          select: { id: true, targetId: true },
+        })
+      : [];
+    const alive = new Set(
+      (
+        await this.support.db.bookContribution.findMany({
+          where: { id: { in: existing.flatMap((t) => (t.targetId ? [t.targetId] : [])) } },
+          select: { id: true },
+        })
+      ).map((c) => c.id),
+    );
+    return {
+      columns,
+      locked: existing.filter((t) => t.targetId && alive.has(t.targetId)).map((t) => t.id),
+    };
   }
   @Get('audit') async audit(@Req() req: Request, @Query() query: unknown) {
     await this.support.staff(req, 'audit');
-    const { page } = parse(supportPageInput, query);
-    const items = await this.support.db.staffAudit.findMany({
-      include: { actor: { select: personSelect } },
+    const { page, area } = parse(auditPageInput, query);
+    const rows = await this.support.db.staffAudit.findMany({
+      where: area ? { action: { startsWith: area + '.' } } : {},
+      include: {
+        actor: {
+          select: {
+            ...personSelect,
+            staffRoles: true,
+            staffRealmRoles: true,
+            staffOwnership: true,
+          },
+        },
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 51,
       skip: (page - 1) * 50,
     });
-    return { items: items.slice(0, 50), page, hasMore: items.length > 50 };
+    const items = rows.slice(0, 50);
+    const subjects = await this.auditSubjects(items);
+    return {
+      items: items.map((row): StaffAuditEntry => ({
+        id: row.id,
+        action: row.action,
+        target: row.target,
+        detail: row.detail,
+        actor: row.actor
+          ? {
+              ...toPerson(row.actor),
+              roles: effectiveStaffRoles(row.actor.staffRoles, row.actor.staffRealmRoles),
+              owner: !!row.actor.staffOwnership,
+            }
+          : null,
+        createdAt: row.createdAt.toISOString(),
+        subject: subjects.get(row.id) ?? null,
+        ticket: (() => {
+          const ticketId = (row.detail as { ticketId?: unknown } | null)?.ticketId;
+          return typeof ticketId === 'string' ? (subjects.get('ticket:' + ticketId) ?? null) : null;
+        })(),
+        assignee: (() => {
+          const assigneeId = (row.detail as { assigneeId?: unknown } | null)?.assigneeId;
+          return typeof assigneeId === 'string'
+            ? (subjects.get('user:' + assigneeId) ?? {
+                kind: 'user',
+                label: 'Gelöschtes Konto',
+                href: null,
+              })
+            : null;
+        })(),
+      })),
+      page,
+      hasMore: rows.length > 50,
+    };
+  }
+  /**
+   * Readable names and links for audit targets: the ticket number, the idea or entry title or
+   * the account handle. Deleted targets fall back to what the entry itself recorded.
+   */
+  private async auditSubjects(
+    rows: { id: string; action: string; target: string; detail: unknown }[],
+  ) {
+    const ids = (prefixes: string[]) => [
+      ...new Set(
+        rows
+          .filter((r) => prefixes.some((p) => r.action.startsWith(p)))
+          .map((r) => r.target)
+          .filter((t) => z.uuid().safeParse(t).success),
+      ),
+    ];
+    const linkedTickets = rows.flatMap((r) => {
+      const ticketId = (r.detail as { ticketId?: unknown } | null)?.ticketId;
+      return typeof ticketId === 'string' && z.uuid().safeParse(ticketId).success ? [ticketId] : [];
+    });
+    const assignees = rows.flatMap((r) => {
+      const assigneeId = (r.detail as { assigneeId?: unknown } | null)?.assigneeId;
+      return typeof assigneeId === 'string' && z.uuid().safeParse(assigneeId).success
+        ? [assigneeId]
+        : [];
+    });
+    const db = this.support.db;
+    const [tickets, users, ideas, faqs, categories, roadmap] = await Promise.all([
+      db.supportTicket.findMany({
+        where: { id: { in: [...new Set([...ids(['ticket.', 'report.']), ...linkedTickets])] } },
+        select: { id: true, number: true, title: true, kind: true, targetKind: true },
+      }),
+      db.user.findMany({
+        where: { id: { in: [...new Set([...ids(['team.', 'user.']), ...assignees])] } },
+        select: { id: true, username: true },
+      }),
+      db.improvementIdea.findMany({
+        where: { id: { in: ids(['idea.']) } },
+        select: { id: true, title: true },
+      }),
+      db.supportFaq.findMany({
+        where: { id: { in: ids(['faq.']) } },
+        select: { id: true, question: true },
+      }),
+      db.supportFaqCategory.findMany({
+        where: { id: { in: ids(['faq.']) } },
+        select: { id: true, name: true },
+      }),
+      db.roadmapItem.findMany({
+        where: { id: { in: ids(['roadmap.']) } },
+        select: { id: true, title: true },
+      }),
+    ]);
+    const ticketSubject = (t: (typeof tickets)[number]): StaffAuditSubject => ({
+      kind: 'ticket',
+      label: 'REL-' + t.number + ' · ' + ticketTitle(t),
+      href: (t.kind === 'REPORT' ? '/staff/reports/' : '/staff/tickets/') + t.id,
+    });
+    const result = new Map<string, StaffAuditSubject>();
+    for (const t of tickets) result.set('ticket:' + t.id, ticketSubject(t));
+    for (const u of users)
+      result.set('user:' + u.id, {
+        kind: 'user',
+        label: '@' + u.username,
+        href: '/u/' + u.username,
+      });
+    for (const row of rows) {
+      const detail = (row.detail ?? {}) as Record<string, unknown>;
+      const recorded = (key: string) => (typeof detail[key] === 'string' ? detail[key] : null);
+      const area = row.action.split('.')[0];
+      let subject: StaffAuditSubject | null = null;
+      if (area === 'ticket' || area === 'report') {
+        subject = result.get('ticket:' + row.target) ?? null;
+      } else if (area === 'team' || area === 'user') {
+        const user = users.find((u) => u.id === row.target);
+        subject = user
+          ? { kind: 'user', label: '@' + user.username, href: '/u/' + user.username }
+          : { kind: 'user', label: 'Gelöschtes Konto', href: null };
+      } else if (area === 'idea') {
+        const idea = ideas.find((i) => i.id === row.target);
+        subject = {
+          kind: 'idea',
+          label: idea?.title ?? recorded('title') ?? 'Gelöschte Idee',
+          href: idea ? '/staff/ideas/' + idea.id : null,
+        };
+      } else if (area === 'faq') {
+        const faq = faqs.find((f) => f.id === row.target);
+        subject =
+          row.action === 'faq.reorder'
+            ? { kind: 'faq', label: recorded('category') ?? 'FAQ', href: '/staff/faq' }
+            : (() => {
+                const category = categories.find((c) => c.id === row.target);
+                const name = faq?.question ?? category?.name;
+                return {
+                  kind: 'faq',
+                  label:
+                    name ??
+                    recorded('question') ??
+                    recorded('name') ??
+                    recorded('label') ??
+                    'Gelöschte Frage',
+                  href: name ? '/staff/faq' : null,
+                };
+              })();
+      } else if (area === 'roadmap') {
+        const item = roadmap.find((r) => r.id === row.target);
+        subject =
+          row.action === 'roadmap.reorder'
+            ? { kind: 'roadmap', label: 'Roadmap', href: '/staff/roadmap' }
+            : {
+                kind: 'roadmap',
+                label: item?.title ?? recorded('title') ?? 'Gelöschter Eintrag',
+                href: item ? '/staff/roadmap' : null,
+              };
+      }
+      if (subject) result.set(row.id, subject);
+    }
+    return result;
   }
 }

@@ -1,10 +1,11 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Sparkles } from 'lucide-react';
+import { Tag } from 'lucide-react';
 import { APP_VERSION } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { Markdown } from './markdown';
 import { EmptyState, ErrorState, Loading, PageHeader } from './ui';
+import { useT } from './i18n';
 
 export interface ReleaseNote {
   version: string;
@@ -43,32 +44,33 @@ export function useReleases() {
 
 /** Version history; rendered by the support site and the Filmary app's /changelog. */
 export function ReleaseNotes() {
+  const t = useT();
   const query = useReleases();
   return (
     <>
       <PageHeader
         eyebrow={
           <>
-            <Sparkles size={14} /> Aktuelle Version {APP_VERSION}
+            <Tag size={14} /> {t('Aktuelle Version {version}', { version: APP_VERSION })}
           </>
         }
-        title="Neuigkeiten"
-        description="Neue Funktionen, Verbesserungen und Korrekturen – nach Version geordnet."
+        title={t('Neuigkeiten')}
+        description={t('Neue Funktionen, Verbesserungen und Korrekturen – nach Version geordnet.')}
       />
       {query.isPending ? (
         <Loading />
       ) : query.isError ? (
         <ErrorState error={query.error} retry={() => void query.refetch()} />
       ) : !query.data.releases.length ? (
-        <EmptyState title="Noch keine Versionshinweise" />
+        <EmptyState title={t('Noch keine Versionshinweise')} />
       ) : (
         <div className="sp-releases">
-          <nav className="sp-release-nav" aria-label="Versionen">
+          <nav className="sp-release-nav" aria-label={t('Versionen')}>
             {query.data.releases.map((r) => (
               <a key={r.version} href={'#v' + r.version}>
                 v{r.version}
                 {r.version === query.data.version && (
-                  <span className="sp-chip is-accent">Aktuell</span>
+                  <span className="sp-chip is-accent">{t('Aktuell')}</span>
                 )}
               </a>
             ))}
@@ -81,7 +83,7 @@ export function ReleaseNotes() {
                   <header>
                     <span className="sp-version-chip">v{r.version}</span>
                     {r.version === query.data.version && (
-                      <span className="sp-chip is-accent">Aktuelle Version</span>
+                      <span className="sp-chip is-accent">{t('Aktuelle Version')}</span>
                     )}
                     {note.date && <span className="sp-muted">{note.date}</span>}
                   </header>
