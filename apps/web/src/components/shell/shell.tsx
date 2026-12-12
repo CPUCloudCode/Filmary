@@ -56,7 +56,7 @@ import { NotificationBell } from './notifications';
 import { Avatar } from '../shared/media/media';
 import { api } from '@filmary/ui/api';
 import { tmdbImage } from '../../lib/format';
-import { loginHref } from '../../lib/hooks';
+import { loginHref, useYearReviewWindow } from '../../lib/hooks';
 import { useTheme } from '@filmary/ui/theme';
 import { useI18n, type MessageKey } from '../../i18n';
 import { localeNames } from '../../i18n/core';
@@ -140,6 +140,7 @@ function UserMenu() {
   const { t, error } = useI18n();
   const toast = useToast();
   const user = session.user!;
+  const yearOpen = useYearReviewWindow().data?.open === true;
   const moderator = session.roles.some((role) => role === 'admin' || role === 'moderator');
   const staff = session.roles.some((role) =>
     ['admin', 'moderator', 'developer', 'support', 'community_expert', 'editor'].includes(role),
@@ -208,11 +209,13 @@ function UserMenu() {
             <PartyPopper size={16} /> {t('party.nav')}
           </Link>
         </MenuItem>
-        <MenuItem asChild>
-          <Link href="/year">
-            <Sparkles size={16} /> {t('year.nav')}
-          </Link>
-        </MenuItem>
+        {yearOpen && (
+          <MenuItem asChild>
+            <Link href="/year">
+              <Sparkles size={16} /> {t('year.nav')}
+            </Link>
+          </MenuItem>
+        )}
         <MenuSeparator />
         <MenuItem asChild>
           <Link href="/settings">
@@ -276,6 +279,8 @@ function Footer() {
   const { t, locale, setLocale } = useI18n();
   const { session } = useSession();
   const user = session.user;
+  // The year in review is only reachable in December.
+  const yearOpen = useYearReviewWindow().data?.open === true;
   const links: { title: MessageKey; items: { href: string; key: MessageKey }[] }[] = [
     {
       title: 'footer.discover',
@@ -295,7 +300,7 @@ function Footer() {
         { href: '/calendar', key: 'nav.calendar' },
         { href: '/profile/diary', key: 'nav.diary' },
         { href: '/profile/stats', key: 'nav.stats' },
-        { href: '/year', key: 'year.nav' },
+        ...(yearOpen ? [{ href: '/year', key: 'year.nav' as const }] : []),
         { href: '/parties', key: 'party.nav' },
         { href: '/for-you', key: 'fy.title' },
         { href: '/recommendations', key: 'reco.title' },

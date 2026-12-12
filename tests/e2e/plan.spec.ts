@@ -173,6 +173,11 @@ test(
       await expect(section).toBeVisible();
       await section.scrollIntoViewIfNeeded();
       await me.page.screenshot({ path: 'test-results/plan-editor.png' });
+      // Phones: the four priorities form an even 2 × 2 grid.
+      await me.page.setViewportSize({ width: 393, height: 852 });
+      await section.scrollIntoViewIfNeeded();
+      await section.screenshot({ path: 'test-results/plan-editor-mobile.png' });
+      await me.page.setViewportSize({ width: 1280, height: 720 });
       await section.getByRole('button', { name: 'Jetzt zurückholen' }).click();
       await expect(section.getByRole('button', { name: '1 Woche' })).toBeVisible();
       const back = await api.get('/api/library/' + third).then((r) => r.json());
@@ -248,6 +253,10 @@ test(
         'Wartet aufs Staffelende',
       );
       await me.page.locator('.lib-table .icon-button').first().click();
+      // Planning starts folded for titles in progress.
+      const planning = me.page.getByRole('button', { name: /^Planung/ });
+      await expect(planning).toHaveAttribute('aria-expanded', 'false');
+      await planning.click();
       const toggle = me.page.getByRole('switch', { name: 'Auf ganze Staffeln warten' });
       await expect(toggle).toBeChecked();
       await toggle.scrollIntoViewIfNeeded();

@@ -37,6 +37,8 @@ x-app-env: &app-env
   # Launch phase for new accounts (alpha while the password gate is on, then beta).
   BETA_GATE: ${BETA_GATE:-off}
   OPEN_BETA: ${OPEN_BETA:-off}
+  # The year in review opens in December only; "true" keeps it open (browser tests only).
+  YEAR_REVIEW_ALWAYS_OPEN: ${YEAR_REVIEW_ALWAYS_OPEN:-false}
   # Notification e-mails; locally caught by Mailpit (http://localhost:4182). Empty host = off.
   SMTP_HOST: ${SMTP_HOST-mailpit}
   SMTP_FROM: ${SMTP_FROM:-Filmary <hello@filmary.local>}

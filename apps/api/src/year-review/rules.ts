@@ -21,3 +21,17 @@ export function longestStreak(days: string[]) {
   }
   return best;
 }
+
+/**
+ * The year in review opens in December only. `day` is today (YYYY-MM-DD) in the account time
+ * zone; `alwaysOpen` is the test switch YEAR_REVIEW_ALWAYS_OPEN.
+ */
+export function yearReviewWindow(day: string, alwaysOpen = false) {
+  const year = Number(day.slice(0, 4));
+  const december = day.slice(5, 7) === '12';
+  return {
+    open: alwaysOpen || december,
+    year,
+    opensOn: december ? day : year + '-12-01',
+  };
+}

@@ -1083,6 +1083,8 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
             {canArrange && (
               <Button
                 size="sm"
+                className={'fav-arrange' + (arranging ? '' : ' is-idle')}
+                title={arranging ? undefined : t('fav.arrange')}
                 variant={arranging ? 'primary' : 'secondary'}
                 aria-pressed={arranging}
                 onClick={() => {
@@ -1091,7 +1093,9 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
                 }}
               >
                 {arranging ? <Check size={15} /> : <ArrowUpDown size={15} />}
-                {arranging ? t('fav.arrangeDone') : t('fav.arrange')}
+                <span className="fav-arrange-label">
+                  {arranging ? t('fav.arrangeDone') : t('fav.arrange')}
+                </span>
               </Button>
             )}
           </div>

@@ -106,6 +106,27 @@ test('milestones: moving the mouse from badge to badge keeps the new card open',
     }
     await me.page.mouse.move(5, 5);
     await expect(cards).toHaveCount(0);
+    // Phones: the badge beside the profile name opens its card inside the viewport (below the
+    // badge, not beside it). One list earns the first badge.
+    const list = await me.page.request.post('/api/lists', {
+      headers: me.headers,
+      data: { name: 'E2E Meilenstein' },
+    });
+    expect(list.ok()).toBe(true);
+    await me.page.setViewportSize({ width: 393, height: 852 });
+    await me.page.goto('/u/' + me.username);
+    const badge = me.page.locator('.profile-badge').first();
+    await expect(badge).toBeVisible();
+    await badge.click();
+    await expect(cards).toHaveCount(1);
+    const card = (await cards.first().boundingBox())!;
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(393);
+    await me.page.screenshot({ path: 'test-results/milestone-card-mobile.png' });
+    await me.page.keyboard.press('Escape');
+    // The footer stacks its groups with two even link columns; credits are centred.
+    await me.page.locator('.footer').scrollIntoViewIfNeeded();
+    await me.page.locator('.footer').screenshot({ path: 'test-results/footer-mobile.png' });
     expect(errors).toEqual([]);
   } finally {
     await me.context.close();

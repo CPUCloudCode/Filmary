@@ -63,9 +63,10 @@ export async function startApi(module: Type<unknown>) {
           : req.method === 'GET' && /^\/api\/users\/[0-9a-f-]{36}\/images\//.test(req.path)
             ? 'img'
             : 'api';
-    const maximum = { auth: 60, img: 900, api: 180, developer: 120 }[bucket];
-    // Signed-in people get their own budget, so a shared address (household, campus) does not
-    // throttle everyone. A four times larger per-address cap still bounds rotating cookies;
+    const maximum = { auth: 60, img: 900, api: 300, developer: 120 }[bucket];
+    // Signed-in people get their own budget (5 requests/s, enough for busy pages with many
+    // parallel queries), so a shared address (household, campus, mobile carrier) does not
+    // throttle everyone. An eight times larger per-address cap still bounds rotating cookies;
     // sign-in itself stays limited per address.
     const cookie: unknown = req.cookies?.[auth.cookieName];
     const session =
@@ -78,7 +79,7 @@ export async function startApi(module: Type<unknown>) {
     const limits = session
       ? [
           ['rate:s:' + session + ':' + bucket, maximum],
-          ['rate:' + req.ip + ':' + bucket + ':all', maximum * 4],
+          ['rate:' + req.ip + ':' + bucket + ':all', maximum * 8],
         ]
       : [['rate:' + req.ip + ':' + bucket, maximum]];
     void redis

@@ -50,6 +50,17 @@ test(
       await page.getByRole('button', { name: 'Reihenfolge bearbeiten' }).click();
       await expect(page.locator('.card-rank')).toHaveCount(0);
       await page.getByRole('button', { name: 'Fertig' }).click();
+      // Phones: the arrange button shrinks to its icon and sits beside the switch.
+      await page.setViewportSize({ width: 393, height: 852 });
+      const arrange = page.getByRole('button', { name: 'Reihenfolge bearbeiten' });
+      const switchBox = (await page.locator('.fav-rank-toggle').boundingBox())!;
+      const arrangeBox = (await arrange.boundingBox())!;
+      expect(arrangeBox.x).toBeGreaterThanOrEqual(switchBox.x + switchBox.width);
+      expect(arrangeBox.x + arrangeBox.width).toBeLessThanOrEqual(393);
+      await page
+        .locator('.fav-toolbar')
+        .screenshot({ path: 'test-results/fav-toolbar-mobile.png' });
+      await page.setViewportSize({ width: 1280, height: 720 });
 
       // The overview layout from the settings keeps the ranking switch.
       const saved = await page.request.patch('/api/me/preferences', {

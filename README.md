@@ -197,6 +197,8 @@ pnpm exec playwright install chromium
 pnpm test:e2e              # Browsertests gegen den laufenden Docker-Stack
 ```
 
+Der Jahresrückblick ist nur im Dezember offen. Für die Browsertests außerhalb des Dezembers `YEAR_REVIEW_ALWAYS_OPEN=true` in `.env` setzen und die API neu starten; die CI macht das automatisch.
+
 Jeder Pull Request nach `main` durchläuft den Pflichtcheck `foundation`. Er besteht aus Secret-Scan der Git-Historie, Bau aller Images, Formatierung, Typen, Lint, Unit-Tests und Paket-Audit, einem isolierten Stack mit Migrationen, Datenbank-Integritäts- und Rechteprüfungen, der Beta-Gate-Grenze und einem echten OIDC-Browserflow. `main` ist geschützt und wird nur per Squash-Merge aktualisiert.
 
 <details>

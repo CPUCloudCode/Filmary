@@ -172,6 +172,9 @@
   gap: 12px;
   margin-left: auto;
 }
+.fav-arrange {
+  flex: none;
+}
 .fav-save-state {
   display: inline-flex;
   align-items: center;
@@ -350,6 +353,21 @@
   .fav-toolbar-actions {
     width: 100%;
     justify-content: space-between;
+  }
+  /* Narrow screens: the arrange button is an icon next to the switch (label stays readable). */
+  .fav-arrange.is-idle {
+    position: relative;
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .fav-arrange.is-idle .fav-arrange-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .login-gate {
     padding: 28px 20px 22px;

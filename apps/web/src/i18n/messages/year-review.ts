@@ -48,6 +48,11 @@ const de = {
   'year.teaser': 'Dein Jahr {year}',
   'year.loginText': 'Melde dich an, um deinen persönlichen Jahresrückblick zu sehen.',
   'year.teaserText': 'Dein Rückblick mit Top-Titeln, Rekordtag und Genres',
+  'year.closedTitle': 'Dein Jahresrückblick öffnet im Dezember',
+  'year.closedText':
+    'Dein Rückblick auf {year} öffnet am {date} und bleibt den ganzen Dezember offen. Bis dahin findest du deine Zahlen in den Statistiken.',
+  'year.closedStats': 'Zu den Statistiken',
+  'year.sharedClosed': 'Geteilte Jahresrückblicke sind nur im Dezember sichtbar.',
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
@@ -99,6 +104,11 @@ const en: Messages = {
   'year.teaser': 'Your {year}',
   'year.loginText': 'Sign in to see your personal year in review.',
   'year.teaserText': 'Your review with top titles, record day and genres',
+  'year.closedTitle': 'Your year in review opens in December',
+  'year.closedText':
+    'Your review of {year} opens on {date} and stays open all December. Until then, your numbers are in your stats.',
+  'year.closedStats': 'Go to stats',
+  'year.sharedClosed': 'Shared years in review are only visible in December.',
 };
 const fr: Messages = {
   'year.nav': 'Rétrospective',
@@ -150,6 +160,11 @@ const fr: Messages = {
   'year.teaser': 'Ton année {year}',
   'year.loginText': 'Connecte-toi pour voir ta rétrospective personnelle.',
   'year.teaserText': 'Ta rétrospective avec tes meilleurs titres, ton jour record et tes genres',
+  'year.closedTitle': 'Ta rétrospective ouvre en décembre',
+  'year.closedText':
+    'Ta rétrospective {year} ouvre le {date} et reste ouverte tout le mois de décembre. D’ici là, tes chiffres sont dans tes statistiques.',
+  'year.closedStats': 'Voir les statistiques',
+  'year.sharedClosed': 'Les rétrospectives partagées ne sont visibles qu’en décembre.',
 };
 const es: Messages = {
   'year.nav': 'Resumen del año',
@@ -200,6 +215,11 @@ const es: Messages = {
   'year.teaser': 'Tu {year}',
   'year.loginText': 'Inicia sesión para ver tu resumen personal del año.',
   'year.teaserText': 'Tu resumen con títulos top, día récord y géneros',
+  'year.closedTitle': 'Tu resumen del año abre en diciembre',
+  'year.closedText':
+    'Tu resumen de {year} abre el {date} y sigue abierto todo diciembre. Hasta entonces, tus cifras están en tus estadísticas.',
+  'year.closedStats': 'Ir a estadísticas',
+  'year.sharedClosed': 'Los resúmenes compartidos solo se ven en diciembre.',
 };
 const it: Messages = {
   'year.nav': 'Il tuo anno',
@@ -250,5 +270,10 @@ const it: Messages = {
   'year.teaser': 'Il tuo {year}',
   'year.loginText': 'Accedi per vedere il tuo riepilogo personale dell’anno.',
   'year.teaserText': 'Il tuo riepilogo con titoli top, giorno record e generi',
+  'year.closedTitle': 'Il tuo riepilogo dell’anno apre a dicembre',
+  'year.closedText':
+    'Il tuo riepilogo del {year} apre il {date} e resta aperto per tutto dicembre. Fino ad allora trovi i tuoi numeri nelle statistiche.',
+  'year.closedStats': 'Vai alle statistiche',
+  'year.sharedClosed': 'I riepiloghi condivisi sono visibili solo a dicembre.',
 };
 export const yearReviewMessages = { de, en, fr, es, it };

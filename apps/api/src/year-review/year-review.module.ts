@@ -4,6 +4,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -24,11 +25,12 @@ import {
   type WatchPlace,
   type SharedYearReview,
   type YearReview,
+  type YearReviewAvailability,
   type YearReviewTitle,
   type YearShareStatus,
 } from '@filmary/contracts';
 import { mediaCard, mediaInclude } from '@filmary/metadata';
-import { DB, type PrismaClient } from '../platform.js';
+import { DB, ENV, type Environment, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
@@ -36,7 +38,9 @@ import { requestLanguage } from '../i18n.js';
 import { localDay, userTimezone } from '../tracking/progress.js';
 import { activeSanction } from '../users/sanctions.js';
 import { refSelect, toRef } from '../users/access.js';
-import { longestStreak, isoWeekday } from './rules.js';
+import { longestStreak, isoWeekday, yearReviewWindow } from './rules.js';
+
+const closedMessage = 'Der Jahresrückblick öffnet im Dezember.';
 import { bookYears, finishedBooks, summarizeBooks } from './books.js';
 
 type Row = {
@@ -62,7 +66,17 @@ export class YearReviewService {
   constructor(
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(ENV) private readonly env: Environment,
   ) {}
+
+  /** Open in December only, in the account time zone (UTC without an account). */
+  async availability(userId: string | null): Promise<YearReviewAvailability> {
+    const timezone = userId ? await userTimezone(this.db, userId) : 'UTC';
+    return yearReviewWindow(localDay(timezone), this.env.YEAR_REVIEW_ALWAYS_OPEN);
+  }
+  async requireOpen(userId: string) {
+    if (!(await this.availability(userId)).open) throw new ForbiddenException(closedMessage);
+  }
 
   /**
    * `publicTitles`: top lists only rank titles the owner keeps public in the library (share
@@ -77,7 +91,11 @@ export class YearReviewService {
     const parsed = yearReviewInput.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Ungültiges Jahr.');
     const timezone = await userTimezone(this.db, userId);
-    const current = Number(localDay(timezone).slice(0, 4));
+    const today = localDay(timezone);
+    // Outside December the review (and every share link of it) stays closed.
+    if (!yearReviewWindow(today, this.env.YEAR_REVIEW_ALWAYS_OPEN).open)
+      throw new ForbiddenException(closedMessage);
+    const current = Number(today.slice(0, 4));
     const year = parsed.data.year ?? current;
     const [books, readYears, years, rows, previous, completedShows, reviews, undated] =
       await Promise.all([
@@ -344,6 +362,7 @@ export class YearShareService {
     const parsed = yearShareInput.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Ungültiges Jahr.');
     const { year } = parsed.data;
+    await this.reviews.requireOpen(userId);
     const share = await this.db.yearReviewShare.upsert({
       where: { userId_year: { userId, year } },
       create: { userId, year, token: randomBytes(32).toString('base64url') },
@@ -406,7 +425,12 @@ class YearReviewController {
     @Inject(YearReviewService) private readonly reviews: YearReviewService,
     @Inject(YearShareService) private readonly shares: YearShareService,
   ) {}
-  /** Own year in review; private, never shown to others. */
+  /** Whether the year in review is open (December only); works without an account. */
+  @Get('availability') async availability(@Req() req: Request): Promise<YearReviewAvailability> {
+    const session = await this.auth.session(req);
+    return this.reviews.availability(session?.userId ?? null);
+  }
+  /** Own year in review; private, never shown to others. Closed outside December. */
   @Get() async review(@Req() req: Request, @Query() query: unknown): Promise<YearReview> {
     const { userId } = await this.auth.require(req);
     return this.reviews.review(userId, query, requestLanguage(req));

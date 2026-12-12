@@ -97,6 +97,14 @@ const schema = z.object({
    */
   BETA_GATE: z.enum(['on', 'off']).default('off'),
   OPEN_BETA: z.enum(['on', 'off']).default('off'),
+  /**
+   * The year in review only opens in December (account time zone). "true" keeps it open all
+   * year; meant for the browser tests, never for production.
+   */
+  YEAR_REVIEW_ALWAYS_OPEN: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   LEGAL_ADDRESS: z.string().trim().max(500).default(''),
   LEGAL_EMAIL: z.preprocess(
     (value) => (typeof value === 'string' ? value.trim() : value),

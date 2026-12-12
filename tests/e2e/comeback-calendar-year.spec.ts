@@ -303,6 +303,24 @@ test(
       await expect(
         b.page.getByText('Für ' + review.year + ' gibt es noch keine datierten Sichtungen.'),
       ).toBeVisible();
+      const availability = await api.get('/api/year-review/availability').then((r) => r.json());
+      expect(availability.open).toBe(true);
+      // Outside December the page only says when it opens (the API closes itself, unit-tested).
+      await b.page.route('**/api/year-review/availability', (route) =>
+        route.fulfill({
+          json: { open: false, year: review.year, opensOn: review.year + '-12-01' },
+        }),
+      );
+      await b.page.goto('/year');
+      await expect(
+        b.page.getByRole('heading', { name: 'Dein Jahresrückblick öffnet im Dezember' }),
+      ).toBeVisible();
+      await expect(b.page.getByText('1. Dezember ' + review.year)).toBeVisible();
+      await b.page.getByRole('button', { name: 'Kontomenü' }).click();
+      await expect(b.page.getByRole('menuitem', { name: 'Jahresrückblick' })).toHaveCount(0);
+      await b.page.keyboard.press('Escape');
+      await b.page.screenshot({ path: 'test-results/year-review-closed.png' });
+      await b.page.unroute('**/api/year-review/availability');
       expect(errors).toEqual([]);
     } finally {
       await a.context.close();

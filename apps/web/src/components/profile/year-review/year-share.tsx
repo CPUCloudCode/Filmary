@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarCheck,
+  CalendarClock,
   Clapperboard,
   Copy,
   Download,
@@ -22,7 +23,7 @@ import type {
   YearReview,
   YearShareStatus,
 } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { api, ApiError } from '@filmary/ui/api';
 import { tmdbImage } from '../../../lib/format';
 import { useI18n } from '../../../i18n';
 import { intlLocales } from '../../../i18n/core';
@@ -527,11 +528,16 @@ export function SharedYearPage({ token }: { token: string }) {
     () => new Intl.DateTimeFormat(intlLocales[locale], { month: 'short', timeZone: 'UTC' }),
     [locale],
   );
+  // Outside December the owner's year in review (and its link) is closed, not gone.
+  const closed = query.error instanceof ApiError && query.error.status === 403;
   if (query.error)
     return (
       <div className="container page">
-        <EmptyState icon={Link2} title={t('share.goneTitle')}>
-          <p>{t('share.goneText')}</p>
+        <EmptyState
+          icon={closed ? CalendarClock : Link2}
+          title={closed ? t('year.closedTitle') : t('share.goneTitle')}
+        >
+          <p>{closed ? t('year.sharedClosed') : t('share.goneText')}</p>
           <Button asChild>
             <Link href="/">{t('share.toFilmary')}</Link>
           </Button>
