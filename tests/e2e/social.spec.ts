@@ -999,7 +999,7 @@ test(
       const planned = await friend.page.request
         .get('/api/library/' + movie)
         .then((response) => response.json());
-      expect(planned).toMatchObject({ status: 'PLANNING', visibility: 'PRIVATE' });
+      expect(planned).toMatchObject({ status: 'PLANNING', visibility: 'PUBLIC' });
       expect(
         (
           await friend.page.request.put('/api/library/' + movie, {

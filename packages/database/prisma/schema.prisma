@@ -110,6 +110,11 @@ model User {
   ideas ImprovementIdea[]
   ideaVotes ImprovementVote[]
   ideaComments ImprovementComment[]
+  faqsCreated SupportFaq[] @relation("faqCreator")
+  faqCategoriesCreated SupportFaqCategory[] @relation("faqCategoryCreator")
+  roadmapCreated RoadmapItem[] @relation("roadmapCreator")
+  deletionRequests StaffDeletionRequest[]
+  deletionVotes StaffDeletionVote[]
   /// Country for streaming availability (ISO 3166-1 alpha-2); null = server default region.
   streamingRegion String? @db.VarChar(2)
   /// Who sees the own streaming subscriptions on title pages: FOLLOWERS (accepted friends) or PRIVATE.
@@ -1121,7 +1126,8 @@ model UserMediaEntry {
   notes String @default("")
   /// Private own ratings by criteria (story, acting, …), 1–100 each; only the owner sees them.
   criteria Json @default("{}")
-  visibility Visibility @default(PRIVATE)
+  /// Own visibility of the title; profile and library privacy still restrict it (default public, like books).
+  visibility Visibility @default(PUBLIC)
   startedAt DateTime? @db.Date
   completedAt DateTime? @db.Date
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -2226,15 +2232,71 @@ model ImprovementComment {
   author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
   @@index([ideaId, createdAt])
 }
+/// Catalogue of FAQ categories, maintained by the editorial team. `name` is German.
+model SupportFaqCategory {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique @db.VarChar(60)
+  /// Names in the other Filmary languages, e.g. { "en": "Account" }.
+  translations Json @default("{}")
+  position Int @default(0)
+  createdById String? @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  createdBy User? @relation("faqCategoryCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  faqs SupportFaq[]
+}
 model SupportFaq {
   id String @id @default(uuid()) @db.Uuid
   question String @db.VarChar(200)
   answer String @db.VarChar(10000)
-  category String @db.VarChar(60)
+  categoryId String @db.Uuid
   position Int @default(0)
   published Boolean @default(false)
+  createdById String? @db.Uuid
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  category SupportFaqCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy User? @relation("faqCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  translations SupportFaqTranslation[]
   @@index([published, position])
+  @@index([categoryId])
+}
+/// A question and answer in another Filmary language. The German text stays the source.
+model SupportFaqTranslation {
+  faqId String @db.Uuid
+  locale String @db.VarChar(5)
+  question String @db.VarChar(200)
+  answer String @db.VarChar(10000)
+  /// Hash of the German question and answer it was written for; differs once they change.
+  sourceHash String @db.VarChar(64)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  faq SupportFaq @relation(fields: [faqId], references: [id], onDelete: Cascade)
+  @@id([faqId, locale])
+}
+/// Deleting editorial content someone else created needs approval (one admin or two others).
+model StaffDeletionRequest {
+  id String @id @default(uuid()) @db.Uuid
+  kind String @db.VarChar(20)
+  targetId String @db.Uuid
+  label String @db.VarChar(200)
+  reason String @default("") @db.VarChar(500)
+  status String @default("PENDING") @db.VarChar(12)
+  requestedById String? @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  decidedAt DateTime? @db.Timestamptz(3)
+  requestedBy User? @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  votes StaffDeletionVote[]
+  @@index([status, kind])
+}
+model StaffDeletionVote {
+  requestId String @db.Uuid
+  userId String @db.Uuid
+  approve Boolean
+  /// The vote was cast with admin rights (one admin approval is enough).
+  admin Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  request StaffDeletionRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([requestId, userId])
 }
 model RoadmapItem {
   id String @id @default(uuid()) @db.Uuid
@@ -2244,8 +2306,10 @@ model RoadmapItem {
   position Int @default(0)
   published Boolean @default(false)
   ideaId String? @db.Uuid
+  createdById String? @db.Uuid
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
   idea ImprovementIdea? @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  createdBy User? @relation("roadmapCreator", fields: [createdById], references: [id], onDelete: SetNull)
   @@index([published, position])
 }
 model MediaStats {

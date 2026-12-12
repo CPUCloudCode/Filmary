@@ -110,6 +110,8 @@ async function member(
     locale: 'de-DE',
     viewport: { width: 1440, height: 1000 },
   });
+  // A missing element fails the step with its name instead of running into the test timeout.
+  context.setDefaultTimeout(30_000);
   const page = await context.newPage();
   let lastOtp = -1;
   const submitOtp = async () => {
@@ -490,30 +492,128 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
         .items,
     ).toEqual([]);
 
+    const category = await post(staff, '/staff/faq-categories', {
+      name: 'E2E ' + ana.username,
+      translations: { en: 'E2E EN ' + ana.username },
+    }).then((r) => r.json());
+    editorial.push({ path: '/staff/faq-categories', id: category.id });
+    const faqQuestion = 'E2E Wie helfen wir? ' + ana.username;
     const faq = await post(staff, '/staff/faqs', {
-      question: 'E2E Wie helfen wir? ' + ana.username,
+      question: faqQuestion,
       answer: 'Mit einer **Supportanfrage**.',
-      category: 'E2E',
-      position: 9999,
+      categoryId: category.id,
       published: false,
+      translations: [
+        {
+          locale: 'en',
+          question: 'E2E How do we help? ' + ana.username,
+          answer: 'With a **support request**.',
+        },
+      ],
     }).then((r) => r.json());
     editorial.push({ path: '/staff/faqs', id: faq.id });
-    expect(
-      (await request.get(origin + '/api/support/faqs').then((r) => r.json())).some(
-        (f: { id: string }) => f.id === faq.id,
-      ),
-    ).toBe(false);
+    const publicFaqs = (locale = 'de') =>
+      request.get(origin + '/api/support/faqs?locale=' + locale).then(
+        (r) =>
+          r.json() as Promise<{
+            items: { id: string; question: string; locale: string; category: string }[];
+          }>,
+      );
+    expect((await publicFaqs()).items.some((f) => f.id === faq.id)).toBe(false);
     await put(staff, '/staff/faqs/' + faq.id, {
-      question: faq.question,
-      answer: faq.answer,
-      category: faq.category,
-      position: faq.position,
+      question: faqQuestion,
+      answer: 'Mit einer **Supportanfrage**.',
+      categoryId: category.id,
       published: true,
     });
+    expect((await publicFaqs()).items.some((f) => f.id === faq.id)).toBe(true);
+    // Translations: English text and category, French falls back to German.
+    expect((await publicFaqs('en')).items.find((f) => f.id === faq.id)).toMatchObject({
+      question: 'E2E How do we help? ' + ana.username,
+      category: 'E2E EN ' + ana.username,
+      locale: 'en',
+    });
+    expect((await publicFaqs('fr')).items.find((f) => f.id === faq.id)).toMatchObject({
+      question: faqQuestion,
+      locale: 'de',
+    });
+    // Changing the German text marks the translation as outdated.
+    await put(staff, '/staff/faqs/' + faq.id, {
+      question: faqQuestion,
+      answer: 'Mit einer **Supportanfrage** im Hilfeportal.',
+      categoryId: category.id,
+      published: true,
+    });
+    const staffFaqs = await staff.page.request.get('/api/staff/faqs').then((r) => r.json());
     expect(
-      (await request.get(origin + '/api/support/faqs').then((r) => r.json())).some(
-        (f: { id: string }) => f.id === faq.id,
-      ),
+      staffFaqs.items.find((f: { id: string }) => f.id === faq.id).translations[0].outdated,
+    ).toBe(true);
+    // Deleting someone else's entry needs approval; the requester cannot approve it.
+    const doomed = await post(staff, '/staff/faqs', {
+      question: 'E2E Löschtest ' + ana.username,
+      answer: 'Wird gleich gelöscht.',
+      categoryId: category.id,
+      published: false,
+    }).then((r) => r.json());
+    editorial.push({ path: '/staff/faqs', id: doomed.id });
+    expect(
+      (await setRoles(staff, expert, ['COMMUNITY_EXPERT', 'EDITOR'], ['COMMUNITY_EXPERT'])).ok(),
+    ).toBe(true);
+    expect(
+      (await post(expert, '/staff/deletions', { kind: 'FAQ', targetId: doomed.id })).status(),
+    ).toBe(400);
+    const requested = await post(expert, '/staff/deletions', {
+      kind: 'FAQ',
+      targetId: doomed.id,
+      reason: 'Doppelt vorhanden.',
+    }).then((r) => r.json());
+    expect(requested.deleted).toBe(false);
+    // The request shows above the list and on the entry; the editor offers translations.
+    await staff.page.goto('/staff/faq');
+    await expect(staff.page.getByRole('heading', { name: /Offene Löschanträge/ })).toBeVisible();
+    await expect(staff.page.getByRole('button', { name: /Löschantrag für/ }).first()).toBeVisible();
+    await staff.page.screenshot({ path: 'test-results/staff-faq.png', fullPage: true });
+    await staff.page
+      .locator('.sp-content-row', { hasText: faqQuestion })
+      .getByRole('button', { name: 'Bearbeiten' })
+      .click();
+    await staff.page
+      .getByRole('group', { name: 'Sprache' })
+      .getByRole('button', { name: /English/ })
+      .click();
+    await expect(
+      staff.page.getByText('Der deutsche Text wurde nach dieser Übersetzung geändert', {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await staff.page.screenshot({ path: 'test-results/staff-faq-editor.png' });
+    await staff.page.keyboard.press('Escape');
+    await staff.page.getByRole('button', { name: 'Kategorien' }).click();
+    await expect(staff.page.getByText('E2E ' + ana.username, { exact: true })).toBeVisible();
+    await expect(staff.page.getByRole('dialog')).toHaveCSS('opacity', '1');
+    await staff.page.screenshot({ path: 'test-results/staff-faq-categories.png' });
+    await staff.page.keyboard.press('Escape');
+    // Sorting needs at least two questions; the doomed one still exists here.
+    await staff.page.getByRole('button', { name: 'Reihenfolge ändern' }).click();
+    await expect(staff.page.getByRole('button', { name: 'Reihenfolge speichern' })).toBeVisible();
+    await staff.page.screenshot({ path: 'test-results/staff-faq-order.png' });
+    await staff.page.getByRole('button', { name: 'Abbrechen' }).click();
+    expect(
+      (
+        await post(expert, '/staff/deletions/' + requested.request.id + '/vote', {
+          approve: true,
+        })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
+        await post(staff, '/staff/deletions/' + requested.request.id + '/vote', {
+          approve: true,
+        }).then((r) => r.json())
+      ).deleted,
+    ).toBe(true);
+    expect(
+      (await setRoles(staff, expert, ['COMMUNITY_EXPERT'], ['COMMUNITY_EXPERT', 'EDITOR'])).ok(),
     ).toBe(true);
     const roadmap = await post(staff, '/staff/roadmap', {
       title: 'E2E neue Filter',
@@ -539,9 +639,13 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     await staff.page.goto('/staff?ticket=' + ticket.id);
     await expect(staff.page).toHaveURL(new RegExp('/staff/tickets/' + ticket.id));
     await expect(staff.page.getByRole('heading', { name: 'E2E Supportanfrage' })).toBeVisible();
-    await expect(staff.page.getByRole('button', { name: 'Bearbeiter', exact: true })).toContainText(
-      '@' + staff.username,
-    );
+    // The assignee picker is searchable and marks the current assignee.
+    await staff.page.getByRole('button', { name: 'Bearbeiter', exact: true }).click();
+    await staff.page.getByRole('combobox', { name: 'Teammitglied suchen' }).fill(staff.username);
+    await expect(
+      staff.page.getByRole('option', { name: new RegExp('@' + staff.username) }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await staff.page.keyboard.press('Escape');
     // Custom dropdown: options open as a menu and are chosen from it.
     await staff.page.getByRole('button', { name: 'Priorität', exact: true }).click();
     await staff.page.getByRole('menuitemradio', { name: 'Hoch' }).click();
@@ -549,6 +653,45 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
       'Hoch',
     );
     await expect(staff.page.getByText('Interne vertrauliche Notiz')).toBeVisible();
+    // Board view: every status is a column; the choice is remembered per list.
+    await staff.page.goto('/staff/tickets');
+    const view = staff.page.getByRole('group', { name: 'Ansicht' });
+    await view.getByRole('button', { name: /Board/ }).click();
+    const allBoard = staff.page.waitForResponse(
+      (r) => r.url().includes('/api/staff/board') && r.url().includes('scope=all') && r.ok(),
+    );
+    await staff.page.getByRole('button', { name: 'Alle Vorgänge' }).click();
+    await allBoard;
+    await expect(staff.page.locator('.sp-kanban[aria-busy]')).toHaveCount(0);
+    await expect(staff.page.getByRole('region', { name: 'In Bearbeitung' })).toBeVisible();
+    await expect(staff.page.getByRole('region', { name: 'Offen' })).toBeVisible();
+    await staff.page.screenshot({ path: 'test-results/staff-board.png', fullPage: true });
+    await view.getByRole('button', { name: /Liste/ }).click();
+    // Audit log: readable sentences with a link to the subject, raw JSON in the dev view.
+    await staff.page.goto('/staff/audit');
+    await expect(staff.page.getByText('hat die Frage', { exact: false }).first()).toBeVisible();
+    await staff.page.getByRole('button', { name: 'Dev-Ansicht' }).click();
+    await expect(staff.page.locator('pre.sp-audit-json').first()).toContainText('"action"');
+    await staff.page.getByRole('button', { name: 'Klartext' }).click();
+    await staff.page.screenshot({ path: 'test-results/staff-audit.png' });
+    // Details fold out; the actor card shows roles and offers the profile link.
+    await staff.page
+      .getByRole('button', { name: /Details/ })
+      .first()
+      .click();
+    await staff.page.locator('.sp-audit-actor').first().hover();
+    await expect(staff.page.getByRole('link', { name: 'Profil in Filmary' })).toBeVisible();
+    await staff.page.screenshot({ path: 'test-results/staff-audit-actor.png' });
+    await staff.page.mouse.move(0, 0);
+    // Interface language: shared cookie, switches without reload.
+    await staff.page.getByRole('button', { name: 'Sprache: Deutsch' }).click();
+    await staff.page.getByRole('menuitemradio', { name: 'English' }).click();
+    await expect(staff.page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(staff.page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
+    await staff.page.screenshot({ path: 'test-results/staff-audit-en.png' });
+    await staff.page.getByRole('button', { name: 'Language: English' }).click();
+    await staff.page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
+    await expect(staff.page.locator('html')).toHaveAttribute('lang', 'de');
     await staffNav.getByRole('link', { name: /Ideen/ }).click();
     await expect(staff.page).toHaveURL(/\/staff\/ideas$/);
     // The first visit follows the system preference; the toggle switches and is remembered.
@@ -579,7 +722,7 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     await expect(ana.page.getByText('Mitgestalter', { exact: false })).toBeVisible();
     await ana.page.goto('/');
     await expect(ana.page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
-    await expect(ana.page.getByText(faq.question)).toBeVisible();
+    await expect(ana.page.getByText(faqQuestion)).toBeVisible();
     await ana.page.getByRole('button', { name: 'Konto' }).click();
     await expect(ana.page.getByRole('menuitem', { name: /Meine Anfragen/ })).toBeVisible();
     await expect(
@@ -718,7 +861,8 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     expect((await setRoles(staff, expert, [], ['COMMUNITY_EXPERT'])).ok()).toBe(true);
     expect((await expert.page.request.get(origin + '/api/staff/me')).status()).toBe(403);
   } finally {
-    for (const e of editorial)
+    // Newest first: questions go before their category.
+    for (const e of [...editorial].reverse())
       await staff.page.request.delete('/api' + e.path + '/' + e.id, { headers: staff.headers });
     for (const m of [staff, ana, ben, expert]) await m.context.close();
   }

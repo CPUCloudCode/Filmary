@@ -12,18 +12,15 @@ import {
   Search,
   Send,
   UserRound,
-  Sparkles,
+  Shapes,
 } from 'lucide-react';
-import {
-  ticketCategoryLabels,
-  type Faq,
-  type SupportPage,
-  type SupportTicket,
-} from '@filmary/contracts';
+import { ticketCategoryLabels, type SupportPage, type SupportTicket } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { PortalLink, usePortalNavigate } from './links';
+import { usePublicFaqs } from './faq';
 import { Markdown } from './markdown';
 import { useSupport } from './session';
+import { useT } from './i18n';
 import {
   Avatar,
   EmptyState,
@@ -63,7 +60,7 @@ export const categoryOptions = [
     value: 'OTHER',
     label: 'Sonstiges',
     text: 'Alles andere, was dich beschäftigt.',
-    icon: Sparkles,
+    icon: Shapes,
   },
 ] as const;
 
@@ -80,6 +77,7 @@ export function TicketRow({
   /** Team members who have this ticket open right now. */
   viewers?: ReactNode;
 }) {
+  const t = useT();
   return (
     <PortalLink href={href} className={cx('sp-ticket-row', staff && 'is-staff')}>
       <span className="sp-ticket-key">
@@ -91,8 +89,10 @@ export function TicketRow({
           {viewers}
         </strong>
         <small>
-          {ticketCategoryLabels[ticket.category] ?? ticket.category}
-          {staff && ticket.requester && <> · von {ticket.requester.displayName}</>}
+          {t(ticketCategoryLabels[ticket.category] ?? ticket.category)}
+          {staff && ticket.requester && (
+            <> · {t('von {name}', { name: ticket.requester.displayName })}</>
+          )}
           {' · '}
           <Time date={ticket.updatedAt} relative />
         </small>
@@ -107,11 +107,15 @@ export function TicketRow({
           </span>
           <span className="sp-ticket-assignee">
             {ticket.assignee ? (
-              <span title={'Bearbeiter: ' + ticket.assignee.displayName}>
-                <Avatar name={ticket.assignee.displayName} size={26} />
+              <span title={t('Bearbeiter: {name}', { name: ticket.assignee.displayName })}>
+                <Avatar
+                  name={ticket.assignee.displayName}
+                  src={ticket.assignee.avatarUrl}
+                  size={26}
+                />
               </span>
             ) : (
-              <span className="sp-unassigned" title="Noch nicht zugewiesen">
+              <span className="sp-unassigned" title={t('Noch nicht zugewiesen')}>
                 –
               </span>
             )}
@@ -124,6 +128,7 @@ export function TicketRow({
 
 export function MyTicketsPage() {
   const { session, ready } = useSupport();
+  const t = useT();
   const [filter, setFilter] = useState<'ACTIVE' | 'RESOLVED' | 'ALL'>('ACTIVE');
   const [page, setPage] = useState(1);
   const qs = new URLSearchParams({
@@ -139,34 +144,36 @@ export function MyTicketsPage() {
   if (!session.user)
     return (
       <>
-        <PageHeader eyebrow="Persönlicher Support" title="Deine Anfragen" />
+        <PageHeader eyebrow={t('Persönlicher Support')} title={t('Deine Anfragen')} />
         <LoginPrompt returnTo="/tickets" />
       </>
     );
   return (
     <>
       <PageHeader
-        eyebrow="Persönlicher Support"
-        title="Deine Anfragen"
-        description="Alle Anfragen und Meldungen an einem Ort, mit Status und jeder Antwort des Teams. Nur du und das zuständige Team sehen sie."
+        eyebrow={t('Persönlicher Support')}
+        title={t('Deine Anfragen')}
+        description={t(
+          'Alle Anfragen und Meldungen an einem Ort, mit Status und jeder Antwort des Teams. Nur du und das zuständige Team sehen sie.',
+        )}
         actions={
           <PortalLink className="sp-btn sp-btn-primary" href="/support/tickets/new">
-            <Plus size={17} /> Neue Anfrage
+            <Plus size={17} /> {t('Neue Anfrage')}
           </PortalLink>
         }
       />
       <div className="sp-toolbar">
         <Segmented
-          label="Anfragen filtern"
+          label={t('Anfragen filtern')}
           value={filter}
           onChange={(value) => {
             setFilter(value);
             setPage(1);
           }}
           options={[
-            { value: 'ACTIVE', label: 'Offen' },
-            { value: 'RESOLVED', label: 'Erledigt' },
-            { value: 'ALL', label: 'Alle' },
+            { value: 'ACTIVE', label: t('Offen') },
+            { value: 'RESOLVED', label: t('Erledigt') },
+            { value: 'ALL', label: t('Alle') },
           ]}
         />
       </div>
@@ -177,19 +184,21 @@ export function MyTicketsPage() {
       ) : !query.data.items.length ? (
         <EmptyState
           icon={<Inbox size={22} />}
-          title={filter === 'ACTIVE' ? 'Keine offenen Anfragen' : 'Noch keine Anfragen'}
-          text="Wenn du Hilfe brauchst oder etwas nicht funktioniert, schreib uns. Wir antworten hier."
+          title={filter === 'ACTIVE' ? t('Keine offenen Anfragen') : t('Noch keine Anfragen')}
+          text={t(
+            'Wenn du Hilfe brauchst oder etwas nicht funktioniert, schreib uns. Wir antworten hier.',
+          )}
           action={
             <PortalLink className="sp-btn sp-btn-secondary" href="/support/tickets/new">
-              Anfrage stellen
+              {t('Anfrage stellen')}
             </PortalLink>
           }
         />
       ) : (
         <>
           <div className="sp-list sp-card">
-            {query.data.items.map((t) => (
-              <TicketRow key={t.id} ticket={t} href={'/support/tickets/' + t.id} />
+            {query.data.items.map((item) => (
+              <TicketRow key={item.id} ticket={item} href={'/support/tickets/' + item.id} />
             ))}
           </div>
           <Pager page={page} more={query.data.hasMore} change={setPage} />
@@ -208,22 +217,20 @@ function words(text: string) {
 
 export function NewTicketPage() {
   const { session, ready, run, busy } = useSupport();
+  const t = useT();
   const navigate = usePortalNavigate();
   const [category, setCategory] = useState<string>('QUESTION');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [notifyOnReply, setNotifyOnReply] = useState(false);
-  const faqs = useQuery({
-    queryKey: ['support', 'faqs'],
-    queryFn: () => api<Faq[]>('/support/faqs'),
-  });
+  const faqs = usePublicFaqs();
   const suggestions = useMemo(() => {
     const terms = words(title + ' ' + body.slice(0, 200));
     if (!terms.length) return [];
-    return (faqs.data ?? [])
+    return (faqs.data?.items ?? [])
       .map((f) => {
         const hay = (f.question + ' ' + f.category).toLocaleLowerCase('de');
-        return { f, score: terms.filter((t) => hay.includes(t)).length };
+        return { f, score: terms.filter((term) => hay.includes(term)).length };
       })
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
@@ -235,8 +242,8 @@ export function NewTicketPage() {
     return (
       <>
         <PageHeader
-          back={{ href: '/support/tickets', label: 'Deine Anfragen' }}
-          title="Neue Anfrage"
+          back={{ href: '/support/tickets', label: t('Deine Anfragen') }}
+          title={t('Neue Anfrage')}
         />
         <LoginPrompt returnTo="/tickets/new" />
       </>
@@ -244,10 +251,12 @@ export function NewTicketPage() {
   return (
     <>
       <PageHeader
-        back={{ href: '/support/tickets', label: 'Deine Anfragen' }}
-        eyebrow="Persönlicher Support"
-        title="Wie können wir helfen?"
-        description="Beschreibe dein Anliegen so genau wie möglich. Du bekommst die Antwort hier und kannst jederzeit nachschreiben."
+        back={{ href: '/support/tickets', label: t('Deine Anfragen') }}
+        eyebrow={t('Persönlicher Support')}
+        title={t('Wie können wir helfen?')}
+        description={t(
+          'Beschreibe dein Anliegen so genau wie möglich. Du bekommst die Antwort hier und kannst jederzeit nachschreiben.',
+        )}
       />
       <div className="sp-split">
         <form
@@ -258,7 +267,7 @@ export function NewTicketPage() {
               '/support/tickets',
               { title, body, category, notifyOnReply },
               {
-                success: 'Anfrage gesendet. Wir melden uns hier.',
+                success: t('Anfrage gesendet. Wir melden uns hier.'),
                 done: (data) => navigate('/support/tickets/' + (data as { id: string }).id),
               },
             );
@@ -267,7 +276,7 @@ export function NewTicketPage() {
           <fieldset disabled={busy}>
             <div className="sp-field">
               <span className="sp-field-label" id="sp-category-label">
-                Worum geht es?
+                {t('Worum geht es?')}
               </span>
               <div className="sp-choice-grid" role="radiogroup" aria-labelledby="sp-category-label">
                 {categoryOptions.map((c) => (
@@ -281,14 +290,14 @@ export function NewTicketPage() {
                     />
                     <c.icon size={19} />
                     <span>
-                      <strong>{c.label}</strong>
-                      <small>{c.text}</small>
+                      <strong>{t(c.label)}</strong>
+                      <small>{t(c.text)}</small>
                     </span>
                   </label>
                 ))}
               </div>
             </div>
-            <Field label="Betreff" hint={title.length + ' / 160'}>
+            <Field label={t('Betreff')} hint={title.length + ' / 160'}>
               <input
                 name="title"
                 value={title}
@@ -296,12 +305,14 @@ export function NewTicketPage() {
                 required
                 minLength={4}
                 maxLength={160}
-                placeholder="Kurz zusammengefasst"
+                placeholder={t('Kurz zusammengefasst')}
               />
             </Field>
             <Field
-              label="Was ist passiert?"
-              hint="Was hast du getan, was hast du erwartet, was ist stattdessen passiert? Bitte keine Passwörter oder Zugangsdaten senden."
+              label={t('Was ist passiert?')}
+              hint={t(
+                'Was hast du getan, was hast du erwartet, was ist stattdessen passiert? Bitte keine Passwörter oder Zugangsdaten senden.',
+              )}
             >
               <textarea
                 name="body"
@@ -319,14 +330,14 @@ export function NewTicketPage() {
                 checked={notifyOnReply}
                 onChange={(event) => setNotifyOnReply(event.target.checked)}
               />{' '}
-              Bei Antworten per E-Mail benachrichtigen
+              {t('Bei Antworten per E-Mail benachrichtigen')}
             </label>
             <div className="sp-form-foot">
               <span className="sp-muted">
-                <LockKeyhole size={14} /> Privat: nur du und das Support-Team
+                <LockKeyhole size={14} /> {t('Privat: nur du und das Support-Team')}
               </span>
               <button className="sp-btn sp-btn-primary" type="submit">
-                <Send size={16} /> {busy ? 'Wird gesendet …' : 'Anfrage absenden'}
+                <Send size={16} /> {busy ? t('Wird gesendet …') : t('Anfrage absenden')}
               </button>
             </div>
           </fieldset>
@@ -334,7 +345,7 @@ export function NewTicketPage() {
         <aside className="sp-aside">
           <div className="sp-card sp-aside-card">
             <h2>
-              <Search size={16} /> Vielleicht hilft das
+              <Search size={16} /> {t('Vielleicht hilft das')}
             </h2>
             {suggestions.length ? (
               <div className="sp-faq-mini">
@@ -347,18 +358,20 @@ export function NewTicketPage() {
               </div>
             ) : (
               <p className="sp-muted">
-                Während du den Betreff tippst, schlagen wir passende Antworten aus der Hilfe vor.
+                {t(
+                  'Während du den Betreff tippst, schlagen wir passende Antworten aus der Hilfe vor.',
+                )}
               </p>
             )}
           </div>
           <div className="sp-card sp-aside-card">
             <h2>
-              <MessageSquareText size={16} /> So geht es weiter
+              <MessageSquareText size={16} /> {t('So geht es weiter')}
             </h2>
             <ol className="sp-steps">
-              <li>Das Team ordnet deine Anfrage ein.</li>
-              <li>Eine Person übernimmt und antwortet dir hier.</li>
-              <li>Du kannst jederzeit nachschreiben, bis alles gelöst ist.</li>
+              <li>{t('Das Team ordnet deine Anfrage ein.')}</li>
+              <li>{t('Eine Person übernimmt und antwortet dir hier.')}</li>
+              <li>{t('Du kannst jederzeit nachschreiben, bis alles gelöst ist.')}</li>
             </ol>
           </div>
         </aside>

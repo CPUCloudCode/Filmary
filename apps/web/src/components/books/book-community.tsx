@@ -621,8 +621,11 @@ export function BookModeration() {
   });
   return (
     <div className="container page narrow review-page book-moderation">
-      <h1>
-        <Shield size={24} /> {t('books.mod.title')}
+      <h1 className="mod-title">
+        <span className="mod-title-icon" aria-hidden="true">
+          <Shield size={20} />
+        </span>
+        {t('books.mod.title')}
       </h1>
       <p>
         <Link href="/moderation" className="text-link">

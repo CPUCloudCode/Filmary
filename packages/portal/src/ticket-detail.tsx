@@ -37,6 +37,7 @@ import { PortalLink, useAppAsset } from './links';
 import { ReportReasonText } from './report-fields';
 import { CoworkerBanner, useOptionalPresence } from './presence';
 import { useOptionalStaff, useSupport } from './session';
+import { useT } from './i18n';
 import {
   Avatar,
   ErrorState,
@@ -44,6 +45,7 @@ import {
   LoginPrompt,
   PageHeader,
   Dropdown,
+  PersonPicker,
   PriorityIcon,
   Segmented,
   Time,
@@ -52,7 +54,6 @@ import {
   cx,
   toneOfTicket,
 } from './ui';
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@filmary/ui';
 
 type Entry =
   | { kind: 'message'; at: string; m: SupportTicketDetail['messages'][number] }
@@ -71,6 +72,7 @@ function useTicket(id: string, page: number) {
 
 /** Requester-facing progress: received → in progress → solved. */
 function RequesterProgress({ status }: { status: string }) {
+  const t = useT();
   const step = ['RESOLVED', 'CLOSED'].includes(status)
     ? 2
     : ['IN_PROGRESS', 'WAITING'].includes(status)
@@ -78,11 +80,11 @@ function RequesterProgress({ status }: { status: string }) {
       : 0;
   const steps = ['Eingegangen', 'In Bearbeitung', 'Gelöst'];
   return (
-    <ol className="sp-progress is-vertical" aria-label="Bearbeitungsstand">
+    <ol className="sp-progress is-vertical" aria-label={t('Bearbeitungsstand')}>
       {steps.map((label, i) => (
         <li key={label} data-state={i < step ? 'done' : i === step ? 'current' : 'todo'}>
           <span className="sp-progress-dot">{i < step ? <Check size={12} /> : null}</span>
-          <span>{label}</span>
+          <span>{t(label)}</span>
         </li>
       ))}
     </ol>
@@ -96,21 +98,22 @@ function Message({
   m: SupportTicketDetail['messages'][number];
   requesterId?: string;
 }) {
+  const t = useT();
   const fromRequester = !!requesterId && m.author?.id === requesterId;
   return (
     <article className={cx('sp-message', m.internal && 'is-internal', !fromRequester && 'is-team')}>
-      <Avatar name={m.author?.displayName ?? '?'} size={34} />
+      <Avatar name={m.author?.displayName ?? '?'} src={m.author?.avatarUrl} size={34} />
       <div className="sp-message-body">
         <header>
-          <strong>{m.author?.displayName ?? 'Gelöschtes Konto'}</strong>
+          <strong>{m.author?.displayName ?? t('Gelöschtes Konto')}</strong>
           {!fromRequester && !m.internal && (
             <span className="sp-team-tag">
-              <ShieldCheck size={12} /> Filmary-Team
+              <ShieldCheck size={12} /> {t('Filmary-Team')}
             </span>
           )}
           {m.internal && (
             <span className="sp-internal-tag">
-              <LockKeyhole size={12} /> Interne Notiz
+              <LockKeyhole size={12} /> {t('Interne Notiz')}
             </span>
           )}
           <Time date={m.createdAt} relative />
@@ -123,7 +126,10 @@ function Message({
 
 function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boolean }) {
   const { run, busy } = useSupport();
-  const [mode, setMode] = useState<'reply' | 'note'>('reply');
+  const t = useT();
+  // Without a requester account a reply reaches nobody; the team can still take notes.
+  const orphan = staff && !ticket.requester;
+  const [mode, setMode] = useState<'reply' | 'note'>(orphan ? 'note' : 'reply');
   const [body, setBody] = useState('');
   const [waiting, setWaiting] = useState(true);
   const presence = useOptionalPresence();
@@ -134,20 +140,24 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
   if (ticket.status === 'CLOSED')
     return (
       <p className="sp-callout">
-        <LockKeyhole size={16} /> Dieses Ticket ist geschlossen. Für ein neues Anliegen stelle bitte
-        eine neue Anfrage.
+        <LockKeyhole size={16} />{' '}
+        {staff
+          ? t('Dieses Ticket ist geschlossen. Öffne es über den Status wieder, um zu antworten.')
+          : t(
+              'Dieses Ticket ist geschlossen. Für ein neues Anliegen stelle bitte eine neue Anfrage.',
+            )}
       </p>
     );
   if (!staff && ticket.kind === 'REPORT')
     return ['RESOLVED', 'CLOSED'].includes(ticket.status) ? (
       <p className="sp-callout is-success">
-        <Check size={16} /> Deine Meldung ist abgeschlossen. Die Entscheidung der Moderation steht
-        oben.
+        <Check size={16} />{' '}
+        {t('Deine Meldung ist abgeschlossen. Die Entscheidung der Moderation steht oben.')}
       </p>
     ) : (
       <p className="sp-callout">
-        <ShieldCheck size={16} /> Die Moderation prüft deine Meldung. Sobald sie entschieden hat,
-        erfährst du es hier.
+        <ShieldCheck size={16} />{' '}
+        {t('Die Moderation prüft deine Meldung. Sobald sie entschieden hat, erfährst du es hier.')}
       </p>
     );
   const internal = staff && mode === 'note';
@@ -159,7 +169,7 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
         const ok = await run(
           '/support/tickets/' + ticket.id + '/messages',
           { body, internal },
-          { success: internal ? 'Notiz gespeichert' : 'Nachricht gesendet' },
+          { success: internal ? t('Notiz gespeichert') : t('Nachricht gesendet') },
         );
         if (!ok) return;
         setBody('');
@@ -181,14 +191,16 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
       }}
     >
       {staff && (
-        <div className="sp-composer-tabs" role="tablist" aria-label="Art der Nachricht">
+        <div className="sp-composer-tabs" role="tablist" aria-label={t('Art der Nachricht')}>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'reply'}
+            disabled={orphan}
+            title={orphan ? t('Die anfragende Person hat kein Konto mehr.') : undefined}
             onClick={() => setMode('reply')}
           >
-            <MessageSquare size={15} /> Antworten
+            <MessageSquare size={15} /> {t('Antworten')}
           </button>
           <button
             type="button"
@@ -196,12 +208,20 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
             aria-selected={mode === 'note'}
             onClick={() => setMode('note')}
           >
-            <LockKeyhole size={15} /> Interne Notiz
+            <LockKeyhole size={15} /> {t('Interne Notiz')}
           </button>
         </div>
       )}
+      {orphan && (
+        <p className="sp-callout">
+          <EyeOff size={15} />{' '}
+          {t(
+            'Die anfragende Person hat ihr Konto gelöscht. Antworten erreichen niemanden mehr, interne Notizen sind weiter möglich.',
+          )}
+        </p>
+      )}
       <label className="sr-only" htmlFor={'composer-' + ticket.id}>
-        {internal ? 'Interne Notiz' : 'Deine Nachricht'}
+        {internal ? t('Interne Notiz') : t('Deine Nachricht')}
       </label>
       <textarea
         id={'composer-' + ticket.id}
@@ -212,10 +232,12 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
         rows={4}
         placeholder={
           internal
-            ? 'Nur für das Team sichtbar …'
+            ? t('Nur für das Team sichtbar …')
             : staff
-              ? 'Antwort an ' + (ticket.requester?.displayName ?? 'die anfragende Person') + ' …'
-              : 'Antwort oder Ergänzung schreiben …'
+              ? t('Antwort an {name} …', {
+                  name: ticket.requester?.displayName ?? t('die anfragende Person'),
+                })
+              : t('Antwort oder Ergänzung schreiben …')
         }
       />
       <div className="sp-composer-foot">
@@ -229,19 +251,19 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
               checked={waiting}
               onChange={(e) => setWaiting(e.target.checked)}
             />
-            Danach auf „Wartet auf Antwort“ setzen
+            {t('Danach auf „Wartet auf Antwort“ setzen')}
           </label>
         ) : (
           <span className="sp-muted">
             {internal ? (
               <>
-                <EyeOff size={14} /> Die anfragende Person sieht diese Notiz nicht.
+                <EyeOff size={14} /> {t('Die anfragende Person sieht diese Notiz nicht.')}
               </>
             ) : null}
           </span>
         )}
         <button className="sp-btn sp-btn-primary" type="submit" disabled={busy || !body.trim()}>
-          <Send size={15} /> {internal ? 'Notiz speichern' : 'Senden'}
+          <Send size={15} /> {internal ? t('Notiz speichern') : t('Senden')}
         </button>
       </div>
     </form>
@@ -259,6 +281,7 @@ function SideRow({ label, children }: { label: string; children: ReactNode }) {
 
 function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
   const { session, run, busy } = useSupport();
+  const t = useT();
   const identity = useOptionalStaff()!;
   const team = useQuery({
     queryKey: ['staff', 'team'],
@@ -277,6 +300,7 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
     id: session.user!.id,
     username: session.user!.username,
     displayName: session.user!.displayName,
+    avatarUrl: session.user!.avatarUrl,
   };
   const people: SupportPerson[] = [...eligible];
   if (!people.some((p) => p.id === me.id) && identity.permissions.includes(needed)) people.push(me);
@@ -292,6 +316,9 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
   const addable = eligible.filter((m) => !ticket.watchers.some((w) => w.id === m.id));
   const isReport = ticket.kind === 'REPORT';
   const done = ['RESOLVED', 'CLOSED'].includes(ticket.status);
+  // A book proposal ticket mirrors the proposal's review. Once the proposal is gone (deleted
+  // by its author or with the account) the team sets the status by hand again.
+  const proposalLocked = ticket.targetKind === 'BOOK_PROPOSAL' && !!ticket.target;
   return (
     <fieldset className="sp-card sp-side-card" disabled={busy}>
       <div className="sp-side-actions">
@@ -303,17 +330,19 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
               update(
                 {
                   assigneeId: me.id,
-                  ...(['OPEN', 'TRIAGED'].includes(ticket.status) ? { status: 'IN_PROGRESS' } : {}),
+                  ...(!proposalLocked && ['OPEN', 'TRIAGED'].includes(ticket.status)
+                    ? { status: 'IN_PROGRESS' }
+                    : {}),
                 },
-                'Ticket übernommen',
+                t('Ticket übernommen'),
               )
             }
           >
-            <UserPlus size={15} /> Übernehmen
+            <UserPlus size={15} /> {t('Übernehmen')}
           </button>
         ) : (
           <span className="sp-chip is-accent">
-            <Check size={14} /> Du bearbeitest dieses Ticket
+            <Check size={14} /> {t('Du bearbeitest dieses Ticket')}
           </span>
         )}
         <button
@@ -326,75 +355,67 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
               { watching: !watching },
               {
                 method: 'PUT',
-                success: watching ? 'Beobachtung beendet' : 'Du beobachtest das Ticket',
+                success: watching ? t('Beobachtung beendet') : t('Du beobachtest das Ticket'),
               },
             )
           }
         >
           {watching ? <EyeOff size={15} /> : <Eye size={15} />}
-          {watching ? 'Nicht beobachten' : 'Beobachten'}
+          {watching ? t('Nicht beobachten') : t('Beobachten')}
         </button>
       </div>
-      <SideRow label="Status">
-        {ticket.targetKind === 'BOOK_PROPOSAL' ? (
-          <TicketStatusBadge status={ticket.status} />
+      <SideRow label={t('Status')}>
+        {proposalLocked ? (
+          <div className="sp-side-locked">
+            <TicketStatusBadge status={ticket.status} />
+            <small className="sp-muted">{t('Folgt der Prüfung des Buchvorschlags')}</small>
+          </div>
         ) : (
           <Dropdown
-            label="Status"
+            label={t('Status')}
             value={ticket.status}
-            onChange={(value) => update({ status: value }, 'Status geändert')}
+            onChange={(value) => update({ status: value }, t('Status geändert'))}
             options={ticketStatuses
               .filter((s) => !isReport || done || !['RESOLVED', 'CLOSED'].includes(s))
               .map((s) => ({
                 value: s,
-                label: ticketStatusLabels[s],
+                label: t(ticketStatusLabels[s]),
                 icon: <ToneDot tone={toneOfTicket(s)} />,
               }))}
           />
         )}
       </SideRow>
-      <SideRow label="Priorität">
+      <SideRow label={t('Priorität')}>
         <Dropdown
-          label="Priorität"
+          label={t('Priorität')}
           value={ticket.priority}
-          onChange={(value) => update({ priority: value }, 'Priorität geändert')}
+          onChange={(value) => update({ priority: value }, t('Priorität geändert'))}
           options={ticketPriorities.map((p) => ({
             value: p,
-            label: ticketPriorityLabels[p],
+            label: t(ticketPriorityLabels[p]),
             icon: <PriorityIcon priority={p} />,
           }))}
         />
       </SideRow>
-      <SideRow label="Bearbeiter">
-        <Dropdown
-          label="Bearbeiter"
+      <SideRow label={t('Bearbeiter')}>
+        <PersonPicker
+          label={t('Bearbeiter')}
+          people={people}
           value={ticket.assignee?.id ?? ''}
-          onChange={(value) => update({ assigneeId: value || null }, 'Bearbeiter geändert')}
-          options={[
-            { value: '', label: 'Nicht zugewiesen', icon: <span className="sp-avatar-empty" /> },
-            ...people.map((m) => ({
-              value: m.id,
-              label: (
-                <span className="sp-option-person">
-                  {m.displayName}
-                  <small>@{m.username}</small>
-                </span>
-              ),
-              icon: <Avatar name={m.displayName} size={22} />,
-            })),
-          ]}
+          emptyOption={t('Nicht zugewiesen')}
+          onSelect={(id) => update({ assigneeId: id || null }, t('Bearbeiter geändert'))}
         />
       </SideRow>
-      <SideRow label={'Beobachter (' + ticket.watchers.length + ')'}>
+      <SideRow label={t('Beobachter ({count})', { count: ticket.watchers.length })}>
         <ul className="sp-people">
           {ticket.watchers.map((w) => (
             <li key={w.id}>
-              <Avatar name={w.displayName} size={24} />
+              <Avatar name={w.displayName} src={w.avatarUrl} size={24} />
               <span>{w.displayName}</span>
               <button
                 type="button"
                 className="sp-icon-btn is-small"
-                aria-label={w.displayName + ' als Beobachter entfernen'}
+                aria-label={t('{name} als Beobachter entfernen', { name: w.displayName })}
                 onClick={() =>
                   void run(
                     '/staff/tickets/' + ticket.id + '/watchers/' + w.id,
@@ -407,59 +428,55 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
               </button>
             </li>
           ))}
-          {!ticket.watchers.length && <li className="sp-muted">Noch niemand</li>}
+          {!ticket.watchers.length && <li className="sp-muted">{t('Noch niemand')}</li>}
         </ul>
         {addable.length > 0 && (
-          <Menu>
-            <MenuTrigger className="sp-link-btn">
-              <UserPlus size={14} /> Beobachter hinzufügen
-            </MenuTrigger>
-            <MenuContent align="start" className="sp-people-menu">
-              <MenuLabel>Teammitglied auswählen</MenuLabel>
-              {addable.map((m) => (
-                <MenuItem
-                  key={m.id}
-                  onSelect={() =>
-                    void run(
-                      '/staff/tickets/' + ticket.id + '/watchers/' + m.id,
-                      { watching: true },
-                      { method: 'PUT', success: m.displayName + ' beobachtet jetzt' },
-                    )
-                  }
-                >
-                  <Avatar name={m.displayName} size={22} />
-                  <span className="sp-option-person">
-                    {m.displayName}
-                    <small>@{m.username}</small>
-                  </span>
-                </MenuItem>
-              ))}
-            </MenuContent>
-          </Menu>
+          <PersonPicker
+            label={t('Beobachter hinzufügen')}
+            people={addable}
+            trigger={
+              <>
+                <UserPlus size={14} /> {t('Beobachter hinzufügen')}
+              </>
+            }
+            onSelect={(id) => {
+              const m = addable.find((x) => x.id === id);
+              if (m)
+                void run(
+                  '/staff/tickets/' + ticket.id + '/watchers/' + m.id,
+                  { watching: true },
+                  { method: 'PUT', success: t('{name} beobachtet jetzt', { name: m.displayName }) },
+                );
+            }}
+          />
         )}
       </SideRow>
-      <SideRow label="Anfragende Person">
+      <SideRow label={t('Anfragende Person')}>
         {ticket.requester ? (
           <PortalLink
             href={'/u/' + ticket.requester.username}
             className="sp-person-link"
             target="_blank"
           >
-            <Avatar name={ticket.requester.displayName} size={24} />
+            <Avatar
+              name={ticket.requester.displayName}
+              src={ticket.requester.avatarUrl}
+              size={24}
+            />
             {ticket.requester.displayName}
             <ArrowUpRight size={13} />
           </PortalLink>
         ) : (
-          <span className="sp-muted">Gelöschtes Konto</span>
+          <span className="sp-muted">{t('Gelöschtes Konto')}</span>
         )}
       </SideRow>
-      <SideRow label="Kategorie">
-        {ticketCategoryLabels[ticket.category] ?? ticket.category}
+      <SideRow label={t('Kategorie')}>
+        {t(ticketCategoryLabels[ticket.category] ?? ticket.category)}
       </SideRow>
-      <SideRow label="Erstellt">
+      <SideRow label={t('Erstellt')}>
         <Time date={ticket.createdAt} />
       </SideRow>
-      <SideRow label="Aktualisiert">
+      <SideRow label={t('Aktualisiert')}>
         <Time date={ticket.updatedAt} relative />
       </SideRow>
     </fieldset>
@@ -467,15 +484,16 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
 }
 
 function SanctionHistory({ subject }: { subject: NonNullable<SupportTicketDetail['subject']> }) {
+  const t = useT();
   if (!subject.sanctions.length)
-    return <p className="sp-muted sp-small">Bisher keine Maßnahmen gegen dieses Konto.</p>;
+    return <p className="sp-muted sp-small">{t('Bisher keine Maßnahmen gegen dieses Konto.')}</p>;
   return (
     <ul className="sp-sanction-history">
       {subject.sanctions.map((x) => (
         <li key={x.id}>
           <span className={cx('sp-chip', x.active ? 'is-danger' : 'is-muted')}>
-            {sanctionKindLabels[x.kind]}
-            {x.active ? ' · aktiv' : x.liftedAt ? ' · aufgehoben' : ' · abgelaufen'}
+            {t(sanctionKindLabels[x.kind])} ·{' '}
+            {x.active ? t('aktiv') : x.liftedAt ? t('aufgehoben') : t('abgelaufen')}
           </span>
           <span>{x.reason}</span>
           <small>
@@ -483,10 +501,10 @@ function SanctionHistory({ subject }: { subject: NonNullable<SupportTicketDetail
             {x.endsAt ? (
               <>
                 {' '}
-                bis <Time date={x.endsAt} />
+                {t('bis')} <Time date={x.endsAt} />
               </>
             ) : (
-              ' · bis zur Aufhebung'
+              ' · ' + t('bis zur Aufhebung')
             )}
           </small>
         </li>
@@ -507,22 +525,26 @@ function ProposalImage({ path }: { path: string }) {
 }
 /** Book proposals are reviewed in the Filmary app; the ticket shows what and links there. */
 function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
+  const t = useT();
   const images = ticket.target?.images ?? [];
   const [showExternal, setShowExternal] = useState(false);
   const visibleImages = images.filter((path) => showExternal || path.startsWith('/'));
   return (
     <section className="sp-card sp-report-card sp-proposal-card">
       <h2>
-        <BookOpen size={17} /> Buchvorschlag
+        <BookOpen size={17} /> {t('Buchvorschlag')}
       </h2>
       {ticket.target ? (
         <>
-          <blockquote className="sp-quote">{ticket.target.text || '(ohne Text)'}</blockquote>
+          <blockquote className="sp-quote">{ticket.target.text || t('(ohne Text)')}</blockquote>
           {images.length > 0 && (
             <div className="sp-proposal-images">
               <p className="sp-muted">
-                {images.length === 1 ? '1 Bild' : images.length + ' Bilder'} im Vorschlag – vor der
-                Freigabe prüfen:
+                {images.length === 1
+                  ? t('1 Bild im Vorschlag – vor der Freigabe prüfen:')
+                  : t('{count} Bilder im Vorschlag – vor der Freigabe prüfen:', {
+                      count: images.length,
+                    })}
               </p>
               <div>
                 {visibleImages.map((path) => (
@@ -535,14 +557,15 @@ function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
                   className="sp-btn sp-btn-secondary sp-btn-sm"
                   onClick={() => setShowExternal(true)}
                 >
-                  Externe Bilder laden
+                  {t('Externe Bilder laden')}
                 </button>
               )}
             </div>
           )}
           <p className="sp-muted">
-            Geprüft und freigegeben wird in Filmary: zwei Zustimmungen aus der Moderation oder eine
-            eines Admins. Der Status dieses Tickets folgt dem Vorschlag.
+            {t(
+              'Geprüft und freigegeben wird in Filmary: zwei Zustimmungen aus der Moderation oder eine eines Admins. Der Status dieses Tickets folgt dem Vorschlag.',
+            )}
           </p>
           <PortalLink
             href={ticket.target.href}
@@ -550,11 +573,15 @@ function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
             rel="noreferrer"
             className="sp-btn sp-btn-primary sp-btn-sm"
           >
-            Vorschlag prüfen <ArrowUpRight size={14} />
+            {t('Vorschlag prüfen')} <ArrowUpRight size={14} />
           </PortalLink>
         </>
       ) : (
-        <p className="sp-muted">Der Vorschlag ist nicht mehr verfügbar.</p>
+        <p className="sp-muted">
+          {t(
+            'Der Vorschlag wurde gelöscht, etwa weil die Person ihn zurückgezogen oder ihr Konto gelöscht hat. Das Ticket wurde dabei automatisch geschlossen; den Status kannst du wieder selbst setzen.',
+          )}
+        </p>
       )}
     </section>
   );
@@ -562,6 +589,7 @@ function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
 
 function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
   const { run, busy } = useSupport();
+  const t = useT();
   const staff = useOptionalStaff();
   const isUser = ticket.targetKind === 'USER';
   const canSuspend = !!staff?.permissions.includes('reports');
@@ -572,7 +600,9 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
   const [hours, setHours] = useState<string>('24');
   const suggested = splitReportReason(ticket.body).label ?? '';
   const [reason, setReason] = useState(
-    suggested ? 'Verstoß gegen die Community-Richtlinien: ' + suggested : '',
+    suggested
+      ? t('Verstoß gegen die Community-Richtlinien: {reason}', { reason: t(suggested) })
+      : '',
   );
   const done = ['RESOLVED', 'CLOSED'].includes(ticket.status);
   const subject = ticket.subject;
@@ -582,29 +612,29 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
   return (
     <section className="sp-card sp-report-card">
       <h2>
-        <Flag size={17} /> {isUser ? 'Gemeldetes Profil' : 'Gemeldeter Inhalt'}
+        <Flag size={17} /> {isUser ? t('Gemeldetes Profil') : t('Gemeldeter Inhalt')}
       </h2>
       {ticket.target ? (
         <>
-          <blockquote className="sp-quote">{ticket.target.text || '(ohne Text)'}</blockquote>
+          <blockquote className="sp-quote">{ticket.target.text || t('(ohne Text)')}</blockquote>
           <PortalLink
             href={ticket.target.href}
             target="_blank"
             rel="noreferrer"
             className="sp-link-btn"
           >
-            Im Kontext öffnen <ArrowUpRight size={14} />
+            {t('Im Kontext öffnen')} <ArrowUpRight size={14} />
           </PortalLink>
         </>
       ) : (
-        <p className="sp-muted">Der Inhalt ist nicht mehr verfügbar.</p>
+        <p className="sp-muted">{t('Der Inhalt ist nicht mehr verfügbar.')}</p>
       )}
       {ticket.related.length > 0 && (
         <details className="sp-related" open={ticket.related.length <= 3}>
           <summary>
             {ticket.related.length === 1
-              ? '1 weitere Meldung zu diesem Inhalt'
-              : ticket.related.length + ' weitere Meldungen zu diesem Inhalt'}
+              ? t('1 weitere Meldung zu diesem Inhalt')
+              : t('{count} weitere Meldungen zu diesem Inhalt', { count: ticket.related.length })}
           </summary>
           <ul>
             {ticket.related.map((r) => (
@@ -612,8 +642,8 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
                 <PortalLink href={'/staff/reports/' + r.id}>REL-{r.number}</PortalLink>
                 <ReportReasonText text={r.body} />
                 <small>
-                  {r.requester?.displayName ?? 'Gelöschtes Konto'} ·{' '}
-                  <Time date={r.createdAt} relative /> · {ticketStatusLabels[r.status]}
+                  {r.requester?.displayName ?? t('Gelöschtes Konto')} ·{' '}
+                  <Time date={r.createdAt} relative /> · {t(ticketStatusLabels[r.status])}
                 </small>
               </li>
             ))}
@@ -623,15 +653,23 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
       {subject && (
         <details className="sp-related" open={subject.sanctions.some((x) => x.active)}>
           <summary>
-            {isUser ? 'Konto' : 'Konto des Autors'} @{subject.username}: bisherige Maßnahmen (
-            {subject.sanctions.length})
+            {t(
+              isUser
+                ? 'Konto @{user}: bisherige Maßnahmen ({count})'
+                : 'Konto des Autors @{user}: bisherige Maßnahmen ({count})',
+              {
+                user: subject.username,
+                count: subject.sanctions.length,
+              },
+            )}
           </summary>
           <SanctionHistory subject={subject} />
         </details>
       )}
       {done ? (
         <p className="sp-callout is-success">
-          <Check size={16} /> Diese Meldung ist abgeschlossen. Die Entscheidung steht im Verlauf.
+          <Check size={16} />{' '}
+          {t('Diese Meldung ist abgeschlossen. Die Entscheidung steht im Verlauf.')}
         </p>
       ) : (
         <form
@@ -646,13 +684,13 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
                 resetProfile: isUser && action === 'sanction' && reset,
                 sanction,
               },
-              { success: 'Entscheidung dokumentiert', done: () => setNote('') },
+              { success: t('Entscheidung dokumentiert'), done: () => setNote('') },
             );
           }}
         >
           <fieldset disabled={busy}>
             <div className="sp-field">
-              <span className="sp-field-label">Entscheidung</span>
+              <span className="sp-field-label">{t('Entscheidung')}</span>
               <div className="sp-radio-list">
                 <label className="sp-radio-card">
                   <input
@@ -662,10 +700,15 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
                     onChange={() => setAction('dismiss')}
                   />
                   <span>
-                    <strong>Kein Verstoß</strong>
+                    <strong>{t('Kein Verstoß')}</strong>
                     <small>
-                      Meldung schließen, {isUser ? 'Profil' : 'Inhalt'} bleibt unverändert. Meldende
-                      erhalten eine Rückmeldung.
+                      {isUser
+                        ? t(
+                            'Meldung schließen, Profil bleibt unverändert. Meldende erhalten eine Rückmeldung.',
+                          )
+                        : t(
+                            'Meldung schließen, Inhalt bleibt unverändert. Meldende erhalten eine Rückmeldung.',
+                          )}
                     </small>
                   </span>
                 </label>
@@ -678,8 +721,8 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
                       onChange={() => setAction('sanction')}
                     />
                     <span>
-                      <strong>Maßnahmen ergreifen</strong>
-                      <small>Profil zurücksetzen, Timeout oder Kontosperre.</small>
+                      <strong>{t('Maßnahmen ergreifen')}</strong>
+                      <small>{t('Profil zurücksetzen, Timeout oder Kontosperre.')}</small>
                     </span>
                   </label>
                 ) : (
@@ -691,10 +734,11 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
                       onChange={() => setAction('remove')}
                     />
                     <span>
-                      <strong>Inhalt entfernen</strong>
+                      <strong>{t('Inhalt entfernen')}</strong>
                       <small>
-                        Blendet den Inhalt aus und schließt alle Meldungen dazu. Optional den Autor
-                        zusätzlich einschränken.
+                        {t(
+                          'Blendet den Inhalt aus und schließt alle Meldungen dazu. Optional den Autor zusätzlich einschränken.',
+                        )}
                       </small>
                     </span>
                   </label>
@@ -703,7 +747,9 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
             </div>
             {measuring && (
               <div className="sp-measures">
-                <strong className="sp-measures-title">Maßnahmen gegen @{subject.username}</strong>
+                <strong className="sp-measures-title">
+                  {t('Maßnahmen gegen @{user}', { user: subject.username })}
+                </strong>
                 {isUser && canSuspend && (
                   <label className="sp-switch-card">
                     <input
@@ -712,52 +758,56 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
                       onChange={(e) => setReset(e.target.checked)}
                     />
                     <span>
-                      <strong>Profil zurücksetzen</strong>
+                      <strong>{t('Profil zurücksetzen')}</strong>
                       <small>
-                        Entfernt Bio, Profilbild und Banner und setzt den Anzeigenamen auf @
-                        {subject.username}.
+                        {t(
+                          'Entfernt Bio, Profilbild und Banner und setzt den Anzeigenamen auf @{user}.',
+                          { user: subject.username },
+                        )}
                       </small>
                     </span>
                   </label>
                 )}
                 <div className="sp-field">
-                  <span className="sp-field-label">Einschränkung des Kontos</span>
+                  <span className="sp-field-label">{t('Einschränkung des Kontos')}</span>
                   <Segmented
-                    label="Einschränkung"
+                    label={t('Einschränkung')}
                     value={kind || 'NONE'}
                     onChange={(value) => setKind(value === 'NONE' ? '' : (value as SanctionKind))}
                     options={[
-                      { value: 'NONE', label: 'Keine' },
-                      { value: 'MUTE', label: 'Timeout' },
-                      ...(canSuspend ? [{ value: 'SUSPEND', label: 'Kontosperre' }] : []),
+                      { value: 'NONE', label: t('Keine') },
+                      { value: 'MUTE', label: t('Timeout') },
+                      ...(canSuspend ? [{ value: 'SUSPEND', label: t('Kontosperre') }] : []),
                     ]}
                   />
                   <small className="sp-field-hint">
-                    {kind === 'MUTE'
-                      ? 'Kann weiter lesen und die Bibliothek pflegen, aber nichts veröffentlichen, kommentieren oder das öffentliche Profil ändern.'
-                      : kind === 'SUSPEND'
-                        ? 'Wird sofort abgemeldet und kann sich bis zum Ablauf nicht anmelden.'
-                        : canSuspend
-                          ? 'Optional. Ein Timeout schränkt das Veröffentlichen ein, eine Sperre den Zugang.'
-                          : 'Optional. Kontosperren und Zurücksetzen vergibt die Moderation.'}
+                    {t(
+                      kind === 'MUTE'
+                        ? 'Kann weiter lesen und die Bibliothek pflegen, aber nichts veröffentlichen, kommentieren oder das öffentliche Profil ändern.'
+                        : kind === 'SUSPEND'
+                          ? 'Wird sofort abgemeldet und kann sich bis zum Ablauf nicht anmelden.'
+                          : canSuspend
+                            ? 'Optional. Ein Timeout schränkt das Veröffentlichen ein, eine Sperre den Zugang.'
+                            : 'Optional. Kontosperren und Zurücksetzen vergibt die Moderation.',
+                    )}
                   </small>
                 </div>
                 {kind && (
                   <div className="sp-form-row">
                     <div className="sp-field">
-                      <span className="sp-field-label">Dauer</span>
+                      <span className="sp-field-label">{t('Dauer')}</span>
                       <Dropdown
-                        label="Dauer"
+                        label={t('Dauer')}
                         value={hours}
                         onChange={setHours}
                         options={sanctionDurations.map((d) => ({
                           value: d.hours === null ? '' : String(d.hours),
-                          label: d.label,
+                          label: t(d.label),
                         }))}
                       />
                     </div>
                     <label className="sp-field-wrap">
-                      <span className="sp-field-label">Begründung für die Person</span>
+                      <span className="sp-field-label">{t('Begründung für die Person')}</span>
                       <textarea
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
@@ -772,10 +822,10 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
               </div>
             )}
             {action !== 'dismiss' && !subject && (
-              <p className="sp-muted sp-small">Zu diesem Inhalt gibt es kein Konto mehr.</p>
+              <p className="sp-muted sp-small">{t('Zu diesem Inhalt gibt es kein Konto mehr.')}</p>
             )}
             <label className="sp-field">
-              <span className="sp-field-label">Interne Begründung (nur für das Team)</span>
+              <span className="sp-field-label">{t('Interne Begründung (nur für das Team)')}</span>
               <textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -793,13 +843,15 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
               type="submit"
               disabled={nothingChosen}
             >
-              {action === 'dismiss'
-                ? 'Entscheidung dokumentieren'
-                : action === 'remove'
-                  ? kind
-                    ? 'Entfernen und einschränken'
-                    : 'Inhalt entfernen'
-                  : 'Maßnahmen anwenden'}
+              {t(
+                action === 'dismiss'
+                  ? 'Entscheidung dokumentieren'
+                  : action === 'remove'
+                    ? kind
+                      ? 'Entfernen und einschränken'
+                      : 'Inhalt entfernen'
+                    : 'Maßnahmen anwenden',
+              )}
             </button>
           </fieldset>
         </form>
@@ -810,6 +862,7 @@ function Moderation({ ticket }: { ticket: SupportTicketDetail }) {
 
 export function TicketDetailPage({ id, staff = false }: { id: string; staff?: boolean }) {
   const { session, ready, run, busy } = useSupport();
+  const t = useT();
   const [page, setPage] = useState(1);
   const [tab, setTab] = useState<'all' | 'messages' | 'history'>('all');
   const query = useTicket(id, page);
@@ -817,18 +870,18 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
   if (!session.user) return <LoginPrompt returnTo={'/tickets/' + id} />;
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} retry={() => void query.refetch()} />;
-  const t = query.data;
+  const d = query.data;
   const back = staff
-    ? t.kind === 'REPORT'
-      ? { href: '/staff/reports', label: 'Meldungen' }
-      : { href: '/staff/tickets', label: 'Tickets' }
-    : { href: '/support/tickets', label: 'Deine Anfragen' };
+    ? d.kind === 'REPORT'
+      ? { href: '/staff/reports', label: t('Meldungen') }
+      : { href: '/staff/tickets', label: t('Tickets') }
+    : { href: '/support/tickets', label: t('Deine Anfragen') };
   const entries: Entry[] = [
     ...(tab !== 'history'
-      ? t.messages.map((m) => ({ kind: 'message' as const, at: m.createdAt, m }))
+      ? d.messages.map((m) => ({ kind: 'message' as const, at: m.createdAt, m }))
       : []),
     ...(staff && tab !== 'messages'
-      ? t.history.map((e) => ({ kind: 'event' as const, at: e.createdAt, e }))
+      ? d.history.map((e) => ({ kind: 'event' as const, at: e.createdAt, e }))
       : []),
   ].sort((a, b) => a.at.localeCompare(b.at));
   return (
@@ -837,56 +890,60 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
         back={back}
         eyebrow={
           <>
-            REL-{t.number} · {ticketCategoryLabels[t.category] ?? t.category}
+            REL-{d.number} · {t(ticketCategoryLabels[d.category] ?? d.category)}
           </>
         }
-        title={t.title}
-        actions={<TicketStatusBadge status={t.status} />}
+        title={d.title}
+        actions={<TicketStatusBadge status={d.status} />}
       />
       <div className="sp-ticket">
         <div className="sp-ticket-main">
-          {staff && <CoworkerBanner ticketId={t.id} />}
-          {staff && t.kind === 'REPORT' && <Moderation ticket={t} />}
-          {staff && t.targetKind === 'BOOK_PROPOSAL' && <BookProposalCard key={t.id} ticket={t} />}
+          {staff && <CoworkerBanner ticketId={d.id} />}
+          {staff && d.kind === 'REPORT' && <Moderation ticket={d} />}
+          {staff && d.targetKind === 'BOOK_PROPOSAL' && <BookProposalCard key={d.id} ticket={d} />}
           <article className="sp-card sp-ticket-description">
             <header>
-              <Avatar name={t.requester?.displayName ?? '?'} size={34} />
+              <Avatar
+                name={d.requester?.displayName ?? '?'}
+                src={d.requester?.avatarUrl}
+                size={34}
+              />
               <div>
-                <strong>{t.requester?.displayName ?? 'Gelöschtes Konto'}</strong>
+                <strong>{d.requester?.displayName ?? t('Gelöschtes Konto')}</strong>
                 <small>
-                  {t.kind === 'REPORT' ? 'hat gemeldet' : 'hat die Anfrage gestellt'} ·{' '}
-                  <Time date={t.createdAt} />
+                  {d.kind === 'REPORT' ? t('hat gemeldet') : t('hat die Anfrage gestellt')} ·{' '}
+                  <Time date={d.createdAt} />
                 </small>
               </div>
             </header>
-            {t.kind === 'REPORT' ? (
-              <ReportReasonText text={t.body} />
+            {d.kind === 'REPORT' ? (
+              <ReportReasonText text={d.body} />
             ) : (
-              <div className="sp-prose">{t.body}</div>
+              <div className="sp-prose">{d.body}</div>
             )}
-            {!staff && t.notifyOnReply !== null && (
+            {!staff && d.notifyOnReply !== null && (
               <label>
                 <input
                   type="checkbox"
-                  checked={t.notifyOnReply}
+                  checked={d.notifyOnReply}
                   disabled={busy}
                   onChange={(event) =>
                     void run(
                       '/support/tickets/' + id + '/reply-mail',
                       { enabled: event.target.checked },
-                      { method: 'PUT', success: 'E-Mail-Einstellung gespeichert' },
+                      { method: 'PUT', success: t('E-Mail-Einstellung gespeichert') },
                     )
                   }
                 />{' '}
-                Bei Antworten per E-Mail benachrichtigen
+                {t('Bei Antworten per E-Mail benachrichtigen')}
               </label>
             )}
           </article>
-          <section className="sp-activity" aria-label="Verlauf">
+          <section className="sp-activity" aria-label={t('Verlauf')}>
             <div className="sp-activity-head">
-              <h2>Aktivität</h2>
+              <h2>{t('Aktivität')}</h2>
               {staff && (
-                <div className="sp-tabs" role="tablist" aria-label="Aktivität filtern">
+                <div className="sp-tabs" role="tablist" aria-label={t('Aktivität filtern')}>
                   {(
                     [
                       ['all', 'Alles'],
@@ -901,22 +958,22 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
                       aria-selected={tab === value}
                       onClick={() => setTab(value)}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            {(t.messagesHasMore || page > 1) && (
+            {(d.messagesHasMore || page > 1) && (
               <div className="sp-activity-pager">
-                {t.messagesHasMore && (
+                {d.messagesHasMore && (
                   <button type="button" className="sp-link-btn" onClick={() => setPage(page + 1)}>
-                    <History size={14} /> Ältere Nachrichten anzeigen
+                    <History size={14} /> {t('Ältere Nachrichten anzeigen')}
                   </button>
                 )}
                 {page > 1 && (
                   <button type="button" className="sp-link-btn" onClick={() => setPage(1)}>
-                    Zu den neuesten Nachrichten
+                    {t('Zu den neuesten Nachrichten')}
                   </button>
                 )}
               </div>
@@ -924,67 +981,74 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
             <div className="sp-timeline">
               {!entries.length && (
                 <p className="sp-muted sp-timeline-empty">
-                  {staff ? 'Noch keine Aktivität.' : 'Noch keine Antwort. Wir melden uns hier.'}
+                  {staff
+                    ? t('Noch keine Aktivität.')
+                    : t('Noch keine Antwort. Wir melden uns hier.')}
                 </p>
               )}
               {entries.map((entry) =>
                 entry.kind === 'message' ? (
-                  <Message key={entry.m.id} m={entry.m} requesterId={t.requester?.id} />
+                  <Message key={entry.m.id} m={entry.m} requesterId={d.requester?.id} />
                 ) : (
                   <div key={entry.e.id} className="sp-event">
                     <span className="sp-event-dot" aria-hidden="true">
                       <Clock3 size={12} />
                     </span>
                     <span>
-                      <strong>{entry.e.actor?.displayName ?? 'System'}</strong> {entry.e.action}
+                      <strong>{entry.e.actor?.displayName ?? t('System')}</strong> {entry.e.action}
                     </span>
                     <Time date={entry.e.createdAt} relative />
                   </div>
                 ),
               )}
             </div>
-            <Composer ticket={t} staff={staff} />
+            <Composer ticket={d} staff={staff} />
           </section>
         </div>
         <aside className="sp-ticket-side">
           {staff ? (
-            <StaffControls ticket={t} />
+            <StaffControls ticket={d} />
           ) : (
             <div className="sp-card sp-side-card">
-              <h2 className="sp-side-title">Bearbeitungsstand</h2>
-              <RequesterProgress status={t.status} />
-              {t.targetKind === 'BOOK_PROPOSAL' && t.target && (
-                <PortalLink href={t.target.href} className="sp-btn sp-btn-secondary sp-btn-sm">
-                  Vorschlag in Filmary öffnen <ArrowUpRight size={14} />
+              <h2 className="sp-side-title">{t('Bearbeitungsstand')}</h2>
+              <RequesterProgress status={d.status} />
+              {d.targetKind === 'BOOK_PROPOSAL' && d.target && (
+                <PortalLink href={d.target.href} className="sp-btn sp-btn-secondary sp-btn-sm">
+                  {t('Vorschlag in Filmary öffnen')} <ArrowUpRight size={14} />
                 </PortalLink>
               )}
-              {t.status === 'WAITING' && (
+              {d.status === 'WAITING' && (
                 <p className="sp-callout is-accent">
-                  {t.targetKind === 'BOOK_PROPOSAL'
-                    ? 'Die Moderation bittet um Änderungen. In Filmary findest du die Begründung und kannst deinen Vorschlag erneut einreichen.'
-                    : 'Das Team wartet auf deine Antwort. Schreib einfach unten weiter.'}
+                  {t(
+                    d.targetKind === 'BOOK_PROPOSAL'
+                      ? 'Die Moderation bittet um Änderungen. In Filmary findest du die Begründung und kannst deinen Vorschlag erneut einreichen.'
+                      : 'Das Team wartet auf deine Antwort. Schreib einfach unten weiter.',
+                  )}
                 </p>
               )}
-              <SideRow label={t.kind === 'REPORT' ? 'Zuständig' : 'Bearbeitet von'}>
-                {t.assignee ? (
+              <SideRow label={d.kind === 'REPORT' ? t('Zuständig') : t('Bearbeitet von')}>
+                {d.assignee ? (
                   <span className="sp-person-link">
-                    <Avatar name={t.assignee.displayName} size={24} /> {t.assignee.displayName}
+                    <Avatar name={d.assignee.displayName} src={d.assignee.avatarUrl} size={24} />{' '}
+                    {d.assignee.displayName}
                   </span>
                 ) : (
                   <span className="sp-muted">
-                    {t.kind === 'REPORT'
-                      ? 'Filmary-Moderation'
-                      : ['RESOLVED', 'CLOSED'].includes(t.status)
-                        ? 'Filmary-Team'
-                        : 'Wird zugeteilt'}
+                    {t(
+                      d.kind === 'REPORT'
+                        ? 'Filmary-Moderation'
+                        : ['RESOLVED', 'CLOSED'].includes(d.status)
+                          ? 'Filmary-Team'
+                          : 'Wird zugeteilt',
+                    )}
                   </span>
                 )}
               </SideRow>
-              <SideRow label="Erstellt">
-                <Time date={t.createdAt} />
+              <SideRow label={t('Erstellt')}>
+                <Time date={d.createdAt} />
               </SideRow>
               <p className="sp-muted sp-small">
-                <LockKeyhole size={13} /> Nur du und das zuständige Team sehen diese Anfrage.
+                <LockKeyhole size={13} /> {t('Nur du und das zuständige Team sehen diese Anfrage.')}
               </p>
             </div>
           )}

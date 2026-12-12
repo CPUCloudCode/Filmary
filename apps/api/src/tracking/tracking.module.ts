@@ -371,17 +371,11 @@ export class TrackingService {
       where: { userId, episode: { mediaId, season: { number: { gt: 0 } } } },
       select: { episodeId: true },
     });
-    const { remove, caughtUp, watchedNow } = progressChanges(
+    const { remove, watchedNow } = progressChanges(
       ordered.slice(0, input.count),
       progress.map((row) => row.episodeId),
-      input.allWatchedNow,
     );
     await this.applyEpisodes(userId, media, remove, false, input.idempotencyKey);
-    // Catch-up viewings have no date: dated statistics, the year review and feeds skip them.
-    await this.applyEpisodes(userId, media, caughtUp, true, input.idempotencyKey, {
-      backfill: true,
-      sync: false,
-    });
     await this.applyEpisodes(userId, media, watchedNow, true, input.idempotencyKey, {
       place: input.place,
     });

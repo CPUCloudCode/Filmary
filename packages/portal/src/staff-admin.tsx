@@ -1,14 +1,42 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, Crown, Pencil, ShieldCheck, UserPlus } from 'lucide-react';
-import { Dialog } from '@filmary/ui';
 import {
+  ArrowUpDown,
+  ArrowUpRight,
+  Ban,
+  Braces,
+  ChevronDown,
+  ClipboardList,
+  Copy,
+  Crown,
+  FileText,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Undo2,
+  UserPlus,
+  Vote,
+} from 'lucide-react';
+import { Dialog, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
+import {
+  ideaStatusLabels,
   permissionsFor,
+  sanctionDurations,
+  sanctionKindLabels,
   staffPermissions,
   staffRoles,
   staffRoleLabels,
+  ticketPriorityLabels,
+  ticketStatusLabels,
+  type IdeaStatus,
+  type SanctionKind,
+  type StaffAuditActor,
   type StaffAuditEntry,
+  type StaffAuditSubject,
+  type TicketPriority,
+  type TicketStatus,
   type StaffMember,
   type StaffRole,
   type SupportPage,
@@ -17,6 +45,7 @@ import { api } from '@filmary/ui/api';
 import { auditAreas, auditLabels, permissionLabels, roleDescriptions } from './labels';
 import { PortalLink } from './links';
 import { useStaff, useSupport } from './session';
+import { usePortalI18n, useT } from './i18n';
 import {
   Avatar,
   EmptyState,
@@ -33,6 +62,7 @@ import {
 
 function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void }) {
   const { session } = useSupport();
+  const t = useT();
   const staff = useStaff();
   const [handle, setHandle] = useState('');
   const [submitted, setSubmitted] = useState('');
@@ -60,8 +90,8 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
         }}
       >
         <Field
-          label="Filmary-Benutzername"
-          hint="Das Konto muss sich bereits bei Filmary angemeldet haben."
+          label={t('Filmary-Benutzername')}
+          hint={t('Das Konto muss sich bereits bei Filmary angemeldet haben.')}
         >
           <input
             value={handle}
@@ -76,14 +106,14 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
           />
         </Field>
         <button type="submit" className="sp-btn sp-btn-secondary">
-          Konto suchen
+          {t('Konto suchen')}
         </button>
       </form>
       {lookup.isFetching && <Loading compact />}
       {lookup.isError && <ErrorState error={lookup.error} />}
       {member && !lookup.isError && (
         <div className="sp-team-row">
-          <Avatar name={member.displayName} size={36} />
+          <Avatar name={member.displayName} src={member.avatarUrl} size={36} />
           <div className="sp-team-name">
             <strong>{member.displayName}</strong>
             <PortalLink href={'/u/' + member.username} target="_blank" rel="noreferrer">
@@ -96,7 +126,7 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
             disabled={!!protectedAccount}
             onClick={() => onSelect(member)}
           >
-            {protectedAccount ? 'Geschützt' : 'Konto bestätigen'}
+            {protectedAccount ? t('Geschützt') : t('Konto bestätigen')}
           </button>
         </div>
       )}
@@ -106,6 +136,7 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
 
 function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () => void }) {
   const { run, busy } = useSupport();
+  const t = useT();
   const staff = useStaff();
   const [roles, setRoles] = useState<StaffRole[]>(member.roles);
   const permissions = permissionsFor([...roles, ...member.realmRoles]);
@@ -119,7 +150,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
           { userId: member.id, previousRoles: member.roles, roles },
           {
             method: 'PUT',
-            success: 'Filmary-Rollen gespeichert',
+            success: t('Filmary-Rollen gespeichert'),
             done: onClose,
           },
         );
@@ -130,7 +161,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
           <strong>{member.displayName}</strong> · @{member.username}
         </p>
         <div className="sp-field">
-          <span className="sp-field-label">Rollen (kombinierbar)</span>
+          <span className="sp-field-label">{t('Rollen (kombinierbar)')}</span>
           <div className="sp-role-grid">
             {staffRoles.map((r) => (
               <label key={r} className="sp-role-choice">
@@ -143,45 +174,46 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
                   }
                 />
                 <span>
-                  <strong>{staffRoleLabels[r]}</strong>
-                  <small>{roleDescriptions[r]}</small>
+                  <strong>{t(staffRoleLabels[r])}</strong>
+                  <small>{t(roleDescriptions[r])}</small>
                 </span>
               </label>
             ))}
           </div>
         </div>
         <div className="sp-perm-preview">
-          <span className="sp-field-label">Ergibt Zugriff auf</span>
+          <span className="sp-field-label">{t('Ergibt Zugriff auf')}</span>
           <div>
             {permissions.length ? (
               permissions.map((p) => (
                 <span key={p} className="sp-chip is-accent">
-                  {permissionLabels[p]}
+                  {t(permissionLabels[p])}
                 </span>
               ))
             ) : (
               <span className="sp-muted">
-                Keinen Bereich – das Konto verliert den Staff-Zugang.
+                {t('Keinen Bereich – das Konto verliert den Staff-Zugang.')}
               </span>
             )}
           </div>
         </div>
         {member.realmRoles.length > 0 && (
           <p className="sp-muted sp-small">
-            Keycloak: {member.realmRoles.map((role) => staffRoleLabels[role]).join(', ')}. Diese
-            Rollen werden im Identitätsdienst verwaltet.
+            {t('Keycloak: {roles}. Diese Rollen werden im Identitätsdienst verwaltet.', {
+              roles: member.realmRoles.map((role) => t(staffRoleLabels[role])).join(', '),
+            })}
           </p>
         )}
         <div className="sp-form-foot">
           <button type="button" className="sp-btn sp-btn-ghost" onClick={onClose}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
           <button
             type="submit"
             className={cx('sp-btn', roles.length ? 'sp-btn-primary' : 'sp-btn-danger-solid')}
             disabled={!roles.length && !member.roles.length}
           >
-            {roles.length ? 'Rollen speichern' : 'Filmary-Rollen entfernen'}
+            {roles.length ? t('Rollen speichern') : t('Filmary-Rollen entfernen')}
           </button>
         </div>
       </fieldset>
@@ -191,6 +223,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
 
 export function TeamPage() {
   const { session } = useSupport();
+  const t = useT();
   const staff = useStaff();
   const [editing, setEditing] = useState<StaffMember | 'new' | null>(null);
   const team = useQuery({
@@ -200,12 +233,14 @@ export function TeamPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Verwaltung"
-        title="Team & Rollen"
-        description="Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im Filmary-Profil."
+        eyebrow={t('Verwaltung')}
+        title={t('Team & Rollen')}
+        description={t(
+          'Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im Filmary-Profil.',
+        )}
         actions={
           <button type="button" className="sp-btn sp-btn-primary" onClick={() => setEditing('new')}>
-            <UserPlus size={17} /> Mitglied hinzufügen
+            <UserPlus size={17} /> {t('Mitglied hinzufügen')}
           </button>
         }
       />
@@ -223,11 +258,11 @@ export function TeamPage() {
               (!staff.owner && (m.roles.includes('ADMIN') || m.realmRoles.includes('ADMIN')));
             return (
               <div key={m.id} className="sp-team-row">
-                <Avatar name={m.displayName} size={38} />
+                <Avatar name={m.displayName} src={m.avatarUrl} size={38} />
                 <div className="sp-team-name">
                   <strong>
                     {m.displayName}
-                    {self && <span className="sp-chip is-muted">Du</span>}
+                    {self && <span className="sp-chip is-muted">{t('Du')}</span>}
                   </strong>
                   <PortalLink href={'/u/' + m.username} target="_blank" className="sp-muted">
                     @{m.username} <ArrowUpRight size={12} />
@@ -235,8 +270,8 @@ export function TeamPage() {
                 </div>
                 <div className="sp-team-roles">
                   {m.owner && (
-                    <span className="sp-role sp-role-admin" title="Geschützte Admin-Bindung">
-                      <Crown size={12} /> Admin · Inhaber
+                    <span className="sp-role sp-role-admin" title={t('Geschützte Admin-Bindung')}>
+                      <Crown size={12} /> {t('Admin · Inhaber')}
                     </span>
                   )}
                   {m.roles
@@ -246,7 +281,7 @@ export function TeamPage() {
                     ))}
                   {m.realmRoles.map((role) => (
                     <span key={role} className="sp-chip sp-accent">
-                      Keycloak · {staffRoleLabels[role]}
+                      Keycloak · {t(staffRoleLabels[role])}
                     </span>
                   ))}
                 </div>
@@ -254,9 +289,9 @@ export function TeamPage() {
                   {protectedAccount ? (
                     <span
                       className="sp-muted sp-small"
-                      title="Dieses Konto ist vor Rollenänderungen geschützt"
+                      title={t('Dieses Konto ist vor Rollenänderungen geschützt')}
                     >
-                      <ShieldCheck size={14} /> Geschützt
+                      <ShieldCheck size={14} /> {t('Geschützt')}
                     </span>
                   ) : (
                     <button
@@ -264,7 +299,7 @@ export function TeamPage() {
                       className="sp-btn sp-btn-ghost sp-btn-sm"
                       onClick={() => setEditing(m)}
                     >
-                      <Pencil size={14} /> Rollen
+                      <Pencil size={14} /> {t('Rollen')}
                     </button>
                   )}
                 </div>
@@ -274,21 +309,22 @@ export function TeamPage() {
         </div>
       )}
       <p className="sp-muted sp-small sp-note">
-        Die Liste zeigt die zuletzt von Keycloak bestätigten Rollen. Sie werden bei der nächsten
-        erfolgreichen Anmeldung oder Sitzungsprüfung aktualisiert.
+        {t(
+          'Die Liste zeigt die zuletzt von Keycloak bestätigten Rollen. Sie werden bei der nächsten erfolgreichen Anmeldung oder Sitzungsprüfung aktualisiert.',
+        )}
       </p>
       <section className="sp-section">
         <div className="sp-section-head">
-          <h2>Was die Rollen dürfen</h2>
+          <h2>{t('Was die Rollen dürfen')}</h2>
         </div>
         <div className="sp-card sp-matrix-wrap">
           <table className="sp-matrix">
             <thead>
               <tr>
-                <th scope="col">Rolle</th>
+                <th scope="col">{t('Rolle')}</th>
                 {staffPermissions.map((p) => (
                   <th key={p} scope="col">
-                    {permissionLabels[p]}
+                    {t(permissionLabels[p])}
                   </th>
                 ))}
               </tr>
@@ -298,15 +334,15 @@ export function TeamPage() {
                 const granted = permissionsFor([r]);
                 return (
                   <tr key={r}>
-                    <th scope="row">{staffRoleLabels[r]}</th>
+                    <th scope="row">{t(staffRoleLabels[r])}</th>
                     {staffPermissions.map((p) => (
                       <td key={p}>
                         {granted.includes(p) ? (
-                          <span className="sp-yes" aria-label="ja">
+                          <span className="sp-yes" aria-label={t('ja')}>
                             ●
                           </span>
                         ) : (
-                          <span className="sp-no" aria-label="nein">
+                          <span className="sp-no" aria-label={t('nein')}>
                             –
                           </span>
                         )}
@@ -323,11 +359,13 @@ export function TeamPage() {
         open={!!editing}
         onOpenChange={(open) => !open && setEditing(null)}
         title={
-          editing === 'new' ? 'Mitglied hinzufügen' : 'Rollen von ' + (editing?.displayName ?? '')
+          editing === 'new'
+            ? t('Mitglied hinzufügen')
+            : t('Rollen von {name}', { name: editing?.displayName ?? '' })
         }
         description={
           editing === 'new'
-            ? 'Vergib einem bestehenden Filmary-Konto eine oder mehrere Rollen.'
+            ? t('Vergib einem bestehenden Filmary-Konto eine oder mehrere Rollen.')
             : undefined
         }
         size="lg"
@@ -344,48 +382,525 @@ export function TeamPage() {
   );
 }
 
-function describe(e: StaffAuditEntry): string | null {
+type Sentence = { text: string; vars?: Record<string, string> };
+type Fact = { label: string; value: ReactNode };
+const ideaWord = (status: unknown) =>
+  ideaStatusLabels[status as IdeaStatus] ?? String(status ?? '–');
+const durationWord = (hours: unknown) =>
+  sanctionDurations.find((d) => d.hours === (typeof hours === 'number' ? hours : null))?.label ??
+  String(hours) + ' h';
+const fieldWords: Record<string, string> = {
+  question: 'Frage',
+  answer: 'Antwort',
+  category: 'Kategorie',
+  published: 'Sichtbarkeit',
+  title: 'Titel',
+  body: 'Beschreibung',
+  status: 'Status',
+  ideaId: 'verknüpfte Idee',
+  translations: 'Übersetzungen',
+  name: 'Name',
+};
+const languages = (value: unknown) =>
+  Array.isArray(value) ? (value as string[]).map((l) => l.toUpperCase()).join(', ') : '';
+
+/** Colour and icon of an action: created green, changed amber, removed red, roles violet. */
+function actionLook(action: string): { tone: string; icon: ReactNode } {
+  const verb = action.split('.').at(-1)!;
+  if (action === 'team.roles') return { tone: 'violet', icon: <ShieldCheck size={12} /> };
+  if (action === 'user.suspend' || action === 'report.remove' || verb === 'delete')
+    return { tone: 'red', icon: <Trash2 size={12} /> };
+  if (action === 'user.mute' || action === 'report.sanction' || action === 'user.reset')
+    return { tone: 'orange', icon: <Ban size={12} /> };
+  if (verb === 'request' || verb === 'reject') return { tone: 'red', icon: <Trash2 size={12} /> };
+  if (verb === 'create') return { tone: 'green', icon: <Plus size={12} /> };
+  if (action === 'user.lift' || action === 'report.dismiss' || verb === 'cancel')
+    return { tone: 'blue', icon: <Undo2 size={12} /> };
+  if (verb === 'vote') return { tone: 'blue', icon: <Vote size={12} /> };
+  if (verb === 'reorder') return { tone: 'amber', icon: <ArrowUpDown size={12} /> };
+  return { tone: 'amber', icon: <Pencil size={12} /> };
+}
+
+function Roles({ value }: { value: unknown }) {
+  const t = useT();
+  return Array.isArray(value) && value.length ? (
+    <span className="sp-role-list">
+      {(value as string[]).map((role) => (
+        <RoleBadge key={role} role={role} />
+      ))}
+    </span>
+  ) : (
+    <span className="sp-muted">{t('keine')}</span>
+  );
+}
+
+/**
+ * Plain-language summary of an audit entry. `{subject}` marks where the linked object goes;
+ * the rest are already-translated values filled in by the caller.
+ */
+function sentence(
+  e: StaffAuditEntry,
+  t: (s: string, v?: Record<string, string | number>) => string,
+): { main: Sentence; facts: Fact[] } {
   const d = (e.detail ?? {}) as Record<string, unknown>;
-  if (e.action === 'team.roles') {
-    const label = (list: unknown) =>
-      Array.isArray(list) && list.length
-        ? list.map((r) => staffRoleLabels[r as StaffRole] ?? String(r)).join(', ')
-        : 'keine';
-    return label(d.before) + ' → ' + label(d.after);
+  const str = (key: string) => (typeof d[key] === 'string' && d[key] ? (d[key] as string) : null);
+  const facts: Fact[] = [];
+  /** Changed fields, without those that get their own line with the new value. */
+  const changed = (...shown: string[]) =>
+    Array.isArray(d.changed)
+      ? (d.changed as string[])
+          .filter((key) => !shown.includes(key))
+          .map((key) => t(fieldWords[key] ?? key))
+          .join(', ')
+      : '';
+  const visibility = () =>
+    facts.push({ label: t('Sichtbarkeit'), value: d.published ? t('Öffentlich') : t('Entwurf') });
+  /** How a deletion was cleared: own entry, admin or approval of a request. */
+  const deletion = () => {
+    if (d.via === 'admin') facts.push({ label: t('Freigabe'), value: t('direkt als Admin') });
+    if (d.via === 'approval') {
+      if (str('requestedBy'))
+        facts.push({ label: t('Beantragt von'), value: '@' + str('requestedBy') });
+      if (Array.isArray(d.approvedBy) && d.approvedBy.length)
+        facts.push({
+          label: t('Freigegeben von'),
+          value: (d.approvedBy as string[]).map((u) => '@' + u).join(', '),
+        });
+    }
+    if (str('reason')) facts.push({ label: t('Begründung'), value: str('reason') });
+  };
+  const area = e.action.split('.')[0];
+  const what = (faq: string, category: string, roadmap: string) =>
+    area === 'roadmap' ? roadmap : d.kind === 'FAQ_CATEGORY' ? category : faq;
+  switch (e.action) {
+    case 'team.roles':
+      facts.push({ label: t('Vorher'), value: <Roles value={d.before} /> });
+      facts.push({ label: t('Nachher'), value: <Roles value={d.after} /> });
+      return { main: { text: 'hat die Rollen von {subject} geändert' }, facts };
+    case 'ticket.update': {
+      if (str('status'))
+        facts.push({
+          label: t('Status'),
+          value: t(ticketStatusLabels[str('status') as TicketStatus] ?? str('status')!),
+        });
+      if (str('priority'))
+        facts.push({
+          label: t('Priorität'),
+          value: t(ticketPriorityLabels[str('priority') as TicketPriority] ?? str('priority')!),
+        });
+      if ('assigneeId' in d)
+        facts.push({
+          label: t('Bearbeiter'),
+          value: e.assignee ? e.assignee.label : t('Zuweisung entfernt'),
+        });
+      return { main: { text: 'hat {subject} aktualisiert' }, facts };
+    }
+    case 'report.dismiss':
+    case 'report.remove':
+    case 'report.sanction': {
+      if (Array.isArray(d.measures) && d.measures.length)
+        facts.push({
+          label: t('Maßnahmen'),
+          value: (d.measures as string[]).map((m) => t(m)).join(', '),
+        });
+      if (str('note')) facts.push({ label: t('Interne Begründung'), value: str('note') });
+      return {
+        main: {
+          text:
+            e.action === 'report.dismiss'
+              ? 'hat {subject} ohne Verstoß abgeschlossen'
+              : e.action === 'report.remove'
+                ? 'hat den Inhalt aus {subject} ausgeblendet'
+                : 'hat {subject} mit Maßnahmen abgeschlossen',
+        },
+        facts,
+      };
+    }
+    case 'user.mute':
+    case 'user.suspend': {
+      facts.push({ label: t('Dauer'), value: t(durationWord(d.hours)) });
+      if (str('reason'))
+        facts.push({ label: t('Begründung für die Person'), value: str('reason') });
+      return {
+        main: {
+          text:
+            e.action === 'user.mute'
+              ? 'hat {subject} einen Timeout gegeben'
+              : 'hat {subject} gesperrt',
+        },
+        facts,
+      };
+    }
+    case 'user.lift':
+      return {
+        main: {
+          text: 'hat die Maßnahme „{kind}“ für {subject} aufgehoben',
+          vars: { kind: t(sanctionKindLabels[d.kind as SanctionKind] ?? String(d.kind ?? '')) },
+        },
+        facts,
+      };
+    case 'user.reset':
+      return { main: { text: 'hat das Profil von {subject} zurückgesetzt' }, facts };
+    case 'idea.status': {
+      facts.push({ label: t('Vorher'), value: t(ideaWord(d.before)) });
+      facts.push({ label: t('Nachher'), value: t(ideaWord(d.status)) });
+      if (str('response'))
+        facts.push({ label: t('Antwort an die Community'), value: str('response') });
+      return {
+        main: {
+          text:
+            d.via === 'roadmap'
+              ? 'hat die Idee {subject} über die Roadmap mitbewegt'
+              : 'hat die Idee {subject} eingeordnet',
+        },
+        facts,
+      };
+    }
+    case 'faq.create':
+      if (str('category')) facts.push({ label: t('Kategorie'), value: str('category') });
+      visibility();
+      if (languages(d.translations))
+        facts.push({ label: t('Übersetzungen'), value: languages(d.translations) });
+      return { main: { text: 'hat die Frage {subject} angelegt' }, facts };
+    case 'faq.update': {
+      const shown = ['published', 'category', 'translations'];
+      if (changed(...shown)) facts.push({ label: t('Geändert'), value: changed(...shown) });
+      if (Array.isArray(d.changed) && d.changed.includes('published')) visibility();
+      if (str('beforeCategory'))
+        facts.push({
+          label: t('Kategorie'),
+          value: str('beforeCategory') + ' → ' + (str('category') ?? ''),
+        });
+      const tr = (d.translations ?? {}) as Record<string, unknown>;
+      if (languages(tr.added))
+        facts.push({ label: t('Übersetzung neu'), value: languages(tr.added) });
+      if (languages(tr.updated))
+        facts.push({ label: t('Übersetzung geändert'), value: languages(tr.updated) });
+      if (languages(tr.removed))
+        facts.push({ label: t('Übersetzung entfernt'), value: languages(tr.removed) });
+      return { main: { text: 'hat die Frage {subject} bearbeitet' }, facts };
+    }
+    case 'faq.delete':
+      if (str('category')) facts.push({ label: t('Kategorie'), value: str('category') });
+      deletion();
+      return { main: { text: 'hat die Frage {subject} gelöscht' }, facts };
+    case 'faq.reorder':
+      if (Array.isArray(d.categories) && d.categories.length)
+        facts.push({ label: t('Kategorien'), value: (d.categories as string[]).join(' · ') });
+      if (Array.isArray(d.moved) && d.moved.length)
+        facts.push({ label: t('Verschoben'), value: (d.moved as string[]).join(' · ') });
+      return { main: { text: 'hat die Reihenfolge der FAQ geändert' }, facts };
+    case 'faq.category.create':
+      if (d.translations && typeof d.translations === 'object')
+        for (const [locale, name] of Object.entries(d.translations as Record<string, string>))
+          facts.push({ label: locale.toUpperCase(), value: name });
+      return { main: { text: 'hat die Kategorie {subject} angelegt' }, facts };
+    case 'faq.category.update':
+      if (str('before'))
+        facts.push({ label: t('Name'), value: str('before') + ' → ' + (str('name') ?? '') });
+      if (languages(d.languages))
+        facts.push({ label: t('Übersetzungen'), value: languages(d.languages) });
+      return { main: { text: 'hat die Kategorie {subject} bearbeitet' }, facts };
+    case 'faq.category.delete':
+      deletion();
+      return { main: { text: 'hat die Kategorie {subject} gelöscht' }, facts };
+    case 'roadmap.create':
+      facts.push({ label: t('Spalte'), value: t(ideaWord(d.status)) });
+      visibility();
+      return { main: { text: 'hat den Roadmap-Eintrag {subject} angelegt' }, facts };
+    case 'roadmap.update':
+      if (changed('status')) facts.push({ label: t('Geändert'), value: changed('status') });
+      if (str('before') && str('status') && str('before') !== str('status'))
+        facts.push({
+          label: t('Spalte'),
+          value: t(ideaWord(d.before)) + ' → ' + t(ideaWord(d.status)),
+        });
+      return { main: { text: 'hat den Roadmap-Eintrag {subject} bearbeitet' }, facts };
+    case 'roadmap.delete':
+      deletion();
+      return { main: { text: 'hat den Roadmap-Eintrag {subject} gelöscht' }, facts };
+    case 'roadmap.reorder':
+      return { main: { text: 'hat die Roadmap neu sortiert' }, facts };
+    case 'faq.deletion.request':
+    case 'roadmap.deletion.request':
+      if (str('reason')) facts.push({ label: t('Begründung'), value: str('reason') });
+      return {
+        main: {
+          text: what(
+            'hat die Löschung der Frage {subject} beantragt',
+            'hat die Löschung der Kategorie {subject} beantragt',
+            'hat die Löschung des Roadmap-Eintrags {subject} beantragt',
+          ),
+        },
+        facts,
+      };
+    case 'faq.deletion.vote':
+    case 'roadmap.deletion.vote':
+      return {
+        main: {
+          text: d.approve
+            ? 'hat der Löschung von {subject} zugestimmt'
+            : 'hat die Löschung von {subject} abgelehnt',
+        },
+        facts,
+      };
+    case 'faq.deletion.reject':
+    case 'roadmap.deletion.reject':
+      return { main: { text: 'hat den Löschantrag für {subject} abgelehnt' }, facts };
+    case 'faq.deletion.cancel':
+    case 'roadmap.deletion.cancel':
+      return { main: { text: 'hat den Löschantrag für {subject} zurückgezogen' }, facts };
+    default:
+      return { main: { text: 'hat „{action}“ ausgeführt', vars: { action: e.action } }, facts };
   }
-  if (e.action.startsWith('report.')) return typeof d.note === 'string' ? d.note : null;
-  if (typeof d.title === 'string') return d.title;
-  if (typeof d.question === 'string') return d.question;
-  if (e.action === 'idea.status' && typeof d.status === 'string')
-    return String(d.before ?? '') + ' → ' + d.status;
-  return null;
+}
+
+function SubjectLink({ subject }: { subject: StaffAuditSubject }) {
+  return subject.href ? (
+    <PortalLink
+      href={subject.href}
+      className="sp-audit-subject"
+      {...(subject.kind === 'user' ? { target: '_blank', rel: 'noreferrer' } : {})}
+    >
+      {subject.label}
+    </PortalLink>
+  ) : (
+    <span className="sp-audit-subject is-gone">{subject.label}</span>
+  );
+}
+
+/** Name of who acted; hovering or clicking shows roles, profile link and a copy action. */
+function ActorCard({ actor }: { actor: StaffAuditActor }) {
+  const t = useT();
+  const { toast } = useSupport();
+  const [open, setOpen] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const hover = (next: boolean) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setOpen(next), next ? 250 : 150);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const roles = actor.owner ? ['OWNER', ...actor.roles.filter((r) => r !== 'ADMIN')] : actor.roles;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        className="sp-audit-actor"
+        onPointerEnter={(event) => event.pointerType === 'mouse' && hover(true)}
+        onPointerLeave={(event) => event.pointerType === 'mouse' && hover(false)}
+      >
+        {actor.displayName}
+      </PopoverTrigger>
+      <PopoverPortal>
+        <PopoverContent
+          className="sp-picker-panel sp-person-card"
+          align="start"
+          sideOffset={6}
+          onPointerEnter={() => hover(true)}
+          onPointerLeave={() => hover(false)}
+        >
+          <div className="sp-person-card-head">
+            <Avatar name={actor.displayName} src={actor.avatarUrl} size={44} />
+            <div>
+              <strong>{actor.displayName}</strong>
+              <small className="sp-muted">@{actor.username}</small>
+            </div>
+          </div>
+          <div className="sp-role-list">
+            {roles.length ? (
+              roles.map((role) => <RoleBadge key={role} role={role} />)
+            ) : (
+              <span className="sp-muted sp-small">{t('Keine Teamrolle mehr')}</span>
+            )}
+          </div>
+          <div className="sp-person-card-actions">
+            <PortalLink
+              href={'/u/' + actor.username}
+              target="_blank"
+              rel="noreferrer"
+              className="sp-btn sp-btn-secondary sp-btn-sm"
+            >
+              <ArrowUpRight size={14} /> {t('Profil in Filmary')}
+            </PortalLink>
+            <button
+              type="button"
+              className="sp-btn sp-btn-ghost sp-btn-sm"
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText('@' + actor.username)
+                  .then(() => toast(t('@{user} kopiert', { user: actor.username })))
+                  .catch(() => toast(t('Kopieren hat nicht geklappt.'), 'error'))
+              }
+            >
+              <Copy size={14} /> {t('Namen kopieren')}
+            </button>
+          </div>
+        </PopoverContent>
+      </PopoverPortal>
+    </Popover>
+  );
+}
+
+function AuditRow({ entry: e, dev }: { entry: StaffAuditEntry; dev: boolean }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const { main, facts } = sentence(e, t);
+  const look = actionLook(e.action);
+  const parts = t(main.text, main.vars).split('{subject}');
+  const expanded = open || dev;
+  return (
+    <li className={'sp-tone-' + look.tone}>
+      <span className="sp-audit-avatar">
+        <Avatar name={e.actor?.displayName ?? '?'} src={e.actor?.avatarUrl} size={32} />
+        <span className="sp-audit-action-icon" aria-hidden="true">
+          {look.icon}
+        </span>
+      </span>
+      <div className="sp-audit-body">
+        <p className="sp-audit-line">
+          {e.actor ? <ActorCard actor={e.actor} /> : <strong>{t('Gelöschtes Konto')}</strong>}{' '}
+          {parts[0]}
+          {parts.length > 1 && (e.subject ? <SubjectLink subject={e.subject} /> : t('ein Objekt'))}
+          {parts[1]}
+        </p>
+        <div className="sp-audit-meta">
+          <span className="sp-audit-chip">{t(auditLabels[e.action] ?? e.action)}</span>
+          {e.ticket && (
+            <span>
+              {t('aus')} <SubjectLink subject={e.ticket} />
+            </span>
+          )}
+          {facts.length > 0 && !dev && (
+            <button
+              type="button"
+              className="sp-audit-toggle"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <ChevronDown size={13} className={cx(open && 'is-open')} />
+              {open ? t('Weniger') : t('Details ({count})', { count: facts.length })}
+            </button>
+          )}
+        </div>
+        {expanded && facts.length > 0 && (
+          <dl className="sp-audit-facts">
+            {facts.map((f) => (
+              <div key={f.label}>
+                <dt>{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {dev && (
+          <pre className="sp-audit-json">
+            {JSON.stringify(
+              {
+                id: e.id,
+                action: e.action,
+                target: e.target,
+                actor: e.actor?.id ?? null,
+                detail: e.detail,
+                createdAt: e.createdAt,
+              },
+              null,
+              2,
+            )}
+          </pre>
+        )}
+      </div>
+      <Time date={e.createdAt} relative />
+    </li>
+  );
+}
+
+/** Entries grouped by calendar day: today, yesterday, then the date. */
+function byDay(items: StaffAuditEntry[], intl: string, t: (s: string) => string) {
+  const key = (date: Date) => date.toDateString();
+  const today = new Date();
+  const yesterday = new Date(Date.now() - 86400_000);
+  const groups: { label: string; items: StaffAuditEntry[] }[] = [];
+  for (const item of items) {
+    const date = new Date(item.createdAt);
+    const label =
+      key(date) === key(today)
+        ? t('Heute')
+        : key(date) === key(yesterday)
+          ? t('Gestern')
+          : new Intl.DateTimeFormat(intl, {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+            }).format(date);
+    const last = groups.at(-1);
+    if (last?.label === label) last.items.push(item);
+    else groups.push({ label, items: [item] });
+  }
+  return groups;
 }
 
 export function AuditPage() {
   const staff = useStaff();
+  const { t, intl } = usePortalI18n();
   const [page, setPage] = useState(1);
   const [area, setArea] = useState('');
+  const [dev, setDev] = useState(false);
   const query = useQuery({
-    queryKey: ['staff', 'audit', page],
-    queryFn: () => api<SupportPage<StaffAuditEntry>>('/staff/audit?page=' + page),
+    queryKey: ['staff', 'audit', area, page],
+    queryFn: () =>
+      api<SupportPage<StaffAuditEntry>>(
+        '/staff/audit?page=' + page + (area ? '&area=' + area : ''),
+      ),
+    enabled: staff.permissions.includes('audit'),
+    placeholderData: (previous) => previous,
   });
-  const items = (query.data?.items ?? []).filter((e) => !area || e.action.startsWith(area + '.'));
   if (!staff.permissions.includes('audit')) return null;
+  const items = query.data?.items ?? [];
   return (
     <>
       <PageHeader
-        eyebrow="Verwaltung"
-        title="Audit-Protokoll"
-        description="Rollenänderungen, Moderationsentscheidungen und redaktionelle Änderungen. Einträge sind unveränderlich."
+        eyebrow={t('Verwaltung')}
+        title={t('Audit-Protokoll')}
+        description={t(
+          'Rollenänderungen, Moderationsentscheidungen und redaktionelle Änderungen. Einträge sind unveränderlich.',
+        )}
+        actions={
+          <Segmented
+            label={t('Darstellung')}
+            value={dev ? 'dev' : 'plain'}
+            onChange={(value) => setDev(value === 'dev')}
+            options={[
+              {
+                value: 'plain',
+                label: (
+                  <>
+                    <FileText size={15} /> {t('Klartext')}
+                  </>
+                ),
+              },
+              {
+                value: 'dev',
+                label: (
+                  <>
+                    <Braces size={15} /> {t('Dev-Ansicht')}
+                  </>
+                ),
+              },
+            ]}
+          />
+        }
       />
       <div className="sp-toolbar">
         <Segmented
-          label="Bereich"
+          label={t('Bereich')}
           value={area}
-          onChange={setArea}
+          onChange={(value) => {
+            setArea(value);
+            setPage(1);
+          }}
           options={[
-            { value: '', label: 'Alle' },
-            ...Object.entries(auditAreas).map(([value, label]) => ({ value, label })),
+            { value: '', label: t('Alle') },
+            ...Object.entries(auditAreas).map(([value, label]) => ({ value, label: t(label) })),
           ]}
         />
       </div>
@@ -395,34 +910,22 @@ export function AuditPage() {
         <ErrorState error={query.error} retry={() => void query.refetch()} />
       ) : !items.length ? (
         <EmptyState
-          title="Keine Einträge"
-          text="Für diesen Filter gibt es auf dieser Seite keine Einträge."
+          icon={<ClipboardList size={22} />}
+          title={t('Keine Einträge')}
+          text={t('Für diesen Bereich gibt es noch keine Einträge.')}
         />
       ) : (
         <>
-          <ol className="sp-audit sp-card">
-            {items.map((e) => {
-              const summary = describe(e);
-              return (
-                <li key={e.id}>
-                  <Avatar name={e.actor?.displayName ?? '?'} size={30} />
-                  <div>
-                    <p>
-                      <strong>{e.actor?.displayName ?? 'Gelöschtes Konto'}</strong>{' '}
-                      <span className="sp-chip">{auditLabels[e.action] ?? e.action}</span>
-                    </p>
-                    {summary && <p className="sp-audit-summary">{summary}</p>}
-                    <details>
-                      <summary>Details</summary>
-                      <p className="sp-muted sp-small">Ziel: {e.target}</p>
-                      <pre>{JSON.stringify(e.detail, null, 2)}</pre>
-                    </details>
-                  </div>
-                  <Time date={e.createdAt} relative />
-                </li>
-              );
-            })}
-          </ol>
+          {byDay(items, intl, t).map((group) => (
+            <section key={group.label} className="sp-audit-day">
+              <h2 className="sp-audit-day-title">{group.label}</h2>
+              <ol className={cx('sp-audit sp-card', dev && 'is-dev')}>
+                {group.items.map((e) => (
+                  <AuditRow key={e.id} entry={e} dev={dev} />
+                ))}
+              </ol>
+            </section>
+          ))}
           <Pager page={page} more={query.data.hasMore} change={setPage} />
         </>
       )}

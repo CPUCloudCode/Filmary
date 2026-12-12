@@ -5,6 +5,22 @@
 .review-list > * + * {
   margin-top: 18px;
 }
+/* Moderation pages: the icon sits in a tinted badge on the title line. */
+.mod-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mod-title-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .review-profile-title {
   margin-bottom: 20px;
 }

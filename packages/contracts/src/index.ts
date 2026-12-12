@@ -358,7 +358,8 @@ export const libraryInput = z
     rating: z.number().int().min(1).max(100).nullable().default(null),
     favorite: z.boolean().default(false),
     notes: z.string().max(5000).default(''),
-    // Missing preserves the visibility of an existing entry and uses the database default on create.
+    // Missing preserves the visibility of an existing entry and uses the database default
+    // (public, restricted by profile and library privacy) on create.
     visibility: visibility.optional(),
     startedAt: isoDate.nullable().default(null),
     completedAt: isoDate.nullable().default(null),
@@ -475,16 +476,16 @@ export const episodeMarkInput = z
 /** Optional place of the viewings logged by this action (private, like diary details). */
 const loggedPlace = z.enum(watchPlaces).nullable().default(null);
 /**
- * Sets the series progress to `count` episodes. Jumping ahead is catching up: only the newest
- * added episode is a viewing of now, the skipped ones are logged without a date (catch-up), unless
- * `allWatchedNow` says every added episode was just watched. `place` goes with the viewings of now.
+ * Sets the series progress to `count` episodes. Every added episode is logged as watched now, also
+ * when the progress jumps ahead; dates can be corrected in the diary. `place` goes with them.
+ * `allWatchedNow` is ignored and only accepted so that older open tabs keep saving.
  */
 export const progressInput = z
   .object({
     count: z.number().int().min(0).max(20000),
     idempotencyKey,
     place: loggedPlace,
-    allWatchedNow: z.boolean().default(false),
+    allWatchedNow: z.boolean().optional(),
   })
   .strict();
 export const nextEpisodeInput = z.object({ idempotencyKey }).strict();

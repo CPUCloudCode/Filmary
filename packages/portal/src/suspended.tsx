@@ -5,20 +5,24 @@ import { Ban, ShieldAlert } from 'lucide-react';
 import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
 import { useSupport } from './session';
+import { usePortalI18n } from './i18n';
 
-function untilText(endsAt: string | null | undefined, zone = 'Europe/Berlin') {
-  if (!endsAt) return 'bis auf Weiteres';
+function untilText(
+  t: (s: string, v?: Record<string, string>) => string,
+  intl: string,
+  endsAt: string | null | undefined,
+  zone = 'Europe/Berlin',
+) {
+  if (!endsAt) return t('bis auf Weiteres');
   const date = new Date(endsAt);
-  if (Number.isNaN(date.getTime())) return 'bis auf Weiteres';
-  return (
-    'bis ' +
-    new Intl.DateTimeFormat('de-DE', {
+  if (Number.isNaN(date.getTime())) return t('bis auf Weiteres');
+  return t('bis {date}', {
+    date: new Intl.DateTimeFormat(intl, {
       dateStyle: 'medium',
       timeStyle: 'short',
       timeZone: zone,
-    }).format(date) +
-    ' Uhr'
-  );
+    }).format(date),
+  });
 }
 
 /** Landing page after a sign-in attempt with a suspended account (support and staff). */
@@ -29,6 +33,7 @@ export function AccountSuspendedPage() {
       api<{ restriction: OwnRestriction | null; contact: string | null }>('/auth/suspension'),
     retry: false,
   });
+  const { t, intl } = usePortalI18n();
   const info = query.data?.restriction;
   const contact = query.data?.contact;
   return (
@@ -36,24 +41,29 @@ export function AccountSuspendedPage() {
       <span className="sp-empty-icon is-danger">
         <Ban size={22} />
       </span>
-      <strong>{info ? 'Dein Konto ist gesperrt' : 'Kontostatus'}</strong>
+      <strong>{info ? t('Dein Konto ist gesperrt') : t('Kontostatus')}</strong>
       {info ? (
         <>
-          <p>Die Moderation hat dein Konto {untilText(info.endsAt)} gesperrt.</p>
           <p>
-            <b>Grund:</b> {info.reason}
+            {t('Die Moderation hat dein Konto {until} gesperrt.', {
+              until: untilText(t, intl, info.endsAt),
+            })}
+          </p>
+          <p>
+            <b>{t('Grund')}:</b> {info.reason}
           </p>
         </>
       ) : (
         <p>
           {query.isPending
-            ? 'Kontostatus wird geladen …'
-            : 'Melde dich an, um deinen aktuellen Kontostatus zu prüfen.'}
+            ? t('Kontostatus wird geladen …')
+            : t('Melde dich an, um deinen aktuellen Kontostatus zu prüfen.')}
         </p>
       )}
       <p className="sp-muted sp-small">
-        Wenn du die Entscheidung für falsch hältst, schreib uns über die Kontaktadresse in der
-        Datenschutzerklärung.
+        {t(
+          'Wenn du die Entscheidung für falsch hältst, schreib uns über die Kontaktadresse in der Datenschutzerklärung.',
+        )}
       </p>
       <div className="sp-inline-actions">
         {contact && (
@@ -63,22 +73,22 @@ export function AccountSuspendedPage() {
               'mailto:' +
               contact +
               '?subject=' +
-              encodeURIComponent('Einspruch gegen eine Kontosperre')
+              encodeURIComponent(t('Einspruch gegen eine Kontosperre'))
             }
           >
-            Einspruch per E-Mail
+            {t('Einspruch per E-Mail')}
           </a>
         )}
         {!info && !query.isPending && (
           <a className="sp-btn sp-btn-primary" href="/api/auth/login">
-            Anmelden
+            {t('Anmelden')}
           </a>
         )}
         <PortalLink className="sp-btn sp-btn-secondary" href="/guidelines">
-          Community-Richtlinien
+          {t('Community-Richtlinien')}
         </PortalLink>
         <PortalLink className="sp-btn sp-btn-ghost" href="/privacy">
-          Datenschutz
+          {t('Datenschutz')}
         </PortalLink>
       </div>
     </div>
@@ -88,6 +98,7 @@ export function AccountSuspendedPage() {
 /** Timeout notice on the support site while the signed-in account is restricted. */
 export function RestrictionBanner() {
   const { session } = useSupport();
+  const { t, intl } = usePortalI18n();
   const restriction = session.restriction;
   if (!restriction || restriction.kind !== 'MUTE') return null;
   return (
@@ -95,9 +106,13 @@ export function RestrictionBanner() {
       <div className="sp-container">
         <ShieldAlert size={18} />
         <p>
-          Dein Konto ist {untilText(restriction.endsAt, session.user?.timezone)} eingeschränkt. Du
-          kannst Anfragen stellen und lesen, aber keine Ideen oder Kommentare veröffentlichen.{' '}
-          <strong>Grund: {restriction.reason}</strong>
+          {t(
+            'Dein Konto ist {until} eingeschränkt. Du kannst Anfragen stellen und lesen, aber keine Ideen oder Kommentare veröffentlichen.',
+            { until: untilText(t, intl, restriction.endsAt, session.user?.timezone) },
+          )}{' '}
+          <strong>
+            {t('Grund')}: {restriction.reason}
+          </strong>
         </p>
       </div>
     </div>

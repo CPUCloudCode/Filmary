@@ -239,23 +239,114 @@ export const staffMemberInput = z
     roles: staffRoleList,
   })
   .strict();
+/** Languages FAQ content can be translated into; German is always the source text. */
+export const contentLocales = ['en', 'fr', 'es', 'it'] as const;
+export type ContentLocale = (typeof contentLocales)[number];
+export const contentLocaleLabels: Record<'de' | ContentLocale, string> = {
+  de: 'Deutsch',
+  en: 'English',
+  fr: 'Français',
+  es: 'Español',
+  it: 'Italiano',
+};
+const unique = (values: string[]) => new Set(values).size === values.length;
+export const faqTranslationInput = z
+  .object({
+    locale: z.enum(contentLocales),
+    question: z.string().trim().min(4).max(200),
+    answer: z.string().trim().min(4).max(10000),
+    /** Confirms an unchanged translation as matching the current German text. */
+    current: z.boolean().optional(),
+  })
+  .strict();
 export const faqInput = z
   .object({
     question: z.string().trim().min(4).max(200),
     answer: z.string().trim().min(4).max(10000),
-    category: z.string().trim().min(2).max(60),
-    position: z.number().int().min(0).max(10000),
+    categoryId: z.uuid(),
+    /** Omitted: new questions go to the end, edits keep their place. */
+    position: z.number().int().min(0).max(10000).optional(),
     published: z.boolean(),
+    /** Omitted: translations stay as they are. Given: the complete set (missing ones are removed). */
+    translations: z
+      .array(faqTranslationInput)
+      .max(contentLocales.length)
+      .refine((list) => unique(list.map((t) => t.locale)))
+      .optional(),
   })
   .strict();
+const categoryName = z.string().trim().min(2).max(60);
+export const faqCategoryInput = z
+  .object({
+    name: categoryName,
+    translations: z
+      .object({
+        en: categoryName.optional(),
+        fr: categoryName.optional(),
+        es: categoryName.optional(),
+        it: categoryName.optional(),
+      })
+      .strict()
+      .default({}),
+  })
+  .strict();
+/** Complete FAQ order after dragging, top to bottom, and optionally the category order. */
+export const faqOrderInput = z
+  .object({
+    ids: z.array(z.uuid()).min(1).max(500).refine(unique),
+    categories: z.array(z.uuid()).max(100).refine(unique).optional(),
+  })
+  .strict();
+export const publicFaqQuery = z.object({ locale: z.enum(['de', ...contentLocales]).optional() });
+
+/** Editorial content whose deletion goes through approval when someone else created it. */
+export const deletionKinds = ['FAQ', 'FAQ_CATEGORY', 'ROADMAP'] as const;
+export type DeletionKind = (typeof deletionKinds)[number];
+export const deletionStatuses = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
+export type DeletionStatus = (typeof deletionStatuses)[number];
+export const deletionInput = z
+  .object({
+    kind: z.enum(deletionKinds),
+    targetId: z.uuid(),
+    reason: z.string().trim().max(500).default(''),
+  })
+  .strict();
+export const deletionVoteInput = z.object({ approve: z.boolean() }).strict();
+/**
+ * Outcome of a deletion request. Approved by one admin, by the person who created the entry
+ * (they could delete it themselves) or by two other team members. The requester's own vote
+ * never counts; an admin's request is carried out right away instead of becoming a request.
+ */
+export function deletionOutcome(
+  votes: readonly { userId: string; approve: boolean; admin: boolean }[],
+  people: { requesterId: string | null; creatorId: string | null },
+): 'APPROVED' | 'REJECTED' | null {
+  const counted = votes.filter((v) => v.userId !== people.requesterId);
+  const decisive = (v: (typeof counted)[number]) => v.admin || v.userId === people.creatorId;
+  const yes = counted.filter((v) => v.approve);
+  const no = counted.filter((v) => !v.approve);
+  if (yes.some(decisive) || yes.length >= 2) return 'APPROVED';
+  if (no.some(decisive) || no.length >= 2) return 'REJECTED';
+  return null;
+}
 export const roadmapItemInput = z
   .object({
     title: z.string().trim().min(4).max(160),
     body: z.string().trim().min(4).max(5000),
     status: z.enum(ideaStatuses),
-    position: z.number().int().min(0).max(10000),
+    position: z.number().int().min(0).max(10000).optional(),
     published: z.boolean(),
     ideaId: z.uuid().nullable().default(null),
+  })
+  .strict();
+/** Roadmap board after dragging: every entry with its column, in display order. */
+export const roadmapOrderInput = z
+  .object({
+    items: z
+      .array(z.object({ id: z.uuid(), status: z.enum(ideaStatuses) }).strict())
+      .min(1)
+      .max(500)
+      .refine((items) => new Set(items.map((i) => i.id)).size === items.length),
   })
   .strict();
 export const sanctionKinds = ['MUTE', 'SUSPEND'] as const;
@@ -338,6 +429,24 @@ export const ideaPageInput = z.object({
   status: z.enum(ideaStatuses).optional(),
   sort: z.enum(['top', 'new', 'discussed']).default('top'),
   mine: z.enum(['1']).optional(),
+  /** Ideas still in review with enough support to be discussed for the roadmap. */
+  candidates: z.enum(['1']).optional(),
+});
+/** Score from which an idea in review counts as a roadmap candidate. */
+export const IDEA_CANDIDATE_SCORE = 5;
+export const ticketBoardInput = z.object({
+  kind: z.enum(['SUPPORT', 'REPORT']).default('SUPPORT'),
+  scope: z.enum(['mine', 'all']).default('mine'),
+  priority: z.enum(ticketPriorities).optional(),
+});
+export interface TicketBoard {
+  columns: { status: TicketStatus; total: number; items: SupportTicket[] }[];
+  /** Tickets whose status follows a book proposal under review; they cannot be moved. */
+  locked: string[];
+}
+export const auditPageInput = z.object({
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  area: z.enum(['team', 'ticket', 'report', 'user', 'idea', 'faq', 'roadmap']).optional(),
 });
 export const staffAreas = [
   'overview',
@@ -376,6 +485,7 @@ export interface StaffPresence {
   userId: string;
   username: string;
   displayName: string;
+  avatarUrl: string | null;
   area: StaffArea;
   ticketId: string | null;
   ideaId: string | null;
@@ -396,6 +506,7 @@ export interface StaffMember {
   id: string;
   username: string;
   displayName: string;
+  avatarUrl: string | null;
   roles: StaffRole[];
   realmRoles: StaffRole[];
   owner: boolean;
@@ -404,6 +515,8 @@ export interface SupportPerson {
   id: string;
   username: string;
   displayName: string;
+  /** Path on the Filmary app; null without a picture. */
+  avatarUrl: string | null;
 }
 export interface SupportTicket {
   id: string;
@@ -420,13 +533,13 @@ export interface SupportTicket {
   assignee: SupportPerson | null;
   watching: boolean;
   watcherCount: number;
+  targetKind: TicketTargetKind | null;
 }
 export interface SupportTicketDetail extends SupportTicket {
   messagePage: number;
   messagesHasMore: boolean;
   body: string;
   notifyOnReply: boolean | null;
-  targetKind: TicketTargetKind | null;
   targetId: string | null;
   /** `images`: pictures the content brings along (uploads of a book proposal), app paths. */
   target: { text: string; href: string; images?: string[] } | null;
@@ -478,19 +591,37 @@ export interface IdeaPage extends SupportPage<Idea> {
 export interface StaffOverview {
   tickets: { open: number; unassigned: number; assigned: number; watching: number } | null;
   reports: { open: number; unassigned: number } | null;
-  ideas: { review: number; total: number } | null;
+  ideas: { review: number; total: number; candidates: number } | null;
   roadmap: { published: number; drafts: number } | null;
   faqs: { published: number; drafts: number } | null;
+  /** Open deletion requests the viewer may decide on. */
+  deletions: number | null;
   team: number | null;
   assigned: SupportTicket[];
+}
+/** What an audit entry is about, resolved to a readable name and a link where it still exists. */
+export interface StaffAuditSubject {
+  kind: 'ticket' | 'user' | 'idea' | 'faq' | 'roadmap';
+  label: string;
+  href: string | null;
+}
+/** Who acted, with the team roles they hold today. */
+export interface StaffAuditActor extends SupportPerson {
+  roles: StaffRole[];
+  owner: boolean;
 }
 export interface StaffAuditEntry {
   id: string;
   action: string;
   target: string;
   detail: unknown;
-  actor: SupportPerson | null;
+  actor: StaffAuditActor | null;
   createdAt: string;
+  subject: StaffAuditSubject | null;
+  /** Ticket the action came from (measures from a report). */
+  ticket: StaffAuditSubject | null;
+  /** New assignee of a ticket update (null when the change did not touch it). */
+  assignee: StaffAuditSubject | null;
 }
 export interface IdeaComment {
   id: string;
@@ -499,13 +630,82 @@ export interface IdeaComment {
   createdAt: string;
   canDelete: boolean;
 }
-export interface Faq {
+export interface DeletionVote {
+  person: SupportPerson | null;
+  approve: boolean;
+  admin: boolean;
+  /** The vote comes from the person who created the entry. */
+  creator: boolean;
+  createdAt: string;
+}
+export interface DeletionRequest {
+  id: string;
+  kind: DeletionKind;
+  targetId: string;
+  label: string;
+  reason: string;
+  status: DeletionStatus;
+  createdAt: string;
+  decidedAt: string | null;
+  requestedBy: SupportPerson | null;
+  createdBy: SupportPerson | null;
+  votes: DeletionVote[];
+  myVote: boolean | null;
+  canVote: boolean;
+  canCancel: boolean;
+}
+/** Own entries and admins delete right away; everything else needs approval. */
+export type DeleteMode = 'direct' | 'request';
+export interface DeletionResult {
+  deleted: boolean;
+  request: DeletionRequest | null;
+}
+interface EditorialMeta {
+  createdBy: SupportPerson | null;
+  deleteMode: DeleteMode;
+  pendingDeletion: DeletionRequest | null;
+}
+export interface FaqTranslation {
+  locale: ContentLocale;
+  question: string;
+  answer: string;
+  /** The German text changed after this translation was written. */
+  outdated: boolean;
+}
+export interface FaqCategory extends EditorialMeta {
+  id: string;
+  name: string;
+  translations: Partial<Record<ContentLocale, string>>;
+  position: number;
+  faqCount: number;
+}
+export interface Faq extends EditorialMeta {
   id: string;
   question: string;
   answer: string;
+  categoryId: string;
+  /** German category name. */
   category: string;
   position: number;
   published: boolean;
+  translations: FaqTranslation[];
+}
+export interface StaffFaqs {
+  categories: FaqCategory[];
+  items: Faq[];
+}
+/** A published question in the requested language, German where no translation exists. */
+export interface PublicFaq {
+  id: string;
+  question: string;
+  answer: string;
+  categoryId: string;
+  category: string;
+  locale: 'de' | ContentLocale;
+}
+export interface PublicFaqs {
+  categories: { id: string; name: string }[];
+  items: PublicFaq[];
 }
 export interface RoadmapItem {
   id: string;
@@ -515,6 +715,12 @@ export interface RoadmapItem {
   position: number;
   published: boolean;
   ideaId: string | null;
+  /** Up minus down votes of the linked community idea; null without one. */
+  ideaScore: number | null;
+  /** Staff view only. */
+  createdBy?: SupportPerson | null;
+  deleteMode?: DeleteMode;
+  pendingDeletion?: DeletionRequest | null;
 }
 export interface SupportPage<T> {
   items: T[];
@@ -526,4 +732,4 @@ export interface ProfileRecognition {
   contributions: { id: string; title: string; status: IdeaStatus }[];
   count: number;
 }
-export const APP_VERSION = '0.13.0';
+export const APP_VERSION = '0.22.0';

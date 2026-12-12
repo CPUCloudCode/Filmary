@@ -242,7 +242,8 @@ test(
       status: null,
       rating: 87,
       favorite: false,
-      visibility: 'PRIVATE',
+      // New entries start public; the profile and library settings still limit them.
+      visibility: 'PUBLIC',
     });
     const path = '/api/reviews/' + id;
     expect(review.published).toBe(false);

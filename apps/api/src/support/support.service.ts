@@ -22,14 +22,20 @@ import {
   sanctionKindLabels,
   type TicketTargetKind,
   reportKinds,
+  type SupportPerson,
   type SupportTicket,
   type SupportTicketDetail,
+  type RoadmapItem,
+  contentLocales,
+  type ContentLocale,
+  type PublicFaqs,
 } from '@filmary/contracts';
+import { createHash } from 'node:crypto';
 import { Prisma } from '@filmary/database';
 import { DB, CACHE, type PrismaClient } from '../platform.js';
 import { Redis } from 'ioredis';
 import { AuthService, type AuthSession } from '../auth/auth.service.js';
-import { canView, refSelect } from '../users/access.js';
+import { canView, imageUrl, refSelect } from '../users/access.js';
 import { proposalImages } from '../books/proposal-tickets.js';
 import {
   lockReportTarget,
@@ -44,7 +50,42 @@ export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   return result.data;
 }
 export const uuid = (value: unknown) => parse(z.uuid(), value);
-export const personSelect = { id: true, username: true, displayName: true } as const;
+/** Stored category names in other languages, limited to the known content languages. */
+export function categoryNames(value: unknown): Partial<Record<ContentLocale, string>> {
+  const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  return Object.fromEntries(
+    contentLocales.flatMap((locale) => {
+      const name = record[locale];
+      return typeof name === 'string' && name ? [[locale, name]] : [];
+    }),
+  );
+}
+/** Fingerprint of the German FAQ text a translation was written for. */
+export function faqSourceHash(question: string, answer: string) {
+  return createHash('sha256')
+    .update(question + '\n' + answer)
+    .digest('hex');
+}
+/** Person columns for support views; the avatar is served by the Filmary app (same-site). */
+export const personSelect = {
+  id: true,
+  username: true,
+  displayName: true,
+  images: { where: { kind: 'AVATAR' }, select: { kind: true, version: true } },
+} as const;
+type PersonRow = Prisma.UserGetPayload<{ select: typeof personSelect }>;
+export function toPerson(row: PersonRow): SupportPerson;
+export function toPerson(row: PersonRow | null): SupportPerson | null;
+export function toPerson(row: PersonRow | null): SupportPerson | null {
+  return row
+    ? {
+        id: row.id,
+        username: row.username,
+        displayName: row.displayName,
+        avatarUrl: imageUrl(row.id, row.images, 'AVATAR'),
+      }
+    : null;
+}
 export const ticketInclude = {
   requester: { select: personSelect },
   assignee: { select: personSelect },
@@ -138,6 +179,7 @@ export class SupportService {
           userId: user.id,
           username: user.username,
           displayName: user.displayName,
+          avatarUrl: toPerson(user).avatarUrl,
           area: input.area,
           ticketId,
           ideaId: input.ideaId && identity.permissions.includes('ideas') ? input.ideaId : null,
@@ -196,6 +238,62 @@ export class SupportService {
       throw new NotFoundException('Ticket nicht gefunden.');
     return { row, session, identity, staff: allowed };
   }
+  /** Roadmap entries with the current score of their community idea. */
+  /** Published FAQ in the requested language; German where no translation exists. */
+  async publicFaqs(locale: 'de' | ContentLocale = 'de'): Promise<PublicFaqs> {
+    const rows = await this.db.supportFaq.findMany({
+      where: { published: true },
+      include: {
+        category: true,
+        translations: locale === 'de' ? false : { where: { locale } },
+      },
+      orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    });
+    rows.sort((a, b) => a.category.position - b.category.position || a.position - b.position);
+    const name = (category: (typeof rows)[number]['category']) =>
+      (locale !== 'de' && categoryNames(category.translations)[locale]) || category.name;
+    const categories = new Map<string, { id: string; name: string }>();
+    for (const row of rows)
+      categories.set(row.categoryId, { id: row.categoryId, name: name(row.category) });
+    return {
+      categories: [...categories.values()],
+      items: rows.map((row) => {
+        const translation = row.translations?.[0];
+        return {
+          id: row.id,
+          question: translation?.question ?? row.question,
+          answer: translation?.answer ?? row.answer,
+          categoryId: row.categoryId,
+          category: name(row.category),
+          locale: translation ? locale : 'de',
+        };
+      }),
+    };
+  }
+  async roadmapItems(where: Prisma.RoadmapItemWhereInput): Promise<RoadmapItem[]> {
+    const rows = await this.db.roadmapItem.findMany({
+      where,
+      orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    });
+    const ideaIds = [...new Set(rows.flatMap((r) => (r.ideaId ? [r.ideaId] : [])))];
+    const scores = ideaIds.length
+      ? await this.db.improvementVote.groupBy({
+          by: ['ideaId'],
+          where: { ideaId: { in: ideaIds } },
+          _sum: { value: true },
+        })
+      : [];
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      body: r.body,
+      status: r.status as RoadmapItem['status'],
+      position: r.position,
+      published: r.published,
+      ideaId: r.ideaId,
+      ideaScore: r.ideaId ? (scores.find((x) => x.ideaId === r.ideaId)?._sum.value ?? 0) : null,
+    }));
+  }
   serialize(row: TicketRow, userId: string, staff: boolean): SupportTicket {
     return {
       id: row.id,
@@ -209,10 +307,11 @@ export class SupportService {
       version: row.version,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
-      requester: row.requester,
-      assignee: row.assignee,
+      requester: toPerson(row.requester),
+      assignee: toPerson(row.assignee),
       watching: staff && row.watchers.some((w) => w.userId === userId),
       watcherCount: staff ? row.watchers.length : 0,
+      targetKind: row.targetKind as TicketTargetKind | null,
     };
   }
   async detail(req: Request, id: string, page = 1): Promise<SupportTicketDetail> {
@@ -293,26 +392,25 @@ export class SupportService {
           id: m.id,
           body: m.body,
           internal: m.internal,
-          author: m.author,
+          author: toPerson(m.author),
           createdAt: m.createdAt.toISOString(),
         })),
       history: events.map((e) => ({
         id: e.id,
         action: e.action,
-        actor: e.actor,
+        actor: toPerson(e.actor),
         createdAt: e.createdAt.toISOString(),
       })),
-      watchers: staff ? row.watchers.map((w) => w.user) : [],
+      watchers: staff ? row.watchers.map((w) => toPerson(w.user)) : [],
       subject: subject
         ? {
-            id: subject.id,
-            username: subject.username,
-            displayName: subject.displayName,
+            ...toPerson(subject),
             sanctions: subject.sanctions.map((x) => this.serializeSanction(x, identity)),
           }
         : null,
       related: related.map((r) => ({
         ...r,
+        requester: toPerson(r.requester),
         status: r.status as SupportTicket['status'],
         createdAt: r.createdAt.toISOString(),
       })),
@@ -532,9 +630,9 @@ export class SupportService {
       endsAt: row.endsAt?.toISOString() ?? null,
       liftedAt: row.liftedAt?.toISOString() ?? null,
       active: !row.liftedAt && (!row.endsAt || row.endsAt.getTime() > now),
-      user: row.user,
-      createdBy: row.createdBy,
-      liftedBy: row.liftedBy,
+      user: toPerson(row.user),
+      createdBy: toPerson(row.createdBy),
+      liftedBy: toPerson(row.liftedBy),
       ticketId: row.ticketId,
       canLift:
         row.userId !== identity.userId &&

@@ -1370,8 +1370,11 @@ export function ReviewModeration() {
   });
   return (
     <div className="container page review-page">
-      <h1>
-        <Shield size={24} /> {t('review.moderation')}
+      <h1 className="mod-title">
+        <span className="mod-title-icon" aria-hidden="true">
+          <Shield size={20} />
+        </span>
+        {t('review.moderation')}
       </h1>
       {allowed && (
         <p>

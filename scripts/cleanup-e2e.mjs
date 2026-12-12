@@ -20,15 +20,24 @@ try {
     const editorial = await tx.staffAudit.findMany({
       where: {
         actorId: { in: supportFixtureIds },
-        action: { in: ['faq.create', 'roadmap.create'] },
+        action: { in: ['faq.create', 'faq.category.create', 'roadmap.create'] },
       },
       select: { action: true, target: true },
     });
     await tx.supportFaq.deleteMany({
       where: {
         id: { in: editorial.filter((e) => e.action === 'faq.create').map((e) => e.target) },
-        category: 'E2E',
+        category: { name: { startsWith: 'E2E' } },
         question: { startsWith: 'E2E' },
+      },
+    });
+    await tx.supportFaqCategory.deleteMany({
+      where: {
+        id: {
+          in: editorial.filter((e) => e.action === 'faq.category.create').map((e) => e.target),
+        },
+        name: { startsWith: 'E2E' },
+        faqs: { none: {} },
       },
     });
     await tx.roadmapItem.deleteMany({

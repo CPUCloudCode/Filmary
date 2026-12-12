@@ -29,7 +29,8 @@ import { Logo } from './brand';
 import { PortalLink } from './links';
 import { StaffIdentityProvider, useStaff, useSupport } from './session';
 import { Loading, LoginPrompt, cx } from './ui';
-import { ThemeToggle, UserMenu } from './user-menu';
+import { LanguageMenu, ThemeToggle, UserMenu } from './user-menu';
+import { useT } from './i18n';
 import { PresenceProvider, PresenceStack } from './presence';
 
 type NavItem = {
@@ -39,6 +40,8 @@ type NavItem = {
   icon: typeof Inbox;
   allowed: (p: StaffPermission[]) => boolean;
   count?: (o: StaffOverview) => number | undefined;
+  /** Tooltip for the counter. */
+  countLabel?: string;
 };
 const groups: { label: string; items: NavItem[] }[] = [
   {
@@ -63,6 +66,7 @@ const groups: { label: string; items: NavItem[] }[] = [
         icon: Inbox,
         allowed: (p) => p.includes('tickets'),
         count: (o) => o.tickets?.open,
+        countLabel: 'offene Tickets',
       },
       {
         href: '/staff/reports',
@@ -71,6 +75,7 @@ const groups: { label: string; items: NavItem[] }[] = [
         icon: Flag,
         allowed: (p) => p.includes('reports') || p.includes('community'),
         count: (o) => o.reports?.open,
+        countLabel: 'offene Meldungen',
       },
       {
         href: '/staff/sanctions',
@@ -91,6 +96,7 @@ const groups: { label: string; items: NavItem[] }[] = [
         icon: Lightbulb,
         allowed: (p) => p.includes('ideas'),
         count: (o) => o.ideas?.review,
+        countLabel: 'Ideen in Prüfung',
       },
       {
         href: '/staff/roadmap',
@@ -141,21 +147,22 @@ export function useStaffOverview() {
 
 function Sidebar({ path, onNavigate }: { path: string; onNavigate: () => void }) {
   const staff = useStaff();
+  const t = useT();
   const overview = useStaffOverview();
   return (
     <>
       <PortalLink href="/staff" className="sp-sidebar-brand" onClick={onNavigate}>
         <Logo product="Staff" />
       </PortalLink>
-      <nav className="sp-sidebar-nav" aria-label="Staff-Navigation">
+      <nav className="sp-sidebar-nav" aria-label={t('Staff-Navigation')}>
         {groups.map((group) => {
           const items = group.items.filter((item) => item.allowed(staff.permissions));
           if (!items.length) return null;
           return (
             <div key={group.label} className="sp-sidebar-group">
-              <span className="sp-sidebar-label">{group.label}</span>
+              <span className="sp-sidebar-label">{t(group.label)}</span>
               {items.map((item) => {
-                const count = overview.data && item.count?.(overview.data);
+                const count = overview.data ? item.count?.(overview.data) : undefined;
                 return (
                   <PortalLink
                     key={item.href}
@@ -165,8 +172,15 @@ function Sidebar({ path, onNavigate }: { path: string; onNavigate: () => void })
                     onClick={onNavigate}
                   >
                     <item.icon size={17} />
-                    <span>{item.label}</span>
-                    {!!count && <span className="sp-count">{count}</span>}
+                    <span>{t(item.label)}</span>
+                    {count !== undefined && (
+                      <span
+                        className={cx('sp-count', !count && 'is-zero')}
+                        title={count + ' ' + t(item.countLabel ?? '')}
+                      >
+                        {count}
+                      </span>
+                    )}
                   </PortalLink>
                 );
               })}
@@ -177,12 +191,12 @@ function Sidebar({ path, onNavigate }: { path: string; onNavigate: () => void })
       <div className="sp-sidebar-foot">
         <PortalLink href="/support" className="sp-sidebar-link is-muted">
           <LifeBuoy size={16} />
-          <span>Supportseite</span>
+          <span>{t('Supportseite')}</span>
           <ArrowUpRight size={14} />
         </PortalLink>
         <PortalLink href="/" className="sp-sidebar-link is-muted">
           <ArrowUpRight size={16} />
-          <span>Zu Filmary</span>
+          <span>{t('Zu Filmary')}</span>
         </PortalLink>
         <PortalLink href="/support/changelog" className="sp-version-chip">
           Filmary v{APP_VERSION}
@@ -194,6 +208,7 @@ function Sidebar({ path, onNavigate }: { path: string; onNavigate: () => void })
 
 function Workspace({ children }: { children: ReactNode }) {
   const path = usePathname() ?? '/';
+  const t = useT();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
@@ -209,7 +224,7 @@ function Workspace({ children }: { children: ReactNode }) {
   return (
     <div className={cx('sp-staff', open && 'is-nav-open')}>
       <a className="sp-skip" href="#staff-main">
-        Zum Inhalt springen
+        {t('Zum Inhalt springen')}
       </a>
       <aside className="sp-sidebar" id="sp-staff-sidebar">
         <Sidebar path={path} onNavigate={() => setOpen(false)} />
@@ -220,7 +235,7 @@ function Workspace({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="sp-icon-btn sp-menu-toggle"
-            aria-label={open ? 'Navigation schließen' : 'Navigation öffnen'}
+            aria-label={open ? t('Navigation schließen') : t('Navigation öffnen')}
             aria-expanded={open}
             aria-controls="sp-staff-sidebar"
             onClick={() => setOpen(!open)}
@@ -232,12 +247,13 @@ function Workspace({ children }: { children: ReactNode }) {
             {current && (
               <>
                 <span aria-hidden="true">/</span>
-                <strong>{current.label}</strong>
+                <strong>{t(current.label)}</strong>
               </>
             )}
           </div>
           <div className="sp-staff-actions">
             <PresenceStack />
+            <LanguageMenu />
             <ThemeToggle />
             <UserMenu />
           </div>
@@ -252,6 +268,7 @@ function Workspace({ children }: { children: ReactNode }) {
 
 function Gate({ children }: { children: ReactNode }) {
   const { session, ready } = useSupport();
+  const t = useT();
   const identity = useQuery({
     queryKey: ['staff', 'me'],
     queryFn: () => api<StaffIdentity>('/staff/me'),
@@ -263,7 +280,7 @@ function Gate({ children }: { children: ReactNode }) {
   if (!ready || (session.user && identity.isPending))
     return (
       <div className="sp-gate">
-        <Loading label="Staff-Panel wird geladen …" />
+        <Loading label={t('Staff-Panel wird geladen …')} />
       </div>
     );
   if (!session.user)
@@ -271,8 +288,10 @@ function Gate({ children }: { children: ReactNode }) {
       <div className="sp-gate">
         <Logo product="Staff" />
         <LoginPrompt
-          title="Willkommen im Staff-Panel"
-          text="Melde dich mit deinem Filmary-Konto an. Zugang erhalten Konten mit einer Teamrolle."
+          title={t('Willkommen im Staff-Panel')}
+          text={t(
+            'Melde dich mit deinem Filmary-Konto an. Zugang erhalten Konten mit einer Teamrolle.',
+          )}
           returnTo="/staff"
         />
       </div>
@@ -285,14 +304,14 @@ function Gate({ children }: { children: ReactNode }) {
           <span className="sp-empty-icon">
             <ShieldAlert size={22} />
           </span>
-          <strong>Kein Zugang zum Staff-Panel</strong>
+          <strong>{t('Kein Zugang zum Staff-Panel')}</strong>
           <p>
             {identity.error instanceof ApiError && identity.error.status === 403
-              ? 'Dein Konto hat derzeit keine Teamrolle. Ein Admin kann dir eine Rolle zuweisen.'
-              : (identity.error?.message ?? 'Unbekannter Fehler.')}
+              ? t('Dein Konto hat derzeit keine Teamrolle. Ein Admin kann dir eine Rolle zuweisen.')
+              : (identity.error?.message ?? t('Unbekannter Fehler.'))}
           </p>
           <PortalLink className="sp-btn sp-btn-secondary" href="/support">
-            Zur Supportseite
+            {t('Zur Supportseite')}
           </PortalLink>
         </div>
       </div>
@@ -319,6 +338,7 @@ export function RequirePermission({
   children: ReactNode;
 }) {
   const staff = useStaff();
+  const t = useT();
   const needed = Array.isArray(permission) ? permission : [permission];
   if (!needed.some((p) => staff.permissions.includes(p)))
     return (
@@ -326,10 +346,10 @@ export function RequirePermission({
         <span className="sp-empty-icon">
           <ShieldAlert size={22} />
         </span>
-        <strong>Dieser Bereich gehört nicht zu deiner Rolle.</strong>
-        <p>Frag einen Admin, wenn du hier mitarbeiten möchtest.</p>
+        <strong>{t('Dieser Bereich gehört nicht zu deiner Rolle.')}</strong>
+        <p>{t('Frag einen Admin, wenn du hier mitarbeiten möchtest.')}</p>
         <PortalLink className="sp-btn sp-btn-secondary" href="/staff">
-          Zur Übersicht
+          {t('Zur Übersicht')}
         </PortalLink>
       </div>
     );

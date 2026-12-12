@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { ShieldCheck, Sparkles } from 'lucide-react';
+import { Award, ShieldCheck } from 'lucide-react';
 import { ideaStatusLabels, staffRoleLabels, type ProfileRecognition } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { PortalLink } from './links';
@@ -41,7 +41,7 @@ export function Recognition({ username }: { username: string; isSelf?: boolean }
             className="sp-contributor-badge"
             aria-describedby={'sp-contrib-' + username}
           >
-            <Sparkles size={13} aria-hidden="true" /> Mitgestalter
+            <Award size={13} aria-hidden="true" /> Mitgestalter
             <b>{r.count}</b>
           </button>
           <span className="sp-contributor-card" role="tooltip" id={'sp-contrib-' + username}>
