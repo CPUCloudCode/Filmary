@@ -822,6 +822,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
   ) {
     const changed = await this.db.$queryRaw<{ workId: string }[]>`
       SELECT "workId" FROM "BookEntry" WHERE "userId" = ${row.userId}::uuid
+        AND "status" IS NOT NULL
         AND ("hardcoverSyncedAt" IS NULL OR "updatedAt" > "hardcoverSyncedAt")
       ORDER BY "updatedAt" DESC LIMIT 100`;
     for (const { workId } of changed) {

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Building2, Heart, Loader2, Tv, UserRound, VenetianMask } from 'lucide-react';
+import { Building2, Heart, Library, Loader2, Tv, UserRound, VenetianMask } from 'lucide-react';
 import { Button } from '@filmary/ui';
 import {
   characterFavoriteId,
@@ -186,19 +186,21 @@ export function EntityAvatar({
   path: string | null;
   name: string;
 }) {
-  // Author pictures are Filmary or Hardcover URLs; the rest are TMDB paths.
+  // Author pictures and series covers are Filmary or Hardcover URLs; the rest are TMDB paths.
   const image =
-    kind === 'AUTHOR'
+    kind === 'AUTHOR' || kind === 'BOOK_SERIES'
       ? path
       : tmdbImage(path, kind === 'PERSON' || kind === 'CHARACTER' ? 'w185' : 'w154');
   const Icon =
     kind === 'CHARACTER'
       ? VenetianMask
-      : kind === 'PERSON' || kind === 'AUTHOR'
-        ? UserRound
-        : kind === 'NETWORK'
-          ? Tv
-          : Building2;
+      : kind === 'BOOK_SERIES'
+        ? Library
+        : kind === 'PERSON' || kind === 'AUTHOR'
+          ? UserRound
+          : kind === 'NETWORK'
+            ? Tv
+            : Building2;
   return (
     <span className={'entity-avatar entity-' + kind.toLowerCase()}>
       {image ? <img src={image} alt="" loading="lazy" /> : <Icon size={20} aria-label={name} />}
@@ -216,6 +218,7 @@ export function favoriteHref(item: { kind: FavoriteKind; externalId: string }) {
     COMPANY: '/company/',
     NETWORK: '/network/',
     AUTHOR: '/books/authors/',
+    BOOK_SERIES: '/books/series/',
   }[item.kind];
   return base + item.externalId;
 }

@@ -203,6 +203,16 @@ Stand 14. November 2026 umgesetzt (Migration `202611140001_comeback_ical`, Versi
 - API: `GET /api/media-sources/:mediaId`, `GET /api/media-sources/:mediaId/history`, `GET /api/books/:id/adaptations`; eingereicht wird über `POST /api/books/contributions`.
 - Bewusst noch nicht: andere Vorlagen als Bücher (Comics, Spiele, Theaterstücke), weitere bearbeitbare Felder an Filmen und Serien (Metadaten kommen weiter aus TMDB) und ein Abgleich mit TMDB-Schlagwörtern wie „based on novel or book“.
 
+**Buch-Favoriten, Schnellaktionen und Reihen (12. Dezember 2026, Migrationen `202612150001_book_favorites_series` bis `202612150003_favorites_layout_grants`):**
+
+- Herz unabhängig vom Lesestand (reiner Favorit ohne „Geplant“), Status-Schnellknöpfe auf der Buchseite und beim Überfahren von Buchcovern, globaler Leseeintrag-Editor.
+- Ganze Buchreihen als Favorit; mehrere Bände auf einmal als gelesen oder geplant markieren.
+- Standardausgabe: eigene Sprache, sonst Original (bei Light Novels/Manga Englisch), bevorzugt mit Seitenzahl.
+- Schnellerer Buchimport: ISBN-Querabfragen laufen im Hintergrund.
+- Profilübersicht: Reihenfolge und Sichtbarkeit der Favoriten-Blöcke in den Einstellungen wählbar, mit „Standard“.
+- Favoriten-Tab: Schalter „Platzierungen zeigen“ nummeriert die Favoriten nach der eigenen Reihenfolge (Top 10 hervorgehoben), auch für Besucher:innen.
+- Details: [Bücher](BOOKS.md#favoriten-ohne-status-schnellaktionen-und-reihen-12-dezember-2026).
+
 Weitere Planung: gemeinsame Watchlists/Watch-Abende mit Zeitzonen; eigene Folgenangaben für Kommentare; Offline-Lesen der eigenen Bibliothek (bewusst noch nicht, weil dafür persönliche Daten auf dem Gerät liegen müssten); Abgleich eigener Listen und Folgenbewertungen mit Trakt und TMDB (bisher nur als Import mit Vorschau). Nicht umgesetzte Teile sind nicht als bereits fertig auszugeben.
 
 ### Eigene Streaming-Abos

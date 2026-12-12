@@ -596,13 +596,23 @@ test('book page shows friends, the heart toggle, characters tab and Filmary figu
     await expect(page.locator('.book-friends')).toContainText('Lese ich');
     // Five readers are needed before Filmary shows figures.
     await expect(page.locator('.book-community-facts')).toContainText('ab 5 Leser:innen');
-    // The heart creates a private entry without opening the editor.
+    // The heart creates a pure favourite without a reading status and without the editor.
     await page.locator('.book-entry-panel .favorite-toggle').click();
     await expect(page.getByText('Als Favorit markiert')).toBeVisible();
     const own = await page.request
       .get('/api/books/' + bookId + '/library')
       .then((response) => response.json());
-    expect(own).toMatchObject({ favorite: true, status: 'PLANNING', visibility: 'PUBLIC' });
+    expect(own).toMatchObject({ favorite: true, status: null, visibility: 'PUBLIC' });
+    // A quick status keeps the heart and adds the book to the reading library.
+    await page.locator('.book-status-choice', { hasText: 'Geplant' }).click();
+    await expect
+      .poll(() =>
+        page.request
+          .get('/api/books/' + bookId + '/library')
+          .then((response) => response.json())
+          .then((entry) => entry.status + ':' + entry.favorite),
+      )
+      .toBe('PLANNING:true');
     await page
       .getByRole('button', { name: /Charaktere/ })
       .first()

@@ -2267,6 +2267,36 @@
   display: grid;
   gap: 10px;
 }
+.review-own-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.review-own-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.review-own-note strong {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.review-own-note p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
 .review-side-card h2,
 .review-box h2 {
   display: flex;
@@ -3869,4 +3899,232 @@
 }
 .character-avatar .character-initials {
   font-size: 0.85em;
+}
+
+/* Quick actions on book covers (pointer devices): status column and heart, like film posters. */
+.book-quick {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.book-quick .card-actions {
+  bottom: 6px;
+}
+.book-quick-heart {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(14 15 18 / 0.86);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  backdrop-filter: blur(6px);
+  transition:
+    opacity 0.15s,
+    color 0.15s;
+}
+.book-quick-heart.is-on,
+.book-quick-heart:hover {
+  color: color-mix(in srgb, var(--fav) 75%, #fff);
+}
+.book-quick-heart:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.book-card:hover .book-quick .card-actions,
+.book-card:focus-within .book-quick .card-actions,
+.book-quick-host:hover .book-quick .card-actions,
+.book-quick-host:focus-within .book-quick .card-actions {
+  opacity: 1;
+  pointer-events: auto;
+  translate: 0 0;
+}
+.book-card:hover .book-quick-heart,
+.book-card:focus-within .book-quick-heart,
+.book-quick-host:hover .book-quick-heart,
+.book-quick-host:focus-within .book-quick-heart {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* Narrow strips (series, similar books): a slimmer column on the left, clear of the number. */
+.book-quick-host {
+  position: relative;
+}
+.book-quick.is-compact {
+  inset: 0 0 auto;
+  aspect-ratio: 2 / 3;
+}
+.book-quick.is-compact .card-actions {
+  left: 4px;
+  right: auto;
+  top: 4px;
+  bottom: auto;
+  gap: 3px;
+}
+.book-quick.is-compact .card-action {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.book-quick.is-compact .book-quick-heart {
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.series-strip-cover .card-status {
+  z-index: 2;
+}
+@media (hover: none) {
+  .book-quick {
+    display: none;
+  }
+}
+
+/* Reading status in one click on the book page and in the series dialog. */
+.book-status-choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.book-status-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.book-status-choice:hover {
+  border-color: color-mix(in srgb, var(--tone) 60%, var(--line-strong));
+  color: var(--text);
+}
+.book-status-choice.is-on {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-2));
+  color: var(--text);
+}
+.book-status-choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.book-status-choice:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Series page: heart, "mark volumes" and own progress. */
+.series-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 16px;
+}
+.series-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.series-progress-bar {
+  width: 96px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.series-progress-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--st-completed);
+}
+.series-mark-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.series-mark-select {
+  display: flex;
+  gap: 14px;
+}
+.series-mark-list {
+  display: grid;
+  gap: 2px;
+  max-height: min(52vh, 460px);
+  margin: 14px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.series-mark-list label {
+  display: grid;
+  grid-template-columns: auto 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 4px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.series-mark-list label:hover {
+  background: var(--surface-2);
+}
+.series-mark-list li.is-extra strong {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.series-mark-cover {
+  display: block;
+  width: 34px;
+  aspect-ratio: 2 / 3;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.series-mark-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.series-mark-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.series-mark-text strong {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.series-mark-dated {
+  margin-bottom: 4px;
+  gap: 16px;
+}
+.series-mark-dated > span:first-child {
+  display: grid;
+  gap: 2px;
 }

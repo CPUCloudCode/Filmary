@@ -7,17 +7,21 @@ import {
 } from '@nestjs/common';
 import type { z } from 'zod';
 import { BOOK_COVER_UPLOAD_PATH } from '@filmary/contracts';
+import { preferredEdition } from '@filmary/contracts';
 import type {
+  BookBulkInput,
+  BookBulkResult,
   BookEntryInput,
-  BookLibraryEntry,
+  BookIndexItem,
   BookLibraryFacets,
   bookLibraryQuery,
+  readingStatus,
 } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import { Prisma } from '@filmary/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { canView, entryAudience, privacyOf, restrictVisibility } from '../users/access.js';
-import { bookConflict, bookId } from './catalog.js';
+import { bookConflict, bookId, referenceEdition } from './catalog.js';
 import { entryCard, entryInclude } from './serialization.js';
 
 @Injectable()
@@ -42,7 +46,12 @@ export class BookLibraryService {
     return {
       userId,
       visibility: { in: audience },
-      ...(query.status ? { status: query.status } : {}),
+      // Pure favourites (no status) only appear among the favourites, never on the shelf.
+      ...(query.status
+        ? { status: query.status }
+        : query.favorite
+          ? {}
+          : { status: { not: null } }),
       ...(query.favorite ? { favorite: true } : {}),
       ...(query.maxPages ? { totalPages: { lte: query.maxPages } } : {}),
       ...(q
@@ -94,22 +103,29 @@ export class BookLibraryService {
   /** Counts for the shelf sidebar (all statuses, favourites), respecting visibility. */
   async facets(userId: string, viewerId: string | null = userId): Promise<BookLibraryFacets> {
     const where = await this.shelfWhere(userId, viewerId, {});
-    const [statuses, favorites] = await this.db.$transaction([
+    const favorites = await this.shelfWhere(userId, viewerId, { favorite: '1' });
+    const [statuses, favoriteCount] = await this.db.$transaction([
       this.db.bookEntry.groupBy({
         by: ['status'],
         where,
         _count: { _all: true },
         orderBy: { status: 'asc' },
       }),
-      this.db.bookEntry.count({ where: { ...where, favorite: true } }),
+      this.db.bookEntry.count({ where: favorites }),
     ]);
-    const counted = statuses.map((row) => ({
-      status: row.status as BookLibraryEntry['status'],
-      count: (row._count as { _all: number })._all,
-    }));
+    const counted = statuses.flatMap((row) =>
+      row.status
+        ? [
+            {
+              status: row.status as z.infer<typeof readingStatus>,
+              count: (row._count as { _all: number })._all,
+            },
+          ]
+        : [],
+    );
     return {
       total: counted.reduce((sum, row) => sum + row.count, 0),
-      favorites,
+      favorites: favoriteCount,
       statuses: counted,
     };
   }
@@ -160,11 +176,17 @@ export class BookLibraryService {
     if (totalPages !== null && input.pagesRead > totalPages)
       throw new BadRequestException('Fortschritt überschreitet die Seitenzahl.');
     const { revision, ...fields } = input;
+    // A pure favourite is not being read: no progress or reading dates.
+    const shelved = input.status !== null;
     const data = {
       ...fields,
       totalPages,
-      pagesRead: input.status === 'COMPLETED' && totalPages !== null ? totalPages : input.pagesRead,
-      startedAt: input.startedAt ? new Date(input.startedAt + 'T00:00:00Z') : null,
+      pagesRead: !shelved
+        ? 0
+        : input.status === 'COMPLETED' && totalPages !== null
+          ? totalPages
+          : input.pagesRead,
+      startedAt: shelved && input.startedAt ? new Date(input.startedAt + 'T00:00:00Z') : null,
       completedAt: input.completedAt ? new Date(input.completedAt + 'T00:00:00Z') : null,
       // Removing a favourite forgets its place; adding one puts it after the sorted ones.
       ...(input.favorite ? {} : { favoritePosition: null }),
@@ -184,6 +206,175 @@ export class BookLibraryService {
       bookConflict(error);
     }
     return this.own(userId, id);
+  }
+  /**
+   * The heart on its own, independent of the shelf: a book that is not in the library becomes a
+   * pure favourite (no status, not on the shelf); removing the heart from a pure favourite
+   * removes the entry; any other entry only changes its favourite flag.
+   */
+  async setFavorite(userId: string, id: string, favorite: boolean): Promise<BookIndexItem | null> {
+    const work = await this.db.bookWork.findUnique({
+      where: { id: bookId(id) },
+      select: { id: true },
+    });
+    if (!work) throw new NotFoundException('Buch nicht gefunden.');
+    const key = { userId_workId: { userId, workId: id } };
+    const entry = await this.db.bookEntry.findUnique({ where: key });
+    if (!entry) {
+      if (!favorite) return null;
+      let visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC';
+      try {
+        await assertCanPublish(this.db, userId);
+      } catch {
+        visibility = 'PRIVATE';
+      }
+      try {
+        const row = await this.db.bookEntry.create({
+          data: { userId, workId: id, status: null, favorite: true, visibility },
+        });
+        return { bookId: id, status: null, favorite: true, revision: row.revision };
+      } catch (error) {
+        bookConflict(error);
+      }
+    }
+    if (entry.favorite === favorite)
+      return {
+        bookId: id,
+        status: entry.status as BookIndexItem['status'],
+        favorite,
+        revision: entry.revision,
+      };
+    if (!favorite && entry.status === null) {
+      await this.db.bookEntry.deleteMany({ where: { userId, workId: id, status: null } });
+      return null;
+    }
+    const row = await this.db.bookEntry.update({
+      where: key,
+      data: {
+        favorite,
+        revision: { increment: 1 },
+        // Removing a favourite forgets its place; adding one puts it after the sorted ones.
+        ...(favorite ? {} : { favoritePosition: null }),
+      },
+    });
+    return {
+      bookId: id,
+      status: row.status as BookIndexItem['status'],
+      favorite,
+      revision: row.revision,
+    };
+  }
+  /** The own entries in brief (status marks and quick actions on covers). */
+  async index(userId: string): Promise<{ items: BookIndexItem[] }> {
+    const rows = await this.db.bookEntry.findMany({
+      where: { userId },
+      select: { workId: true, status: true, favorite: true, revision: true },
+      take: 20000,
+    });
+    return {
+      items: rows.map((row) => ({
+        bookId: row.workId,
+        status: row.status as BookIndexItem['status'],
+        favorite: row.favorite,
+        revision: row.revision,
+      })),
+    };
+  }
+  /**
+   * One status for several books (a whole series, a quick action on a cover). New entries take
+   * the default edition for the reader's language and its page count; existing entries keep
+   * their edition, rating, notes and visibility. Finished books count their pages as read and
+   * get an end date only when asked (`dated`): marking old reads must not fill this year's goals.
+   */
+  async bulk(userId: string, input: BookBulkInput): Promise<BookBulkResult> {
+    let visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC';
+    try {
+      await assertCanPublish(this.db, userId);
+    } catch {
+      visibility = 'PRIVATE';
+    }
+    const day = new Date(input.date + 'T00:00:00Z');
+    const works = await this.db.bookWork.findMany({
+      where: { id: { in: input.bookIds } },
+      select: {
+        id: true,
+        originalLanguage: true,
+        sources: { select: { provider: true, externalId: true, payload: true } },
+        editions: { select: { id: true, language: true, pageCount: true, format: true } },
+        entries: { where: { userId } },
+      },
+    });
+    const result: BookBulkResult = {
+      created: 0,
+      updated: 0,
+      unchanged: input.bookIds.length - works.length,
+    };
+    for (const work of works) {
+      const entry = work.entries[0];
+      if (entry?.status === input.status) {
+        result.unchanged += 1;
+        continue;
+      }
+      const finished = input.status === 'COMPLETED';
+      const reading = input.status === 'READING' || input.status === 'REREADING';
+      try {
+        if (entry) {
+          const total = entry.totalPages;
+          const changed = await this.db.bookEntry.updateMany({
+            where: { userId, workId: work.id, revision: entry.revision },
+            data: {
+              status: input.status,
+              revision: { increment: 1 },
+              ...(finished
+                ? {
+                    ...(total !== null ? { pagesRead: total } : {}),
+                    ...(input.dated && !entry.completedAt
+                      ? {
+                          completedAt:
+                            entry.startedAt && entry.startedAt > day ? entry.startedAt : day,
+                        }
+                      : {}),
+                  }
+                : { completedAt: null }),
+              ...(reading && !entry.startedAt ? { startedAt: day } : {}),
+              // A new reread starts at page zero; the finished read stays in the counter.
+              ...(input.status === 'REREADING' && entry.status === 'COMPLETED'
+                ? { pagesRead: 0, rereadCount: { increment: 1 } }
+                : {}),
+            },
+          });
+          if (changed.count) result.updated += 1;
+          else result.unchanged += 1;
+        } else {
+          const edition = preferredEdition(work.editions, {
+            locale: input.language,
+            referenceId: await referenceEdition(this.db, work.id, work.sources),
+            originalLanguage: work.originalLanguage,
+          });
+          const total = edition?.pageCount ?? null;
+          await this.db.bookEntry.create({
+            data: {
+              userId,
+              workId: work.id,
+              editionId: edition?.id ?? null,
+              status: input.status,
+              totalPages: total,
+              pagesRead: finished && total !== null ? total : 0,
+              visibility,
+              startedAt: reading ? day : null,
+              completedAt: finished && input.dated ? day : null,
+            },
+          });
+          result.created += 1;
+        }
+      } catch (error) {
+        // Another tab created or changed the entry meanwhile: leave it as it is.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
+          result.unchanged += 1;
+        else throw error;
+      }
+    }
+    return result;
   }
   /** Stores the own order of favourite books; only the owner's favourites are touched. */
   async orderFavorites(userId: string, workIds: string[]) {

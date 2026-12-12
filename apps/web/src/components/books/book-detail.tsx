@@ -4,8 +4,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import {
+  Bookmark,
   BookOpen,
   BookPlus,
+  Check,
   Clock,
   Eye,
   ExternalLink,
@@ -43,6 +45,7 @@ import {
   readingOrder,
   readingTone,
   useBookActions,
+  type ReadingStatus,
 } from '../../lib/books';
 import { scoreTone } from '../../lib/format';
 import { CharacterPortrait, SpoilerText, withoutSpoilers } from './contributions/book-fields';
@@ -70,6 +73,7 @@ import {
   useReadingLabel,
 } from './books';
 import { BookReviewsSection } from './book-community';
+import { useBookHeart, useQuickBookStatus } from './book-actions';
 import { ForumDiscussions } from '../community/forum-discussions';
 import { MediaCommunities } from '../community/community-extras';
 import type { ContributionTarget } from './contributions/book-proposals';
@@ -316,12 +320,12 @@ function FriendsStrip({ friends, onOpen }: { friends: BookFriendEntry[]; onOpen:
             title={
               friend.user.displayName +
               ' · ' +
-              label(friend.status) +
+              (friend.status ? label(friend.status) : t('common.favorite')) +
               (friend.rating !== null ? ' · ' + score.show(friend.rating) : '')
             }
           >
             <Avatar name={friend.user.displayName} src={friend.user.avatarUrl} size="sm" />
-            <span className={'status-dot tone-' + readingTone[friend.status]} />
+            {friend.status && <span className={'status-dot tone-' + readingTone[friend.status]} />}
           </span>
         ))}
       </span>
@@ -348,7 +352,7 @@ function FriendsSection({ friends }: { friends: BookFriendEntry[] }) {
               <Avatar name={friend.user.displayName} src={friend.user.avatarUrl} size="sm" />
               <span>{friend.user.displayName}</span>
             </Link>
-            <ReadingStatusDot status={friend.status} />
+            {friend.status && <ReadingStatusDot status={friend.status} />}
             {friend.progressPercent !== null &&
               friend.status !== 'COMPLETED' &&
               friend.status !== 'PLANNING' && (
@@ -631,7 +635,16 @@ function DetailSkeleton() {
     </div>
   );
 }
-/** Personal reading state next to the cover: add, quick progress, edit. */
+/** Planned, reading and read as one-click choices next to the cover (like film quick actions). */
+const panelStatuses: { status: ReadingStatus; icon: typeof Bookmark }[] = [
+  { status: 'PLANNING', icon: Bookmark },
+  { status: 'READING', icon: BookOpen },
+  { status: 'COMPLETED', icon: Check },
+];
+/**
+ * Personal reading state next to the cover: status in one click, quick progress, edit and the
+ * heart. The heart never puts a book on the shelf; a pure favourite shows only the choices.
+ */
 function EntryPanel({
   book,
   entry,
@@ -641,45 +654,26 @@ function EntryPanel({
   book: Detail;
   entry: BookLibraryEntry | null | undefined;
   pending: boolean;
-  onEdit: () => void;
+  onEdit: (status?: ReadingStatus) => void;
 }) {
   const { t, error } = useI18n();
   const { session } = useSession();
   const score = useScore();
+  const label = useReadingLabel();
   const actions = useBookActions();
+  const setQuickStatus = useQuickBookStatus();
+  const toggleHeart = useBookHeart();
   const toast = useToast();
   const path = usePathname();
   const [busy, setBusy] = useState(false);
-  // The heart works without opening the editor; it creates an entry (public by default) if needed.
-  async function toggleFavorite() {
+  async function run(task: () => Promise<unknown>) {
     setBusy(true);
     try {
-      await actions.saveEntry(
-        book.id,
-        entry
-          ? { ...entryInput(entry), favorite: !entry.favorite }
-          : { revision: null, status: 'PLANNING', favorite: true },
-      );
-      toast(t(entry?.favorite ? 'books.unfavorited' : 'books.favorited'));
-    } catch (failure) {
-      toast(error(failure), 'error');
+      await task();
     } finally {
       setBusy(false);
     }
   }
-  const heart = session.user && !pending && (
-    <button
-      type="button"
-      className={'favorite-toggle' + (entry?.favorite ? ' is-on' : '')}
-      aria-pressed={!!entry?.favorite}
-      aria-label={t('common.favorite')}
-      title={t('common.favorite')}
-      disabled={busy}
-      onClick={() => void toggleFavorite()}
-    >
-      <Heart size={18} fill={entry?.favorite ? 'currentColor' : 'none'} />
-    </button>
-  );
   if (!session.user)
     return (
       <div className="book-entry-panel">
@@ -692,54 +686,96 @@ function EntryPanel({
       </div>
     );
   if (pending) return <div className="book-entry-panel skeleton skeleton-block" />;
-  if (!entry)
+  const status = entry?.status ?? null;
+  const quick = { bookId: book.id, title: book.title };
+  const current = entry
+    ? { bookId: book.id, status, favorite: entry.favorite, revision: entry.revision }
+    : undefined;
+  const heart = (
+    <button
+      type="button"
+      className={'favorite-toggle' + (entry?.favorite ? ' is-on' : '')}
+      aria-pressed={!!entry?.favorite}
+      aria-label={t('common.favorite')}
+      title={t('common.favorite')}
+      disabled={busy}
+      onClick={() => void run(() => toggleHeart(quick, !entry?.favorite))}
+    >
+      <Heart size={18} fill={entry?.favorite ? 'currentColor' : 'none'} />
+    </button>
+  );
+  const choices = (
+    <div className="book-status-choices" role="group" aria-label={t('bq.statusGroup')}>
+      {panelStatuses.map(({ status: value, icon: Icon }) => {
+        const on = status === value || (value === 'READING' && status === 'REREADING');
+        return (
+          <button
+            key={value}
+            type="button"
+            className={'book-status-choice tone-' + readingTone[value] + (on ? ' is-on' : '')}
+            aria-pressed={on}
+            disabled={busy}
+            onClick={() =>
+              void run(() =>
+                on ? Promise.resolve(onEdit()) : setQuickStatus(quick, value, current),
+              )
+            }
+          >
+            <Icon size={15} aria-hidden="true" /> {label(value)}
+          </button>
+        );
+      })}
+    </div>
+  );
+  if (!status)
     return (
       <div className="book-entry-panel">
+        {choices}
         <div className="button-row">
-          <Button onClick={onEdit}>
-            <Plus size={16} /> {t('books.addToShelf')}
+          <Button variant="secondary" size="sm" onClick={() => onEdit()}>
+            <Pencil size={14} /> {t('books.editShort')}
           </Button>
           {heart}
         </div>
-        <p className="field-hint">{t('books.privateDefault')}</p>
+        <p className="field-hint">
+          {entry?.favorite ? t('bq.favoriteOnly') : t('books.privateDefault')}
+        </p>
       </div>
     );
-  const active = entry.status === 'READING' || entry.status === 'REREADING';
-  const canStep = active && (entry.totalPages === null || entry.pagesRead < entry.totalPages);
+  const active = status === 'READING' || status === 'REREADING';
+  const canStep = active && (entry!.totalPages === null || entry!.pagesRead < entry!.totalPages);
   async function step() {
     if (!entry) return;
     const next =
       entry.totalPages === null
         ? entry.pagesRead + 10
         : Math.min(entry.totalPages, entry.pagesRead + 10);
-    setBusy(true);
     try {
       await actions.saveEntry(book.id, { ...entryInput(entry), pagesRead: next });
     } catch (failure) {
       toast(error(failure), 'error');
-    } finally {
-      setBusy(false);
     }
   }
   return (
     <div className="book-entry-panel has-entry">
       <div className="book-entry-state">
-        <ReadingStatusDot status={entry.status} />
-        {entry.rating !== null && (
-          <span className={'shelf-score score-' + scoreTone(entry.rating)}>
-            {score.show(entry.rating)} {score.suffix}
+        <ReadingStatusDot status={status} />
+        {entry!.rating !== null && (
+          <span className={'shelf-score score-' + scoreTone(entry!.rating)}>
+            {score.show(entry!.rating)} {score.suffix}
           </span>
         )}
       </div>
-      <ReadingProgress entry={entry} />
+      {status !== 'PLANNING' && <ReadingProgress entry={entry!} />}
+      {choices}
       <div className="button-row">
         {canStep && (
-          <Button variant="secondary" size="sm" onClick={() => void step()} disabled={busy}>
+          <Button variant="secondary" size="sm" onClick={() => void run(step)} disabled={busy}>
             {busy ? <Loader2 size={14} className="spin" /> : <Plus size={14} />}
             {t('books.plusPages', { count: 10 })}
           </Button>
         )}
-        <Button variant="secondary" size="sm" onClick={onEdit}>
+        <Button variant="secondary" size="sm" onClick={() => onEdit()}>
           <Pencil size={14} /> {t('books.editShort')}
         </Button>
         {heart}
@@ -895,10 +931,19 @@ export function BookDetail({ id }: { id: string }) {
   const query = useQuery({
     queryKey: ['book', id, 1],
     queryFn: () => api<Detail>('/books/' + id),
+    // A freshly imported book is completed from further sources in the background (DNB data,
+    // German edition): look again a few times while its data is only seconds old.
+    refetchInterval: (state) => {
+      const updated = state.state.data?.metadataUpdatedAt;
+      return updated && Date.now() - Date.parse(updated) < 20000 ? 4000 : false;
+    },
   });
   const entry = useOwnEntry(id);
   useCanonicalPath(query.data ? bookHref(query.data) : null);
-  const [editor, setEditor] = useState<{ editionId: string | null } | null>(null);
+  const [editor, setEditor] = useState<{
+    editionId: string | null;
+    status?: ReadingStatus;
+  } | null>(null);
   const propose = (target: ContributionTarget) =>
     router.push(
       '/books/' +
@@ -1075,10 +1120,8 @@ export function BookDetail({ id }: { id: string }) {
             book={book}
             entry={entry.data}
             pending={!!session.user && entry.isPending}
-            onEdit={() =>
-              // A new entry starts with the edition in the reader's language, if one is known.
-              setEditor({ editionId: entry.data ? null : (local?.id ?? null) })
-            }
+            // The editor preselects the default edition (reader's language, else the original).
+            onEdit={(status) => setEditor({ editionId: null, status })}
           />
           {session.user && (
             <div className="book-hero-extra">
@@ -1303,7 +1346,7 @@ export function BookDetail({ id }: { id: string }) {
           <BookReviewsSection
             bookId={book.id}
             hasEntry={!!entry.data}
-            onAddToLibrary={() => setEditor({ editionId: local?.id ?? null })}
+            onAddToLibrary={() => setEditor({ editionId: null })}
           />
         )}
       </div>
@@ -1312,6 +1355,11 @@ export function BookDetail({ id }: { id: string }) {
           book={{ ...book, title, coverUrl: cover }}
           editions={book.editions}
           editionId={editor.editionId}
+          status={editor.status}
+          reference={{
+            referenceId: book.referenceEditionId,
+            originalLanguage: book.originalLanguage,
+          }}
           onClose={() => setEditor(null)}
         />
       )}

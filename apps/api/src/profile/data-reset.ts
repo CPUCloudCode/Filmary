@@ -189,10 +189,15 @@ export class DataResetController {
         data: { favorite: false, favoritePosition: null },
       });
       await dropEntries(tx, userId, { status: null, rating: null, favorite: false });
-      const books = await tx.bookEntry.updateMany({
+      // Pure favourite books (no status) are only a heart: removing it removes the entry.
+      const bookHearts = await tx.bookEntry.deleteMany({
+        where: { userId, favorite: true, status: null },
+      });
+      const shelved = await tx.bookEntry.updateMany({
         where: { userId, favorite: true },
         data: { favorite: false, favoritePosition: null },
       });
+      const books = { count: bookHearts.count + shelved.count };
       const people = await tx.favoriteEntity.deleteMany({ where: { userId } });
       return titles.count + books.count + people.count;
     }, LONG);

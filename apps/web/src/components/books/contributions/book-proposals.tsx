@@ -25,6 +25,7 @@ import {
   type BookDetail,
   type BookEdition,
   type BookEditionFields,
+  type BookTranslation,
   type BookTranslations,
   type BookWorkFields,
 } from '@filmary/contracts';
@@ -689,6 +690,8 @@ export function ProposalEditor({
   return <ContributionDialog target={target} mode={mode} onClose={onClose} />;
 }
 /** Readable value of a proposed field; characters and series get their own wording. */
+/** Book translations (title, subjects, characters …) and author translations (bio only). */
+type TranslationShape = Partial<BookTranslation> & { bio?: string };
 export function useShow() {
   const { t, locale } = useI18n();
   return (key: string, value: unknown): React.ReactNode => {
@@ -742,52 +745,57 @@ export function useShow() {
       const names = new Intl.DisplayNames([intlLocales[locale]], { type: 'language' });
       return (
         <ul className="diff-translations">
-          {Object.entries(value as BookTranslations).map(([language, item]) =>
-            item ? (
-              <li key={language}>
-                <span className="chip character-language-chip">
-                  {names.of(language) ?? language}
-                </span>
-                <div lang={language} className="diff-translation-text">
-                  {(
-                    [
-                      ['title', item.title],
-                      ['subtitle', item.subtitle],
-                      ['series', item.series],
-                      ['description', item.description],
-                      ['subjects', item.subjects.join(', ')],
-                      ['contentWarnings', item.contentWarnings.join(', ')],
-                      ['awards', item.awards.join(', ')],
-                    ] as const
-                  ).map(([field, text]) =>
-                    text?.trim() ? (
-                      <p key={field}>
-                        <strong>{t(('books.field.' + field) as MessageKey)}</strong>
-                        {' · '}
-                        {text}
-                      </p>
-                    ) : null,
-                  )}
-                  {item.characters.length > 0 && (
-                    <ul className="diff-translation-characters" aria-label={t('books.characters')}>
-                      {item.characters.map((row) => (
-                        <li key={row.name}>
-                          <strong>{row.translatedName || row.name}</strong>
-                          {row.translatedName && row.translatedName !== row.name && (
-                            <span className="muted"> · {row.name}</span>
-                          )}
-                          {row.description && (
-                            <p>
-                              <SpoilerText text={row.description} />
-                            </p>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </li>
-            ) : null,
+          {Object.entries(value as Record<string, TranslationShape | null>).map(
+            ([language, item]) =>
+              item ? (
+                <li key={language}>
+                  <span className="chip character-language-chip">
+                    {names.of(language) ?? language}
+                  </span>
+                  <div lang={language} className="diff-translation-text">
+                    {(
+                      [
+                        ['title', item.title],
+                        ['subtitle', item.subtitle],
+                        ['series', item.series],
+                        ['description', item.description],
+                        ['bio', item.bio],
+                        ['subjects', item.subjects?.join(', ')],
+                        ['contentWarnings', item.contentWarnings?.join(', ')],
+                        ['awards', item.awards?.join(', ')],
+                      ] as const
+                    ).map(([field, text]) =>
+                      text?.trim() ? (
+                        <p key={field}>
+                          <strong>{t(('books.field.' + field) as MessageKey)}</strong>
+                          {' · '}
+                          {text}
+                        </p>
+                      ) : null,
+                    )}
+                    {!!item.characters?.length && (
+                      <ul
+                        className="diff-translation-characters"
+                        aria-label={t('books.characters')}
+                      >
+                        {item.characters.map((row) => (
+                          <li key={row.name}>
+                            <strong>{row.translatedName || row.name}</strong>
+                            {row.translatedName && row.translatedName !== row.name && (
+                              <span className="muted"> · {row.name}</span>
+                            )}
+                            {row.description && (
+                              <p>
+                                <SpoilerText text={row.description} />
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </li>
+              ) : null,
           )}
         </ul>
       );

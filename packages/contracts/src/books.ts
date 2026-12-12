@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { UserRef, Visibility } from './index.js';
+import type { Locale, UserRef, Visibility } from './index.js';
 import { criteriaFit, criteriaValues, type TitleCriteria } from './criteria.js';
 import { syncInterval } from './sync.js';
 
@@ -713,7 +713,8 @@ export const bookEntryInput = z
     /** null creates the first entry; updates require the revision returned by the API. */
     revision: z.number().int().positive().nullable(),
     editionId: z.uuid().nullable().default(null),
-    status: readingStatus.default('PLANNING'),
+    /** null keeps the book only as a favourite, off the shelf (needs `favorite`). */
+    status: readingStatus.nullable().default('PLANNING'),
     rating: score.default(null),
     pagesRead: z.number().int().min(0).max(100000).default(0),
     totalPages: pages.default(null),
@@ -753,8 +754,105 @@ export const bookEntryInput = z
         path: ['completedAt'],
         message: 'Enddatum benötigt den Status Abgeschlossen.',
       });
+    if (value.status === null && !value.favorite)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['status'],
+        message: 'Ein Eintrag ohne Status muss ein Favorit sein.',
+      });
   });
 export type BookEntryInput = z.infer<typeof bookEntryInput>;
+/**
+ * One status for several books at once (series, quick actions on covers). New entries start
+ * with the default edition for `language`; existing ones keep everything but the status.
+ */
+export const bookBulkInput = z
+  .object({
+    bookIds: z.array(z.uuid()).min(1).max(100),
+    status: readingStatus,
+    /** The reader's today: start date for reading, end date for finished books if `dated`. */
+    date: z.iso.date(),
+    /** Finished books get `date` as end date; otherwise the date stays unknown (no goals). */
+    dated: z.boolean().default(false),
+    language: bookLanguage.default('de'),
+  })
+  .strict()
+  .refine((value) => new Set(value.bookIds).size === value.bookIds.length, 'Doppelte Bücher.');
+export type BookBulkInput = z.infer<typeof bookBulkInput>;
+export interface BookBulkResult {
+  created: number;
+  updated: number;
+  /** Already in this status (or unknown books). */
+  unchanged: number;
+}
+export const bookFavoriteInput = z.object({ favorite: z.boolean() }).strict();
+/** The own entries in brief, for status marks and quick actions on covers. */
+export interface BookIndexItem {
+  bookId: string;
+  status: z.infer<typeof readingStatus> | null;
+  favorite: boolean;
+  revision: number;
+}
+
+/** Edition languages (MARC codes, as the sources deliver them) for each UI language. */
+export const editionLanguageCodes: Record<Locale, string[]> = {
+  de: ['ger', 'deu'],
+  en: ['eng'],
+  fr: ['fre', 'fra'],
+  es: ['spa'],
+  it: ['ita'],
+};
+/** Originals readers usually meet in English translation (light novels, manga, web novels). */
+const translatedViaEnglish = ['jpn', 'kor', 'chi', 'zho'];
+/** Printed formats first, then e-books; audiobooks have no pages to track. */
+function formatRank(format: string | null) {
+  const value = (format ?? '').toLowerCase();
+  if (/audio|hörbuch|mp3|cd\b/.test(value)) return 3;
+  if (/e-?book|kindle|digital|epub/.test(value)) return 1;
+  return value ? 0 : 2;
+}
+type EditionChoice = Pick<BookEditionFields, 'language' | 'pageCount' | 'format'> & {
+  id: string;
+};
+/**
+ * The edition a new entry starts with: one in the reader's language if there is one, otherwise
+ * the original – for works translated from Japanese, Korean or Chinese the English edition, like
+ * readers of light novels know them – then Hardcover's default edition. Within a language an
+ * edition with a page count wins, printed before e-book before audio; ties keep the list order
+ * (most-read first).
+ */
+export function preferredEdition<T extends EditionChoice>(
+  editions: readonly T[],
+  options: { locale: Locale; referenceId?: string | null; originalLanguage?: string | null },
+): T | null {
+  if (!editions.length) return null;
+  const reference = editions.find((item) => item.id === options.referenceId) ?? null;
+  const best = (items: readonly T[]) =>
+    [...items].sort(
+      (a, b) =>
+        Number(!a.pageCount) - Number(!b.pageCount) ||
+        formatRank(a.format) - formatRank(b.format) ||
+        Number(b.id === reference?.id) - Number(a.id === reference?.id),
+    )[0] ?? null;
+  const inLanguage = (codes: string[]) =>
+    editions.filter((item) => !!item.language && codes.includes(item.language));
+  const own = inLanguage(editionLanguageCodes[options.locale]);
+  if (own.length) return best(own);
+  // The original's language: from the work, else Hardcover's default edition, else the
+  // most-read edition (the list comes most-read first).
+  const original =
+    options.originalLanguage ??
+    reference?.language ??
+    editions.find((item) => item.language)?.language ??
+    null;
+  if (original && translatedViaEnglish.includes(original)) {
+    const english = inLanguage(['eng']);
+    if (english.length) return best(english);
+  }
+  const originals = original ? inLanguage([original]) : [];
+  if (originals.length) return best(originals);
+  return reference ?? best(editions);
+}
 export const bookReviewInput = z
   .object({
     revision: z.number().int().positive().nullable(),
@@ -864,6 +962,8 @@ export interface BookDetail extends BookCard {
   lastChangedAt: string | null;
   editions: BookEdition[];
   nextEditionPage: number | null;
+  /** Hardcover's default (physical) edition of the work, if Filmary stores it. */
+  referenceEditionId: string | null;
   metadataUpdatedAt: string | null;
   provenance: {
     providerUrl: string | null;
@@ -904,7 +1004,8 @@ export interface BookCommunityStats {
 /** A friend's entry, only when their profile, library section and entry allow it. */
 export interface BookFriendEntry {
   user: UserRef;
-  status: z.infer<typeof readingStatus>;
+  /** null: the friend only marked the book as a favourite. */
+  status: z.infer<typeof readingStatus> | null;
   rating: number | null;
   progressPercent: number | null;
   favorite: boolean;
@@ -987,7 +1088,8 @@ export interface BookLibraryEntry {
   book: BookCard;
   edition: BookEdition | null;
   revision: number;
-  status: z.infer<typeof readingStatus>;
+  /** null: only a favourite, not on the shelf. */
+  status: z.infer<typeof readingStatus> | null;
   rating: number | null;
   pagesRead: number;
   totalPages: number | null;

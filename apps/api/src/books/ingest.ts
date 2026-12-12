@@ -48,6 +48,12 @@ function stable(value: unknown): unknown {
   return value;
 }
 const same = (a: unknown, b: unknown) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+/** One record per source id (the last answer wins). */
+function unique(records: BookSourceRecord[]) {
+  const byId = new Map<string, BookSourceRecord>();
+  for (const record of records) byId.set(record.provider + ':' + record.externalId, record);
+  return [...byId.values()];
+}
 
 /**
  * Turns source answers into catalog rows. Identity is resolved conservatively: an existing source
@@ -71,8 +77,12 @@ export class BookIngestService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() {
     clearInterval(this.timer);
   }
-  /** Collects the records of a seed, plus ISBN lookups at every other active source. */
-  async collect(seed: BookSeed, extraIsbns: string[] = []) {
+  /**
+   * Collects the records of a seed, plus ISBN lookups at every other active source. With `defer`
+   * the lookups are left out (as `isbns`) once the seed itself found something: an import then
+   * stores the main source's data at once and completes it in the background.
+   */
+  async collect(seed: BookSeed, extraIsbns: string[] = [], defer = false) {
     const answers: SourceAnswer<BookSourceRecord>[] = [];
     if ('workId' in seed)
       answers.push(await this.sources.openLibraryWork(seed.workId, seed.editionId ?? null));
@@ -98,9 +108,24 @@ export class BookIngestService implements OnModuleInit, OnModuleDestroy {
     const isbns = [
       ...new Set([primary, ...extraIsbns, ...german].filter((isbn): isbn is string => !!isbn)),
     ];
+    const deferred = defer && found().length > 0;
+    if (!deferred) answers.push(...(await this.crossLookups(found(), isbns)));
+    return {
+      records: unique(found()),
+      unavailable: answers.some((answer) => answer.state === 'unavailable'),
+      isbns: deferred ? isbns : [],
+    };
+  }
+  /** ISBN lookups at every active source that does not already describe that edition. */
+  private async crossLookups(known: BookSourceRecord[], isbns: string[]) {
+    const answers: SourceAnswer<BookSourceRecord>[] = [];
     for (const isbn of isbns) {
-      const known = new Set(
-        found()
+      const found = [
+        ...known,
+        ...answers.flatMap((answer) => (answer.value ? [answer.value] : [])),
+      ];
+      const providers = new Set(
+        found
           .filter((record) => record.edition?.isbns.includes(isbn) && describesEdition(record))
           .map((record) => record.provider),
       );
@@ -108,17 +133,29 @@ export class BookIngestService implements OnModuleInit, OnModuleDestroy {
         ...(await Promise.all(
           this.sources
             .active()
-            .filter((provider) => !known.has(provider))
+            .filter((provider) => !providers.has(provider))
             .map((provider) => this.sources.isbn(provider, isbn)),
         )),
       );
     }
-    const unique = new Map<string, BookSourceRecord>();
-    for (const record of found()) unique.set(record.provider + ':' + record.externalId, record);
-    return {
-      records: [...unique.values()],
-      unavailable: answers.some((answer) => answer.state === 'unavailable'),
-    };
+    return answers;
+  }
+  /**
+   * Background completion of an import: the other sources' data for the main ISBNs (e.g. the DNB
+   * record of the German edition). One completion at a time per process keeps the source gates
+   * free for readers; failures only cost the extra data until the next sync.
+   */
+  private completion: Promise<void> = Promise.resolve();
+  private complete(workId: string, known: BookSourceRecord[], isbns: string[]) {
+    this.completion = this.completion
+      .then(async () => {
+        const answers = await this.crossLookups(known, isbns);
+        const records = unique(answers.flatMap((answer) => (answer.value ? [answer.value] : [])));
+        if (records.length) await this.store(records, workId);
+      })
+      .catch((error: unknown) =>
+        this.log.warn({ workId, error: String(error) }, 'Book import completion deferred'),
+      );
   }
   /**
    * Hardcover books bring their edition list (up to 40, most-read first) as edition records of
@@ -155,9 +192,13 @@ export class BookIngestService implements OnModuleInit, OnModuleDestroy {
     );
     return lists.flat() as SourceAnswer<BookSourceRecord>[];
   }
-  /** Import: collect, then store. Returns the work ID. */
+  /**
+   * Import: collect, then store. Returns the work ID. The main source's data (Hardcover book with
+   * its editions) is stored right away; lookups of its ISBNs at the other sources, which pace
+   * their requests and took most of the time, complete the book in the background.
+   */
   async importSeed(seed: BookSeed): Promise<string> {
-    const { records, unavailable } = await this.collect(seed);
+    const { records, unavailable, isbns } = await this.collect(seed, [], true);
     if (!records.length) {
       if (unavailable)
         throw new ServiceUnavailableException(
@@ -165,7 +206,9 @@ export class BookIngestService implements OnModuleInit, OnModuleDestroy {
         );
       throw new NotFoundException('Dieses Buch ist in keiner Quelle zu finden.');
     }
-    return this.store(records, null, 'isbn' in seed ? seed.isbn : undefined);
+    const id = await this.store(records, null, 'isbn' in seed ? seed.isbn : undefined);
+    if (isbns.length) this.complete(id, records, isbns);
+    return id;
   }
   /**
    * Re-asks every linked source and looks the work's ISBNs up at sources that do not know it yet,

@@ -12,6 +12,8 @@ export * from './year-review.js';
 export * from './compare.js';
 export * from './stats-layout.js';
 import { statsLayoutInput, type StatsLayout } from './stats-layout.js';
+export * from './favorites-layout.js';
+import { favoritesLayoutInput, type FavoritesLayout } from './favorites-layout.js';
 export * from './spoilers.js';
 export * from './parties.js';
 export * from './for-you.js';
@@ -37,14 +39,21 @@ export function isLocale(value: unknown): value is Locale {
 }
 /**
  * AUTHOR: Filmary author pages (UUID); CHARACTER: a role in a film or series, identified by the
- * Filmary title id and the TMDB id of the person playing it ("<uuid>_<personId>"); the others
- * are TMDB ids.
+ * Filmary title id and the TMDB id of the person playing it ("<uuid>_<personId>"); BOOK_SERIES:
+ * a Hardcover series ("s<id>"); the others are TMDB ids.
  */
-export const favoriteKind = z.enum(['PERSON', 'COMPANY', 'NETWORK', 'AUTHOR', 'CHARACTER']);
+export const favoriteKind = z.enum([
+  'PERSON',
+  'COMPANY',
+  'NETWORK',
+  'AUTHOR',
+  'CHARACTER',
+  'BOOK_SERIES',
+]);
 export const favoriteExternalId = z
   .string()
   .regex(
-    /^(?:[1-9][0-9]{0,11}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_[1-9][0-9]{0,11})?)$/,
+    /^(?:[1-9][0-9]{0,11}|s[1-9][0-9]{0,11}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_[1-9][0-9]{0,11})?)$/,
   );
 export type FavoriteKind = z.infer<typeof favoriteKind>;
 /** Id of a favourite character: Filmary title id plus the TMDB id of the actor. */
@@ -313,6 +322,7 @@ export const preferencesInput = z
     blindRatings: z.boolean().optional(),
     criteriaAutoScore: z.boolean().optional(),
     statsLayout: statsLayoutInput.optional(),
+    favoritesLayout: favoritesLayoutInput.optional(),
     episodeShield: z.boolean().optional(),
     strictSpoilers: z.boolean().optional(),
     privacy: privacySettings.optional(),
@@ -507,6 +517,8 @@ export interface Profile {
   strictSpoilers: boolean;
   /** Own statistics page, overview summaries and type colours. */
   statsLayout: StatsLayout;
+  /** Favourite blocks on the own profile overview. */
+  favoritesLayout: FavoritesLayout;
   accent: UserAccent;
   scoreFormat: ScoreFormat;
   timezone: string;
@@ -529,6 +541,8 @@ export interface PublicProfile extends UserRef {
   scoreFormat: ScoreFormat;
   /** The owner's statistics layout (panels, overview summaries, type colours). */
   statsLayout: StatsLayout;
+  /** Which favourite blocks the overview shows, in the owner's order. */
+  favoritesLayout: FavoritesLayout;
   createdAt: string;
   isSelf: boolean;
   /** Role badge from a connected Hardcover account (librarian or staff), if shown. */

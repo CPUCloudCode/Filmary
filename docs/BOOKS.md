@@ -160,6 +160,7 @@ API-Bedingungen). Kontoexport enthält Listen, Ziele und die Verbindung ohne Tok
 | `GET /books/users/:handle/lists`, `GET /books/:id/lists`                                 | Sichtbare Listen einer Person; eigene Listen mit „enthält dieses Buch“. |
 | `GET/POST /books/goals`, `PUT/DELETE /books/goals/:id`, `GET /books/users/:handle/goals` | Leseziele.                                                              |
 | `GET /books/library/facets`, `GET /books/users/:handle/library/facets`                   | Zähler je Status und Favoriten.                                         |
+| `GET /books/library/index`, `POST /books/library/bulk`, `PUT /books/:id/favorite`        | Kompakter Bibliotheksindex, mehrere Bücher markieren, Herz ohne Status. |
 
 ## Bearbeiten-Seite und Prüfung (0.16)
 
@@ -377,6 +378,64 @@ nehmen die Übersetzungen mit). Rolle, Bild und Spoiler gelten für alle Sprache
 **Coverleisten** (`ScrollStrip`): Reihe und ähnliche Bücher ohne Browser-Scrollbar, mit
 Pfeiltasten (nur wo es weitergeht, nicht auf Touch-Geräten), Ziehen mit der Maus (ein Ziehen
 öffnet kein Buch) und weichen Rändern.
+
+## Favoriten ohne Status, Schnellaktionen und Reihen (12. Dezember 2026)
+
+Migrationen `202612150001_book_favorites_series`, `202612150002_book_series_favorite_ids` und
+`202612150003_favorites_layout_grants` (Schreibrecht der App-Rolle auf `User.favoritesLayout`).
+
+**Favorit unabhängig vom Lesestand:** `BookEntry.status` ist nullbar. Ein Eintrag ohne Status
+ist ein reiner Favorit (Check `BookEntry_status_or_favorite`: Status gesetzt oder Favorit ohne
+Enddatum). Das Herz auf einem Buch, das noch nicht in der Bibliothek ist, legt einen solchen
+Eintrag an (`PUT /books/:id/favorite {favorite}`) statt „Geplant“; das Herz wieder lösen löscht
+ihn. Reine Favoriten erscheinen in der Lesebibliothek nur unter „Favoriten“ (eigene Gruppe
+„Nur Favorit“), zählen in keiner Statusgruppe und in keiner Lesestatistik, in den Favoriten aber
+schon. Der Goodreads-Export führt sie als `to-read`, der Hardcover-Abgleich überträgt sie nicht.
+Der Editor hat dafür die Option „Kein Status (nur Favorit)“; ohne Status und ohne Herz entfernt
+Speichern den Eintrag.
+
+**Schnellaktionen:** Buchseite (Geplant / Lese ich / Gelesen / Bearbeiten neben dem Herz) und
+Cover in Regalen, Reihe und „Ähnliche Bücher“ (beim Überfahren, wie bei Filmen: Herz oben rechts,
+Status-Knöpfe und Stift für den globalen Editor). Ein Status aus der Leiste nutzt
+`POST /books/library/bulk` mit einem Buch und setzt bei „Gelesen“ das heutige Enddatum;
+„Geplant“ auf einem Buch mit weiterem Status öffnet stattdessen den Editor, damit nichts still
+verloren geht. Externe Treffer werden vorher über `GET /books/resolve/...` übernommen.
+`GET /books/library/index` liefert dafür kompakt Status, Herz und Revision aller eigenen Einträge.
+
+**Mehrere Bücher auf einmal:** `POST /books/library/bulk {bookIds (1–100), status, date, dated,
+language}` antwortet mit `{created, updated, unchanged}`. Bestehende Einträge wechseln den Status
+(„Gelesen“ setzt bekannte Gesamtseiten, ein Enddatum nur mit `dated` und nur, wenn keines
+existiert; „Neu lesen“ aus „Gelesen“ zählt hoch), neue starten privat bzw. mit der
+Standardfreigabe und mit der Standardausgabe (siehe unten).
+
+**Reihen:** Auf der Reihenseite lässt sich die ganze Reihe als Favorit markieren
+(`FavoriteKind.BOOK_SERIES`, `externalId` = `s<Hardcover-Reihen-ID>`, Snapshot mit Name,
+Cover des ersten Hauptbands und Autor:in). „Bände markieren“ öffnet eine Auswahl (vorausgewählt:
+Hauptbände ohne den gewählten Status; Schnellwahl Alle Hauptbände / Alle / Keine), Status
+„Gelesen“ oder „Geplant“ und optional ein heutiges Enddatum. Unbekannte Bände werden zu zweit
+importiert (mit Fortschritt), dann in einem Bulk-Aufruf gespeichert. Ohne Datum, weil
+nachgetragene Reihen meist kein bekanntes Lesedatum haben.
+
+**Standardausgabe:** `preferredEdition` (Verträge) wählt für neue Einträge und den Editor: zuerst
+eine Ausgabe in der eigenen Sprache, sonst in der Originalsprache (Werk, sonst Referenzausgabe);
+bei Japanisch, Koreanisch und Chinesisch gilt Englisch als Original (Light Novels, Manga).
+Innerhalb der Sprache gewinnt eine Ausgabe mit Seitenzahl, dann Druck vor E-Book vor Hörbuch,
+dann die Referenzausgabe (`referenceEditionId` in `GET /books/:id`: die Standardausgabe von
+Hardcover, `default_physical_edition`).
+
+**Schnellerer Import:** Ein neues Buch speichert Filmary jetzt, sobald Hardcover-Datensatz und
+Ausgabenliste da sind (Hardcover-Takt 1,1 s je Abfrage). Die ISBN-Querabfragen bei DNB und
+Open Library liefen vorher seriell davor (rund 4 s) und laufen jetzt im Hintergrund
+(`BookIngestService.complete`); die Buchseite fragt in den ersten 20 Sekunden nach dem Import
+alle 4 Sekunden nach Ergänzungen. Der Quellenabgleich (`sync`) bleibt vollständig.
+
+**Favoriten auf dem Profil:** `User.favoritesLayout` (`{blocks:[{id,visible}]}`, Blöcke Filme,
+Serien, Bücher, Buchreihen, Personen, Charaktere, Autor:innen, Firmen) bestimmt Reihenfolge und
+Sichtbarkeit der Favoriten-Blöcke in der Profilübersicht; Einstellungen → Darstellung mit
+„Standard“. Der Favoriten-Tab zeigt immer alles. Gespeichert über `PATCH /me/preferences`.
+Der Schalter „Platzierungen zeigen“ im Favoriten-Tab (`favoritesLayout.ranked`) nummeriert alle
+Abschnitte nach der eigenen Reihenfolge, die ersten zehn Plätze in Akzentfarbe; er gilt für alle,
+die das Profil sehen, und ist beim Sortieren ausgeblendet.
 
 ## Datenmodell
 

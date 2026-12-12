@@ -91,9 +91,9 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-bottom: 22px;
-  padding: 10px 10px 10px 16px;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+  padding: 5px 6px 5px 14px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
@@ -106,8 +106,61 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.fav-rank-toggle {
+  gap: 10px;
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+.fav-rank-toggle > span:first-child {
+  flex: none;
   font-size: 13.5px;
+  font-weight: 600;
   color: var(--text-2);
+}
+.fav-rank-toggle:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+/* Places on the favourites tab: a corner tab on every poster, the top ten in the accent colour. */
+.fav-ranked .card-rank,
+.fav-ranked .book-card-rank {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: block;
+  min-width: 36px;
+  height: auto;
+  padding: 5px 10px 6px 9px;
+  border-radius: var(--r-sm) 0 var(--r-sm) 0;
+  background: rgb(10 11 14 / 0.86);
+  box-shadow: none;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.fav-ranked .book-card-rank::before {
+  content: '#';
+}
+.fav-ranked .media-grid > :nth-child(-n + 10) .card-rank,
+.fav-ranked .book-grid > :nth-child(-n + 10) .book-card-rank,
+.fav-ranked .entity-tiles > :nth-child(-n + 10) .card-rank {
+  background: var(--accent-strong);
+}
+.fav-ranked .entity-tile {
+  position: relative;
+  overflow: hidden;
+}
+.fav-ranked .entity-tile .card-rank {
+  border-radius: 0 0 var(--r-sm) 0;
+  font-size: 14px;
 }
 .fav-toolbar p svg {
   flex: none;

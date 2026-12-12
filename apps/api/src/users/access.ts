@@ -3,6 +3,7 @@ import {
   privacySettings,
   publicPrivacy,
   statsLayoutOf,
+  favoritesLayoutOf,
   privacySections,
   type PrivacySection,
   type Visibility,
@@ -64,6 +65,7 @@ export function toProfile(
     episodeShield: boolean;
     strictSpoilers: boolean;
     statsLayout: unknown;
+    favoritesLayout: unknown;
   },
 ): Profile {
   return {
@@ -79,6 +81,7 @@ export function toProfile(
     episodeShield: user.episodeShield,
     strictSpoilers: user.strictSpoilers,
     statsLayout: statsLayoutOf(user.statsLayout),
+    favoritesLayout: favoritesLayoutOf(user.favoritesLayout),
     accent: accentOf(user.accent),
     scoreFormat: user.scoreFormat,
     timezone: user.timezone,

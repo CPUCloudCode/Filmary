@@ -28,6 +28,8 @@ enum FavoriteKind {
   AUTHOR
   /// Role in a film or series (externalId = "<Media id>_<TMDB person id>")
   CHARACTER
+  /// Book series at Hardcover (externalId = "s<series id>")
+  BOOK_SERIES
 }
 enum ScoreFormat {
   POINT_100
@@ -71,6 +73,8 @@ model User {
   criteriaAutoScore Boolean @default(false)
   /// Statistics layout, overview summaries and type colours (see `statsLayoutOf`).
   statsLayout Json @default("{}")
+  /// Favourite blocks on the profile overview and their order (see `favoritesLayoutOf`).
+  favoritesLayout Json @default("{}")
   /// Hide titles, descriptions and stills of unseen episodes of own tracked series.
   episodeShield Boolean @default(false)
   /// Strict spoiler mode: for own unfinished series also hide trailers, cast, later seasons'
@@ -279,7 +283,8 @@ model BookEntry {
   userId String @db.Uuid
   workId String @db.Uuid
   editionId String? @db.Uuid
-  status String @default("PLANNING") @db.VarChar(16)
+  /// null = only a favourite, not on the shelf (DB check: status or favourite).
+  status String? @default("PLANNING") @db.VarChar(16)
   rating Int?
   pagesRead Int @default(0)
   /// Snapshot for this reading; provider refreshes must not silently alter progress.

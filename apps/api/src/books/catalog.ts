@@ -50,6 +50,27 @@ export function bookConflict(error: unknown): never {
     );
   throw error;
 }
+/**
+ * Hardcover's default (physical) edition of a work: the book snapshot names its ISBN, the edition
+ * with that ISBN is the reference for the default edition of new entries.
+ */
+export async function referenceEdition(
+  db: Pick<PrismaClient, 'bookIsbn'>,
+  workId: string,
+  sources: { provider: string; externalId: string; payload: unknown }[],
+): Promise<string | null> {
+  const book = sources.find(
+    (source) => source.provider === 'hardcover' && source.externalId.startsWith('b'),
+  );
+  const isbn = (book?.payload as { edition?: { isbns?: unknown } } | null)?.edition?.isbns;
+  const first = Array.isArray(isbn) && typeof isbn[0] === 'string' ? isbn[0] : null;
+  if (!first) return null;
+  const row = await db.bookIsbn.findUnique({
+    where: { isbn: first },
+    select: { editionId: true, edition: { select: { workId: true } } },
+  });
+  return row && row.edition.workId === workId ? row.editionId : null;
+}
 /** Readers may ask for a source sync once a day per book; moderators any time. */
 export const SYNC_COOLDOWN = 86400000;
 /** Seconds between two manual syncs of one reader (any book). */
@@ -492,7 +513,7 @@ export class BookCatalogService {
       return !related || (source.externalId.startsWith('b') && related.editions === undefined);
     });
     this.refreshInBackground(work, legacy);
-    const [authorLinks, lastChange] = await Promise.all([
+    const [authorLinks, lastChange, referenceEditionId] = await Promise.all([
       this.db.bookWorkAuthor.findMany({
         where: { workId: work.id },
         orderBy: { position: 'asc' },
@@ -503,6 +524,7 @@ export class BookCatalogService {
         orderBy: { resolvedAt: 'desc' },
         select: { resolvedAt: true },
       }),
+      referenceEdition(this.db, work.id, work.sources),
     ]);
     return {
       ...workCard(work),
@@ -511,6 +533,7 @@ export class BookCatalogService {
       lastChangedAt: lastChange?.resolvedAt?.toISOString() ?? null,
       editions: editions.slice(0, 40).map(editionCard),
       nextEditionPage: editions.length > 40 ? editionPage + 1 : null,
+      referenceEditionId,
       metadataUpdatedAt: work.metadataUpdatedAt?.toISOString() ?? null,
       provenance: {
         providerUrl: work.openLibraryId

@@ -42,7 +42,8 @@ import { LibrarySwitch } from '../library/library-switch';
 import { useToast } from '../shared/feedback/toast';
 import { useConfirm } from '../shared/feedback/confirm';
 import { useDebounced } from '../catalog/search/search-palette';
-import { BookCover, BookEntryEditor, useReadingLabel } from './books';
+import { BookCover, useReadingLabel } from './books';
+import { useBookEditor } from './book-editor-context';
 import { ProfileShell } from '../profile/profile';
 import { bookHref } from '../../lib/links';
 
@@ -157,11 +158,13 @@ function ShelfTable({
                     aria-label={t('common.favorite')}
                   />
                 )}
-                <span
-                  className={'status-dot tone-' + readingTone[entry.status]}
-                  aria-hidden="true"
-                />
-                <span>{label(entry.status)}</span>
+                {entry.status && (
+                  <span
+                    className={'status-dot tone-' + readingTone[entry.status]}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{entry.status ? label(entry.status) : t('bq.noStatus')}</span>
                 <span className="lib-meta-extra">{authors(entry) && ' · ' + authors(entry)}</span>
               </span>
             </td>
@@ -210,10 +213,12 @@ function ShelfGrid({
             <Link href={bookHref(entry.book)} aria-label={shownTitle(entry)}>
               <BookCover src={cover(entry)} title={shownTitle(entry)} />
             </Link>
-            <span
-              className={'lib-tile-status tone-' + readingTone[entry.status]}
-              title={label(entry.status)}
-            />
+            {entry.status && (
+              <span
+                className={'lib-tile-status tone-' + readingTone[entry.status]}
+                title={label(entry.status)}
+              />
+            )}
             {entry.rating !== null && (
               <span className={'lib-tile-score score-' + scoreTone(entry.rating)}>
                 {score.show(entry.rating)}
@@ -768,7 +773,9 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
   const [view, setView] = useState<View>('list');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<BookLibraryEntry | null>(null);
+  // The shared editor loads the whole book: all editions and the default one for new choices.
+  const editor = useBookEditor();
+  const setEditing = (entry: BookLibraryEntry) => editor.open(entry.book.id);
   const [term, setTerm] = useState(params.get('q') ?? '');
   const debounced = useDebounced(term.trim(), 300);
   useEffect(() => setView(readView()), []);
@@ -848,13 +855,16 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
   // Like the film library: grouped by status unless one status is chosen or another order is set.
   const groups = useMemo(() => {
     if (status || (sort && sort !== 'updated'))
-      return [{ status: (status || null) as ReadingStatus | null, items }];
-    return readingOrder
-      .map((value) => ({
+      return [{ status: (status || null) as ReadingStatus | null, heartOnly: false, items }];
+    return [
+      ...readingOrder.map((value) => ({
         status: value as ReadingStatus | null,
+        heartOnly: false,
         items: items.filter((entry) => entry.status === value),
-      }))
-      .filter((group) => group.items.length > 0);
+      })),
+      // Pure favourites (no status) only show up among the favourites, in a group of their own.
+      { status: null, heartOnly: true, items: items.filter((entry) => entry.status === null) },
+    ].filter((group) => group.items.length > 0);
   }, [items, status, sort]);
   if (!enabled)
     return (
@@ -1141,10 +1151,19 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
                 <>
                   {groups.map((group) => (
                     <section
-                      key={group.status ?? 'all'}
+                      key={group.status ?? (group.heartOnly ? 'heart' : 'all')}
                       className="lib-group"
-                      aria-labelledby={'book-group-' + (group.status ?? 'all')}
+                      aria-labelledby={
+                        'book-group-' + (group.status ?? (group.heartOnly ? 'heart' : 'all'))
+                      }
                     >
+                      {group.heartOnly && (
+                        <h2 id="book-group-heart" className="lib-group-title">
+                          <Heart size={13} fill="currentColor" aria-hidden="true" />
+                          {t('bq.noStatus')}
+                          <span className="count">{group.items.length}</span>
+                        </h2>
+                      )}
                       {group.status && (
                         <h2 id={'book-group-' + group.status} className="lib-group-title">
                           <span
@@ -1192,13 +1211,6 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
           list={null}
           onClose={() => setCreating(false)}
           onSaved={(list) => update({ list: list.id, status: '' })}
-        />
-      )}
-      {editing && (
-        <BookEntryEditor
-          book={{ ...editing.book, coverUrl: cover(editing) }}
-          editions={editing.edition ? [editing.edition] : []}
-          onClose={() => setEditing(null)}
         />
       )}
     </>

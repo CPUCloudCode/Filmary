@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ExternalLink, Library, Sparkles } from 'lucide-react';
+import { CheckCheck, ExternalLink, Library, Loader2, Sparkles } from 'lucide-react';
+import { Button, Dialog } from '@filmary/ui';
 import type {
   BookSearchItem,
   BookSeriesDetail,
@@ -10,10 +11,22 @@ import type {
   BookSeriesSummary,
 } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
-import { providerNames } from '../../lib/books';
-import { useI18n } from '../../i18n';
+import {
+  providerNames,
+  readingTone,
+  resolveBook,
+  useBookActions,
+  useBookIndex,
+  type ReadingStatus,
+} from '../../lib/books';
+import { todayIso } from '../../lib/format';
+import { useI18n, type MessageKey } from '../../i18n';
+import { useSession } from '../shell/providers';
 import { ErrorState } from '../shared/feedback/states';
+import { useToast } from '../shared/feedback/toast';
+import { FavoriteEntityButton } from '../catalog/people/people';
 import { BookCover, BookCardView, openBookHref } from './books';
+import { BookQuickActions } from './book-actions';
 import { SourceMark } from './shared/book-source-mark';
 import { ScrollStrip } from '../shared/media/scroll-strip';
 
@@ -22,22 +35,25 @@ const title = (item: BookSearchItem) => item.preferredEdition?.title ?? item.tit
 
 /** Covers in reading order with their number, like Hardcover's series strip. */
 function SeriesCovers({ books, current }: { books: BookSeriesDetail['books']; current?: string }) {
+  const { map } = useBookIndex();
   return (
     <ScrollStrip className="series-strip">
       {books.map((book, index) => {
         const href = openBookHref(book.item.bookId, book.item.seed);
         const here = !!current && book.item.bookId === current;
+        const own = book.item.bookId ? map.get(book.item.bookId) : undefined;
         const content = (
           <>
             <span className="series-strip-cover">
               <BookCover src={cover(book.item)} title={title(book.item)} size="M" />
               {book.position && <span className="series-strip-position">#{book.position}</span>}
+              {own?.status && <span className={'card-status tone-' + readingTone[own.status]} />}
             </span>
             <span className="series-strip-title">{title(book.item)}</span>
           </>
         );
         return (
-          <li key={index} className={here ? 'is-current' : undefined}>
+          <li key={index} className={'book-quick-host' + (here ? ' is-current' : '')}>
             {href ? (
               <Link href={href} aria-current={here ? 'page' : undefined}>
                 {content}
@@ -45,6 +61,10 @@ function SeriesCovers({ books, current }: { books: BookSeriesDetail['books']; cu
             ) : (
               content
             )}
+            <BookQuickActions
+              compact
+              book={{ bookId: book.item.bookId, seed: book.item.seed, title: title(book.item) }}
+            />
           </li>
         );
       })}
@@ -123,7 +143,15 @@ export function SimilarBooks({ bookId }: { bookId: string }) {
               <span className="muted small series-strip-author">{item.authors[0] ?? ''}</span>
             </>
           );
-          return <li key={index}>{href ? <Link href={href}>{content}</Link> : content}</li>;
+          return (
+            <li key={index} className="book-quick-host">
+              {href ? <Link href={href}>{content}</Link> : content}
+              <BookQuickActions
+                compact
+                book={{ bookId: item.bookId, seed: item.seed, title: title(item) }}
+              />
+            </li>
+          );
         })}
       </ScrollStrip>
     </section>
@@ -165,10 +193,219 @@ export function SeriesCards({ series }: { series: BookSeriesSummary[] }) {
     </ul>
   );
 }
+const markStatuses: ReadingStatus[] = ['COMPLETED', 'PLANNING'];
+/**
+ * Marks several volumes of a series at once: main volumes are preselected (minus those already
+ * in the chosen status), extras can be added. Volumes Filmary does not store yet are imported
+ * first (two at a time, like opening them), then one request sets the status for all.
+ */
+function SeriesMarkDialog({ series, onClose }: { series: BookSeriesDetail; onClose: () => void }) {
+  const { t, tp, locale, error } = useI18n();
+  const actions = useBookActions();
+  const toast = useToast();
+  const { map } = useBookIndex();
+  const [status, setStatus] = useState<ReadingStatus>('COMPLETED');
+  const statusOf = (book: BookSeriesDetail['books'][number]) =>
+    book.item.bookId ? (map.get(book.item.bookId)?.status ?? null) : null;
+  const defaults = (value: ReadingStatus) =>
+    new Set(
+      series.books.flatMap((book, index) =>
+        book.primary && statusOf(book) !== value ? [index] : [],
+      ),
+    );
+  const [selected, setSelected] = useState(() => defaults('COMPLETED'));
+  const [dated, setDated] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const busy = progress !== null;
+  const label = (value: ReadingStatus) => t(('books.status.' + value) as MessageKey);
+  const toggle = (index: number, on: boolean) => {
+    const next = new Set(selected);
+    if (on) next.add(index);
+    else next.delete(index);
+    setSelected(next);
+  };
+  async function submit() {
+    const chosen = series.books.filter((_, index) => selected.has(index));
+    const unknown = chosen.filter((book) => !book.item.bookId).length;
+    const ids: string[] = [];
+    let failed = 0;
+    let done = 0;
+    setProgress({ done: 0, total: unknown });
+    try {
+      for (let start = 0; start < chosen.length; start += 2) {
+        const pair = chosen.slice(start, start + 2);
+        const resolved = await Promise.all(
+          pair.map(async (book) => {
+            try {
+              const id = await resolveBook(book.item.bookId, book.item.seed);
+              return id;
+            } catch {
+              failed += 1;
+              return null;
+            } finally {
+              if (!book.item.bookId) setProgress({ done: (done += 1), total: unknown });
+            }
+          }),
+        );
+        ids.push(...resolved.filter((id): id is string => !!id));
+      }
+      if (ids.length) {
+        const result = await actions.bulk({
+          bookIds: [...new Set(ids)],
+          status,
+          date: todayIso(),
+          dated: status === 'COMPLETED' && dated,
+          language: locale,
+        });
+        toast(tp('bq.series.done', result.created + result.updated));
+      }
+      if (failed) toast(tp('bq.series.failed', failed), 'error');
+      onClose();
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setProgress(null);
+    }
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && !busy && onClose()}
+      title={t('bq.series.markTitle', { series: series.name })}
+      description={t('bq.series.markText')}
+      size="lg"
+      className="series-mark"
+      dismissible={!busy}
+      closeLabel={t('common.close')}
+    >
+      <div className="series-mark-controls">
+        <div className="book-status-choices" role="radiogroup" aria-label={t('bq.series.as')}>
+          {markStatuses.map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={status === value}
+              className={
+                'book-status-choice tone-' + readingTone[value] + (status === value ? ' is-on' : '')
+              }
+              disabled={busy}
+              onClick={() => {
+                setStatus(value);
+                setSelected(defaults(value));
+              }}
+            >
+              {label(value)}
+            </button>
+          ))}
+        </div>
+        <div className="series-mark-select">
+          <button
+            type="button"
+            className="text-button"
+            disabled={busy}
+            onClick={() => setSelected(defaults(status))}
+          >
+            {t('bq.series.allPrimary')}
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            disabled={busy}
+            onClick={() => setSelected(new Set(series.books.map((_, index) => index)))}
+          >
+            {t('bq.series.all')}
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            disabled={busy}
+            onClick={() => setSelected(new Set())}
+          >
+            {t('bq.series.none')}
+          </button>
+        </div>
+      </div>
+      <ul className="series-mark-list">
+        {series.books.map((book, index) => {
+          const current = statusOf(book);
+          return (
+            <li key={index} className={book.primary ? undefined : 'is-extra'}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={selected.has(index)}
+                  disabled={busy}
+                  onChange={(event) => toggle(index, event.target.checked)}
+                />
+                <span className="series-mark-cover">
+                  <BookCover src={cover(book.item)} title={title(book.item)} size="S" />
+                </span>
+                <span className="series-mark-text">
+                  <strong>
+                    {book.position ? '#' + book.position + ' · ' : ''}
+                    {title(book.item)}
+                  </strong>
+                  <span className="muted small">
+                    {[
+                      !book.primary ? t('bq.series.extra') : null,
+                      current ? t('bq.series.current', { status: label(current) }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+                {current && (
+                  <span className={'status-dot tone-' + readingTone[current]} aria-hidden="true" />
+                )}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {status === 'COMPLETED' && (
+        <label className="switch-row series-mark-dated" htmlFor="series-mark-dated">
+          <span>
+            <strong>{t('bq.series.dated')}</strong>
+            <span className="muted small">{t('bq.series.datedHint')}</span>
+          </span>
+          <input
+            id="series-mark-dated"
+            role="switch"
+            type="checkbox"
+            checked={dated}
+            disabled={busy}
+            onChange={(event) => setDated(event.target.checked)}
+          />
+          <span className="switch-track" aria-hidden="true" />
+        </label>
+      )}
+      <div className="editor-footer">
+        <span className="field-hint" role="status">
+          {progress && progress.total > 0
+            ? t('bq.series.loading', { done: progress.done, total: progress.total })
+            : ''}
+        </span>
+        <div className="button-row">
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={() => void submit()} disabled={busy || selected.size === 0}>
+            {busy && <Loader2 size={15} className="spin" />}
+            {tp('bq.series.submit', selected.size)}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
 /** /books/series/<id>: all volumes in reading order, main volumes first like on Hardcover. */
 export function SeriesPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
+  const { session } = useSession();
+  const { map } = useBookIndex();
   const [extras, setExtras] = useState(false);
+  const [marking, setMarking] = useState(false);
   const query = useQuery({
     queryKey: ['book-series', id, locale],
     queryFn: () => api<BookSeriesDetail>('/books/series/' + id + '?language=' + locale),
@@ -189,6 +426,11 @@ export function SeriesPage({ id }: { id: string }) {
   const primary = series.books.filter((book) => book.primary);
   const others = series.books.filter((book) => !book.primary);
   const shown = extras || !primary.length ? series.books : primary;
+  // Own progress through the main volumes (only books Filmary stores can be on the shelf).
+  const counted = primary.length ? primary : series.books;
+  const read = counted.filter(
+    (book) => book.item.bookId && map.get(book.item.bookId)?.status === 'COMPLETED',
+  ).length;
   return (
     <div className="container page series-page">
       <header className="series-head">
@@ -219,6 +461,22 @@ export function SeriesPage({ id }: { id: string }) {
           })}
         </p>
         {series.description && <p className="series-description">{series.description}</p>}
+        {session.user && (
+          <div className="series-actions">
+            <FavoriteEntityButton kind="BOOK_SERIES" id={series.id} name={series.name} />
+            <Button variant="secondary" onClick={() => setMarking(true)}>
+              <CheckCheck size={16} /> {t('bq.series.mark')}
+            </Button>
+            {read > 0 && (
+              <span className="series-progress">
+                <span className="series-progress-bar" aria-hidden="true">
+                  <span style={{ width: Math.round((read / counted.length) * 100) + '%' }} />
+                </span>
+                {t('bq.series.progress', { read, total: counted.length })}
+              </span>
+            )}
+          </div>
+        )}
         {series.url && (
           <a href={series.url} target="_blank" rel="noreferrer" className="text-link small">
             <SourceMark provider="hardcover" /> {providerNames.hardcover}{' '}
@@ -248,6 +506,7 @@ export function SeriesPage({ id }: { id: string }) {
             : t('books.series.showExtras', { count: others.length })}
         </button>
       )}
+      {marking && <SeriesMarkDialog series={series} onClose={() => setMarking(false)} />}
     </div>
   );
 }

@@ -133,10 +133,7 @@ test('books rate by criteria; the overall score can follow them and asks before 
 
     // Without a score yet, it follows the criteria live and saves without asking.
     await page.goto('/books/' + second);
-    await page
-      .locator('.book-entry-panel')
-      .getByRole('button', { name: 'Zur Lesebibliothek' })
-      .click();
+    await page.locator('.book-entry-panel').getByRole('button', { name: 'Bearbeiten' }).click();
     await editor.getByRole('button', { name: /Nach Kriterien bewerten/ }).click();
     await editor.getByLabel('Handlung', { exact: true }).fill('70');
     await expect(editor.locator('#book-score')).toHaveValue('70');

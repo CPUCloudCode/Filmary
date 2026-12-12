@@ -200,6 +200,64 @@ try {
       data: { rating: 101 },
     }),
   );
+  // A pure favourite has no status; without the heart the database refuses it.
+  await rejects(db.bookEntry.create({ data: { userId: reader, workId: book.id, status: null } }));
+  const heart = await library.setFavorite(reader, book.id, true);
+  check(heart?.status === null && heart.favorite);
+  const readerShelf = await library.facets(reader);
+  check(readerShelf.total === 0 && readerShelf.favorites === 1);
+  check(
+    (await library.list(reader, contracts.bookLibraryQuery.parse({}))).items.length === 0 &&
+      (await library.list(reader, contracts.bookLibraryQuery.parse({ favorite: '1' }))).items
+        .length === 1,
+  );
+  check((await library.setFavorite(reader, book.id, false)) === null);
+  check(
+    !(await db.bookEntry.findUnique({
+      where: { userId_workId: { userId: reader, workId: book.id } },
+    })),
+  );
+  // Bulk status: a new entry starts with the edition and its pages, without an end date.
+  const bulk = await library.bulk(
+    reader,
+    contracts.bookBulkInput.parse({
+      bookIds: [book.id],
+      status: 'COMPLETED',
+      date: '2026-12-12',
+      language: 'de',
+    }),
+  );
+  check(bulk.created === 1);
+  const finished = await library.own(reader, book.id);
+  check(
+    finished.status === 'COMPLETED' &&
+      finished.edition?.id === editionId &&
+      finished.pagesRead === 200 &&
+      finished.completedAt === null,
+  );
+  check(
+    (
+      await library.bulk(
+        reader,
+        contracts.bookBulkInput.parse({
+          bookIds: [book.id],
+          status: 'COMPLETED',
+          date: '2026-12-12',
+        }),
+      )
+    ).unchanged === 1,
+  );
+  await library.remove(reader, book.id, finished.revision);
+  // A whole series can be a favourite (Hardcover series id with prefix, only for series).
+  const series = await db.favoriteEntity.create({
+    data: { userId: reader, kind: 'BOOK_SERIES', externalId: 's55082', name: 'Fixture-Reihe' },
+  });
+  await rejects(
+    db.favoriteEntity.create({
+      data: { userId: reader, kind: 'PERSON', externalId: 's55082', name: 'Falsche Art' },
+    }),
+  );
+  await db.favoriteEntity.delete({ where: { id: series.id } });
   await rejects(db.bookIsbn.create({ data: { isbn: '9783551354014', editionId } }));
   // Generate a valid ISBN that cannot collide with previously imported records.
   let isbn;

@@ -1,6 +1,7 @@
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
 import { yearBookMessages } from './year-books';
+import { bookQuickMessages } from './book-quick';
 import { developerTokenMessages } from './developer-tokens';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
@@ -65,6 +66,7 @@ import { privacyPolicyMessages } from './privacy-policy';
 export const de = {
   ...developerMessages.de,
   ...yearBookMessages.de,
+  ...bookQuickMessages.de,
   ...developerTokenMessages.de,
   ...tmdbMessages.de,
   ...earlyAccessMessages.de,

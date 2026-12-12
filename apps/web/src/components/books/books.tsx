@@ -18,6 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button, Dialog, Select } from '@filmary/ui';
+import { preferredEdition } from '@filmary/contracts';
 import type {
   BookBestsellers,
   BookEdition,
@@ -37,6 +38,7 @@ import {
   readingOrder,
   readingTone,
   useBookActions,
+  useBookIndex,
   type ImportSeed,
   type ReadingStatus,
 } from '../../lib/books';
@@ -55,6 +57,7 @@ import {
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
 import { SourceMark } from './shared/book-source-mark';
+import { BookQuickActions } from './book-actions';
 import { bookCoverAt, bookHref } from '../../lib/links';
 
 type Page<T> = { items: T[]; nextPage: number | null };
@@ -124,7 +127,7 @@ export function ReadingProgress({
     <div className={'book-progress' + (compact ? ' is-compact' : '')}>
       {entry.progressPercent !== null && (
         <span
-          className={'book-progress-bar tone-' + readingTone[entry.status]}
+          className={'book-progress-bar tone-' + readingTone[entry.status ?? 'READING']}
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -160,7 +163,7 @@ export function BookCardView({
   href: external,
   note,
 }: {
-  book: { bookId: string | null } & Omit<BookSummary, 'id'>;
+  book: { bookId: string | null; seed?: ImportSeed | null } & Omit<BookSummary, 'id'>;
   sources?: BookProvider[];
   /** Position in a ranking (bestsellers, trending). */
   rank?: number;
@@ -178,6 +181,10 @@ export function BookCardView({
 }) {
   const { t } = useI18n();
   const label = useReadingLabel();
+  const index = useBookIndex();
+  // Without an entry from the caller, the own index marks status and heart (search, series …).
+  const known = entry ?? (book.bookId ? index.map.get(book.bookId) : undefined);
+  const status = known?.status ?? null;
   const marks = (sources ?? []).filter(shownSource);
   const href = book.bookId ? bookHref({ id: book.bookId, title: book.title }) : (external ?? null);
   const cover = <BookCover src={book.coverUrl} title={book.title} priority={priority} />;
@@ -191,17 +198,15 @@ export function BookCardView({
         ) : (
           cover
         )}
-        {entry && (
-          <span
-            className={'card-status tone-' + readingTone[entry.status]}
-            title={label(entry.status)}
-          />
+        {status && (
+          <span className={'card-status tone-' + readingTone[status]} title={label(status)} />
         )}
-        {entry?.favorite && (
+        {known?.favorite && (
           <span className="card-heart" aria-label={t('common.favorite')}>
             <Heart size={12} fill="currentColor" />
           </span>
         )}
+        <BookQuickActions book={{ bookId: book.bookId, seed: book.seed, title: book.title }} />
         {entry?.progressPercent != null && entry.status !== 'COMPLETED' && (
           <span className="book-card-meter" aria-hidden="true">
             <span style={{ width: entry.progressPercent + '%' }} />
@@ -661,6 +666,7 @@ function Bestsellers() {
             key={item.rank + ':' + item.title}
             book={{
               bookId: item.bookId,
+              seed: item.isbn ? { isbn: item.isbn } : null,
               title: item.title,
               authors: item.author ? [item.author] : [],
               firstPublishedYear: null,
@@ -858,6 +864,8 @@ export function editionLabel(edition: BookEdition, intlLocale: string) {
   return [
     edition.title,
     bookLanguage(edition.language, intlLocale),
+    // Paperback, e-book and audiobook often share title and date; the format tells them apart.
+    edition.format,
     edition.publishDate,
     edition.pageCount ? edition.pageCount + ' S.' : null,
   ]
@@ -868,12 +876,18 @@ export function BookEntryEditor({
   book,
   editions = [],
   editionId: preferred,
+  reference,
+  status: preset,
   onClose,
 }: {
   book: BookSummary;
   editions?: BookEdition[];
   /** Pre-selects an edition, e.g. "read this edition" from the editions tab. */
   editionId?: string | null;
+  /** What picks the default edition when none is chosen yet (see `preferredEdition`). */
+  reference?: { referenceId: string | null; originalLanguage: string | null };
+  /** Preselects a status once the entry is loaded (e.g. "planned" from a quick action). */
+  status?: ReadingStatus;
   onClose: () => void;
 }) {
   const { session } = useSession();
@@ -882,7 +896,8 @@ export function BookEntryEditor({
   const actions = useBookActions();
   const toast = useToast();
   const entry = useOwnEntry(book.id);
-  const [status, setStatus] = useState<ReadingStatus>('PLANNING');
+  // null: only a favourite, not on the shelf (offered while the heart is on).
+  const [status, setStatus] = useState<ReadingStatus | null>('PLANNING');
   const [editionId, setEditionId] = useState('');
   const [pagesRead, setPagesRead] = useState(0);
   const [totalPages, setTotalPages] = useState('');
@@ -920,9 +935,39 @@ export function BookEntryEditor({
       setCompletedAt(value.completedAt ?? '');
       setCriteria(value.criteria ?? {});
     }
-    if (preferred) setEditionId(preferred);
+    // Without a chosen edition the default one is preselected: the reader's language, else the
+    // original (English for light novels and manga), with a page count where possible.
+    const fallback =
+      preferred ??
+      (value?.edition
+        ? null
+        : (preferredEdition(editions, {
+            locale,
+            referenceId: reference?.referenceId,
+            originalLanguage: reference?.originalLanguage,
+          })?.id ?? null));
+    if (fallback) setEditionId(fallback);
+    if (preset) {
+      setStatus(preset);
+      if (preset === 'PLANNING' && value && value.status !== 'PLANNING') {
+        // Planned means not read yet: progress and dates of the earlier reading go.
+        setPagesRead(0);
+        setStartedAt('');
+        setCompletedAt('');
+      }
+    }
     setLoaded(true);
-  }, [loaded, entry.isPending, entry.error, entry.data, preferred]);
+  }, [
+    loaded,
+    entry.isPending,
+    entry.error,
+    entry.data,
+    preferred,
+    preset,
+    editions,
+    locale,
+    reference,
+  ]);
   const choices = [...editions];
   if (entry.data?.edition && !choices.some((item) => item.id === entry.data?.edition?.id))
     choices.unshift(entry.data.edition);
@@ -942,13 +987,19 @@ export function BookEntryEditor({
   }
   function changePages(value: number) {
     setPagesRead(value);
-    if (value > 0 && status === 'PLANNING') changeStatus('READING');
+    if (value > 0 && (status === 'PLANNING' || status === null)) changeStatus('READING');
     if (total !== null && value >= total && (status === 'READING' || status === 'PLANNING'))
       changeStatus('COMPLETED');
   }
   async function save() {
     if (total !== null && pagesRead > total) {
       setProblem(t('books.tooManyPages'));
+      return;
+    }
+    // Neither on the shelf nor a favourite: nothing left to keep.
+    if (status === null && !favorite) {
+      if (entry.data) await remove();
+      else onClose();
       return;
     }
     setBusy(true);
@@ -1069,10 +1120,16 @@ export function BookEntryEditor({
               <label htmlFor="book-status">{t('editor.status')}</label>
               <Select
                 id="book-status"
-                value={status}
-                onValueChange={(value) => changeStatus(value as ReadingStatus)}
-                options={readingOrder.map((value) => ({ value, label: label(value) }))}
+                value={status ?? ''}
+                onValueChange={(value) =>
+                  value ? changeStatus(value as ReadingStatus) : setStatus(null)
+                }
+                options={[
+                  ...(favorite || status === null ? [{ value: '', label: t('bq.noStatus') }] : []),
+                  ...readingOrder.map((value) => ({ value, label: label(value) })),
+                ]}
               />
+              {status === null && <p className="field-hint">{t('bq.favoriteOnly')}</p>}
             </div>
             <div className="field">
               <label htmlFor="book-score">{t('editor.score')}</label>

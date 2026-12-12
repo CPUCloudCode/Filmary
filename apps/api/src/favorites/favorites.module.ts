@@ -28,20 +28,29 @@ import { DB, type PrismaClient } from '../platform.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
+import { BooksModule } from '../books/books.module.js';
+import { BookCatalogService } from '../books/catalog.js';
 import { requestLanguage } from '../i18n.js';
 
 const tmdbId = z.string().regex(/^[1-9][0-9]{0,11}$/);
 const authorId = z.uuid();
 const characterId = z.string().regex(favoriteCharacterId);
+const seriesId = z.string().regex(/^s[1-9][0-9]{0,9}$/);
 /**
  * TMDB ids for people, studios and networks; author pages use their Filmary id, characters the
- * Filmary title id plus the TMDB id of the actor.
+ * Filmary title id plus the TMDB id of the actor, book series their Hardcover id ("s<id>").
  */
 function parse(kindParam: string, idParam: string): { kind: FavoriteKind; externalId: string } {
   const kind = favoriteKind.safeParse(kindParam.toUpperCase());
   if (!kind.success) throw new BadRequestException('Ungültiger Favorit.');
   const id = (
-    kind.data === 'AUTHOR' ? authorId : kind.data === 'CHARACTER' ? characterId : tmdbId
+    kind.data === 'AUTHOR'
+      ? authorId
+      : kind.data === 'CHARACTER'
+        ? characterId
+        : kind.data === 'BOOK_SERIES'
+          ? seriesId
+          : tmdbId
   ).safeParse(idParam);
   if (!id.success) throw new BadRequestException('Ungültiger Favorit.');
   return { kind: kind.data, externalId: id.data };
@@ -80,6 +89,7 @@ class FavoritesController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(BookCatalogService) private readonly books: BookCatalogService,
   ) {}
   @Get() async list(@Req() req: Request) {
     const session = await this.auth.require(req);
@@ -115,19 +125,21 @@ class FavoritesController {
     const snapshot =
       kind === 'AUTHOR'
         ? await this.authorSnapshot(tmdbId)
-        : kind === 'CHARACTER'
-          ? await this.characterSnapshot(tmdbId, language)
-          : kind === 'PERSON'
-            ? await this.catalog.personPreview(tmdbId, language).then((person) => ({
-                name: person.name,
-                imagePath: person.profilePath,
-                subtitle: person.department ?? '',
-              }))
-            : await this.catalog.company(kind, tmdbId, language).then((company) => ({
-                name: company.name,
-                imagePath: company.logoPath,
-                subtitle: company.originCountry ?? '',
-              }));
+        : kind === 'BOOK_SERIES'
+          ? await this.seriesSnapshot(tmdbId, language)
+          : kind === 'CHARACTER'
+            ? await this.characterSnapshot(tmdbId, language)
+            : kind === 'PERSON'
+              ? await this.catalog.personPreview(tmdbId, language).then((person) => ({
+                  name: person.name,
+                  imagePath: person.profilePath,
+                  subtitle: person.department ?? '',
+                }))
+              : await this.catalog.company(kind, tmdbId, language).then((company) => ({
+                  name: company.name,
+                  imagePath: company.logoPath,
+                  subtitle: company.originCountry ?? '',
+                }));
     const row = await this.db.favoriteEntity.upsert({
       where: { userId_kind_externalId: { userId: session.userId, kind, externalId: tmdbId } },
       create: { userId: session.userId, kind, externalId: tmdbId, ...snapshot },
@@ -152,6 +164,17 @@ class FavoritesController {
       name: role.slice(0, 200),
       imagePath: credit.profilePath,
       subtitle: credit.name + ' · ' + title.title,
+    };
+  }
+  /** Name, first cover and author of a Hardcover series (cached; never from the client). */
+  private async seriesSnapshot(id: string, language: string) {
+    const series = await this.books.series(id, language);
+    const first = series.books.find((book) => book.primary) ?? series.books[0];
+    const cover = first?.item.preferredEdition?.coverUrl ?? first?.item.coverUrl ?? null;
+    return {
+      name: series.name.slice(0, 200),
+      imagePath: cover ?? series.covers[0]?.coverUrl ?? null,
+      subtitle: (series.author?.name ?? series.authorName ?? '').slice(0, 200),
     };
   }
   /** Name, photo and years of an author page (never from the client). */
@@ -182,5 +205,5 @@ class FavoritesController {
     });
   }
 }
-@Module({ imports: [AuthModule, CatalogModule], controllers: [FavoritesController] })
+@Module({ imports: [AuthModule, CatalogModule, BooksModule], controllers: [FavoritesController] })
 export class FavoritesModule {}

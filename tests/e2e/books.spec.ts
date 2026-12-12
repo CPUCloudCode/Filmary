@@ -316,7 +316,7 @@ test(
       ).toBeVisible();
       await expect(page.getByText(book.title, { exact: true })).toBeVisible();
 
-      await page.getByRole('button', { name: 'Zur Lesebibliothek' }).click();
+      await page.locator('.book-entry-panel').getByRole('button', { name: 'Bearbeiten' }).click();
       const editor = page.getByRole('dialog');
       await editor.getByLabel('Seiten gesamt').fill('300');
       await editor.getByLabel('Gelesene Seiten').fill('60');
@@ -324,13 +324,13 @@ test(
       await editor.getByRole('button', { name: 'Speichern' }).last().click();
       await expect(editor).toBeHidden();
       await expect(page.getByText('60 von 300 Seiten')).toBeVisible();
-      await expect(page.getByText('Lese ich')).toBeVisible();
+      await expect(page.locator('.book-status-choice.is-on')).toContainText('Lese ich');
       await page.getByRole('button', { name: '+10 Seiten' }).click();
       await expect(page.getByText('70 von 300 Seiten')).toBeVisible();
 
       await page.goto('/books/library?status=READING');
       await expect(
-        page.locator('.lib-table a.lib-title[href="/books/' + book.id + '"]'),
+        page.locator('.lib-table a.lib-title[href^="/books/' + book.id.slice(0, 8) + '"]'),
       ).toBeVisible();
       await expect(page.locator('.lib-table').first()).toContainText('70/300');
 

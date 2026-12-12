@@ -1,6 +1,7 @@
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
 import { yearBookMessages } from './year-books';
+import { bookQuickMessages } from './book-quick';
 import { developerTokenMessages } from './developer-tokens';
 import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
@@ -66,6 +67,7 @@ import type { Messages } from './de';
 export const it: Messages = {
   ...developerMessages.it,
   ...yearBookMessages.it,
+  ...bookQuickMessages.it,
   ...developerTokenMessages.it,
   ...tmdbMessages.it,
   ...earlyAccessMessages.it,
