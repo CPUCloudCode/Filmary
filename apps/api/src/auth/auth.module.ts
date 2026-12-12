@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Req,
   Res,
   Body,
@@ -39,6 +40,14 @@ class AuthController {
   /** Stored sign-in methods (password, authenticator app, passkeys, recovery codes). */
   @Get('security') security(@Req() req: Request) {
     return this.auth.security(req);
+  }
+  /** Renames a passkey, security key or authenticator app. */
+  @Put('security/credentials/:id/label') renameCredential(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.auth.renameCredential(req, id, body);
   }
   /** Starts one self-service step as Keycloak's own application-initiated action. */
   @Get('security/:step') securityAction(

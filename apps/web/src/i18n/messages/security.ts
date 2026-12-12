@@ -1,5 +1,10 @@
 /** Sign-in security in the settings: password, e-mail, passkeys and the second factor. */
 const de = {
+  'security.rename': 'Umbenennen',
+  'security.renameNamed': '{name} umbenennen',
+  'security.renameTitle': '„{name}“ umbenennen',
+  'security.renameLabel': 'Name',
+  'security.renamed': 'Umbenannt.',
   'security.loginText':
     'E-Mail, Passwort und Passkeys. Änderungen bestätigst du auf der Filmary-Anmeldeseite, Filmary selbst speichert keine Passwörter.',
   'security.email': 'E-Mail-Adresse',
@@ -53,6 +58,11 @@ const de = {
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
+  'security.rename': 'Rename',
+  'security.renameNamed': 'Rename {name}',
+  'security.renameTitle': 'Rename “{name}”',
+  'security.renameLabel': 'Name',
+  'security.renamed': 'Renamed.',
   'security.loginText':
     'E-mail, password and passkeys. You confirm changes on the Filmary sign-in page; Filmary itself never stores passwords.',
   'security.email': 'E-mail address',
@@ -104,6 +114,11 @@ const en: Messages = {
   'security.failed': 'That didn’t work. Please try again.',
 };
 const fr: Messages = {
+  'security.rename': 'Renommer',
+  'security.renameNamed': 'Renommer {name}',
+  'security.renameTitle': 'Renommer « {name} »',
+  'security.renameLabel': 'Nom',
+  'security.renamed': 'Renommé.',
   'security.loginText':
     'E-mail, mot de passe et passkeys. Tu confirmes les modifications sur la page de connexion Filmary ; Filmary ne stocke jamais de mots de passe.',
   'security.email': 'Adresse e-mail',
@@ -157,6 +172,11 @@ const fr: Messages = {
   'security.failed': 'Cela n’a pas fonctionné. Réessaie.',
 };
 const es: Messages = {
+  'security.rename': 'Renombrar',
+  'security.renameNamed': 'Renombrar {name}',
+  'security.renameTitle': 'Renombrar «{name}»',
+  'security.renameLabel': 'Nombre',
+  'security.renamed': 'Renombrado.',
   'security.loginText':
     'Correo, contraseña y passkeys. Confirmas los cambios en la página de inicio de sesión de Filmary; Filmary nunca guarda contraseñas.',
   'security.email': 'Correo electrónico',
@@ -209,6 +229,11 @@ const es: Messages = {
   'security.failed': 'No ha funcionado. Inténtalo de nuevo.',
 };
 const it: Messages = {
+  'security.rename': 'Rinomina',
+  'security.renameNamed': 'Rinomina {name}',
+  'security.renameTitle': 'Rinomina «{name}»',
+  'security.renameLabel': 'Nome',
+  'security.renamed': 'Rinominato.',
   'security.loginText':
     'E-mail, password e passkey. Confermi le modifiche nella pagina di accesso di Filmary; Filmary non salva mai le password.',
   'security.email': 'Indirizzo e-mail',

@@ -1070,6 +1070,26 @@ p {
   flex: none;
   margin-top: 1px;
 }
+/* Inline progress and errors on the passkey page instead of browser dialogs. */
+.rl-status {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.rl-status[data-tone='warn'] {
+  background: var(--warning-soft);
+  color: var(--text);
+}
+.rl-status[data-tone='error'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+#registerWebAuthn[aria-busy='true'] {
+  cursor: progress;
+}
 @media (max-width: 420px) {
   .rl-card .rl-codes {
     grid-template-columns: 1fr;

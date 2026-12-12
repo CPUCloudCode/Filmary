@@ -654,6 +654,13 @@ a.own-streaming.is-setup {
 .security-credentials li + li {
   border-top: 1px solid var(--line);
 }
+.security-rename {
+  display: grid;
+  gap: 14px;
+}
+.security-rename .button-row {
+  margin-top: 2px;
+}
 @media (max-width: 560px) {
   .security-group-head {
     grid-template-columns: auto minmax(0, 1fr);

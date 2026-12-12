@@ -184,3 +184,96 @@ test('sign-in security: managed in the app, carried out by the identity provider
     await me.context.close();
   }
 });
+
+test('passkeys: named on the page, edge cases stay on the page, renamed in the app', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  const me = await member(browser, request);
+  const page = me.page;
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const dialogs: string[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.type());
+    void dialog.dismiss();
+  });
+  // Chrome's virtual authenticator stands in for Windows Hello, Touch ID or a phone.
+  const cdp = await me.context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  try {
+    await page.goto('/settings?section=account');
+    const login = page.locator('section[aria-labelledby="security-login-title"]');
+    const status = page.locator('#rl-webauthn-status');
+    await login.getByRole('link', { name: 'Passkey hinzufügen' }).click();
+    await expect(page.locator('#rl-passkey-name')).toBeVisible();
+
+    // Closing the browser's own dialog: a message on the page, the button works again.
+    await page.evaluate(() => {
+      const create = navigator.credentials.create.bind(navigator.credentials);
+      navigator.credentials.create = () => {
+        navigator.credentials.create = create;
+        return Promise.reject(new DOMException('closed', 'NotAllowedError'));
+      };
+    });
+    await page.locator('#registerWebAuthn').click();
+    await expect(status).toContainText('Abgebrochen – es wurde nichts gespeichert.');
+    await expect(page.locator('#registerWebAuthn')).toBeEnabled();
+    await page.screenshot({ path: 'test-results/security-passkey-cancelled.png', fullPage: true });
+
+    // Connection lost after the device created the passkey: kept and saved once back online.
+    await me.context.setOffline(true);
+    await page.locator('#registerWebAuthn').click();
+    await expect(status).toContainText('Keine Internetverbindung.');
+    await page.screenshot({ path: 'test-results/security-passkey-offline.png', fullPage: true });
+    await me.context.setOffline(false);
+    await expect(page).toHaveURL(origin + '/settings?section=account');
+    await toast(page, 'Der Passkey wurde hinzugefügt.');
+    const passkey = login.locator('.security-credentials li').first();
+    await expect(passkey).toContainText(/Chrome · \w+/);
+
+    // Renaming happens in the app, in a dialog.
+    await passkey.getByRole('button', { name: /umbenennen/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('textbox').fill('  Arbeitslaptop  ');
+    await page.waitForTimeout(400); // opening animation, for the screenshot only
+    await page.screenshot({ path: 'test-results/security-passkey-rename.png' });
+    await dialog.getByRole('button', { name: 'Speichern' }).click();
+    await toast(page, 'Umbenannt.');
+    await expect(dialog).toHaveCount(0);
+    await expect(passkey).toContainText('Arbeitslaptop');
+
+    // The same device again: the browser refuses, the page explains instead of failing silently.
+    await login.getByRole('link', { name: 'Passkey hinzufügen' }).click();
+    await page.locator('#rl-passkey-name').fill('Nochmal');
+    await page.locator('#registerWebAuthn').click();
+    await expect(status).toContainText('Auf diesem Gerät ist schon ein Passkey');
+    await page.locator('[name="cancel-aia"]').click();
+    await toast(page, 'Abgebrochen – es wurde nichts geändert.');
+    await expect(login.locator('.security-credentials li')).toHaveCount(1);
+
+    // A foreign or malformed credential id is refused.
+    const csrf = (await (await page.request.get('/api/auth/session')).json()).csrfToken as string;
+    const foreign = await page.request.put(
+      '/api/auth/security/credentials/00000000-0000-4000-8000-000000000000/label',
+      { headers: { Origin: origin, 'x-csrf-token': csrf }, data: { label: 'X' } },
+    );
+    expect(foreign.status()).toBe(404);
+    expect(dialogs).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await me.context.close();
+  }
+});

@@ -62,3 +62,15 @@ export interface AccountSecurity {
   /** At least one second factor (authenticator app or security key) is set up. */
   twoFactor: boolean;
 }
+
+/** New name for a passkey, security key or authenticator app (Keycloak's user label). */
+export const securityLabelInput = z
+  .object({
+    label: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .refine((value) => ![...value].some((char) => char < ' ' || char === '\u007f')),
+  })
+  .strict();

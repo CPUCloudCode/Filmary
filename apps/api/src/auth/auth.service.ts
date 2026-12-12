@@ -1,6 +1,11 @@
 import { initialProfileIdentity, verifiedEmail } from './profile-identity.js';
 import { earlyAccessFor } from './early-access.js';
-import { accountSecurity, actionResult, keycloakAction } from './identity-security.js';
+import {
+  accountSecurity,
+  actionResult,
+  isCredentialId,
+  keycloakAction,
+} from './identity-security.js';
 import { requestLocale } from '../i18n.js';
 import {
   Injectable,
@@ -9,6 +14,9 @@ import {
   ForbiddenException,
   HttpException,
   ServiceUnavailableException,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import * as oidc from 'openid-client';
 import { createRemoteJWKSet, jwtVerify, customFetch } from 'jose';
@@ -28,6 +36,7 @@ import { safeReturnPath } from '@filmary/utils';
 import {
   effectiveStaffRoles,
   permissionsFor,
+  securityLabelInput,
   type AccountSecurity,
   type SecurityAction,
   type StaffIdentity,
@@ -386,6 +395,34 @@ export class AuthService {
         data: { email },
       });
     return result;
+  }
+  /**
+   * Renames one of the person's own credentials through Keycloak's account API. Keycloak only
+   * accepts ids of the token's user, so a foreign id ends as "not found".
+   */
+  async renameCredential(req: Request, id: string, body: unknown) {
+    this.assertSecuritySettings();
+    const session = await this.require(req);
+    if (!isCredentialId(id)) throw new NotFoundException('Diese Anmeldemethode gibt es nicht.');
+    const parsed = securityLabelInput.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException('Gib einen Namen mit bis zu 60 Zeichen ein.');
+    const token = await this.accountAccessToken(req, session);
+    const response = await this.fetchOidc(
+      this.env.OIDC_ISSUER + '/account/credentials/' + id + '/label',
+      {
+        method: 'PUT',
+        headers: { Authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify(parsed.data.label),
+      },
+    ).catch(() => null);
+    if (response?.status === 404)
+      throw new NotFoundException('Diese Anmeldemethode gibt es nicht.');
+    if (response?.status === 409 || response?.status === 400)
+      throw new ConflictException('Diesen Namen verwendest du schon für eine andere Methode.');
+    if (!response?.ok)
+      throw new ServiceUnavailableException('Der Identitätsdienst ist derzeit nicht erreichbar.');
+    return { label: parsed.data.label };
   }
   /** The settings page exists in the main app only, not in the support portal. */
   private assertSecuritySettings() {

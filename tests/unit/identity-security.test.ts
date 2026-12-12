@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import {
   accountSecurity,
   actionResult,
+  isCredentialId,
   keycloakAction,
 } from '../../apps/api/src/auth/identity-security.js';
+import { securityLabelInput } from '../../packages/contracts/src/index.js';
 
 const id = '3f0b6c1e-6f0c-4c39-9a51-2f8c0e8d1a77';
 
@@ -115,5 +117,21 @@ describe('account security overview', () => {
       twoFactor: false,
     });
     expect(accountSecurity({}, null).totp).toEqual([]);
+  });
+});
+
+describe('renaming a sign-in method', () => {
+  it('accepts trimmed names up to 60 characters only', () => {
+    expect(securityLabelInput.parse({ label: '  Arbeitslaptop  ' })).toEqual({
+      label: 'Arbeitslaptop',
+    });
+    for (const label of ['', '   ', 'x'.repeat(61), 'Laptop\nzwei', 'Tab\there'])
+      expect(securityLabelInput.safeParse({ label }).success).toBe(false);
+    expect(securityLabelInput.safeParse({ label: 'Laptop', extra: 1 }).success).toBe(false);
+  });
+  it('only passes UUID credential ids on to the identity provider', () => {
+    expect(isCredentialId(id)).toBe(true);
+    for (const value of ['', '../users', id + '/label', 'not-a-uuid'])
+      expect(isCredentialId(value)).toBe(false);
   });
 });

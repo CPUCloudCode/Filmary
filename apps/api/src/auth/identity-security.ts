@@ -10,6 +10,8 @@ const KEYCLOAK_ACTIONS: Record<Exclude<SecurityAction, 'remove'>, string> = {
   'recovery-codes': 'CONFIGURE_RECOVERY_AUTHN_CODES',
 };
 const CREDENTIAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const isCredentialId = (value: unknown): value is string =>
+  typeof value === 'string' && CREDENTIAL_ID.test(value);
 
 /**
  * The `kc_action` value for a step, or null for unknown input. Removing asks Keycloak to delete
@@ -17,9 +19,7 @@ const CREDENTIAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
  */
 export function keycloakAction(action: string, credential?: unknown): string | null {
   if (action === 'remove')
-    return typeof credential === 'string' && CREDENTIAL_ID.test(credential)
-      ? 'delete_credential:' + credential
-      : null;
+    return isCredentialId(credential) ? 'delete_credential:' + credential : null;
   return Object.hasOwn(KEYCLOAK_ACTIONS, action)
     ? KEYCLOAK_ACTIONS[action as keyof typeof KEYCLOAK_ACTIONS]
     : null;

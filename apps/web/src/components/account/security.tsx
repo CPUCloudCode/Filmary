@@ -1,18 +1,20 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Fingerprint,
   KeyRound,
   LifeBuoy,
+  Loader2,
   Mail,
+  Pencil,
   ShieldCheck,
   Smartphone,
   Usb,
   type LucideIcon,
 } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button, Dialog } from '@filmary/ui';
 import { api } from '@filmary/ui/api';
 import {
   securityActions,
@@ -260,24 +262,124 @@ function MethodRow({
   );
 }
 
-/** Stored passkeys, keys or apps with their names; each can be removed via Keycloak. */
+/** Stored passkeys, keys or apps with their names; each can be renamed or removed. */
 function CredentialList({ items, fallback }: { items: SecurityCredential[]; fallback: string }) {
   const { t, f } = useI18n();
+  const [renaming, setRenaming] = useState<SecurityCredential | null>(null);
   if (!items.length) return null;
   return (
-    <ul className="security-credentials">
-      {items.map((item) => (
-        <li key={item.id}>
-          <div className="session-main">
-            <strong>{item.label ?? fallback}</strong>
-            {item.createdAt && (
-              <span>{t('security.added', { date: f.date(item.createdAt) ?? '' })}</span>
-            )}
-          </div>
-          <RemoveButton credential={item.id} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="security-credentials">
+        {items.map((item) => (
+          <li key={item.id}>
+            <div className="session-main">
+              <strong>{item.label ?? fallback}</strong>
+              {item.createdAt && (
+                <span>{t('security.added', { date: f.date(item.createdAt) ?? '' })}</span>
+              )}
+            </div>
+            <div className="security-actions">
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t('security.renameNamed', { name: item.label ?? fallback })}
+                onClick={() => setRenaming(item)}
+              >
+                <Pencil size={14} aria-hidden="true" />
+                {t('security.rename')}
+              </Button>
+              <RemoveButton credential={item.id} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {renaming && (
+        <RenameDialog credential={renaming} fallback={fallback} onClose={() => setRenaming(null)} />
+      )}
+    </>
+  );
+}
+
+/** Name change in place: no detour through the sign-in pages, Keycloak keeps the label. */
+function RenameDialog({
+  credential,
+  fallback,
+  onClose,
+}: {
+  credential: SecurityCredential;
+  fallback: string;
+  onClose: () => void;
+}) {
+  const { t, error } = useI18n();
+  const { session } = useSession();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [label, setLabel] = useState(credential.label ?? '');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const trimmed = label.trim();
+  const unchanged = trimmed === (credential.label ?? '');
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!trimmed || unchanged || busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await api(
+        '/auth/security/credentials/' + encodeURIComponent(credential.id) + '/label',
+        { method: 'PUT', body: JSON.stringify({ label: trimmed }) },
+        session.csrfToken,
+      );
+      await client.invalidateQueries({ queryKey: ['account-security'] });
+      toast(t('security.renamed'));
+      onClose();
+    } catch (failure) {
+      setProblem(error(failure));
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && !busy && onClose()}
+      title={t('security.renameTitle', { name: credential.label ?? fallback })}
+      size="sm"
+      dismissible={!busy}
+      closeLabel={t('common.cancel')}
+    >
+      <form className="security-rename" onSubmit={(event) => void save(event)}>
+        <label className="field">
+          <span className="field-label">{t('security.renameLabel')}</span>
+          <input
+            type="text"
+            value={label}
+            maxLength={60}
+            autoComplete="off"
+            autoFocus
+            aria-invalid={!!problem}
+            aria-describedby={problem ? 'security-rename-error' : undefined}
+            onChange={(event) => {
+              setLabel(event.target.value);
+              setProblem(null);
+            }}
+          />
+        </label>
+        {problem && (
+          <p id="security-rename-error" className="field-error" role="alert">
+            {problem}
+          </p>
+        )}
+        <div className="button-row end">
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" disabled={busy || !trimmed || unchanged}>
+            {busy && <Loader2 size={15} className="spin" />}
+            {t('common.save')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

@@ -29,6 +29,8 @@
   "webAuthnPolicyRpEntityName": "Filmary",
   "webAuthnPolicyPasswordlessRpEntityName": "Filmary",
   "webAuthnPolicyPasswordlessPasskeysEnabled": true,
+  "webAuthnPolicyAvoidSameAuthenticatorRegister": true,
+  "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister": true,
   "smtpServer": {
     "host": "${FILMARY_SMTP_HOST}",
     "port": "${FILMARY_SMTP_PORT}",

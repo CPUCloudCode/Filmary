@@ -236,6 +236,10 @@ const webAuthnSettings = {
   webAuthnPolicyRpEntityName: realm.webAuthnPolicyRpEntityName,
   webAuthnPolicyPasswordlessRpEntityName: realm.webAuthnPolicyPasswordlessRpEntityName,
   webAuthnPolicyPasswordlessPasskeysEnabled: realm.webAuthnPolicyPasswordlessPasskeysEnabled,
+  // The browser refuses a second passkey on a device that already holds one for the account.
+  webAuthnPolicyAvoidSameAuthenticatorRegister: realm.webAuthnPolicyAvoidSameAuthenticatorRegister,
+  webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister:
+    realm.webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister,
 };
 await request('', 'PUT', webAuthnSettings);
 // Keycloak's generic account console is replaced by the app's own security settings.
