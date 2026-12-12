@@ -93,7 +93,9 @@
 {$IDENTITY_HOST} {
   import beta_gate
   header Strict-Transport-Security "max-age=31536000"
-  @management path /admin* /metrics* /health* /realms/master /realms/master/*
+  # The account console is replaced by the app's security settings; the API reads Keycloak's
+  # account API on the internal network only.
+  @management path /admin* /metrics* /health* /realms/master /realms/master/* /realms/filmary/account /realms/filmary/account/*
   respond @management 403
   reverse_proxy identity:8080
 }

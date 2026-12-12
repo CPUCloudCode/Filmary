@@ -23,3 +23,54 @@ export interface AccountDeletionResult {
   /** Next step: Keycloak's own confirmation for deleting the sign-in identity. */
   next: string;
 }
+
+/**
+ * Sign-in security, managed in the app but carried out by the identity provider: each change runs
+ * as one of Keycloak's own application-initiated actions in the Filmary login theme.
+ */
+export const securityActions = [
+  'password',
+  'email',
+  'totp',
+  'passkey',
+  'security-key',
+  'recovery-codes',
+  'remove',
+] as const;
+export type SecurityAction = (typeof securityActions)[number];
+export type SecurityResult = 'success' | 'cancelled' | 'error';
+
+/** One stored sign-in method; never contains secrets or hash parameters. */
+export interface SecurityCredential {
+  id: string;
+  /** Name given at setup, e.g. the device of a passkey; null when Keycloak has none. */
+  label: string | null;
+  createdAt: string | null;
+}
+
+export interface AccountSecurity {
+  email: string | null;
+  emailVerified: boolean;
+  /** Null for accounts without a password (e.g. only social sign-in). */
+  password: { createdAt: string | null } | null;
+  totp: SecurityCredential[];
+  passkeys: SecurityCredential[];
+  securityKeys: SecurityCredential[];
+  recoveryCodes: (SecurityCredential & { remaining: number | null; total: number | null }) | null;
+  /** Methods the identity provider currently offers. */
+  available: { totp: boolean; passkeys: boolean; securityKeys: boolean; recoveryCodes: boolean };
+  /** At least one second factor (authenticator app or security key) is set up. */
+  twoFactor: boolean;
+}
+
+/** New name for a passkey, security key or authenticator app (Keycloak's user label). */
+export const securityLabelInput = z
+  .object({
+    label: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .refine((value) => ![...value].some((char) => char < ' ' || char === '\u007f')),
+  })
+  .strict();
