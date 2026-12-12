@@ -2274,36 +2274,6 @@ fieldset:disabled .access-option {
   --heat-3: color-mix(in srgb, var(--accent) 78%, #ffffff);
   --heat-4: var(--accent);
 }
-.accent-swatches .accent-swatch.is-custom {
-  border: 2px dashed var(--line-strong);
-  background: conic-gradient(from 0deg, #e5484d, #f5a524, #30a46c, #0091ff, #8e4ec6, #e5484d);
-  color: #fff;
-}
-.accent-swatches .accent-swatch.is-custom.is-on {
-  border: 2px solid var(--text);
-  background: var(--accent-strong);
-  color: var(--on-accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-.accent-swatches .accent-swatch.is-custom svg {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
-}
-.accent-swatches .accent-swatch.is-custom.is-on svg {
-  filter: none;
-}
-/* The native colour input covers the whole swatch, so a click opens the picker. */
-.accent-swatches .accent-swatch.is-custom input {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.accent-swatches .accent-swatch.is-custom:has(input:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
 .accent-custom-note {
   display: flex;
   gap: 8px;

@@ -238,7 +238,7 @@ export function FriendsSettings({ user }: { user: Profile }) {
                     </Button>
                   )}
                   <Button
-                    variant="ghost"
+                    variant="danger"
                     size="sm"
                     disabled={busy}
                     onClick={() => run(item.user.username, 'remove')}

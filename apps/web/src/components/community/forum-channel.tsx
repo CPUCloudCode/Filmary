@@ -1,13 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays,
   Flag,
   MessagesSquare,
   PenSquare,
-  Pipette,
   Settings2,
   Trash2,
   Users,
@@ -44,6 +43,7 @@ import {
 import { EmptyState, ErrorState, LoginPrompt } from '../shared/feedback/states';
 import { ChannelIconPicker } from './channel-avatar';
 import { ImageUpload } from '../shared/forms/image-upload';
+import { ColorPicker, CustomColorSwatch } from '../shared/forms/color-picker';
 import { ReferenceChips, referenceInput, useForum } from './forum-shared';
 import { accentProps } from '../../lib/community-accent';
 import { useChannel } from './forum-queries';
@@ -342,13 +342,20 @@ export function ChannelPage({ slug }: { slug: string }) {
               params={{ community: channel.slug, sort, t: window }}
               showCommunity={false}
               empty={
-                <EmptyState icon={MessagesSquare} title={t('forum.empty')}>
+                <EmptyState
+                  icon={MessagesSquare}
+                  title={t('forum.empty')}
+                  action={
+                    !channel.ban && (
+                      <Button asChild>
+                        <Link href={'/community/submit?c=' + channel.slug}>
+                          {t('forum.newPost')}
+                        </Link>
+                      </Button>
+                    )
+                  }
+                >
                   <p>{t('forum.emptyText')}</p>
-                  {!channel.ban && (
-                    <Button asChild>
-                      <Link href={'/community/submit?c=' + channel.slug}>{t('forum.newPost')}</Link>
-                    </Button>
-                  )}
                 </EmptyState>
               }
             />
@@ -382,9 +389,9 @@ function ChannelFields({
   picture: ReactNode;
 }) {
   const { t } = useI18n();
-  const custom = form.accent.startsWith('#');
-  // Remembers the own colour while trying the palette, so it is not lost on the way back.
-  const [lastCustom, setLastCustom] = useState<CommunityAccent>(custom ? form.accent : '#2f9e8f');
+  const custom = form.accent.startsWith('#') ? form.accent : null;
+  const [picking, setPicking] = useState(false);
+  const pickerId = useId();
   return (
     <>
       <div className="field">
@@ -431,38 +438,40 @@ function ChannelFields({
                 name="channel-accent"
                 value={color}
                 checked={form.accent === color}
-                onChange={() => onChange({ ...form, accent: color })}
+                onChange={() => {
+                  setPicking(false);
+                  onChange({ ...form, accent: color });
+                }}
               />
               <span aria-hidden="true" />
               <span className="sr-only">{color}</span>
             </label>
           ))}
-          <label
-            className={'accent-swatch is-custom' + (custom ? ' is-on' : '')}
-            title={t('forum.customAccent')}
-            {...(custom ? accentProps(form.accent) : {})}
-          >
-            <input
-              type="color"
-              value={custom ? form.accent : lastCustom}
-              aria-label={t('forum.customAccent')}
-              // Opening the picker already selects the own colour, even if it stays unchanged.
-              onClick={() => {
-                if (!custom) onChange({ ...form, accent: lastCustom });
-              }}
-              onChange={(event) => {
-                const value = event.target.value.toLowerCase() as CommunityAccent;
-                setLastCustom(value);
-                onChange({ ...form, accent: value });
-              }}
-            />
-            <Pipette size={16} aria-hidden="true" />
-          </label>
+          <CustomColorSwatch
+            className="accent-swatch"
+            value={custom}
+            open={picking}
+            controls={pickerId}
+            onToggle={() => setPicking((open) => !open)}
+          />
         </div>
-        {custom && (
+        {picking && (
+          <ColorPicker
+            id={pickerId}
+            value={custom}
+            fallback="var(--accent-strong)"
+            preview="accent"
+            onCancel={() => setPicking(false)}
+            onApply={(hex) => {
+              onChange({ ...form, accent: hex.toLowerCase() as CommunityAccent });
+              setPicking(false);
+            }}
+          />
+        )}
+        {custom && !picking && (
           <p className="caption accent-custom-note">
             <span className="accent-custom-chip" {...accentProps(form.accent)} />
-            {t('forum.customAccentHint', { value: form.accent.toUpperCase() })}
+            {t('forum.customAccentHint', { value: custom.toUpperCase() })}
           </p>
         )}
       </fieldset>

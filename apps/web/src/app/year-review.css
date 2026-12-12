@@ -592,11 +592,14 @@ a.year-moment:focus-visible {
 }
 .share-block .feed-url {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
+/* Same height as the link field next to it. */
 .share-block .feed-url > button {
   flex: none;
+  height: auto;
+  min-height: 40px;
 }
 .share-block .feed-url input {
   flex: 1;

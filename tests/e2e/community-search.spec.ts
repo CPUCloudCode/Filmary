@@ -183,13 +183,21 @@ test('communities: own colour, readable in both themes', async ({ browser, reque
     expect(accent).toMatch(/^#[0-9a-f]{6}$/);
     await header.screenshot({ path: 'test-results/community-custom-colour.png' });
 
-    // Picker: a ninth swatch opens the native colour input.
+    // Picker: a ninth swatch opens the same picker panel as the profile colour.
     await me.page.goto('/community/create');
-    await me.page.getByLabel('Eigene Farbe wählen').fill('#1f6feb');
-    await expect(me.page.locator('.accent-custom-note')).toContainText('#1F6FEB');
+    await me.page.getByRole('button', { name: 'Eigene Farbe wählen' }).click();
+    const picker = me.page.locator('.color-picker');
+    await picker.locator('.cp-hex input').fill('#1F6FEB');
     await me.page
       .locator('.accent-swatches')
+      .locator('..')
       .screenshot({ path: 'test-results/community-colour-picker.png' });
+    await picker.getByRole('button', { name: 'Übernehmen' }).click();
+    await expect(picker).toHaveCount(0);
+    await expect(me.page.locator('.accent-custom-note')).toContainText('#1F6FEB');
+    await expect(
+      me.page.getByRole('button', { name: 'Eigene Farbe #1F6FEB – ändern' }),
+    ).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     await me.context.close();
