@@ -593,6 +593,11 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     await expect(staff.page.getByRole('dialog')).toHaveCSS('opacity', '1');
     await staff.page.screenshot({ path: 'test-results/staff-faq-categories.png' });
     await staff.page.keyboard.press('Escape');
+    // Sorting needs at least two questions; the doomed one still exists here.
+    await staff.page.getByRole('button', { name: 'Reihenfolge ändern' }).click();
+    await expect(staff.page.getByRole('button', { name: 'Reihenfolge speichern' })).toBeVisible();
+    await staff.page.screenshot({ path: 'test-results/staff-faq-order.png' });
+    await staff.page.getByRole('button', { name: 'Abbrechen' }).click();
     expect(
       (
         await post(expert, '/staff/deletions/' + requested.request.id + '/vote', {
@@ -687,11 +692,6 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     await staff.page.getByRole('button', { name: 'Language: English' }).click();
     await staff.page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
     await expect(staff.page.locator('html')).toHaveAttribute('lang', 'de');
-    await staff.page.goto('/staff/faq');
-    await staff.page.getByRole('button', { name: 'Reihenfolge ändern' }).click();
-    await expect(staff.page.getByRole('button', { name: 'Reihenfolge speichern' })).toBeVisible();
-    await staff.page.screenshot({ path: 'test-results/staff-faq-order.png' });
-    await staff.page.getByRole('button', { name: 'Abbrechen' }).click();
     await staffNav.getByRole('link', { name: /Ideen/ }).click();
     await expect(staff.page).toHaveURL(/\/staff\/ideas$/);
     // The first visit follows the system preference; the toggle switches and is remembered.

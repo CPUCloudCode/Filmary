@@ -909,7 +909,7 @@ export function StaffFaqPage() {
               >
                 <Tags size={16} /> {t('Kategorien')}
               </button>
-              {items.length > 1 && (
+              {(items.length > 1 || categories.length > 1) && (
                 <button
                   type="button"
                   className="sp-btn sp-btn-secondary"
