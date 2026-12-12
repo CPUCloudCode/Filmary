@@ -573,10 +573,15 @@ export function BookProposalPage({ id }: { id: string }) {
             <ReviewBox detail={detail} own={mine ?? null} refresh={() => void query.refetch()} />
           )}
           {reviewer && isAuthor && item.status === 'PENDING' && (
-            <p className="notice small">
-              <Shield size={14} aria-hidden="true" />{' '}
-              {t(detail.canReview ? 'books.pr.ownProposalAdmin' : 'books.pr.ownProposal')}
-            </p>
+            <aside className="review-own-note">
+              <span className="review-own-icon" aria-hidden="true">
+                <Shield size={15} />
+              </span>
+              <div>
+                <strong>{t('books.pr.ownTitle')}</strong>
+                <p>{t(detail.canReview ? 'books.pr.ownProposalAdmin' : 'books.pr.ownProposal')}</p>
+              </div>
+            </aside>
           )}
           {isAuthor && ['PENDING', 'CHANGES_REQUESTED'].includes(item.status) && (
             <section className="panel review-side-card">

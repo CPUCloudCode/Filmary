@@ -8,6 +8,7 @@ import { applyAccent } from '../../lib/accent';
 import { ToastProvider } from '../shared/feedback/toast';
 import { ConfirmProvider } from '../shared/feedback/confirm';
 import { EditorProvider } from '../library/editor/list-editor';
+import { BookEditorProvider } from '../books/book-editor-host';
 const SessionContext = createContext<{ session: Session; loading: boolean; error: string | null }>({
   session: { user: null, csrfToken: null, roles: [] },
   loading: true,
@@ -54,7 +55,9 @@ export function Providers({ children, locale }: { children: ReactNode; locale: L
       <SessionProvider locale={locale}>
         <ToastProvider>
           <ConfirmProvider>
-            <EditorProvider>{children}</EditorProvider>
+            <EditorProvider>
+              <BookEditorProvider>{children}</BookEditorProvider>
+            </EditorProvider>
           </ConfirmProvider>
         </ToastProvider>
       </SessionProvider>

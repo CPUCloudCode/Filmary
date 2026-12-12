@@ -38,9 +38,10 @@ export class BookSocialService {
     const where = { workId: id, ...publicBookEntries };
     const [statuses, favorites, ratings, reviews] = await this.db.$transaction(
       [
+        // Readers are people with the book on their shelf; pure favourites only count as such.
         this.db.bookEntry.groupBy({
           by: ['status'],
-          where,
+          where: { ...where, status: { not: null } },
           _count: { _all: true },
           orderBy: { status: 'asc' },
         }),
@@ -144,7 +145,7 @@ export class BookSocialService {
         const review = reviews.find((item) => item.authorId === row.userId);
         return {
           user: toRef(row.user),
-          status: row.status as Status,
+          status: row.status as Status | null,
           rating: row.rating,
           progressPercent: row.totalPages
             ? Math.min(100, Math.round((row.pagesRead / row.totalPages) * 100))

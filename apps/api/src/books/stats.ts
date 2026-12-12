@@ -26,7 +26,7 @@ export async function bookStats(
   audience: Visibility[],
   now = new Date(),
 ): Promise<BookStats> {
-  const rows = await db.bookEntry.findMany({
+  const entries = await db.bookEntry.findMany({
     where: { userId: ownerId, visibility: { in: audience } },
     select: {
       status: true,
@@ -40,6 +40,8 @@ export async function bookStats(
       edition: { select: { title: true, coverId: true, coverUrl: true } },
     },
   });
+  // Pure favourites (no status) are not on the shelf: they only count as favourites.
+  const rows = entries.flatMap((row) => (row.status ? [{ ...row, status: row.status }] : []));
   const statuses = new Map<string, number>();
   for (const row of rows) statuses.set(row.status, (statuses.get(row.status) ?? 0) + 1);
   const completed = rows.filter((row) => row.status === 'COMPLETED');
@@ -90,7 +92,7 @@ export async function bookStats(
   );
   return {
     total: rows.length,
-    favorites: rows.filter((row) => row.favorite).length,
+    favorites: entries.filter((row) => row.favorite).length,
     statuses: readingStatus.options
       .filter((status) => statuses.has(status))
       .map((status) => ({ status, count: statuses.get(status)! })),

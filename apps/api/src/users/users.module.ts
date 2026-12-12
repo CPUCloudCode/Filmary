@@ -35,6 +35,7 @@ import {
   RANK_MIN_POPULATION,
   shareBelow,
   statsLayoutOf,
+  favoritesLayoutOf,
 } from '@filmary/contracts';
 import { bookStats } from '../books/stats.js';
 import { mediaCard, mediaInclude } from '@filmary/metadata';
@@ -80,6 +81,7 @@ const ownerSelect = {
   scoreFormat: true,
   createdAt: true,
   statsLayout: true,
+  favoritesLayout: true,
   earlyAccess: true,
 } as const;
 /** Public face of profiles. Every route resolves the owner through the same visibility rule. */
@@ -258,6 +260,7 @@ class UsersController {
       visibility: owner.visibility,
       scoreFormat: owner.scoreFormat,
       statsLayout: statsLayoutOf(owner.statsLayout),
+      favoritesLayout: favoritesLayoutOf(owner.favoritesLayout),
       createdAt: owner.createdAt.toISOString(),
       isSelf,
       followers,

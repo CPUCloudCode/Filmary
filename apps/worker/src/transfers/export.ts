@@ -612,7 +612,8 @@ function goodreads(files: Files, lib: Library) {
         date(entry.completedAt),
         date(entry.createdAt),
         [...new Set(tags)].join(', '),
-        bookShelf.get(String(entry.status)),
+        // Goodreads needs an exclusive shelf: a pure favourite (no status) is "to-read".
+        bookShelf.get(String(entry.status ?? 'PLANNING')),
       ],
     ];
   });

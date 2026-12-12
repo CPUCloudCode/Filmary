@@ -62,6 +62,7 @@ import { DataResetSection } from './data-reset';
 import { BlindRatingsSettings } from '../planning/watch-tools';
 import { CriteriaAutoSwitch } from '../library/editor/list-editor';
 import { StatsLayoutSettings } from '../profile/stats-layout-editor';
+import { FavoritesLayoutSettings } from '../profile/favorites-layout-settings';
 import { HardcoverSettingsSection } from './connections/hardcover-settings';
 import { TmdbSettingsSection } from './connections/tmdb-settings';
 import { EpisodeShieldSettings } from '../reviews/spoiler-gate';
@@ -172,6 +173,7 @@ export function SettingsPage() {
             <>
               <AccentSection current={user.accent} />
               <StatsLayoutSettings current={user.statsLayout} />
+              <FavoritesLayoutSettings current={user.favoritesLayout} />
               <Appearance />
               <LanguageSection />
               <TimeZoneSection current={user.timezone} />

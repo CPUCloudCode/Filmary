@@ -1,7 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   useEffect,
   useLayoutEffect,
@@ -33,7 +38,9 @@ import {
 import { Button, Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from '@filmary/ui';
 import type {
   DiaryPage,
+  FavoriteBlock,
   FavoriteEntityItem,
+  FavoriteKind,
   LibraryEntry,
   LibraryPage,
   LibraryStats,
@@ -619,42 +626,81 @@ function FavoriteCovers({ items }: { items: BookLibraryEntry[] }) {
     </ul>
   );
 }
-/** Favourite films, series and books as separate panels; empty ones stay hidden. */
+/** Favourite book series as covers (first volume), linking to the series page. */
+function FavoriteSeriesCovers({ items }: { items: FavoriteEntityItem[] }) {
+  return (
+    <ul className="fav-posters">
+      {items.map((item) => (
+        <li key={item.externalId}>
+          <Link href={favoriteHref(item)} title={item.name}>
+            <BookCover src={item.imagePath} title={item.name} size="S" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+/**
+ * The favourite blocks of the overview in the owner's order (Settings › Appearance); hidden and
+ * empty blocks stay away. The favourites tab always shows everything.
+ */
 function FavoritePanels({ profile }: { profile: PublicProfile }) {
   const { t } = useI18n();
   const enabled = profile.access.favorites;
   const movies = useFavoritePreview(profile.username, 'MOVIE', enabled);
   const shows = useFavoritePreview(profile.username, 'TV', enabled);
   const books = useFavoriteBooks(profile.username, enabled);
+  const people = useQuery({
+    queryKey: ['user-people', profile.username],
+    enabled,
+    queryFn: () =>
+      api<{ items: FavoriteEntityItem[] }>('/users/' + profile.username + '/favorites'),
+  });
   if (!enabled) return null;
   const base = '/u/' + profile.username + '/favorites';
-  if (!movies.data || !shows.data || !(books.data || books.error))
+  if (!movies.data || !shows.data || !(books.data || books.error) || !people.data)
     return (
       <section className="panel" aria-busy="true">
         <div className="skeleton skeleton-block" />
       </section>
     );
+  const entities = (kinds: FavoriteKind[]) =>
+    people.data.items.filter((item) => kinds.includes(item.kind));
+  const list = (items: FavoriteEntityItem[]) => ({
+    total: items.length,
+    node: <FavoriteEntities items={items.slice(0, 8)} />,
+  });
   const bookItems = books.data ?? [];
-  const panels = [
-    {
-      key: 'movies',
+  const series = entities(['BOOK_SERIES']);
+  const blocks: Record<FavoriteBlock, { title: string; total: number; node: ReactNode }> = {
+    movies: {
       title: t('fav.panelMovies'),
       total: movies.data.total,
       node: <FavoritePosters items={movies.data.items} />,
     },
-    {
-      key: 'shows',
+    shows: {
       title: t('fav.panelShows'),
       total: shows.data.total,
       node: <FavoritePosters items={shows.data.items} />,
     },
-    {
-      key: 'books',
+    books: {
       title: t('fav.panelBooks'),
       total: bookItems.length,
       node: <FavoriteCovers items={bookItems} />,
     },
-  ].filter((panel) => panel.total > 0);
+    bookSeries: {
+      title: t('fav.panelBookSeries'),
+      total: series.length,
+      node: <FavoriteSeriesCovers items={series} />,
+    },
+    people: { title: t('panel.favPeople'), ...list(entities(['PERSON'])) },
+    characters: { title: t('fav.panelCharacters'), ...list(entities(['CHARACTER'])) },
+    authors: { title: t('panel.favAuthors'), ...list(entities(['AUTHOR'])) },
+    companies: { title: t('panel.favCompanies'), ...list(entities(['COMPANY', 'NETWORK'])) },
+  };
+  const panels = profile.favoritesLayout.blocks
+    .filter((block) => block.visible && blocks[block.id].total > 0)
+    .map((block) => ({ key: block.id, ...blocks[block.id] }));
   if (!panels.length)
     return profile.isSelf ? (
       <section className="panel" aria-labelledby="fav-posters-title">
@@ -689,16 +735,8 @@ function OverviewTab({ profile }: { profile: PublicProfile }) {
   const overviewTypes = profile.statsLayout.overview;
   const showBooks = overviewTypes.includes('BOOK');
   const books = useBookStats(profile.username, profile.access.stats && showBooks);
-  const people = useQuery({
-    queryKey: ['user-people', profile.username],
-    enabled: profile.access.favorites,
-    queryFn: () =>
-      api<{ items: FavoriteEntityItem[] }>('/users/' + profile.username + '/favorites'),
-  });
   const base = '/u/' + profile.username;
   const [detail, setDetail] = useState<'activity' | 'genres' | null>(null);
-  const characters = people.data?.items.filter((item) => item.kind === 'CHARACTER') ?? [];
-  const entities = people.data?.items.filter((item) => item.kind !== 'CHARACTER') ?? [];
   return (
     <div className="profile-overview">
       <div className="profile-side">
@@ -747,27 +785,6 @@ function OverviewTab({ profile }: { profile: PublicProfile }) {
         )}
         {profile.access.stats && <MilestonePreview profile={profile} />}
         <FavoritePanels profile={profile} />
-        {profile.access.favorites && entities.length > 0 && (
-          <section className="panel" aria-labelledby="fav-people-title">
-            <div className="panel-head">
-              <h2 id="fav-people-title">{t('panel.favPeople')}</h2>
-            </div>
-            <FavoriteEntities items={entities.slice(0, 8)} />
-          </section>
-        )}
-        {profile.access.favorites && characters.length > 0 && (
-          <section className="panel" aria-labelledby="fav-characters-title">
-            <div className="panel-head">
-              <h2 id="fav-characters-title">
-                {t('fav.panelCharacters')} <span className="count">{characters.length}</span>
-              </h2>
-              <Link href={base + '/favorites#fav-characters'} className="section-link">
-                {t('common.showAll')}
-              </Link>
-            </div>
-            <FavoriteEntities items={characters.slice(0, 8)} />
-          </section>
-        )}
       </div>
       <div className="profile-main">
         {!profile.access.stats ? (
@@ -823,8 +840,27 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
   const { t, error } = useI18n();
   const actions = useActions();
   const toast = useToast();
+  const client = useQueryClient();
   const [arranging, setArranging] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  // Places on the favourites tab follow the own order; the owner decides whether they show.
+  const [ranked, setRanked] = useState(profile.favoritesLayout.ranked);
+  const [rankBusy, setRankBusy] = useState(false);
+  useEffect(() => setRanked(profile.favoritesLayout.ranked), [profile.favoritesLayout.ranked]);
+  const toggleRanked = async (next: boolean) => {
+    setRanked(next);
+    setRankBusy(true);
+    try {
+      await actions.preferences({ favoritesLayout: { ...profile.favoritesLayout, ranked: next } });
+      await client.invalidateQueries({ queryKey: ['user'] });
+    } catch (failure) {
+      setRanked(!next);
+      toast(error(failure), 'error');
+    } finally {
+      setRankBusy(false);
+    }
+  };
+  const showRanks = ranked && !arranging;
   const media = useQuery({
     queryKey: ['user-library', profile.username, 'favorites-all'],
     queryFn: () =>
@@ -868,6 +904,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
   const persons = people.data?.items.filter((item) => item.kind === 'PERSON') ?? [];
   const characters = people.data?.items.filter((item) => item.kind === 'CHARACTER') ?? [];
   const authors = people.data?.items.filter((item) => item.kind === 'AUTHOR') ?? [];
+  const bookSeries = people.data?.items.filter((item) => item.kind === 'BOOK_SERIES') ?? [];
   const companies =
     people.data?.items.filter((item) => item.kind === 'COMPANY' || item.kind === 'NETWORK') ?? [];
   const sortable = {
@@ -902,7 +939,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
         )}
       />
     ) : (
-      <MediaGrid items={entries.map((entry) => entry.media)} />
+      <MediaGrid items={entries.map((entry) => entry.media)} ranked={showRanks} />
     );
   const bookItems = books.data ?? [];
   const bookSection =
@@ -935,6 +972,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
             book={bookOf(entry)}
             entry={entry}
             priority={index < 6}
+            rank={showRanks ? index + 1 : undefined}
           />
         ))}
       </div>
@@ -956,12 +994,23 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
         )}
       />
     ) : (
-      <EntityTiles items={items} />
+      <EntityTiles items={items} ranked={showRanks} />
     );
   const sections: { key: string; title: string; node: ReactNode; count: number }[] = [
     { key: 'movies', title: t('common.movies'), count: movies.length, node: mediaSection(movies) },
     { key: 'shows', title: t('common.shows'), count: shows.length, node: mediaSection(shows) },
     { key: 'books', title: t('books.nav'), count: bookItems.length, node: bookSection },
+    {
+      key: 'bookSeries',
+      title: t('fav.bookSeries'),
+      count: bookSeries.length,
+      node:
+        arranging && bookSeries.length > 1 ? (
+          entitySection(bookSeries)
+        ) : (
+          <SeriesTiles items={bookSeries} ranked={showRanks} />
+        ),
+    },
     {
       key: 'people',
       title: t('panel.favPeople'),
@@ -1004,8 +1053,8 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
     );
   const canArrange = profile.isSelf && sections.some((section) => section.count > 1);
   return (
-    <>
-      {canArrange && (
+    <div className={showRanks ? 'fav-ranked' : undefined}>
+      {profile.isSelf && (
         <div className={'fav-toolbar' + (arranging ? ' is-arranging' : '')}>
           <p>
             {arranging && <ArrowUpDown size={15} aria-hidden="true" />}
@@ -1018,18 +1067,33 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
                 {saveState === 'saving' ? t('fav.saving') : t('fav.saved')}
               </span>
             )}
-            <Button
-              size="sm"
-              variant={arranging ? 'primary' : 'secondary'}
-              aria-pressed={arranging}
-              onClick={() => {
-                setArranging(!arranging);
-                setSaveState('idle');
-              }}
-            >
-              {arranging ? <Check size={15} /> : <ArrowUpDown size={15} />}
-              {arranging ? t('fav.arrangeDone') : t('fav.arrange')}
-            </Button>
+            {!arranging && (
+              <label className="switch-row fav-rank-toggle" title={t('fav.ranksHint')}>
+                <span>{t('fav.ranks')}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={ranked}
+                  disabled={rankBusy}
+                  onChange={(event) => void toggleRanked(event.target.checked)}
+                />
+                <span className="switch-track" aria-hidden="true" />
+              </label>
+            )}
+            {canArrange && (
+              <Button
+                size="sm"
+                variant={arranging ? 'primary' : 'secondary'}
+                aria-pressed={arranging}
+                onClick={() => {
+                  setArranging(!arranging);
+                  setSaveState('idle');
+                }}
+              >
+                {arranging ? <Check size={15} /> : <ArrowUpDown size={15} />}
+                {arranging ? t('fav.arrangeDone') : t('fav.arrange')}
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -1045,7 +1109,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
             {section.node}
           </section>
         ))}
-    </>
+    </div>
   );
 }
 /** Second line of a favourite: department, "Actor · Title", studio/network or "Author · years". */
@@ -1058,15 +1122,44 @@ function useEntitySubtitle() {
         ? item.subtitle
         : item.kind === 'AUTHOR'
           ? [t('books.author.kicker'), item.subtitle].filter(Boolean).join(' · ')
-          : t(item.kind === 'COMPANY' ? 'company.kindCOMPANY' : 'company.kindNETWORK');
+          : item.kind === 'BOOK_SERIES'
+            ? item.subtitle
+            : t(item.kind === 'COMPANY' ? 'company.kindCOMPANY' : 'company.kindNETWORK');
 }
-function EntityTiles({ items }: { items: FavoriteEntityItem[] }) {
+/** Favourite series as book-like tiles: first cover, name and author. */
+function SeriesTiles({ items, ranked = false }: { items: FavoriteEntityItem[]; ranked?: boolean }) {
+  return (
+    <div className="book-grid">
+      {items.map((item, index) => (
+        <article key={item.externalId} className="book-card">
+          <div className="book-card-cover">
+            {ranked && <span className="book-card-rank">{index + 1}</span>}
+            <Link
+              href={favoriteHref(item)}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="card-cover-link"
+            >
+              <BookCover src={item.imagePath} title={item.name} />
+            </Link>
+          </div>
+          <h3 className="card-title">
+            <Link href={favoriteHref(item)}>{item.name}</Link>
+          </h3>
+          {item.subtitle && <p className="card-meta">{item.subtitle}</p>}
+        </article>
+      ))}
+    </div>
+  );
+}
+function EntityTiles({ items, ranked = false }: { items: FavoriteEntityItem[]; ranked?: boolean }) {
   const entitySubtitle = useEntitySubtitle();
   return (
     <ul className="entity-tiles">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.kind + item.externalId}>
           <Link href={favoriteHref(item)} className="entity-tile">
+            {ranked && <span className="card-rank">#{index + 1}</span>}
             <EntityAvatar kind={item.kind} path={item.imagePath} name={item.name} />
             <strong>{item.name}</strong>
             <span>{entitySubtitle(item)}</span>

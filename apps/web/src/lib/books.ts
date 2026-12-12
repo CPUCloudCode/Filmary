@@ -1,8 +1,11 @@
 'use client';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { editionLanguageCodes } from '@filmary/contracts';
 import type {
-  Locale,
+  BookBulkInput,
+  BookBulkResult,
+  BookIndexItem,
   BookContributionInput,
   BookContributionItem,
   BookDetail,
@@ -44,6 +47,8 @@ export const readingTone: Record<ReadingStatus, string> = {
 /** Query keys of the book context; every write refreshes them together. */
 const bookKeys = [
   'book',
+  'book-index',
+  'book-series',
   'book-entry',
   'book-library',
   'book-search',
@@ -103,6 +108,12 @@ export function useBookActions() {
       sync: (bookId: string) => send<BookDetail>('/' + bookId + '/sync', 'POST', {}),
       saveEntry: (bookId: string, value: Record<string, unknown>) =>
         send<BookLibraryEntry>('/' + bookId + '/library', 'PUT', value),
+      /** The heart alone: a book outside the library becomes a pure favourite (no status). */
+      setFavorite: (bookId: string, favorite: boolean) =>
+        send<BookIndexItem | null>('/' + bookId + '/favorite', 'PUT', { favorite }),
+      /** One status for several known books; new entries start with the default edition. */
+      bulk: (input: Omit<BookBulkInput, 'dated'> & { dated?: boolean }) =>
+        send<BookBulkResult>('/library/bulk', 'POST', input),
       orderFavorites: (workIds: string[]) =>
         send<void>('/library/favorites/order', 'PUT', { workIds }),
       removeEntry: (bookId: string, revision: number) =>
@@ -153,6 +164,41 @@ export function useBookActions() {
     };
   }, [csrf, client]);
 }
+/**
+ * Filmary id of a book behind a search hit or series volume; books Filmary does not know yet are
+ * stored once from their source (the same path as opening them).
+ */
+export async function resolveBook(bookId: string | null, seed: ImportSeed | null) {
+  if (bookId) return bookId;
+  if (!seed) throw new Error('BOOK_UNKNOWN');
+  const path =
+    'isbn' in seed && !('refs' in seed)
+      ? '/books/resolve/isbn/' + encodeURIComponent(seed.isbn)
+      : 'refs' in seed && seed.refs[0]
+        ? '/books/resolve/' +
+          encodeURIComponent(seed.refs[0].provider) +
+          '/' +
+          encodeURIComponent(seed.refs[0].externalId) +
+          (seed.isbn ? '?' + new URLSearchParams({ isbn: seed.isbn }) : '')
+        : null;
+  if (!path) throw new Error('BOOK_UNKNOWN');
+  return (await api<{ id: string }>(path)).id;
+}
+/** The own entries in brief (status and heart per book), for marks and quick actions on covers. */
+export function useBookIndex() {
+  const { session } = useSession();
+  const query = useQuery({
+    queryKey: ['book-index', session.user?.id],
+    enabled: !!session.user,
+    staleTime: 30000,
+    queryFn: () => api<{ items: BookIndexItem[] }>('/books/library/index'),
+  });
+  const map = useMemo(
+    () => new Map((query.data?.items ?? []).map((item) => [item.bookId, item])),
+    [query.data],
+  );
+  return { map, ready: !!session.user && query.isSuccess };
+}
 /** Moderation lives below /moderation/books, outside the /books prefix. */
 export function useBookModeration() {
   const { session } = useSession();
@@ -183,14 +229,8 @@ export function entryInput(entry: BookLibraryEntry) {
     completedAt: entry.completedAt,
   };
 }
-/** Open Library edition languages that match each UI language (same mapping as the API search). */
-export const editionLanguages: Record<Locale, string[]> = {
-  de: ['ger', 'deu'],
-  en: ['eng'],
-  fr: ['fre', 'fra'],
-  es: ['spa'],
-  it: ['ita'],
-};
+/** Edition languages that match each UI language (same mapping as the API). */
+export const editionLanguages = editionLanguageCodes;
 /** ISO 639-2 codes (Open Library) to the two-letter codes Intl understands. */
 const languageCodes: Record<string, string> = {
   ger: 'de',

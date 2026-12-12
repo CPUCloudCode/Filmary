@@ -1,0 +1,81 @@
+import { test, expect } from './fixtures';
+import { localOnly, member, removeSubjects } from './book-accounts';
+
+test.beforeAll(localOnly);
+test.afterAll(async ({ request }) => removeSubjects(request));
+
+test(
+  'favourites show places on request and the profile layout is saved',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(120000);
+    const reader = await member(browser, request);
+    const { page, headers } = reader;
+    try {
+      const catalog = await page.request
+        .get('/api/catalog?type=MOVIE&list=popular')
+        .then((response) => response.json());
+      test.skip(!catalog.configured || catalog.items.length < 12, 'TMDB is not configured');
+      for (const movie of catalog.items.slice(0, 12))
+        expect(
+          (
+            await page.request.put('/api/library/' + movie.id, {
+              headers,
+              data: { status: 'COMPLETED', favorite: true },
+            })
+          ).ok(),
+        ).toBe(true);
+
+      await page.goto('/u/' + reader.username + '/favorites');
+      const toggle = page.getByRole('switch', { name: 'Platzierungen zeigen' });
+      await expect(toggle).not.toBeChecked();
+      await expect(page.locator('.card-rank')).toHaveCount(0);
+      await toggle.check();
+      const ranks = page.locator('.fav-ranked .media-grid .card-rank');
+      await expect(ranks).toHaveCount(12);
+      await expect(ranks.first()).toHaveText('#1');
+      await expect(ranks.nth(11)).toHaveText('#12');
+      // Stored with the profile, so it survives a reload (and shows for visitors).
+      await expect
+        .poll(() =>
+          page.request
+            .get('/api/auth/session')
+            .then((response) => response.json())
+            .then((session) => session.user.favoritesLayout.ranked),
+        )
+        .toBe(true);
+      await page.reload();
+      await expect(page.getByRole('switch', { name: 'Platzierungen zeigen' })).toBeChecked();
+      // Arranging hides the places; the drag handles carry the position instead.
+      await page.getByRole('button', { name: 'Reihenfolge bearbeiten' }).click();
+      await expect(page.locator('.card-rank')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Fertig' }).click();
+
+      // The overview layout from the settings keeps the ranking switch.
+      const saved = await page.request.patch('/api/me/preferences', {
+        headers,
+        data: {
+          favoritesLayout: {
+            blocks: [
+              { id: 'books', visible: true },
+              { id: 'movies', visible: false },
+            ],
+            ranked: true,
+          },
+        },
+      });
+      expect(saved.ok()).toBe(true);
+      const layout = (await saved.json()).favoritesLayout;
+      expect(layout.ranked).toBe(true);
+      expect(layout.blocks.slice(0, 2)).toEqual([
+        { id: 'books', visible: true },
+        { id: 'movies', visible: false },
+      ]);
+    } finally {
+      await page.request.post('/api/me/account/delete', {
+        headers: reader.headers,
+        data: { confirm: reader.username },
+      });
+    }
+  },
+);

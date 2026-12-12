@@ -27,6 +27,8 @@ import {
   bookRestoreInput,
   bookDraftInput,
   bookEntryInput,
+  bookBulkInput,
+  bookFavoriteInput,
   bookImportInput,
   bookFavoriteOrder,
   bookLibraryQuery,
@@ -290,6 +292,30 @@ export class BooksController {
   }
   @Get('library') async ownLibrary(@Req() req: Request, @Query() query: unknown) {
     return this.library.list((await this.auth.require(req)).userId, parse(bookLibraryQuery, query));
+  }
+  @Put(':id/favorite')
+  @ApiOperation({
+    summary: 'Favourite on or off, independent of the shelf (a pure favourite has no status)',
+  })
+  async favorite(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    return this.library.setFavorite(
+      (await this.auth.require(req)).userId,
+      id,
+      parse(bookFavoriteInput, body).favorite,
+    );
+  }
+  @Get('library/index')
+  @ApiOperation({ summary: 'Own entries in brief: status, favourite, revision per book' })
+  async libraryIndex(@Req() req: Request) {
+    return this.library.index((await this.auth.require(req)).userId);
+  }
+  @Post('library/bulk')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'One status for up to 100 known books (series, quick actions); default edition',
+  })
+  async bulk(@Req() req: Request, @Body() body: unknown) {
+    return this.library.bulk((await this.auth.require(req)).userId, parse(bookBulkInput, body));
   }
   @Put('library/favorites/order')
   @HttpCode(204)
@@ -624,6 +650,6 @@ export class BookModerationController {
     BookAuthorsService,
     MediaSourcesService,
   ],
-  exports: [HardcoverService],
+  exports: [HardcoverService, BookCatalogService],
 })
 export class BooksModule {}

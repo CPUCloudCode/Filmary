@@ -545,7 +545,8 @@ const de = {
     'Alle nötigen Zustimmungen liegen vor. Beim Veröffentlichen werden die Änderungen offiziell und die Person benachrichtigt.',
   'books.pr.publish': 'Jetzt veröffentlichen',
   'books.pr.publishedToast': 'Veröffentlicht – die Person wurde benachrichtigt.',
-  'books.pr.ownProposal': 'Das ist dein eigener Vorschlag – prüfen müssen andere.',
+  'books.pr.ownTitle': 'Dein eigener Vorschlag',
+  'books.pr.ownProposal': 'Prüfen und freigeben müssen andere aus der Moderation.',
   'books.pr.authorActions': 'Dein Vorschlag',
   'books.pr.authorChanges':
     'Die Moderation bittet um Änderungen. Passe deinen Entwurf an und reiche ihn erneut ein.',
@@ -817,7 +818,7 @@ const de = {
   'books.char.descriptionIn': 'Beschreibung ({language})',
   'books.char.shared': 'Rolle, Bild und Spoiler gelten für alle Sprachen.',
   'books.pr.ownProposalAdmin':
-    'Das ist dein eigener Vorschlag. Als Admin darfst du ihn trotzdem prüfen – deine Zustimmung reicht zur Freigabe.',
+    'Als Admin darfst du ihn trotzdem prüfen – deine Zustimmung reicht zur Freigabe.',
   'books.pr.openImage': 'Bild in voller Größe öffnen',
   'books.char.imageOf': 'Bild von {name}',
 } as const;
@@ -1358,7 +1359,8 @@ const en: Record<Keys, string> = {
     'All required approvals are in. Publishing makes the changes official and notifies the author.',
   'books.pr.publish': 'Publish now',
   'books.pr.publishedToast': 'Published – the author has been notified.',
-  'books.pr.ownProposal': 'This is your own proposal – others have to review it.',
+  'books.pr.ownTitle': 'Your own proposal',
+  'books.pr.ownProposal': 'Others from moderation have to review and publish it.',
   'books.pr.authorActions': 'Your proposal',
   'books.pr.authorChanges': 'Moderators asked for changes. Adjust your draft and submit it again.',
   'books.pr.authorPending': 'In review. You can keep editing, but that resets the approvals.',
@@ -1620,7 +1622,7 @@ const en: Record<Keys, string> = {
   'books.char.descriptionIn': 'Description ({language})',
   'books.char.shared': 'Role, picture and spoiler apply to every language.',
   'books.pr.ownProposalAdmin':
-    'This is your own proposal. As an admin you may still review it – your approval is enough to publish.',
+    'As an admin you may still review it – your approval is enough to publish.',
   'books.pr.openImage': 'Open picture in full size',
   'books.char.imageOf': 'Picture of {name}',
 };
@@ -2164,7 +2166,8 @@ const fr: Record<Keys, string> = {
     'Toutes les approbations nécessaires sont là. La publication rend les modifications officielles et notifie l’auteur·rice.',
   'books.pr.publish': 'Publier maintenant',
   'books.pr.publishedToast': 'Publiée – l’auteur·rice a été notifié·e.',
-  'books.pr.ownProposal': 'C’est ta propre proposition – d’autres doivent la vérifier.',
+  'books.pr.ownTitle': 'Ta propre proposition',
+  'books.pr.ownProposal': 'D’autres membres de la modération doivent la vérifier et la publier.',
   'books.pr.authorActions': 'Ta proposition',
   'books.pr.authorChanges':
     'La modération demande des modifications. Adapte ton brouillon et soumets-le à nouveau.',
@@ -2435,7 +2438,7 @@ const fr: Record<Keys, string> = {
   'books.char.descriptionIn': 'Description ({language})',
   'books.char.shared': 'Le rôle, l’image et le spoiler valent pour toutes les langues.',
   'books.pr.ownProposalAdmin':
-    'C’est ta propre proposition. En tant qu’admin, tu peux quand même la vérifier – ton accord suffit pour la publier.',
+    'En tant qu’admin, tu peux quand même la vérifier – ton accord suffit pour la publier.',
   'books.pr.openImage': 'Ouvrir l’image en taille réelle',
   'books.char.imageOf': 'Image de {name}',
 };
@@ -2974,7 +2977,8 @@ const es: Record<Keys, string> = {
     'Están todas las aprobaciones necesarias. Al publicar, los cambios se vuelven oficiales y se avisa a la persona.',
   'books.pr.publish': 'Publicar ahora',
   'books.pr.publishedToast': 'Publicada – se ha avisado a la persona.',
-  'books.pr.ownProposal': 'Es tu propia propuesta – deben revisarla otras personas.',
+  'books.pr.ownTitle': 'Tu propia propuesta',
+  'books.pr.ownProposal': 'Otras personas de moderación deben revisarla y publicarla.',
   'books.pr.authorActions': 'Tu propuesta',
   'books.pr.authorChanges': 'La moderación pide cambios. Ajusta tu borrador y envíalo de nuevo.',
   'books.pr.authorPending':
@@ -3239,7 +3243,7 @@ const es: Record<Keys, string> = {
   'books.char.descriptionIn': 'Descripción ({language})',
   'books.char.shared': 'El papel, la imagen y el spoiler valen para todos los idiomas.',
   'books.pr.ownProposalAdmin':
-    'Es tu propia propuesta. Como admin puedes revisarla igualmente: tu aprobación basta para publicarla.',
+    'Como admin puedes revisarla igualmente: tu aprobación basta para publicarla.',
   'books.pr.openImage': 'Abrir la imagen a tamaño completo',
   'books.char.imageOf': 'Imagen de {name}',
 };
@@ -3777,7 +3781,8 @@ const it: Record<Keys, string> = {
     'Ci sono tutte le approvazioni necessarie. Pubblicando, le modifiche diventano ufficiali e la persona riceve una notifica.',
   'books.pr.publish': 'Pubblica ora',
   'books.pr.publishedToast': 'Pubblicata – la persona è stata avvisata.',
-  'books.pr.ownProposal': 'È la tua proposta – devono revisionarla altre persone.',
+  'books.pr.ownTitle': 'La tua proposta',
+  'books.pr.ownProposal': 'Altre persone della moderazione devono revisionarla e pubblicarla.',
   'books.pr.authorActions': 'La tua proposta',
   'books.pr.authorChanges': 'La moderazione chiede modifiche. Adatta la bozza e inviala di nuovo.',
   'books.pr.authorPending':
@@ -4044,7 +4049,7 @@ const it: Record<Keys, string> = {
   'books.char.descriptionIn': 'Descrizione ({language})',
   'books.char.shared': 'Ruolo, immagine e spoiler valgono per tutte le lingue.',
   'books.pr.ownProposalAdmin':
-    'È la tua proposta. Come admin puoi comunque esaminarla: la tua approvazione basta per pubblicarla.',
+    'Come admin puoi comunque esaminarla: la tua approvazione basta per pubblicarla.',
   'books.pr.openImage': 'Apri l’immagine a grandezza intera',
   'books.char.imageOf': 'Immagine di {name}',
 };
