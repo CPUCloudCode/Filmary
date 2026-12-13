@@ -6,7 +6,9 @@ import { type PartyVote, type WatchPartyItem } from '@filmary/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';
+import { DateTimeField } from '../shared/forms/fields';
 import { usePartyActions, useFixDate, useVote } from './party-actions';
+import { HostTime, eveningOf, localInput } from './party-dates';
 
 /** Host: guests' date suggestions with one click to take one over for everyone. */
 export function Proposals({ party }: { party: WatchPartyItem }) {
@@ -77,12 +79,81 @@ export function Proposals({ party }: { party: WatchPartyItem }) {
 
 const voteIcon = { YES: Check, MAYBE: CircleHelp, NO: X } as const;
 
+/** A guest's own date for the poll: a button that opens one date field. */
+export function AddPollDate({
+  after,
+  busy,
+  onAdd,
+}: {
+  /** The latest poll date; the field starts the evening after it. */
+  after: string | undefined;
+  busy: boolean;
+  onAdd: (at: string) => Promise<boolean>;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [when, setWhen] = useState('');
+  if (!open)
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          setWhen(
+            after ? localInput(new Date(new Date(after).getTime() + 86_400_000)) : eveningOf(),
+          );
+          setOpen(true);
+        }}
+      >
+        <CalendarPlus size={14} /> {t('party.pollGuestAdd')}
+      </Button>
+    );
+  const submit = () => void onAdd(new Date(when).toISOString()).then((ok) => ok && setOpen(false));
+  return (
+    <div className="party-poll-add" role="group" aria-label={t('party.pollGuestAdd')}>
+      <DateTimeField
+        ariaLabel={t('party.pollGuestAdd')}
+        value={when}
+        min={localInput(new Date())}
+        required
+        autoFocus
+        onValueChange={setWhen}
+      />
+      <span className="field-hint">{t('party.pollGuestAddHint')}</span>
+      <div className="button-row">
+        <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
+          {t('common.cancel')}
+        </Button>
+        <Button type="button" size="sm" disabled={busy || !when} onClick={submit}>
+          <CalendarPlus size={14} /> {t('party.pollGuestAddSend')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** Date poll: every offered date with the votes; guests vote, the host picks one. */
 export function PartyPoll({ party }: { party: WatchPartyItem }) {
-  const { t, f } = useI18n();
+  const { t, f, error } = useI18n();
   const fix = useFixDate();
   const vote = useVote();
+  const actions = usePartyActions();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const addDate = async (at: string) => {
+    setBusy(true);
+    try {
+      await actions.respond(party.id, { addOption: at });
+      toast(t('party.pollGuestAdded'));
+      return true;
+    } catch (failure) {
+      toast(error(failure), 'error');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
   if (!party.options.length) return null;
   const yes = (option: WatchPartyItem['options'][number]) =>
     option.votes.filter((entry) => entry.response === 'YES').length;
@@ -101,6 +172,18 @@ export function PartyPoll({ party }: { party: WatchPartyItem }) {
             <li key={option.id} className={best > 0 && yes(option) === best ? 'is-best' : ''}>
               <div className="party-poll-head">
                 <time dateTime={option.startsAt}>{f.dateTime(option.startsAt)}</time>
+                {option.addedBy && (
+                  <small className="muted">
+                    {t('party.pollAddedBy', { name: option.addedBy })}
+                  </small>
+                )}
+                {!party.isHost && (
+                  <HostTime
+                    at={option.startsAt}
+                    zone={party.hostTimezone}
+                    name={party.host.displayName}
+                  />
+                )}
                 {best > 0 && yes(option) === best && (
                   <span className="chip chip-soft">{t('party.pollBest')}</span>
                 )}
@@ -172,6 +255,13 @@ export function PartyPoll({ party }: { party: WatchPartyItem }) {
           );
         })}
       </ul>
+      {party.canAddOption && (
+        <AddPollDate
+          after={party.options[party.options.length - 1]?.startsAt}
+          busy={busy}
+          onAdd={addDate}
+        />
+      )}
     </div>
   );
 }

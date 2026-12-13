@@ -5,7 +5,13 @@ import {
   forumReferenceInput,
   reviewInput,
 } from '../../packages/contracts/src/index.js';
-import { clearsMark, furthestSeen, type SeenEpisode } from '../../apps/api/src/spoilers/rules.js';
+import {
+  clearsMark,
+  compareMarks,
+  furthestSeen,
+  inheritedMarks,
+  type SeenEpisode,
+} from '../../apps/api/src/spoilers/rules.js';
 import { renderMail } from '../../apps/api/src/notifications/mail.js';
 
 const series = (watched: string): SeenEpisode[] => {
@@ -96,5 +102,58 @@ describe('notification e-mails for withheld threads', () => {
     expect(mail.text).toContain('Spoiler bis S03E09');
     expect(mail.text).not.toContain('Figur X');
     expect(mail.html).not.toContain('Figur X');
+  });
+});
+
+describe('comment episode marks', () => {
+  const row = (
+    id: string,
+    parentId: string | null,
+    mark?: [string, number, number],
+  ): Parameters<typeof inheritedMarks>[0][number] => ({
+    id,
+    parentId,
+    mediaId: mark?.[0] ?? null,
+    season: mark?.[1] ?? null,
+    episode: mark?.[2] ?? null,
+  });
+
+  it('orders episodes by season, then episode', () => {
+    expect(compareMarks({ season: 1, episode: 9 }, { season: 2, episode: 1 })).toBeLessThan(0);
+    expect(compareMarks({ season: 2, episode: 3 }, { season: 2, episode: 3 })).toBe(0);
+    expect(compareMarks({ season: 2, episode: 4 }, { season: 2, episode: 3 })).toBeGreaterThan(0);
+  });
+
+  it('passes marks down to replies and keeps the furthest episode per series', () => {
+    const marks = inheritedMarks([
+      row('a', null, ['show', 2, 4]),
+      row('b', 'a'),
+      row('c', 'b', ['show', 1, 9]),
+      row('d', 'c', ['show', 3, 1]),
+      row('e', 'd', ['other', 1, 2]),
+      row('free', null),
+    ]);
+    expect(marks.get('a')).toEqual([{ mediaId: 'show', until: { season: 2, episode: 4 } }]);
+    // A reply without its own mark still presupposes what it answers.
+    expect(marks.get('b')).toEqual([{ mediaId: 'show', until: { season: 2, episode: 4 } }]);
+    // An earlier episode further down does not lower the requirement.
+    expect(marks.get('c')).toEqual([{ mediaId: 'show', until: { season: 2, episode: 4 } }]);
+    expect(marks.get('d')).toEqual([{ mediaId: 'show', until: { season: 3, episode: 1 } }]);
+    expect(marks.get('e')).toEqual([
+      { mediaId: 'show', until: { season: 3, episode: 1 } },
+      { mediaId: 'other', until: { season: 1, episode: 2 } },
+    ]);
+    expect(marks.has('free')).toBe(false);
+  });
+
+  it('survives missing parents and cycles', () => {
+    const marks = inheritedMarks([
+      row('x', 'missing', ['show', 1, 1]),
+      row('y', 'z'),
+      row('z', 'y', ['show', 1, 2]),
+    ]);
+    expect(marks.get('x')).toEqual([{ mediaId: 'show', until: { season: 1, episode: 1 } }]);
+    expect(marks.get('y')).toEqual([{ mediaId: 'show', until: { season: 1, episode: 2 } }]);
+    expect(marks.get('z')).toEqual([{ mediaId: 'show', until: { season: 1, episode: 2 } }]);
   });
 });

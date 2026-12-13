@@ -30,6 +30,11 @@ const de = {
   'comeback.withNotes': 'Mit Notiz',
   'comeback.lastShort': 'zuletzt {when}',
   'comeback.toEpisodes': 'Zu den Folgen',
+  'comeback.refresh': 'Letzte Folgen auffrischen',
+  'comeback.refreshError': 'Die Folgen ließen sich gerade nicht laden.',
+  'comeback.refreshEmpty': 'Noch keine gesehenen Folgen.',
+  'comeback.noOverview': 'Für diese Folge hat TMDB keine Inhaltsangabe.',
+  'comeback.refreshSource': 'Inhaltsangaben von TMDB, nur für Folgen, die du schon gesehen hast.',
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
@@ -64,6 +69,11 @@ const en: Messages = {
   'comeback.withNotes': 'With note',
   'comeback.lastShort': 'last {when}',
   'comeback.toEpisodes': 'Go to episodes',
+  'comeback.refresh': 'Refresh the last episodes',
+  'comeback.refreshError': 'The episodes could not be loaded right now.',
+  'comeback.refreshEmpty': 'No watched episodes yet.',
+  'comeback.noOverview': 'TMDB has no description for this episode.',
+  'comeback.refreshSource': 'Descriptions from TMDB, only for episodes you have already watched.',
 };
 const fr: Messages = {
   'comeback.title': 'Où en étais-je ?',
@@ -97,6 +107,11 @@ const fr: Messages = {
   'comeback.withNotes': 'Avec note',
   'comeback.lastShort': 'dernier {when}',
   'comeback.toEpisodes': 'Voir les épisodes',
+  'comeback.refresh': 'Se rafraîchir la mémoire',
+  'comeback.refreshError': 'Impossible de charger les épisodes pour le moment.',
+  'comeback.refreshEmpty': 'Aucun épisode vu pour l’instant.',
+  'comeback.noOverview': 'TMDB n’a pas de résumé pour cet épisode.',
+  'comeback.refreshSource': 'Résumés de TMDB, uniquement pour les épisodes que tu as déjà vus.',
 };
 const es: Messages = {
   'comeback.title': '¿Dónde me quedé?',
@@ -130,6 +145,11 @@ const es: Messages = {
   'comeback.withNotes': 'Con nota',
   'comeback.lastShort': 'último {when}',
   'comeback.toEpisodes': 'Ir a los episodios',
+  'comeback.refresh': 'Repasar los últimos episodios',
+  'comeback.refreshError': 'Ahora mismo no se pudieron cargar los episodios.',
+  'comeback.refreshEmpty': 'Aún no hay episodios vistos.',
+  'comeback.noOverview': 'TMDB no tiene sinopsis para este episodio.',
+  'comeback.refreshSource': 'Sinopsis de TMDB, solo de episodios que ya has visto.',
 };
 const it: Messages = {
   'comeback.title': 'Dove ero rimasto?',
@@ -162,5 +182,10 @@ const it: Messages = {
   'comeback.withNotes': 'Con nota',
   'comeback.lastShort': 'ultimo {when}',
   'comeback.toEpisodes': 'Vai agli episodi',
+  'comeback.refresh': 'Ripassa gli ultimi episodi',
+  'comeback.refreshError': 'Al momento non è stato possibile caricare gli episodi.',
+  'comeback.refreshEmpty': 'Ancora nessun episodio visto.',
+  'comeback.noOverview': 'TMDB non ha una trama per questo episodio.',
+  'comeback.refreshSource': 'Trame da TMDB, solo per gli episodi che hai già visto.',
 };
 export const comebackMessages = { de, en, fr, es, it };

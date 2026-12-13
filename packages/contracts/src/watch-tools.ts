@@ -41,8 +41,39 @@ export const savedLibraryFilters = z
       .optional(),
     favorite: z.literal('true').optional(),
     sort: z
-      .enum(['updated', 'added', 'title', 'rating', 'release', 'community', 'favorite', 'priority'])
+      .enum([
+        'updated',
+        'added',
+        'title',
+        'rating',
+        'release',
+        'community',
+        'favorite',
+        'priority',
+        'completed',
+        'popularity',
+      ])
       .optional(),
+    /** Release years (inclusive), as strings like the URL parameters. */
+    yearFrom: z
+      .string()
+      .regex(/^(18[7-9][0-9]|19[0-9]{2}|20[0-9]{2}|2100)$/)
+      .optional(),
+    yearTo: z
+      .string()
+      .regex(/^(18[7-9][0-9]|19[0-9]{2}|20[0-9]{2}|2100)$/)
+      .optional(),
+    /** Own rating at least this (1–100) or `unrated`. */
+    rating: z
+      .string()
+      .regex(/^(unrated|[1-9][0-9]?|100)$/)
+      .optional(),
+    /** TMDB average at least this (1–100). */
+    communityMin: z
+      .string()
+      .regex(/^([1-9][0-9]?|100)$/)
+      .optional(),
+    progress: z.enum(['unstarted', 'started']).optional(),
     /** Own library: only snoozed titles (they are left out otherwise). */
     snoozed: z.literal('only').optional(),
     /** Own library: one own tag. */
@@ -191,6 +222,22 @@ export interface ComebackState {
   pausedDays: number | null;
   bookmark: SeriesBookmark | null;
 }
+/**
+ * "Where was I?" refresher: TMDB's episode descriptions of the last watched regular episodes
+ * (at most three, never one the viewer has not watched), newest last.
+ */
+export interface ComebackEpisodes {
+  items: {
+    id: string;
+    season: number;
+    number: number;
+    title: string;
+    /** TMDB's description in the viewer's language if available, else the stored one; may be empty. */
+    overview: string;
+    stillPath: string | null;
+  }[];
+}
+export const COMEBACK_RECAP_EPISODES = 3;
 export interface ComebackItem {
   media: MediaCard;
   status: 'WATCHING' | 'ON_HOLD' | 'REWATCHING';

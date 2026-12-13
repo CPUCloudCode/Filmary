@@ -5,6 +5,7 @@ import { CalendarPlus, PartyPopper, Plus, Ticket, X } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import { DateTimeField } from '../shared/forms/fields';
 import {
+  PARTY_GUEST_OPTIONS_MAX,
   PARTY_OPTIONS_MAX,
   type LibraryEntry,
   type MediaCard,
@@ -22,13 +23,19 @@ import { localInput, eveningOf, type WhenMode, pollStart, pollValid } from './pa
 
 export type People = { friends: string[]; names: string[] };
 
-/** Two to six dates for a poll; each one a datetime-local field. */
+/** Two to six dates for a poll (more once guests added some); one datetime-local field each. */
 function PollDates({
   options,
   setOptions,
+  max,
+  guestOptions,
+  setGuestOptions,
 }: {
   options: string[];
   setOptions: (value: string[]) => void;
+  max: number;
+  guestOptions: boolean;
+  setGuestOptions?: (value: boolean) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -58,7 +65,7 @@ function PollDates({
           </li>
         ))}
       </ol>
-      {options.length < PARTY_OPTIONS_MAX && (
+      {options.length < max && (
         <Button
           type="button"
           variant="secondary"
@@ -73,6 +80,21 @@ function PollDates({
         </Button>
       )}
       <p className="field-hint">{t('party.pollHint')}</p>
+      {setGuestOptions && (
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={guestOptions}
+            onChange={(event) => setGuestOptions(event.target.checked)}
+          />
+          <span>
+            {t('party.guestOptions')}
+            <small className="field-hint">
+              {t('party.guestOptionsHint', { count: PARTY_GUEST_OPTIONS_MAX })}
+            </small>
+          </span>
+        </label>
+      )}
     </div>
   );
 }
@@ -93,6 +115,10 @@ export function PartyFields({
   setNote,
   people,
   setPeople,
+  guestOptions,
+  setGuestOptions,
+  pollMax = PARTY_OPTIONS_MAX,
+  extraPeople = [],
 }: {
   kind: PartyKind;
   setKind: (value: PartyKind) => void;
@@ -108,10 +134,18 @@ export function PartyFields({
   setNote: (value: string) => void;
   people: People;
   setPeople: (value: People) => void;
+  guestOptions: boolean;
+  setGuestOptions: (value: boolean) => void;
+  /** Editing keeps the dates guests added, so a poll may hold more than six. */
+  pollMax?: number;
+  /** People who may be invited without being friends (members of the circle it is planned from). */
+  extraPeople?: UserRef[];
 }) {
   const { t } = useI18n();
   const friends = useFriendUsers();
-  const known = new Map((friends.data ?? []).map((friend) => [friend.username, friend]));
+  const known = new Map(
+    [...extraPeople, ...(friends.data ?? [])].map((friend) => [friend.username, friend]),
+  );
   const chosen = people.friends
     .map((username) => known.get(username))
     .filter((friend): friend is UserRef => !!friend);
@@ -161,7 +195,15 @@ export function PartyFields({
             onValueChange={setWhen}
           />
         )}
-        {mode === 'POLL' && <PollDates options={options} setOptions={setOptions} />}
+        {mode === 'POLL' && (
+          <PollDates
+            options={options}
+            setOptions={setOptions}
+            max={Math.max(pollMax, options.length)}
+            guestOptions={guestOptions}
+            setGuestOptions={setGuestOptions}
+          />
+        )}
         {mode === 'OPEN' && <p className="field-hint">{t('party.undatedHint')}</p>}
       </div>
       <label className="field">
@@ -211,12 +253,15 @@ export function PartyDialog({
   open,
   onOpenChange,
   day,
+  circle,
 }: {
   media: Pick<MediaCard, 'id' | 'title'>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Local day (YYYY-MM-DD) to prefill at 20:00. */
   day?: string;
+  /** Planned from a watch circle: its other members come preselected. */
+  circle?: { id: string; members: UserRef[] };
 }) {
   const { t, error } = useI18n();
   const { session } = useSession();
@@ -235,6 +280,7 @@ export function PartyDialog({
   const [note, setNote] = useState('');
   const [people, setPeople] = useState<People | null>(null);
   const [link, setLink] = useState(false);
+  const [guestOptions, setGuestOptions] = useState(false);
   const [busy, setBusy] = useState(false);
   const [openedFor, setOpenedFor] = useState<string | null>(null);
   // Reset on every opening; companions arrive with the entry.
@@ -250,12 +296,18 @@ export function PartyDialog({
       setNote('');
       setPeople(null);
       setLink(false);
+      setGuestOptions(false);
     }
   }
-  const preset: People = {
-    friends: entry.data?.companions.friends.map((friend) => friend.username) ?? [],
-    names: entry.data?.companions.names ?? [],
-  };
+  const others = (circle?.members ?? []).filter(
+    (member) => member.username !== session.user?.username,
+  );
+  const preset: People = circle
+    ? { friends: others.map((member) => member.username), names: [] }
+    : {
+        friends: entry.data?.companions.friends.map((friend) => friend.username) ?? [],
+        names: entry.data?.companions.names ?? [],
+      };
   const chosen = people ?? preset;
   const count = chosen.friends.length + chosen.names.length;
   const ready =
@@ -268,7 +320,10 @@ export function PartyDialog({
         mediaId: media.id,
         startsAt: mode === 'FIXED' ? new Date(when).toISOString() : null,
         ...(mode === 'POLL'
-          ? { options: options.map((value) => new Date(value).toISOString()) }
+          ? {
+              options: options.map((value) => new Date(value).toISOString()),
+              guestOptions,
+            }
           : {}),
         kind,
         location,
@@ -276,6 +331,7 @@ export function PartyDialog({
         guests: chosen.friends,
         guestNames: chosen.names,
         link,
+        ...(circle ? { circleId: circle.id } : {}),
       });
       toast(t(mode === 'FIXED' ? 'party.created' : 'party.createdUndated'));
       onOpenChange(false);
@@ -315,6 +371,9 @@ export function PartyDialog({
           setNote={setNote}
           people={chosen}
           setPeople={setPeople}
+          guestOptions={guestOptions}
+          setGuestOptions={setGuestOptions}
+          extraPeople={others}
         />
         <label className="check-row party-link-check">
           <input

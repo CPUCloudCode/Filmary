@@ -13,6 +13,7 @@ import { ProposeDialog } from './party-form';
 import { Proposals, PartyPoll } from './party-poll';
 import { GuestList, InvitePanel } from './party-guests';
 import { PartyEditDialog } from './party-editor';
+import { HostTime } from './party-dates';
 
 /** Date line of an invitation: the time, or "no date yet". */
 export function PartyWhen({ party }: { party: WatchPartyItem }) {
@@ -22,7 +23,12 @@ export function PartyWhen({ party }: { party: WatchPartyItem }) {
     <p className="party-when">
       <Icon size={14} aria-hidden="true" />
       {party.startsAt ? (
-        <time dateTime={party.startsAt}>{f.dateTime(party.startsAt)}</time>
+        <>
+          <time dateTime={party.startsAt}>{f.dateTime(party.startsAt)}</time>
+          {!party.isHost && (
+            <HostTime at={party.startsAt} zone={party.hostTimezone} name={party.host.displayName} />
+          )}
+        </>
       ) : party.options.length ? (
         <span className="party-undated-label">
           {t('party.pollCount', { count: party.options.length })}

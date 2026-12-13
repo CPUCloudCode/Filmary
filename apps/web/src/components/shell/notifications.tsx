@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AtSign,
+  Ban,
   Bell,
   Check,
   CheckCheck,
@@ -27,6 +28,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  UsersRound,
   X,
 } from 'lucide-react';
 import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
@@ -125,6 +127,8 @@ const typeIcon: Record<NotificationType, typeof Bell> = {
   SHARED: Send,
   WATCH_PARTY: PartyPopper,
   BOOK_PROPOSAL: GitPullRequestArrow,
+  COMMUNITY_BAN: Ban,
+  WATCH_CIRCLE: UsersRound,
 };
 
 /* ---------- one notification ---------- */
@@ -220,28 +224,30 @@ function NotificationRow({
           <Link href={href} onClick={onNavigate}>
             <strong>{actor.displayName}</strong>
           </Link>{' '}
-          {item.proposal
-            ? t(('notif.proposal.' + item.proposal.event) as MessageKey)
-            : item.party
-              ? t(
-                  ('notif.party.' +
-                    (item.party.event === 'RESPONSE'
-                      ? 'RESPONSE_' + (item.party.response ?? 'YES')
-                      : item.party.event)) as MessageKey,
-                )
-              : item.shared
-                ? t(('notif.shared.' + item.shared.kind) as MessageKey)
-                : item.type === 'ACTIVITY_REACTION'
-                  ? item.reactions && item.reactions > 1
-                    ? tp('notif.reactedMany', item.reactions - 1, {
-                        title: item.media?.title ?? '',
-                      })
-                    : t('notif.reacted', { title: item.media?.title ?? '' })
-                  : item.community
-                    ? t(('notif.' + item.type) as MessageKey, {
-                        community: 'c/' + item.community.slug,
-                      })
-                    : t(('notif.' + item.type) as MessageKey)}
+          {item.circle
+            ? t(('notif.circle.' + item.circle.event) as MessageKey)
+            : item.proposal
+              ? t(('notif.proposal.' + item.proposal.event) as MessageKey)
+              : item.party
+                ? t(
+                    ('notif.party.' +
+                      (item.party.event === 'RESPONSE'
+                        ? 'RESPONSE_' + (item.party.response ?? 'YES')
+                        : item.party.event)) as MessageKey,
+                  )
+                : item.shared
+                  ? t(('notif.shared.' + item.shared.kind) as MessageKey)
+                  : item.type === 'ACTIVITY_REACTION'
+                    ? item.reactions && item.reactions > 1
+                      ? tp('notif.reactedMany', item.reactions - 1, {
+                          title: item.media?.title ?? '',
+                        })
+                      : t('notif.reacted', { title: item.media?.title ?? '' })
+                    : item.community
+                      ? t(('notif.' + item.type) as MessageKey, {
+                          community: 'c/' + item.community.slug,
+                        })
+                      : t(('notif.' + item.type) as MessageKey)}
         </p>
         {item.party && item.media && (
           <Link
@@ -267,6 +273,15 @@ function NotificationRow({
                     : t('party.noDate')}
               </small>
             </span>
+          </Link>
+        )}
+        {item.circle && (
+          <Link
+            href={item.circle.event === 'INVITE' ? '/circles' : '/circles/' + item.circle.id}
+            className="notif-target"
+            onClick={onNavigate}
+          >
+            {item.circle.name}
           </Link>
         )}
         {item.proposal && (
@@ -376,15 +391,22 @@ function NotificationRow({
 function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate?: () => void }) {
   const { t, tp, f } = useI18n();
   const Icon = typeIcon[item.type];
+  const communityName = item.community
+    ? isOfficialSlug(item.community.slug)
+      ? t(('forum.sys.' + item.community.slug + '.name') as MessageKey)
+      : item.community.name
+    : '';
   const href = item.proposal
     ? '/books/proposals/' + item.proposal.id
-    : item.party
-      ? '/parties#party-' + item.party.id
-      : item.digest
-        ? '/calendar'
-        : item.media
-          ? mediaHref(item.media)
-          : '/notifications';
+    : item.ban && item.community
+      ? '/community/c/' + item.community.slug
+      : item.party
+        ? '/parties#party-' + item.party.id
+        : item.digest
+          ? '/calendar'
+          : item.media
+            ? mediaHref(item.media)
+            : '/notifications';
   // Daily reminders name their day: "today" only while it is still that day.
   const sameDay =
     item.digest &&
@@ -414,39 +436,51 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
       <div className="notif-body">
         <p>
           <Link href={href} onClick={onNavigate}>
-            {item.proposal
-              ? t('notif.typeBOOK_PROPOSAL') + ' – ' + item.proposal.title
-              : item.party?.guestName && item.media
-                ? t(
-                    ('notif.partyGuest.' +
-                      (item.party.event === 'RESPONSE'
-                        ? 'RESPONSE_' + (item.party.response ?? 'YES')
-                        : item.party.event)) as MessageKey,
-                    { name: item.party.guestName, title: item.media.title },
-                  )
-                : item.party && item.media
-                  ? t('notif.party.REMINDER', { title: item.media.title })
-                  : item.digest
-                    ? sameDay
-                      ? tp('digest.noticeToday', item.digest.episodes)
-                      : tp('digest.noticeDay', item.digest.episodes, {
-                          date: f
-                            .pattern({ day: 'numeric', month: 'long' })
-                            .format(new Date(item.createdAt)),
-                        })
-                    : item.media && item.provider
-                      ? t('notif.nowStreaming', {
-                          title: item.media.title,
-                          provider: item.provider.name,
-                        })
-                      : item.media && item.season !== null
-                        ? t('notif.seasonComplete', {
-                            title: item.media.title,
-                            season: item.season,
+            {item.ban
+              ? item.ban.event === 'LIFTED'
+                ? t('notif.ban.LIFTED', { community: communityName })
+                : item.ban.until
+                  ? t('notif.ban.BANNED', {
+                      community: communityName,
+                      date: f.dateTime(item.ban.until) ?? '',
+                    })
+                  : t('notif.ban.PERMANENT', { community: communityName })
+              : item.proposal
+                ? t('notif.typeBOOK_PROPOSAL') + ' – ' + item.proposal.title
+                : item.party?.guestName && item.media
+                  ? t(
+                      ('notif.partyGuest.' +
+                        (item.party.event === 'RESPONSE'
+                          ? 'RESPONSE_' + (item.party.response ?? 'YES')
+                          : item.party.event)) as MessageKey,
+                      { name: item.party.guestName, title: item.media.title },
+                    )
+                  : item.party && item.media
+                    ? t('notif.party.REMINDER', { title: item.media.title })
+                    : item.digest
+                      ? sameDay
+                        ? tp('digest.noticeToday', item.digest.episodes)
+                        : tp('digest.noticeDay', item.digest.episodes, {
+                            date: f
+                              .pattern({ day: 'numeric', month: 'long' })
+                              .format(new Date(item.createdAt)),
                           })
-                        : t(('notif.type' + item.type) as MessageKey)}
+                      : item.media && item.provider
+                        ? t('notif.nowStreaming', {
+                            title: item.media.title,
+                            provider: item.provider.name,
+                          })
+                        : item.media && item.season !== null
+                          ? t('notif.seasonComplete', {
+                              title: item.media.title,
+                              season: item.season,
+                            })
+                          : t(('notif.type' + item.type) as MessageKey)}
           </Link>
         </p>
+        {item.ban?.reason && (
+          <span className="notif-digest">{t('notif.ban.reason', { reason: item.ban.reason })}</span>
+        )}
         {item.digest && item.media && (
           <span className="notif-digest">
             {item.digest.series > 1

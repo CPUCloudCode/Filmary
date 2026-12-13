@@ -25,9 +25,11 @@ import { z } from 'zod';
 import { map } from 'rxjs';
 import {
   bookmarkInput,
+  COMEBACK_RECAP_EPISODES,
   capsuleInput,
   savedViewInput,
   tonightInput,
+  type ComebackEpisodes,
   type ComebackItem,
   type ComebackState,
   type SavedLibraryView,
@@ -379,6 +381,63 @@ class WatchToolsController {
         ? Math.max(0, dayDiff(localDay(timezone, last.watchedAt), localDay(timezone)))
         : null,
       bookmark: bookmark ? serializeBookmark(bookmark) : null,
+    };
+  }
+  /**
+   * TMDB descriptions of the last watched regular episodes, as a refresher. Only episodes with
+   * own progress, so nothing beyond the viewer's position is shown; localized texts are fetched
+   * for the seasons involved when they are missing.
+   */
+  @Get('comeback/:mediaId/episodes') async comebackEpisodes(
+    @Req() req: Request,
+    @Param('mediaId') mediaId: string,
+  ): Promise<ComebackEpisodes> {
+    const { userId } = await this.auth.require(req);
+    validId(mediaId);
+    await this.requireSeries(mediaId);
+    const language = requestLanguage(req);
+    const load = () =>
+      this.db.episodeProgress.findMany({
+        where: { userId, episode: { mediaId, season: { number: { gt: 0 } } } },
+        orderBy: [{ episode: { season: { number: 'desc' } } }, { episode: { number: 'desc' } }],
+        take: COMEBACK_RECAP_EPISODES,
+        select: {
+          episode: {
+            select: {
+              id: true,
+              number: true,
+              title: true,
+              overview: true,
+              stillPath: true,
+              season: { select: { number: true } },
+              translations: { where: { language }, select: { title: true, overview: true } },
+            },
+          },
+        },
+      });
+    let rows = await load();
+    const missing = [
+      ...new Set(
+        rows
+          .filter((row) => !row.episode.translations.length)
+          .map((row) => row.episode.season.number),
+      ),
+    ];
+    if (language !== this.catalog.canonicalLanguage && missing.length) {
+      // Loading a season stores its translated episode texts (cached by the catalog).
+      for (const season of missing)
+        await this.catalog.season(mediaId, String(season), language).catch(() => null);
+      rows = await load();
+    }
+    return {
+      items: rows.reverse().map(({ episode }) => ({
+        id: episode.id,
+        season: episode.season.number,
+        number: episode.number,
+        title: episode.translations[0]?.title || episode.title,
+        overview: episode.translations[0]?.overview || episode.overview,
+        stillPath: episode.stillPath,
+      })),
     };
   }
   /** Saves the notes together with the current furthest watched regular episode. */

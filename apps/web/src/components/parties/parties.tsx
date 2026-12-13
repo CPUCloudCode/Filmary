@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { PartyPopper, Ticket } from 'lucide-react';
+import { PartyPopper, Ticket, UsersRound } from 'lucide-react';
+import { Button } from '@filmary/ui';
 import { type MediaCard } from '@filmary/contracts';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
@@ -24,7 +25,17 @@ export function PartiesPage() {
     );
   return (
     <div className="container page">
-      <PageHeader title={t('party.nav')} description={t('party.intro')} />
+      <PageHeader
+        title={t('party.nav')}
+        description={t('party.intro')}
+        actions={
+          <Button asChild variant="secondary">
+            <Link href="/circles">
+              <UsersRound size={15} /> {t('circle.nav')}
+            </Link>
+          </Button>
+        }
+      />
       <div className="segmented party-scope" role="group" aria-label={t('party.nav')}>
         {(['upcoming', 'past'] as const).map((value) => (
           <button

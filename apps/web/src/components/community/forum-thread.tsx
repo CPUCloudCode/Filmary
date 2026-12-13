@@ -59,11 +59,26 @@ import { ChannelAbout } from './forum-channel';
 import { useChannel } from './forum-queries';
 import { BanDialog } from './community-extras';
 import { ReportDialog as SharedReportDialog } from '../support/report-dialog';
-import { SpoilerGateNotice, SpoilerMarkChip, useRevealed } from '../reviews/spoiler-gate';
+import {
+  CommentSpoilerField,
+  SpoilerGateNotice,
+  SpoilerMarkChip,
+  useRevealed,
+  type CommentSpoiler,
+} from '../reviews/spoiler-gate';
 import { accentProps } from '../../lib/community-accent';
 
 /** Replies deeper than this (relative to the shown root) continue on their own view. */
 const VIEW_DEPTH = 8;
+
+/** Series of a thread a comment may name a later spoiler episode for. */
+function threadSeries(post: ForumPostDetail) {
+  return post.references.flatMap((item) =>
+    item.kind === 'media' && item.media.type === 'TV'
+      ? [{ id: item.media.id, title: item.media.title, after: item.until ?? null }]
+      : [],
+  );
+}
 
 /* ---------- small dialogs ---------- */
 
@@ -376,13 +391,13 @@ function buildTree(items: ForumComment[]) {
 }
 
 function CommentForm({
-  postId,
+  post,
   parentId,
   autoFocus,
   onDone,
   placeholder,
 }: {
-  postId: string;
+  post: ForumPostDetail;
   parentId?: string;
   autoFocus?: boolean;
   onDone?: () => void;
@@ -392,7 +407,9 @@ function CommentForm({
   const send = useForum();
   const toast = useToast();
   const [body, setBody] = useState('');
+  const [spoiler, setSpoiler] = useState<CommentSpoiler | null>(null);
   const [busy, setBusy] = useState(false);
+  const postId = post.id;
   return (
     <form
       className="comment-form"
@@ -403,9 +420,11 @@ function CommentForm({
         void send<ForumComment>('/posts/' + postId + '/comments', 'POST', {
           body,
           ...(parentId ? { parentId } : {}),
+          ...(spoiler ? { spoiler } : {}),
         })
           .then(() => {
             setBody('');
+            setSpoiler(null);
             toast(t('forum.commentPosted'));
             onDone?.();
           })
@@ -421,6 +440,12 @@ function CommentForm({
         rows={parentId ? 3 : 4}
         autoFocus={autoFocus}
       />
+      <CommentSpoilerField
+        series={threadSeries(post)}
+        value={spoiler}
+        onChange={setSpoiler}
+        disabled={busy}
+      />
       <div className="button-row end">
         {onDone && (
           <Button type="button" variant="ghost" size="sm" onClick={onDone}>
@@ -435,17 +460,30 @@ function CommentForm({
   );
 }
 
-function CommentEditor({ comment, onDone }: { comment: ForumComment; onDone: () => void }) {
+function CommentEditor({
+  comment,
+  post,
+  onDone,
+}: {
+  comment: ForumComment;
+  post: ForumPostDetail;
+  onDone: () => void;
+}) {
   const { t, error } = useI18n();
   const send = useForum();
   const toast = useToast();
   const [body, setBody] = useState(comment.body);
+  const [spoiler, setSpoiler] = useState<CommentSpoiler | null>(
+    comment.spoilerMark
+      ? { mediaId: comment.spoilerMark.media.id, until: comment.spoilerMark.until }
+      : null,
+  );
   return (
     <form
       className="comment-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void send('/comments/' + comment.id, 'PATCH', { body })
+        void send('/comments/' + comment.id, 'PATCH', { body, spoiler })
           .then(onDone)
           .catch((failure: unknown) => toast(error(failure), 'error'));
       }}
@@ -458,6 +496,7 @@ function CommentEditor({ comment, onDone }: { comment: ForumComment; onDone: () 
         rows={3}
         autoFocus
       />
+      <CommentSpoilerField series={threadSeries(post)} value={spoiler} onChange={setSpoiler} />
       <div className="button-row end">
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
           {t('common.cancel')}
@@ -474,6 +513,8 @@ type ThreadContext = {
   post: ForumPostDetail;
   focus: string | null;
   base: string;
+  /** Shows a comment withheld for its episode mark (for this tab). */
+  reveal: (id: string) => void;
 };
 function CommentNode({
   node,
@@ -496,6 +537,7 @@ function CommentNode({
   const [banning, setBanning] = useState(false);
   const { post, focus, base } = context;
   const visible = node.state === 'VISIBLE';
+  const withheld = visible && node.withheld;
   const own = !!session.user && node.author?.username === session.user.username;
   const anchor = 'comment-' + node.id;
   const placeholder =
@@ -537,6 +579,7 @@ function CommentNode({
             <time dateTime={node.createdAt}>{f.relative(node.createdAt)}</time>
           </a>
           {node.editedAt && <span className="muted small">· {t('forum.edited')}</span>}
+          {visible && node.spoilerMark && <SpoilerMarkChip mark={node.spoilerMark.until} />}
           {collapsed && node.descendants > 0 && (
             <span className="muted small">· {tp('forum.hiddenReplies', node.descendants)}</span>
           )}
@@ -544,7 +587,15 @@ function CommentNode({
         {!collapsed && (
           <>
             {editing ? (
-              <CommentEditor comment={node} onDone={() => setEditing(false)} />
+              <CommentEditor comment={node} post={post} onDone={() => setEditing(false)} />
+            ) : withheld ? (
+              <div className="comment-withheld">
+                <SpoilerGateNotice
+                  gates={[withheld]}
+                  compact
+                  onReveal={() => context.reveal(node.id)}
+                />
+              </div>
             ) : visible ? (
               <Markdown text={node.body} className="comment-text" />
             ) : (
@@ -629,7 +680,7 @@ function CommentNode({
             )}
             {replying && (
               <CommentForm
-                postId={post.id}
+                post={post}
                 parentId={node.id}
                 autoFocus
                 placeholder={t('forum.replyPlaceholder')}
@@ -682,13 +733,29 @@ function Comments({ post }: { post: ForumPostDetail }) {
   const params = useSearchParams();
   const [sort, setSort] = useState<ForumCommentSort>('best');
   const [revealed] = useRevealed('post:' + post.id);
+  // Comments shown despite their episode mark; like threads, only for this tab.
+  const [shownComments, setShownComments] = useState<string[]>([]);
   const withheld = post.withheld.length > 0;
   const query = useQuery({
-    queryKey: ['forum', 'comments', post.id, sort, session.user?.id ?? null, revealed],
+    queryKey: [
+      'forum',
+      'comments',
+      post.id,
+      sort,
+      session.user?.id ?? null,
+      revealed,
+      shownComments.join(','),
+    ],
     enabled: !withheld,
+    placeholderData: (previous) => previous,
     queryFn: () =>
       api<ForumCommentPage>(
-        '/community/posts/' + post.id + '/comments?sort=' + sort + (revealed ? '&reveal=1' : ''),
+        '/community/posts/' +
+          post.id +
+          '/comments?sort=' +
+          sort +
+          (revealed ? '&reveal=1' : '') +
+          (shownComments.length ? '&revealComments=' + shownComments.join(',') : ''),
       ),
   });
   const { roots, byId } = useMemo(() => buildTree(query.data?.items ?? []), [query.data]);
@@ -711,7 +778,12 @@ function Comments({ post }: { post: ForumPostDetail }) {
     const element = document.getElementById('comment-' + focus);
     element?.scrollIntoView({ block: 'center' });
   }, [focus, query.data]);
-  const context: ThreadContext = { post, focus, base };
+  const context: ThreadContext = {
+    post,
+    focus,
+    base,
+    reveal: (id) => setShownComments((list) => (list.includes(id) ? list : [...list, id])),
+  };
   const sorts: { id: ForumCommentSort; label: string }[] = [
     { id: 'best', label: t('forum.sortBest') },
     { id: 'new', label: t('forum.sortNewest') },
@@ -739,7 +811,7 @@ function Comments({ post }: { post: ForumPostDetail }) {
       {withheld ? (
         <p className="muted thread-empty">{t('spoiler.commentsHidden')}</p>
       ) : post.canReply ? (
-        <CommentForm postId={post.id} placeholder={t('forum.commentPlaceholder')} />
+        <CommentForm post={post} placeholder={t('forum.commentPlaceholder')} />
       ) : post.locked ? (
         <p className="notice">
           <Lock size={14} aria-hidden="true" /> {t('forum.lockedText')}

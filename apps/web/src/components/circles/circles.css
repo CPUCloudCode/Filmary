@@ -1,0 +1,384 @@
+/* Watch circles: list, circle page, candidates and votes. */
+.circle-section {
+  margin-top: 28px;
+}
+.circle-section > h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.circle-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circle-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.circle-card.is-invite {
+  padding: 14px;
+  border-color: var(--accent-line);
+}
+.circle-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+a.circle-card-body {
+  padding: 14px;
+  border-radius: var(--r-lg);
+}
+a.circle-card-body:hover h2 {
+  color: var(--accent);
+}
+.circle-card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.circle-card p {
+  margin: 0;
+}
+.circle-invite-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.circle-faces {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.circle-faces-stack {
+  display: inline-flex;
+}
+.circle-faces-stack > * + * {
+  margin-left: -6px;
+}
+.circle-faces-stack > * {
+  box-shadow: 0 0 0 2px var(--surface);
+  border-radius: 50%;
+}
+.circle-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.circle-card-session {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.circle-friends {
+  display: grid;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circle-friends .check-row {
+  padding: 4px 2px;
+}
+
+.circle-back {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.circle-back a {
+  color: var(--text-2);
+}
+.circle-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.circle-header h1 {
+  margin: 0;
+}
+.circle-header p {
+  margin: 4px 0 0;
+}
+.circle-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 10px !important;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.circle-meta > span,
+.circle-meta-services {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.circle-meta-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.circle-meta-members:hover {
+  color: var(--text);
+}
+
+.circle-no-pick {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.circle-candidates {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circle-candidate {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.circle-candidate.is-pick {
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+.circle-candidates.is-done .circle-candidate {
+  grid-template-columns: 48px minmax(0, 1fr);
+  opacity: 0.85;
+}
+.circle-candidate-poster {
+  display: block;
+  align-self: start;
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.circle-candidate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.circle-candidate-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.circle-candidate-head h3 a {
+  color: inherit;
+}
+.circle-candidate-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 3px 0 0;
+}
+.circle-chip-warn {
+  height: 22px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--st-paused) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--st-paused) 30%, var(--line));
+  color: var(--text);
+}
+.circle-providers {
+  gap: 4px !important;
+}
+.circle-vote {
+  width: auto;
+  max-width: 360px;
+}
+.circle-vote button {
+  padding: 0 10px;
+}
+.circle-vote button.is-yes[aria-pressed='true'] {
+  color: var(--success);
+}
+.circle-vote button.is-no[aria-pressed='true'] {
+  color: var(--danger);
+}
+.circle-tally {
+  font-size: 13.5px;
+}
+.circle-tally p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+}
+.circle-tally.is-hidden {
+  margin: 0;
+  color: var(--text-3);
+}
+.circle-count {
+  font-weight: 600;
+}
+.circle-count.is-yes {
+  color: var(--success);
+}
+.circle-count.is-no {
+  color: var(--danger);
+}
+.circle-voters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.circle-voters li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.circle-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circle-reasons li {
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.circle-reasons li.is-for {
+  border-color: color-mix(in srgb, var(--success) 35%, var(--line));
+}
+.circle-reasons li.is-against {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+}
+.circle-candidate-actions {
+  margin-top: 2px;
+}
+.circle-sessions {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circle-sessions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.circle-sessions li.is-cancelled a {
+  text-decoration: line-through;
+}
+.circle-done {
+  margin-top: 28px;
+}
+.circle-done > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.circle-propose-pick {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.circle-propose-pick > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.circle-member-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.circle-member-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.circle-member-name {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.circle-member-list .field-select {
+  width: auto;
+  min-width: 140px;
+}
+.circle-invite-form {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.circle-provider-picker {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.circle-provider-picker ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px 12px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.circle-delete {
+  margin-right: auto;
+}
+
+@media (max-width: 640px) {
+  .circle-candidate {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .circle-vote {
+    max-width: none;
+    width: 100%;
+  }
+}

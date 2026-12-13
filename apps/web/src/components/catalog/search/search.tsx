@@ -1,9 +1,18 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { BarChart3, Database, Search, Trophy, UserRound, Users, X } from 'lucide-react';
+import {
+  BarChart3,
+  Database,
+  List as ListIcon,
+  Search,
+  Trophy,
+  UserRound,
+  Users,
+  X,
+} from 'lucide-react';
 import { Button } from '@filmary/ui';
 import {
   catalogLists,
@@ -11,6 +20,7 @@ import {
   tmdbOnlyFilters,
   type PersonSearchPage,
   type UserPage,
+  type PublicListHit,
 } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { tmdbImage } from '../../../lib/format';
@@ -38,6 +48,7 @@ const kindKeys: Record<SearchKind, MessageKey> = {
   tv: 'common.shows',
   person: 'search.kindPeople',
   user: 'search.kindUsers',
+  lists: 'search.kindLists',
 };
 export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
   const { t, f } = useI18n();
@@ -143,7 +154,9 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
               ? 'search.kindPeople'
               : kind === 'user'
                 ? 'search.kindUsers'
-                : 'searchUi.allTitle',
+                : kind === 'lists'
+                  ? 'search.kindLists'
+                  : 'searchUi.allTitle',
       );
   const queryField = (
     <form
@@ -166,11 +179,13 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
               ? t('search.personPlaceholder')
               : kind === 'user'
                 ? t('search.userPlaceholder')
-                : kind === 'movie'
-                  ? t('filter.movieTitle')
-                  : kind === 'tv'
-                    ? t('filter.showTitle')
-                    : t('search.placeholder')
+                : kind === 'lists'
+                  ? t('search.listPlaceholder')
+                  : kind === 'movie'
+                    ? t('filter.movieTitle')
+                    : kind === 'tv'
+                      ? t('filter.showTitle')
+                      : t('search.placeholder')
           }
           maxLength={120}
           autoComplete="off"
@@ -224,7 +239,7 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
           </Link>
         </nav>
       </header>
-      {kind === 'person' || kind === 'user' ? (
+      {kind === 'person' || kind === 'user' || kind === 'lists' ? (
         <div className="catalog-people-query" role="search">
           {queryField}
           {kind === 'user' && (
@@ -287,7 +302,7 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
           })}
         </p>
       )}
-      {kind !== 'person' && kind !== 'user' && chips.length > 0 && (
+      {kind !== 'person' && kind !== 'user' && kind !== 'lists' && chips.length > 0 && (
         <div className="catalog-active-filters" aria-label={t('searchUi.activeFilters')}>
           {chips.map((chip, index) => (
             <button
@@ -353,6 +368,8 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
         )
       ) : kind === 'user' ? (
         <UserResults q={q} />
+      ) : kind === 'lists' ? (
+        <ListResults q={q} />
       ) : q || filtered || activeList ? (
         <div className="catalog-discovery">
           {group('movie')}
@@ -370,6 +387,9 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
               </Section>
               <Section title={t('search.kindUsers')} href={searchHref('user', params)}>
                 <UserResults q={q} limit={6} />
+              </Section>
+              <Section title={t('search.kindLists')} href={searchHref('lists', params)}>
+                <ListResults q={q} limit={6} />
               </Section>
             </>
           )}
@@ -484,6 +504,61 @@ function UserResults({ q, limit }: { q: string; limit?: number }) {
           </Button>
         </div>
       )}
+    </>
+  );
+}
+
+/** Public lists of other people, matched by name or description. */
+function ListResults({ q, limit }: { q: string; limit?: number }) {
+  const { t, tp } = useI18n();
+  const { session } = useSession();
+  const query = useQuery({
+    queryKey: ['list-search', q, session.user?.id],
+    queryFn: () =>
+      api<{ items: PublicListHit[] }>(
+        '/lists/discover' + (q ? '?' + new URLSearchParams({ q }).toString() : ''),
+      ),
+  });
+  if (query.isPending) return <div className="skeleton skeleton-block" />;
+  if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  const items = query.data.items.slice(0, limit);
+  if (!items.length)
+    return (
+      <EmptyState icon={ListIcon} title={q ? t('search.noLists') : t('search.noPublicLists')}>
+        <p>{t('search.listsText')}</p>
+      </EmptyState>
+    );
+  return (
+    <>
+      {!q && !limit && <p className="result-count">{t('search.recentLists')}</p>}
+      <ul className="list-results">
+        {items.map(({ list, owner }) => (
+          <li key={list.id}>
+            <Link href={'/u/' + owner.username + '/lists?list=' + list.id} className="list-result">
+              <span className="list-result-covers" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, index) => {
+                  const src = tmdbImage(list.covers[index] ?? null, 'w92');
+                  return src ? (
+                    <img key={index} src={src} alt="" loading="lazy" />
+                  ) : (
+                    <span key={index} />
+                  );
+                })}
+              </span>
+              <span className="list-result-text">
+                <strong>{list.name}</strong>
+                <span className="muted small">
+                  {t('search.listBy', { name: owner.displayName })} ·{' '}
+                  {tp('search.listCount', list.count)}
+                </span>
+                {list.description && (
+                  <span className="list-result-description">{list.description}</span>
+                )}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

@@ -26,6 +26,7 @@ import './year-story.css';
 import './taste-value.css';
 import './spoilers.css';
 import '../components/planning/plan.css';
+import '../components/circles/circles.css';
 import '../components/books/books.css';
 import './for-you.css';
 import './watch-details.css';

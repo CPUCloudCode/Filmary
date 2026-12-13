@@ -475,8 +475,47 @@ try {
   await db.bookEntry.create({
     data: { workId: work.id, userId: peer.id, notes: 'NEVER_EXPORT_THIS_PEER_BOOK' },
   });
-  await db.watchParty.create({
+  const exportedParty = await db.watchParty.create({
     data: { hostId: owner.id, mediaId: mediaIds[0], inviteToken: marker },
+  });
+  // A link guest's address belongs to the guest and never leaves with the host's export.
+  await db.watchPartyInvitee.create({
+    data: {
+      partyId: exportedParty.id,
+      name: 'Link guest',
+      tokenHash: 'f'.repeat(64),
+      email: 'never-export-guest@example.org',
+      emailLink: 'NEVER_EXPORT_THIS_GUEST_LINK',
+    },
+  });
+  const exportedCircle = await db.watchCircle.create({
+    data: {
+      name: 'Export circle',
+      members: {
+        create: [
+          { userId: owner.id, role: 'OWNER', joinedAt: new Date() },
+          { userId: peer.id, role: 'MEMBER', joinedAt: new Date() },
+        ],
+      },
+    },
+  });
+  const ownCandidate = await db.watchCircleCandidate.create({
+    data: { circleId: exportedCircle.id, mediaId: mediaIds[0], addedById: owner.id },
+  });
+  const peerCandidate = await db.watchCircleCandidate.create({
+    data: {
+      circleId: exportedCircle.id,
+      mediaId: mediaIds[1],
+      addedById: peer.id,
+      note: 'NEVER_EXPORT_THIS_PEER_CANDIDATE',
+    },
+  });
+  await db.watchCircleVote.createMany({
+    data: [
+      { candidateId: ownCandidate.id, userId: owner.id, vote: 'YES' },
+      { candidateId: peerCandidate.id, userId: owner.id, vote: 'NO' },
+      { candidateId: ownCandidate.id, userId: peer.id, vote: 'MAYBE' },
+    ],
   });
   const exp = await makeJob(owner.id, 'EXPORT', 'QUEUED');
   await processTransfer(db, matcher, exp.id);
@@ -505,6 +544,20 @@ try {
   assert.equal(exported.data.BookListItem[0].workId, work.id);
   assert.equal(exported.data.WatchParty[0].mediaId, mediaIds[0]);
   assert(!('inviteToken' in exported.data.WatchParty[0]));
+  assert.equal(exported.data.WatchPartyInvitee[0].name, 'Link guest');
+  assert(!('email' in exported.data.WatchPartyInvitee[0]));
+  assert(!text.includes('never-export-guest@example.org'));
+  assert(!text.includes('NEVER_EXPORT_THIS_GUEST_LINK'));
+  assert.deepEqual(
+    exported.data.WatchCircleMembership.map((row) => [row.name, row.role]),
+    [['Export circle', 'OWNER']],
+  );
+  assert.deepEqual(
+    exported.data.WatchCircleCandidate.map((row) => row.mediaId),
+    [mediaIds[0]],
+  );
+  assert.deepEqual(exported.data.WatchCircleVote.map((row) => row.vote).sort(), ['NO', 'YES']);
+  assert(!text.includes('NEVER_EXPORT_THIS_PEER_CANDIDATE'));
   const booksJob = await makeJob(owner.id, 'EXPORT', 'QUEUED', {
     format: 'archive',
     sections: ['books'],

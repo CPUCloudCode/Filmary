@@ -11,6 +11,7 @@ import {
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import {
+  type EpisodeMark,
   type SpoilerGate,
   channelIcon,
   communitySlug,
@@ -30,6 +31,7 @@ import { CACHE, DB, type PrismaClient } from '../platform.js';
 import { refSelect, toRef, type RefRecord } from '../users/access.js';
 import { excerpt, mentionsIn } from './ranking.js';
 import { SpoilerService } from '../spoilers/spoilers.module.js';
+import { compareMarks, inheritedMarks, type CommentMarkRow } from '../spoilers/rules.js';
 import { referenceInclude, toReference, type ReferenceRow } from './references.js';
 import { communityReadScope, isStaff } from './channel-access.js';
 export { isStaff } from './channel-access.js';
@@ -107,6 +109,89 @@ export class CommunityService {
     pending.forEach((item, index) => {
       const gate = result[index];
       if (gate) gates.set(item.postId, [...(gates.get(item.postId) ?? []), gate]);
+    });
+    return gates;
+  }
+
+  /** Series a thread is about, with the episode the thread itself presupposes (if any). */
+  threadSeries(row: PostRow) {
+    const series = new Map<string, { media: SpoilerGate['media']; until: EpisodeMark | null }>();
+    for (const ref of row.references) {
+      if (!ref.media || ref.media.type !== 'TV') continue;
+      series.set(ref.media.id, {
+        media: {
+          id: ref.media.id,
+          title: ref.media.translations[0]?.title || ref.media.title,
+          posterPath: ref.media.translations[0]?.posterPath ?? ref.media.posterPath,
+        },
+        until:
+          ref.spoilerSeason !== null && ref.spoilerEpisode !== null
+            ? { season: ref.spoilerSeason, episode: ref.spoilerEpisode }
+            : null,
+      });
+    }
+    return series;
+  }
+
+  /**
+   * Database fields for a comment's own episode requirement: a series of the thread and an
+   * existing episode after the one the thread already presupposes.
+   */
+  async commentSpoiler(row: PostRow, spoiler: { mediaId: string; until: EpisodeMark } | null) {
+    if (!spoiler) return { spoilerMediaId: null, spoilerSeason: null, spoilerEpisode: null };
+    const series = this.threadSeries(row).get(spoiler.mediaId);
+    if (!series)
+      throw new BadRequestException('Wähle eine Serie, um die es in diesem Beitrag geht.');
+    if (series.until && compareMarks(spoiler.until, series.until) <= 0)
+      throw new BadRequestException(
+        'Die Folge muss nach der liegen, die der Beitrag schon voraussetzt.',
+      );
+    if (!(await this.spoilers.assertMarks([spoiler])))
+      throw new BadRequestException('Diese Folge gibt es bei der Serie nicht.');
+    return {
+      spoilerMediaId: spoiler.mediaId,
+      spoilerSeason: spoiler.until.season,
+      spoilerEpisode: spoiler.until.episode,
+    };
+  }
+
+  /**
+   * Per comment the viewer has not reached: the requirement to show instead of its text. A
+   * comment inherits the requirements of every comment above it. Authors always see their own
+   * comments; `reveal` lists comments the viewer asked to see anyway.
+   */
+  async commentGates(
+    row: PostRow,
+    comments: (CommentMarkRow & { authorId: string | null })[],
+    viewerId: string | null,
+    reveal: Set<string>,
+  ) {
+    const marks = inheritedMarks(comments);
+    const gates = new Map<string, SpoilerGate>();
+    if (!marks.size) return gates;
+    const series = this.threadSeries(row);
+    // A series may have left the thread's references after the comment was written.
+    const missing = [...new Set([...marks.values()].flat().map((mark) => mark.mediaId))].filter(
+      (id) => !series.has(id),
+    );
+    if (missing.length)
+      for (const media of await this.db.media.findMany({
+        where: { id: { in: missing } },
+        select: { id: true, title: true, posterPath: true },
+      }))
+        series.set(media.id, { media, until: null });
+    const pending: { commentId: string; media: SpoilerGate['media']; until: EpisodeMark }[] = [];
+    for (const comment of comments) {
+      if (reveal.has(comment.id) || (viewerId && comment.authorId === viewerId)) continue;
+      for (const mark of marks.get(comment.id) ?? []) {
+        const media = series.get(mark.mediaId)?.media;
+        if (media) pending.push({ commentId: comment.id, media, until: mark.until });
+      }
+    }
+    const result = await this.spoilers.evaluate(viewerId, pending);
+    pending.forEach((item, index) => {
+      const gate = result[index];
+      if (gate && !gates.has(item.commentId)) gates.set(item.commentId, gate);
     });
     return gates;
   }

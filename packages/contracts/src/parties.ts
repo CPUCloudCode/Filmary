@@ -10,6 +10,10 @@ import type { MediaCard, UserRef } from './index.js';
  */
 export const PARTY_GUESTS_MAX = 20;
 export const PARTY_OPTIONS_MAX = 6;
+/** A poll may grow to this many dates when guests add their own. */
+export const PARTY_POLL_MAX = 10;
+/** Dates one guest may add to a poll. */
+export const PARTY_GUEST_OPTIONS_MAX = 2;
 /** People without an account who may answer via link per invitation. */
 export const PARTY_INVITEES_MAX = 30;
 export const PARTY_MAILS_MAX = 10;
@@ -47,7 +51,12 @@ export type PartyVote = z.infer<typeof vote>;
 /** Votes per poll option; options not mentioned keep their vote. */
 const votes = z
   .record(z.uuid(), vote)
-  .refine((value) => Object.keys(value).length <= PARTY_OPTIONS_MAX, 'Zu viele Termine.');
+  .refine((value) => Object.keys(value).length <= PARTY_POLL_MAX, 'Zu viele Termine.');
+/** An IANA time zone name from the browser (validated on the server). */
+const timezone = z
+  .string()
+  .max(64)
+  .regex(/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/);
 export const partyInput = z
   .object({
     mediaId: z.uuid(),
@@ -62,6 +71,10 @@ export const partyInput = z
     guestNames: guestNames.default([]),
     /** Creates the shared link right away, so nobody needs to be picked yet. */
     link: z.boolean().default(false),
+    /** Date polls: guests may add up to two dates each. */
+    guestOptions: z.boolean().default(false),
+    /** Planned from a watch circle: its members may be invited without being friends. */
+    circleId: z.uuid().optional(),
   })
   .strict()
   .refine(
@@ -84,7 +97,21 @@ export const partyUpdateInput = z
     guestNames: guestNames.optional(),
     /** Replaces the poll options of an invitation without a date (votes on kept dates stay);
      *  an empty list ends the poll without a date. */
-    options: z.union([z.tuple([]), options]).optional(),
+    options: z
+      .union([
+        z.tuple([]),
+        // Keeping dates guests added may take a poll past the host's six.
+        z
+          .array(startsAt)
+          .min(2)
+          .max(PARTY_POLL_MAX)
+          .refine(
+            (list) => new Set(list.map((value) => Date.parse(value))).size === list.length,
+            'Jeder Termin nur einmal.',
+          ),
+      ])
+      .optional(),
+    guestOptions: z.boolean().optional(),
     /** Shared link: switch on, make a new one (the old stops working) or switch off. */
     link: z.enum(['on', 'renew', 'off']).optional(),
     /** Link guests to take off the list. */
@@ -99,11 +126,16 @@ export const partyResponseInput = z
     response: z.enum(partyResponses).optional(),
     proposedAt: startsAt.nullable().optional(),
     votes: votes.optional(),
+    /** A further poll date, when the host allows it; the guest votes yes for it. */
+    addOption: startsAt.optional(),
   })
   .strict()
   .refine(
     (value) =>
-      value.response !== undefined || value.proposedAt !== undefined || value.votes !== undefined,
+      value.response !== undefined ||
+      value.proposedAt !== undefined ||
+      value.votes !== undefined ||
+      value.addOption !== undefined,
     'Keine Antwort angegeben.',
   );
 /** Host: personal links by e-mail; addresses are used for sending only and never stored. */
@@ -124,13 +156,39 @@ export const inviteAnswerInput = z
     response: z.enum(partyResponses).optional(),
     proposedAt: startsAt.nullable().optional(),
     votes: votes.optional(),
+    addOption: startsAt.optional(),
+    /**
+     * Reminders and changes by e-mail: an address asks for a confirmation mail first, null
+     * stops the mails. Only on a personal link (or with the first answer on the shared link).
+     */
+    email: z.email().max(254).nullable().optional(),
+    /** The guest's time zone, for the dates in those mails. */
+    timezone: timezone.optional(),
   })
   .strict()
   .refine(
     (value) =>
-      value.response !== undefined || value.proposedAt !== undefined || value.votes !== undefined,
+      value.response !== undefined ||
+      value.proposedAt !== undefined ||
+      value.votes !== undefined ||
+      value.addOption !== undefined ||
+      value.email !== undefined,
     'Keine Antwort angegeben.',
   );
+/** Confirming or stopping a link guest's mails with the signed link from such a mail. */
+export const inviteMailActionInput = z
+  .object({
+    invitee: z.uuid(),
+    token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+    action: z.enum(['confirm', 'stop']),
+  })
+  .strict();
+export interface InviteMailActionResult {
+  action: 'confirm' | 'stop';
+  /** False when the link is outdated (address changed, night over); nothing happened. */
+  ok: boolean;
+  title: string | null;
+}
 export const partyListInput = z
   .object({
     /** upcoming: open suggestions and dates from a few hours ago on; past: older dates. */
@@ -151,6 +209,8 @@ export interface WatchPartyOptionItem {
   /** Own vote as a guest; null for the host or when not voted yet. */
   mine: PartyVote | null;
   votes: { name: string; avatarUrl: string | null; response: PartyVote }[];
+  /** Name of the guest who added this date; null for the host's dates. */
+  addedBy: string | null;
 }
 /** Someone without an account who answered via a link or was invited by e-mail. */
 export interface WatchPartyInviteeItem {
@@ -186,6 +246,12 @@ export interface WatchPartyItem {
   inviteUrl: string | null;
   /** Host only: personal links can be sent by e-mail (mail delivery configured). */
   canMail: boolean;
+  /** Guests may add dates to the poll. */
+  guestOptions: boolean;
+  /** Whether the viewer may still add a date to the poll. */
+  canAddOption: boolean;
+  /** The host's time zone, to show the host's local time next to the viewer's. */
+  hostTimezone: string;
 }
 /** What a link shows: no names of other guests, only how many answered what. */
 export interface PartyInviteView {
@@ -199,13 +265,31 @@ export interface PartyInviteView {
   /** Over (started more than a few hours ago): answers are closed. */
   past: boolean;
   counts: Record<PartyResponse, number>;
-  options: { id: string; startsAt: string; yes: number; maybe: number; no: number }[];
+  options: {
+    id: string;
+    startsAt: string;
+    yes: number;
+    maybe: number;
+    no: number;
+    /** Added by a guest rather than the host. */
+    byGuest: boolean;
+  }[];
+  /** Guests may add dates to the poll. */
+  guestOptions: boolean;
+  /** Whether this link guest may still add a date (or a first answer may bring one). */
+  canAddOption: boolean;
+  /** The host's time zone, shown next to the visitor's own when they differ. */
+  hostTimezone: string;
+  /** Reminders and changes by e-mail can be requested (mail delivery configured). */
+  canMail: boolean;
   /** The own answer on a personal link; null on the shared link. */
   me: {
     name: string;
     response: PartyResponse;
     proposedAt: string | null;
     votes: Record<string, PartyVote>;
+    /** Masked address for reminders and changes; `confirmed` once the link in the mail was used. */
+    email: { address: string; confirmed: boolean } | null;
   } | null;
   /** Signed-in visitors who are the host or an invited friend see it in the app instead. */
   viewer: 'HOST' | 'GUEST' | null;

@@ -353,3 +353,211 @@ test(
     }
   },
 );
+
+test(
+  'comments name a later spoiler episode; replies inherit it',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(240000);
+    const author = await member(browser, request);
+    const viewer = await member(browser, request);
+    const errors: string[] = [];
+    viewer.page.on('pageerror', (error) => errors.push(error.message));
+    try {
+      await publishFixtureProfile(author);
+      const show = await author.page.request
+        .get('/api/catalog/resolve/TV/1396')
+        .then((r) => r.json());
+      const movie = await author.page.request
+        .get('/api/catalog/resolve/MOVIE/550')
+        .then((r) => r.json());
+      const seasonOne = await author.page.request
+        .get('/api/catalog/' + show.id + '/seasons/1')
+        .then((r) => r.json());
+      const episodes = seasonOne.episodes as { id: string; number: number }[];
+      const byNumber = (n: number) => episodes.find((episode) => episode.number === n)!.id;
+      expect(
+        (
+          await viewer.page.request.post('/api/tracking/' + show.id + '/episodes', {
+            headers: viewer.headers,
+            data: {
+              episodeIds: [1, 2, 3].map(byNumber),
+              watched: true,
+              idempotencyKey: randomUUID(),
+            },
+          })
+        ).ok(),
+      ).toBeTruthy();
+
+      const slug = 'e2e_' + randomBytes(4).toString('hex');
+      expect(
+        (
+          await author.page.request.post('/api/community/channels', {
+            headers: author.headers,
+            data: { slug, name: 'Kommentar-Spoiler' },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const post = await author.page.request
+        .post('/api/community/posts', {
+          headers: author.headers,
+          data: {
+            community: slug,
+            title: 'Staffel 1 gemeinsam schauen',
+            body: 'Hier reden wir Folge für Folge.',
+            references: [
+              { kind: 'media', id: show.id, until: { season: 1, episode: 2 } },
+              { kind: 'media', id: movie.id },
+            ],
+          },
+        })
+        .then((r) => r.json());
+      const comment = (data: Record<string, unknown>) =>
+        author.page.request.post('/api/community/posts/' + post.id + '/comments', {
+          headers: author.headers,
+          data,
+        });
+      // The mark must be a later, existing episode of a series the thread is about.
+      for (const spoiler of [
+        { mediaId: show.id, until: { season: 1, episode: 2 } },
+        { mediaId: show.id, until: { season: 1, episode: 99 } },
+        { mediaId: movie.id, until: { season: 1, episode: 5 } },
+        { mediaId: randomUUID(), until: { season: 1, episode: 5 } },
+      ])
+        expect((await comment({ body: 'Nein', spoiler })).status()).toBe(400);
+      const secret = 'Wendung-' + randomBytes(3).toString('hex');
+      const marked = await comment({
+        body: 'In Folge 5 ' + secret,
+        spoiler: { mediaId: show.id, until: { season: 1, episode: 5 } },
+      }).then((r) => r.json());
+      expect(marked.spoilerMark).toMatchObject({
+        media: { id: show.id },
+        until: { season: 1, episode: 5 },
+      });
+      const replySecret = 'Antwort-' + randomBytes(3).toString('hex');
+      const reply = await comment({ body: 'Genau, ' + replySecret, parentId: marked.id }).then(
+        (r) => r.json(),
+      );
+      const open = await comment({ body: 'Folge 2 war schön.' }).then((r) => r.json());
+
+      // The viewer is at S01E03: the marked comment and its reply stay withheld.
+      const listText = await viewer.page.request
+        .get('/api/community/posts/' + post.id + '/comments')
+        .then((r) => r.text());
+      expect(listText).not.toContain(secret);
+      expect(listText).not.toContain(replySecret);
+      const list = JSON.parse(listText).items as {
+        id: string;
+        body: string;
+        withheld: { until: unknown; progress: unknown } | null;
+      }[];
+      const find = (items: typeof list, id: string) => items.find((item) => item.id === id)!;
+      expect(find(list, marked.id).withheld).toMatchObject({
+        until: { season: 1, episode: 5 },
+        progress: { season: 1, episode: 3 },
+      });
+      expect(find(list, reply.id).withheld).toMatchObject({ until: { season: 1, episode: 5 } });
+      expect(find(list, open.id)).toMatchObject({ withheld: null, body: 'Folge 2 war schön.' });
+      // The author always sees their own text.
+      const own = await author.page.request
+        .get('/api/community/posts/' + post.id + '/comments')
+        .then((r) => r.json());
+      expect(find(own.items, marked.id).body).toContain(secret);
+
+      // Revealing one comment on purpose does not reveal its replies.
+      const revealed = await viewer.page.request
+        .get('/api/community/posts/' + post.id + '/comments?revealComments=' + marked.id)
+        .then((r) => r.json());
+      expect(find(revealed.items, marked.id).body).toContain(secret);
+      expect(find(revealed.items, reply.id).body).toBe('');
+
+      await viewer.page.goto('/community/c/' + slug + '/' + post.id);
+      const wall = viewer.page.locator('#comment-' + marked.id + ' .spoiler-wall').first();
+      await expect(wall).toContainText('Setzt S01E05 von');
+      await expect(viewer.page.locator('.comment-tree')).not.toContainText(secret);
+      await expect(viewer.page.locator('.comment-tree')).toContainText('Folge 2 war schön.');
+      await viewer.page.screenshot({ path: 'test-results/spoiler-comment-wall.png' });
+      await wall.getByRole('button', { name: 'Trotzdem anzeigen' }).click();
+      await expect(viewer.page.locator('#comment-' + marked.id)).toContainText(secret);
+      await expect(viewer.page.locator('.comment-tree')).not.toContainText(replySecret);
+
+      // Composer: the option lists the thread's series only.
+      await viewer.page.getByRole('button', { name: 'Spoiler-Folge angeben' }).first().click();
+      await expect(viewer.page.getByText('Der Beitrag setzt schon S01E02 voraus.')).toBeVisible();
+      await viewer.page.screenshot({ path: 'test-results/spoiler-comment-composer.png' });
+
+      // Once the viewer reaches the episode, everything opens.
+      expect(
+        (
+          await viewer.page.request.post('/api/tracking/' + show.id + '/episodes', {
+            headers: viewer.headers,
+            data: { episodeIds: [4, 5].map(byNumber), watched: true, idempotencyKey: randomUUID() },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const later = await viewer.page.request
+        .get('/api/community/posts/' + post.id + '/comments')
+        .then((r) => r.json());
+      expect(find(later.items, reply.id)).toMatchObject({ withheld: null });
+      expect(find(later.items, reply.id).body).toContain(replySecret);
+
+      // Series reviews: comments may presuppose more than the review itself.
+      const review = await author.page.request
+        .put('/api/reviews/mine/' + show.id, {
+          headers: author.headers,
+          data: {
+            title: 'Staffel eins',
+            body: 'Eine Staffel, die langsam beginnt und dann alles umwirft. '.repeat(3),
+            published: true,
+            visibility: 'PUBLIC',
+            spoilerUntil: { season: 1, episode: 1 },
+          },
+        })
+        .then((r) => r.json());
+      const reviewComment = (data: Record<string, unknown>) =>
+        author.page.request.post('/api/reviews/' + review.id + '/comments', {
+          headers: author.headers,
+          data,
+        });
+      expect(
+        (
+          await reviewComment({ body: 'Zu früh', spoilerUntil: { season: 1, episode: 1 } })
+        ).status(),
+      ).toBe(400);
+      const reviewSecret = 'Finale-' + randomBytes(3).toString('hex');
+      const late = await reviewComment({
+        body: 'Und am Ende ' + reviewSecret,
+        spoilerUntil: { season: 1, episode: 7 },
+      }).then((r) => r.json());
+      const reviewText = await viewer.page.request
+        .get('/api/reviews/' + review.id + '/comments')
+        .then((r) => r.text());
+      expect(reviewText).not.toContain(reviewSecret);
+      const reviewItem = JSON.parse(reviewText).items.find(
+        (item: { id: string }) => item.id === late.id,
+      );
+      expect(reviewItem).toMatchObject({
+        body: '',
+        spoilerUntil: { season: 1, episode: 7 },
+        withheld: { until: { season: 1, episode: 7 }, progress: { season: 1, episode: 5 } },
+      });
+      const reviewRevealed = await viewer.page.request
+        .get('/api/reviews/' + review.id + '/comments?revealComments=' + late.id)
+        .then((r) => r.json());
+      expect(reviewRevealed.items[0].body).toContain(reviewSecret);
+
+      await viewer.page.goto('/reviews/' + review.id);
+      const reviewWall = viewer.page.locator('#comment-' + late.id + ' .spoiler-wall');
+      await expect(reviewWall).toContainText('Setzt S01E07 von');
+      await expect(viewer.page.locator('#main')).not.toContainText(reviewSecret);
+      await reviewWall.scrollIntoViewIfNeeded();
+      await viewer.page.screenshot({ path: 'test-results/spoiler-review-comment.png' });
+      await reviewWall.getByRole('button', { name: 'Trotzdem anzeigen' }).click();
+      await expect(viewer.page.locator('#comment-' + late.id)).toContainText(reviewSecret);
+      expect(errors).toEqual([]);
+    } finally {
+      await author.context.close();
+      await viewer.context.close();
+    }
+  },
+);

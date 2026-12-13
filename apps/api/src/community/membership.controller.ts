@@ -413,6 +413,7 @@ export class MembershipController {
         },
       });
     });
+    await this.notifications.banNotice(user.id, channel.id, 'BANNED', until, reason ?? '');
   }
   /** Lifts a ban early; the person may join (or ask to join) again. */
   @Delete('channels/:slug/bans/:username')
@@ -428,9 +429,13 @@ export class MembershipController {
       throw new ForbiddenException('Nur Moderation kann Ausschlüsse aufheben.');
     const user = await this.db.user.findUnique({ where: { username }, select: { id: true } });
     if (!user) throw new NotFoundException('Diese Person gibt es nicht.');
+    const active = await this.forum.activeBan(channel.id, user.id);
     const lifted = await this.db.communityBan.deleteMany({
       where: { communityId: channel.id, userId: user.id },
     });
+    // An expired ban already ended on its own; only lifting a running one is news.
+    if (lifted.count && active)
+      await this.notifications.banNotice(user.id, channel.id, 'LIFTED', null, '');
     if (lifted.count)
       await this.db.$transaction([
         this.db.auditEvent.create({

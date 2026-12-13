@@ -16,6 +16,7 @@ export * from './favorites-layout.js';
 import { favoritesLayoutInput, type FavoritesLayout } from './favorites-layout.js';
 export * from './spoilers.js';
 export * from './parties.js';
+export * from './circles.js';
 export * from './for-you.js';
 export * from './person-ratings.js';
 export * from './criteria.js';
@@ -104,6 +105,8 @@ export const reviewCommentInput = z
   .object({
     body: z.string().trim().min(1).max(2000),
     spoiler: z.boolean().default(false),
+    /** Series reviews: a later episode than the review presupposes; replies inherit it. */
+    spoilerUntil: episodeMark.nullable().default(null),
     parentId: z.uuid().nullable().optional(),
   })
   .strict();
@@ -146,6 +149,10 @@ export interface ReviewCommentItem {
   author: UserRef | null;
   body: string;
   spoiler: boolean;
+  /** Own episode requirement (series reviews), not the inherited ones. */
+  spoilerUntil: EpisodeMark | null;
+  /** Set when the viewer has not reached it (or one inherited): `body` is empty then. */
+  withheld: SpoilerGate | null;
   createdAt: string;
   updatedAt: string;
   isAuthor: boolean;
@@ -591,6 +598,8 @@ export const notificationTypes = [
   'SHARED',
   'WATCH_PARTY',
   'BOOK_PROPOSAL',
+  'COMMUNITY_BAN',
+  'WATCH_CIRCLE',
 ] as const;
 /** Types delivered in the app only (no e-mail). */
 export const appOnlyNotificationTypes: readonly NotificationType[] = [
@@ -602,6 +611,8 @@ export const appOnlyNotificationTypes: readonly NotificationType[] = [
   'COMMUNITY_ACCEPTED',
   'SHARED',
   'WATCH_PARTY',
+  'COMMUNITY_BAN',
+  'WATCH_CIRCLE',
 ];
 export type NotificationType = (typeof notificationTypes)[number];
 const notificationChannels = z.object({ app: z.boolean(), email: z.boolean() }).strict();
@@ -622,6 +633,8 @@ export const notificationSettings = z
     SHARED: notificationChannels,
     WATCH_PARTY: notificationChannels,
     BOOK_PROPOSAL: notificationChannels,
+    COMMUNITY_BAN: notificationChannels,
+    WATCH_CIRCLE: notificationChannels,
   })
   .strict();
 export const notificationChannelSettings = notificationChannels;
@@ -644,6 +657,8 @@ export const defaultNotificationSettings: NotificationSettings = {
   SHARED: { app: true, email: false },
   WATCH_PARTY: { app: true, email: false },
   BOOK_PROPOSAL: { app: true, email: false },
+  COMMUNITY_BAN: { app: true, email: false },
+  WATCH_CIRCLE: { app: true, email: false },
 };
 /** Sharing a title, a community or a profile with friends inside Filmary. */
 export const shareKinds = ['media', 'community', 'user'] as const;
@@ -727,14 +742,20 @@ export interface NotificationItem {
   digest: { episodes: number; series: number } | null;
   /** ACTIVITY_REACTION: people who reacted (bundled while unread); `actor` is the latest. */
   reactions: number | null;
-  /** COMMUNITY_REQUEST / COMMUNITY_ACCEPTED: the community. */
+  /** COMMUNITY_REQUEST / COMMUNITY_ACCEPTED / COMMUNITY_BAN: the community. */
   community: { slug: string; name: string } | null;
+  /**
+   * COMMUNITY_BAN: the recipient was banned (`until` null = permanently) or the ban was lifted
+   * early. Moderation stays anonymous here, as on the community page.
+   */
+  ban: { event: 'BANNED' | 'LIFTED'; until: string | null; reason: string } | null;
   /** SHARED: what was shared, where it lives and the sender's note. */
   shared: { kind: ShareKind; title: string; href: string; message: string } | null;
   /** WATCH_PARTY: the watch night (`media` is its title) and what happened. */
   party: {
     id: string;
-    event: 'INVITE' | 'RESPONSE' | 'CHANGED' | 'CANCELLED' | 'REMINDER' | 'PROPOSAL' | 'VOTE';
+    event:
+      'INVITE' | 'RESPONSE' | 'CHANGED' | 'CANCELLED' | 'REMINDER' | 'PROPOSAL' | 'VOTE' | 'OPTION';
     response: 'YES' | 'MAYBE' | 'NO' | null;
     /** Null for an invitation without a date yet. */
     startsAt: string | null;
@@ -750,6 +771,8 @@ export interface NotificationItem {
     title: string;
     event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED';
   } | null;
+  /** WATCH_CIRCLE: an invitation to a circle, or someone accepted one. */
+  circle: { id: string; name: string; event: 'INVITE' | 'JOINED' } | null;
 }
 export interface NotificationPage {
   items: NotificationItem[];
@@ -784,6 +807,12 @@ export interface CustomListSummary {
   covers: (string | null)[];
   updatedAt: string;
 }
+/** A list in the public list search, with its owner. */
+export interface PublicListHit {
+  list: CustomListSummary;
+  owner: UserRef;
+}
+export const PUBLIC_LIST_RESULTS = 30;
 export interface CustomListItem {
   media: MediaCard;
   addedAt: string;
@@ -1712,11 +1741,24 @@ export const postUpdateInput = z
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Keine Änderung angegeben.');
+/**
+ * A comment may presuppose a later episode than its thread, of a series the thread is about.
+ * Replies inherit it. Null (or left out on create) means no own requirement.
+ */
+export const forumCommentSpoiler = z
+  .object({ mediaId: z.uuid(), until: episodeMark })
+  .strict()
+  .nullable();
 export const forumCommentInput = z
-  .object({ body: z.string().trim().min(1).max(10000), parentId: z.uuid().optional() })
+  .object({
+    body: z.string().trim().min(1).max(10000),
+    parentId: z.uuid().optional(),
+    spoiler: forumCommentSpoiler.optional(),
+  })
   .strict();
+/** `spoiler` left out keeps the current requirement. */
 export const forumCommentUpdateInput = z
-  .object({ body: z.string().trim().min(1).max(10000) })
+  .object({ body: z.string().trim().min(1).max(10000), spoiler: forumCommentSpoiler.optional() })
   .strict();
 export const forumVoteInput = z
   .object({ value: z.union([z.literal(1), z.literal(0), z.literal(-1)]) })
@@ -1944,6 +1986,13 @@ export interface ForumComment {
   /** Written by the thread's author. */
   byPoster: boolean;
   canEdit: boolean;
+  /** The comment's own episode requirement (not the inherited ones). */
+  spoilerMark: { media: { id: string; title: string }; until: EpisodeMark } | null;
+  /**
+   * Set when the viewer has not reached the episode the comment (or one it answers) presupposes:
+   * `body` is empty then until it is revealed with `revealComments`.
+   */
+  withheld: SpoilerGate | null;
 }
 export interface ForumCommentPage {
   items: ForumComment[];

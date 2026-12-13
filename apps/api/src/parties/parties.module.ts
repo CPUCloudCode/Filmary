@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   BadRequestException,
   Body,
@@ -25,13 +25,18 @@ import type { Request, Response } from 'express';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import {
+  PARTY_GUEST_OPTIONS_MAX,
   PARTY_INVITEES_MAX,
+  PARTY_POLL_MAX,
   inviteAnswerInput,
+  inviteMailActionInput,
+  isLocale,
   partyInput,
   partyListInput,
   partyMailInput,
   partyResponseInput,
   partyUpdateInput,
+  type InviteMailActionResult,
   type Locale,
   type PartyInviteView,
   type PartyResponse,
@@ -40,36 +45,76 @@ import {
   type WatchPartyPage,
 } from '@filmary/contracts';
 import { mediaCard, mediaInclude } from '@filmary/metadata';
-import { CACHE, DB, ENV, type Environment, type PrismaClient } from '../platform.js';
+import {
+  CACHE,
+  DB,
+  ENV,
+  LOG,
+  type Environment,
+  type Logger,
+  type PrismaClient,
+} from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
-import { AuthService } from '../auth/auth.service.js';
+import { AuthService, decrypt, encrypt } from '../auth/auth.service.js';
 import { SessionlessWrite } from '../auth/session-write.guard.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { buildCalendar, icalLabels } from '../calendar/ical.js';
 import { requestLanguage, requestLocale } from '../i18n.js';
-import { renderPartyInviteMail } from '../notifications/mail.js';
+import {
+  maskEmail,
+  renderPartyGuestMail,
+  renderPartyInviteMail,
+  type GuestMailKind,
+} from '../notifications/mail.js';
 import {
   NotificationsModule,
   NotificationsService,
   settingsOf,
 } from '../notifications/notifications.module.js';
-import { friendshipKey, refSelect, toRef } from '../users/access.js';
+import { friendIdsAmong, refSelect, toRef } from '../users/access.js';
 import { assertCanPublish } from '../users/sanctions.js';
 
 /** A party stays "upcoming" for a few hours after it started. */
 const RUNNING_MS = 4 * 3600_000;
 const AHEAD_MS = 365 * 86_400_000;
-type PartyEvent = 'INVITE' | 'RESPONSE' | 'CHANGED' | 'CANCELLED' | 'PROPOSAL' | 'VOTE';
+type PartyEvent = 'INVITE' | 'RESPONSE' | 'CHANGED' | 'CANCELLED' | 'PROPOSAL' | 'VOTE' | 'OPTION';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const newToken = () => randomBytes(32).toString('base64url');
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 /** New answers on a shared link per address and hour; personal e-mail links per host and day. */
 const LINK_ANSWERS_PER_HOUR = 10;
 const MAILS_PER_DAY = 30;
+/** Link guests' own mails: confirmations per address and hour, per recipient and day. */
+const GUEST_CONFIRMS_PER_HOUR = 5;
+const GUEST_CONFIRMS_PER_ADDRESS = 3;
+/** Link guests' reminder goes out an hour before; later than that it is not queued. */
+const REMINDER_LEAD_MS = 3600_000;
+const FALLBACK_ZONE = 'Europe/Berlin';
+/** An IANA zone the runtime knows, or null. */
+function knownZone(value: string | undefined | null) {
+  if (!value) return null;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return value;
+  } catch {
+    return null;
+  }
+}
+function formatStart(date: Date, locale: Locale, timeZone: string) {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+    timeZoneName: 'short',
+  }).format(date);
+}
 
 const partyInclude = (language: string) =>
   ({
-    host: { select: refSelect },
+    host: { select: { ...refSelect, timezone: true } },
     media: { include: mediaInclude(language) },
     guests: {
       orderBy: { userId: 'asc' as const },
@@ -99,6 +144,8 @@ type Answerable = {
   proposedAt: Date | null;
   votes: unknown;
 };
+type PartyRow = Awaited<ReturnType<PartiesService['load']>>;
+type InviteeRow = PartyRow['invitees'][number];
 type AnswerInput = {
   response?: PartyResponse;
   proposedAt?: string | null;
@@ -118,6 +165,7 @@ export class PartiesService {
     @Inject(ENV) private readonly env: Environment,
     @Inject(CatalogService) private readonly catalog: CatalogService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
+    @Inject(LOG) private readonly log: Logger,
   ) {}
 
   private startsAt(value: string) {
@@ -144,34 +192,35 @@ export class PartiesService {
     );
   }
   /** Accepted, unblocked friends among the usernames. */
-  private async friends(hostId: string, usernames: string[]) {
-    if (!usernames.length) return [];
-    const users = await this.db.user.findMany({
-      where: { username: { in: usernames }, id: { not: hostId } },
-      select: { id: true },
+  private friends(hostId: string, usernames: string[]) {
+    return friendIdsAmong(this.db, hostId, usernames);
+  }
+  /**
+   * Joined members of the host's watch circle among the usernames, without people the host
+   * blocks or is blocked by. The host must be a joined member.
+   */
+  private async circleGuests(hostId: string, circleId: string, usernames: string[]) {
+    const members = await this.db.watchCircleMember.findMany({
+      where: { circleId, joinedAt: { not: null } },
+      select: { userId: true, user: { select: { username: true } } },
     });
-    const ids = users.map((user) => user.id);
-    const [friendships, blocks] = await Promise.all([
-      this.db.friendship.findMany({
-        where: {
-          pairKey: { in: ids.map((id) => friendshipKey(hostId, id)) },
-          acceptedAt: { not: null },
-        },
-        select: { pairKey: true },
-      }),
-      this.db.block.findMany({
-        where: {
-          OR: [
-            { blockerId: hostId, blockedId: { in: ids } },
-            { blockedId: hostId, blockerId: { in: ids } },
-          ],
-        },
-        select: { blockerId: true, blockedId: true },
-      }),
-    ]);
-    const accepted = new Set(friendships.map((row) => row.pairKey));
+    if (!members.some((member) => member.userId === hostId))
+      throw new NotFoundException('Watch Circle nicht gefunden.');
+    const wanted = members
+      .filter((member) => member.userId !== hostId && usernames.includes(member.user.username))
+      .map((member) => member.userId);
+    if (!wanted.length) return [];
+    const blocks = await this.db.block.findMany({
+      where: {
+        OR: [
+          { blockerId: hostId, blockedId: { in: wanted } },
+          { blockedId: hostId, blockerId: { in: wanted } },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    });
     const blocked = new Set(blocks.flatMap((row) => [row.blockerId, row.blockedId]));
-    return ids.filter((id) => accepted.has(friendshipKey(hostId, id)) && !blocked.has(id));
+    return wanted.filter((id) => !blocked.has(id));
   }
   /** In-app notices for the given people, respecting their WATCH_PARTY setting. */
   private async notify(
@@ -280,6 +329,13 @@ export class PartiesService {
             id: option.id,
             startsAt: option.startsAt.toISOString(),
             mine: ownVotes[option.id] ?? null,
+            addedBy: option.addedByUserId
+              ? (guests.find((guest) => guest.userId === option.addedByUserId)?.user.displayName ??
+                null)
+              : option.addedByInviteeId
+                ? (party.invitees.find((invitee) => invitee.id === option.addedByInviteeId)?.name ??
+                  null)
+                : null,
             votes: [
               ...guests.flatMap((guest) => {
                 const response = votesOf(guest.votes, optionIds)[option.id];
@@ -305,11 +361,169 @@ export class PartiesService {
               ? this.env.APP_ORIGIN + '/invite/' + party.inviteToken
               : null,
           canMail: isHost && this.notifications.mailAvailable,
+          guestOptions: party.guestOptions,
+          canAddOption:
+            !!own &&
+            this.canAddOption(
+              party,
+              party.options.filter((option) => option.addedByUserId === viewerId).length,
+            ),
+          hostTimezone: knownZone(party.host.timezone) ?? FALLBACK_ZONE,
         };
       });
   }
   private visibleTo(party: { hostId: string; guests: { userId: string }[] }, viewerId: string) {
     return party.hostId === viewerId || party.guests.some((guest) => guest.userId === viewerId);
+  }
+  /** Whether a guest who added `added` dates may add another one to the poll. */
+  private canAddOption(party: PartyRow, added: number) {
+    return (
+      party.guestOptions &&
+      !party.cancelledAt &&
+      !party.startsAt &&
+      party.options.length > 0 &&
+      party.options.length < PARTY_POLL_MAX &&
+      added < PARTY_GUEST_OPTIONS_MAX
+    );
+  }
+  /** A guest's own poll date, checked and given an id; the guest votes yes for it. */
+  private newOption(party: PartyRow, added: number, value: string | undefined) {
+    if (value === undefined) return null;
+    if (!party.guestOptions || party.startsAt || !party.options.length || party.cancelledAt)
+      throw new BadRequestException(
+        'In dieser Umfrage legt nur die einladende Person Termine fest.',
+      );
+    if (party.options.length >= PARTY_POLL_MAX)
+      throw new BadRequestException('In der Umfrage ist kein Platz für weitere Termine.');
+    if (added >= PARTY_GUEST_OPTIONS_MAX)
+      throw new BadRequestException('Du hast schon zwei Termine vorgeschlagen.');
+    const date = this.startsAt(value);
+    if (party.options.some((option) => option.startsAt.getTime() === date.getTime()))
+      throw new BadRequestException('Diesen Termin gibt es schon in der Umfrage.');
+    return { id: randomUUID(), startsAt: date };
+  }
+  /** Answers with a guest's new date folded in: it joins the poll and gets their yes. */
+  private withOption<T extends AnswerInput>(
+    party: PartyRow,
+    input: T,
+    option: { id: string; startsAt: Date } | null,
+  ) {
+    if (!option) return { poll: party, input };
+    return {
+      poll: { ...party, options: [...party.options, option] },
+      input: { ...input, votes: { ...input.votes, [option.id]: 'YES' as const } },
+    };
+  }
+  /** Signs a link guest's confirm/stop link; tied to the address, so a new address voids it. */
+  private mailSignature(action: 'confirm' | 'stop', inviteeId: string, email: string) {
+    return createHmac('sha256', Buffer.from(this.env.SESSION_ENCRYPTION_KEY, 'hex'))
+      .update(['party-guest-mail', action, inviteeId, email.toLowerCase()].join('\0'))
+      .digest('base64url');
+  }
+  private mailLink(action: 'confirm' | 'stop', inviteeId: string, email: string) {
+    return (
+      this.env.APP_ORIGIN +
+      '/invite/mail?i=' +
+      inviteeId +
+      '&t=' +
+      this.mailSignature(action, inviteeId, email) +
+      '&a=' +
+      action
+    );
+  }
+  /**
+   * Queues a mail a link guest asked for. The worker checks again on delivery that the address
+   * is unchanged and the mail still applies. Never throws: the host's change stands regardless.
+   */
+  private async guestMail(
+    party: PartyRow,
+    invitee: Pick<InviteeRow, 'id' | 'email' | 'emailLink' | 'emailLocale' | 'timezone'>,
+    kind: GuestMailKind,
+  ) {
+    if (!this.notifications.mailAvailable || !invitee.email || !invitee.emailLink) return;
+    try {
+      const locale = isLocale(invitee.emailLocale) ? invitee.emailLocale : 'de';
+      const zone = knownZone(invitee.timezone) ?? knownZone(party.host.timezone) ?? FALLBACK_ZONE;
+      const start = party.startsAt;
+      if (kind === 'REMINDER' && !start) return;
+      const delay = start ? start.getTime() - REMINDER_LEAD_MS - Date.now() : 0;
+      if (kind === 'REMINDER' && delay < 5 * 60_000) return;
+      const place = party.location ? ' · ' + party.location : '';
+      const job = {
+        ...renderPartyGuestMail({
+          to: invitee.email,
+          locale,
+          kind,
+          host: party.host.displayName,
+          title: party.media.translations?.[0]?.title || party.media.title,
+          // The confirmation goes to an address someone typed in: no free text of the host.
+          when: start && kind !== 'CONFIRM' ? formatStart(start, locale, zone) + place : null,
+          poll: party.options.length > 0,
+          link:
+            kind === 'CONFIRM'
+              ? this.mailLink('confirm', invitee.id, invitee.email)
+              : this.env.APP_ORIGIN +
+                '/invite/' +
+                decrypt(invitee.emailLink, this.env.SESSION_ENCRYPTION_KEY),
+          stop: this.mailLink('stop', invitee.id, invitee.email),
+        }),
+        inviteeId: invitee.id,
+        guestMail: { kind, startsAt: start?.toISOString() ?? null },
+      };
+      await this.notifications.queueGuestMail(
+        job,
+        kind === 'REMINDER' && start
+          ? { delay, jobId: 'party-guest-' + invitee.id + '-' + start.getTime(), replace: true }
+          : undefined,
+      );
+    } catch (error) {
+      this.log.warn(
+        { kind, errorType: error instanceof Error ? error.name : 'unknown' },
+        'Guest mail not queued',
+      );
+    }
+  }
+  /**
+   * Mails to every link guest with a confirmed address: changes and cancellations to those who
+   * have not declined, a (new) reminder to all of them; the worker drops it if they declined.
+   */
+  private async mailGuests(party: PartyRow, kind: 'CHANGED' | 'CANCELLED') {
+    for (const invitee of party.invitees) {
+      if (!invitee.email || !invitee.emailConfirmedAt) continue;
+      if (invitee.response !== 'NO') await this.guestMail(party, invitee, kind);
+      if (kind === 'CHANGED' && party.startsAt) await this.guestMail(party, invitee, 'REMINDER');
+    }
+  }
+  /** The address columns for a link guest asking for mails (null: no more mails). */
+  private emailColumns(
+    email: string | null,
+    personalToken: string,
+    locale: Locale,
+    timezone: string | undefined,
+  ) {
+    if (!email)
+      return {
+        email: null,
+        emailConfirmedAt: null,
+        emailLink: null,
+        emailLocale: null,
+        timezone: null,
+      };
+    return {
+      email,
+      emailConfirmedAt: null,
+      emailLocale: locale,
+      timezone: knownZone(timezone),
+      emailLink: encrypt(personalToken, this.env.SESSION_ENCRYPTION_KEY),
+    };
+  }
+  /** Limits confirmation mails per visitor and per address before one is sent. */
+  private async allowConfirmation(address: string, email: string) {
+    if ((await this.bump('party-guest-mail:' + address, 3600)) > GUEST_CONFIRMS_PER_HOUR)
+      throw new HttpException('Zu viele Anfragen. Bitte versuch es später noch einmal.', 429);
+    const key = createHash('sha256').update(email.toLowerCase()).digest('hex');
+    if ((await this.bump('party-guest-mail-to:' + key, 86_400)) > GUEST_CONFIRMS_PER_ADDRESS)
+      throw new HttpException('An diese Adresse ging heute schon eine Bestätigung.', 429);
   }
   /**
    * Applies an answer, a date suggestion and/or poll votes to a guest (with or without an
@@ -424,15 +638,22 @@ export class PartiesService {
           : 'Bitte wähle einen Titel und mindestens eine Person.',
       );
     await assertCanPublish(this.db, hostId);
-    const { mediaId, location, note, guests, guestNames, kind, link } = parsed.data;
+    const { mediaId, location, note, guests, guestNames, kind, link, guestOptions, circleId } =
+      parsed.data;
     const startsAt = parsed.data.startsAt ? this.startsAt(parsed.data.startsAt) : null;
     const options = (parsed.data.options ?? []).map((value) => this.startsAt(value));
     if (!(await this.db.media.findUnique({ where: { id: mediaId }, select: { id: true } })))
       throw new NotFoundException('Titel nicht gefunden.');
     if ((await this.bump('party:' + hostId, 86_400)) > 20)
       throw new HttpException('Du hast heute schon viele Watch-Abende geplant.', 429);
-    const ids = await this.friends(hostId, guests);
-    // Accounts can only be invited as friends; names and the shared link are always fine.
+    const ids = [
+      ...new Set([
+        ...(await this.friends(hostId, guests)),
+        ...(circleId ? await this.circleGuests(hostId, circleId, guests) : []),
+      ]),
+    ];
+    // Accounts can only be invited as friends (or fellow circle members); names and the shared
+    // link are always fine.
     if (!ids.length && !guestNames.length && !link)
       throw new BadRequestException('Einladen kannst du nur Freundinnen und Freunde.');
     const party = await this.db.watchParty.create({
@@ -445,6 +666,8 @@ export class PartiesService {
         location,
         note,
         inviteToken: link ? newToken() : null,
+        guestOptions,
+        circleId: circleId ?? null,
         guests: { create: ids.map((userId) => ({ userId })) },
         options: { create: options.map((date) => ({ startsAt: date })) },
       },
@@ -458,7 +681,7 @@ export class PartiesService {
     if (!parsed.success)
       throw new BadRequestException(
         parsed.error.issues.some((issue) => issue.path[0] === 'options')
-          ? 'Eine Terminumfrage braucht zwei bis sechs verschiedene Termine.'
+          ? 'Eine Terminumfrage braucht zwei bis zehn verschiedene Termine.'
           : 'Ungültige Änderung.',
       );
     const party = await this.load(id, language);
@@ -476,6 +699,7 @@ export class PartiesService {
       options,
       link,
       removeInvitees,
+      guestOptions,
     } = parsed.data;
     const nextStart =
       startsAt === undefined ? undefined : startsAt === null ? null : this.startsAt(startsAt);
@@ -483,7 +707,13 @@ export class PartiesService {
     if (options?.length && finalStart)
       throw new BadRequestException('Eine Terminumfrage gibt es nur ohne festen Termin.');
     const present = new Set(party.guests.map((guest) => guest.userId));
-    const added = (await this.friends(hostId, addGuests ?? [])).filter((id) => !present.has(id));
+    const addable = [
+      ...(await this.friends(hostId, addGuests ?? [])),
+      ...(party.circleId && addGuests?.length
+        ? await this.circleGuests(hostId, party.circleId, addGuests).catch(() => [])
+        : []),
+    ];
+    const added = [...new Set(addable)].filter((id) => !present.has(id));
     const removed = removeGuests?.length
       ? party.guests
           .filter((guest) => removeGuests.includes(guest.user.username))
@@ -545,6 +775,7 @@ export class PartiesService {
           ...(location !== undefined ? { location } : {}),
           ...(note !== undefined ? { note } : {}),
           ...(inviteToken !== undefined ? { inviteToken } : {}),
+          ...(guestOptions !== undefined ? { guestOptions } : {}),
         },
       }),
       ...(chosen
@@ -647,6 +878,8 @@ export class PartiesService {
         .filter((guest) => guest.response !== 'NO' && !removed.includes(guest.userId))
         .map((guest) => guest.userId);
       await this.notify(informed, hostId, party, 'CHANGED');
+      // Link guests who asked for mails hear it too, with the new state.
+      await this.mailGuests(await this.load(id, language), 'CHANGED');
     }
     await this.notify(added, hostId, party, 'INVITE');
     return this.get(hostId, id, language);
@@ -658,19 +891,37 @@ export class PartiesService {
     const guest = party.guests.find((row) => row.userId === userId);
     if (!guest) throw new NotFoundException('Watch-Abend nicht gefunden.');
     if (party.cancelledAt) throw new BadRequestException('Dieser Watch-Abend ist abgesagt.');
-    const result = this.answer(party, guest, parsed.data);
-    if (result.changed) {
-      await this.db.watchPartyGuest.update({
-        where: { partyId_userId: { partyId: id, userId } },
-        data: result.data,
-      });
-      if (result.event)
+    const { addOption, ...rest } = parsed.data;
+    const added = party.options.filter((option) => option.addedByUserId === userId).length;
+    const option = this.newOption(party, added, addOption);
+    const { poll, input } = this.withOption(party, rest, option);
+    const result = this.answer(poll, guest, input);
+    if (result.changed || option) {
+      await this.db.$transaction([
+        ...(option
+          ? [
+              this.db.watchPartyOption.create({
+                data: { ...option, partyId: id, addedByUserId: userId },
+              }),
+            ]
+          : []),
+        ...(result.changed
+          ? [
+              this.db.watchPartyGuest.update({
+                where: { partyId_userId: { partyId: id, userId } },
+                data: result.data,
+              }),
+            ]
+          : []),
+      ]);
+      const event = option ? 'OPTION' : result.event;
+      if (event)
         await this.notify(
           [party.hostId],
           userId,
           party,
-          result.event,
-          result.event === 'RESPONSE' ? result.response : undefined,
+          event,
+          event === 'RESPONSE' ? result.response : undefined,
         );
     }
     return this.get(userId, id, language);
@@ -687,6 +938,7 @@ export class PartiesService {
         party,
         'CANCELLED',
       );
+      await this.mailGuests(party, 'CANCELLED');
     }
     return this.get(hostId, id, language);
   }
@@ -725,15 +977,7 @@ export class PartiesService {
       select: { displayName: true, timezone: true },
     });
     const when = party.startsAt
-      ? new Intl.DateTimeFormat(locale, {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZone: host?.timezone || 'Europe/Berlin',
-          timeZoneName: 'short',
-        }).format(party.startsAt)
+      ? formatStart(party.startsAt, locale, knownZone(host?.timezone) ?? FALLBACK_ZONE)
       : null;
     const title = party.media.translations?.[0]?.title || party.media.title;
     for (const invite of invites) {
@@ -793,6 +1037,7 @@ export class PartiesService {
       if (response in counts) counts[response] += 1;
     }
     const host = toRef(party.host);
+    const past = !!party.startsAt && party.startsAt.getTime() < Date.now() - RUNNING_MS;
     return {
       media: mediaCard(party.media, names),
       host: { displayName: host.displayName, avatarUrl: host.avatarUrl },
@@ -801,7 +1046,7 @@ export class PartiesService {
       location: party.location,
       note: party.note,
       cancelled: !!party.cancelledAt,
-      past: !!party.startsAt && party.startsAt.getTime() < Date.now() - RUNNING_MS,
+      past,
       counts,
       options: party.options.map((option) => {
         const tally = { yes: 0, maybe: 0, no: 0 };
@@ -809,14 +1054,31 @@ export class PartiesService {
           const vote = votesOf(person.votes, optionIds)[option.id];
           if (vote) tally[vote.toLowerCase() as 'yes' | 'maybe' | 'no'] += 1;
         }
-        return { id: option.id, startsAt: option.startsAt.toISOString(), ...tally };
+        return {
+          id: option.id,
+          startsAt: option.startsAt.toISOString(),
+          ...tally,
+          byGuest: !!(option.addedByUserId || option.addedByInviteeId),
+        };
       }),
+      guestOptions: party.guestOptions,
+      canAddOption: this.canAddOption(
+        party,
+        invitee
+          ? party.options.filter((option) => option.addedByInviteeId === invitee.id).length
+          : 0,
+      ),
+      hostTimezone: knownZone(party.host.timezone) ?? FALLBACK_ZONE,
+      canMail: this.notifications.mailAvailable && !party.cancelledAt && !past,
       me: invitee
         ? {
             name: invitee.name,
             response: invitee.response as PartyResponse,
             proposedAt: invitee.proposedAt?.toISOString() ?? null,
             votes: votesOf(invitee.votes, optionIds),
+            email: invitee.email
+              ? { address: maskEmail(invitee.email) ?? '', confirmed: !!invitee.emailConfirmedAt }
+              : null,
           }
         : null,
       viewer: !viewerId
@@ -838,6 +1100,7 @@ export class PartiesService {
     address: string,
     viewerId: string | null,
     language: string,
+    locale: Locale,
   ): Promise<PartyInviteView> {
     const parsed = inviteAnswerInput.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Ungültige Antwort.');
@@ -845,45 +1108,144 @@ export class PartiesService {
     if (party.cancelledAt) throw new BadRequestException('Diese Einladung wurde abgesagt.');
     if (party.startsAt && party.startsAt.getTime() < Date.now() - RUNNING_MS)
       throw new BadRequestException('Diese Einladung ist vorbei.');
-    const { name, ...input } = parsed.data;
+    const { name, addOption, email, timezone, ...rest } = parsed.data;
+    if (email && !this.notifications.mailAvailable)
+      throw new ServiceUnavailableException(
+        'Der E-Mail-Versand ist auf diesem Server nicht eingerichtet.',
+      );
     if (!invitee) {
       if (!name) throw new BadRequestException('Bitte gib deinen Namen an.');
       if (party.invitees.length >= PARTY_INVITEES_MAX)
         throw new BadRequestException('Über diesen Link haben schon sehr viele geantwortet.');
       if ((await this.bump('party-link:' + address, 3600)) > LINK_ANSWERS_PER_HOUR)
         throw new HttpException('Zu viele Antworten. Bitte versuch es später noch einmal.', 429);
-      const result = this.answer(
-        party,
-        { response: 'PENDING', proposedAt: null, votes: {} },
-        input,
-      );
+      const option = this.newOption(party, 0, addOption);
+      const { poll, input } = this.withOption(party, rest, option);
+      const result = this.answer(poll, { response: 'PENDING', proposedAt: null, votes: {} }, input);
+      if (email) await this.allowConfirmation(address, email);
       const personal = newToken();
-      await this.db.watchPartyInvitee.create({
-        data: { partyId: party.id, name, tokenHash: hashToken(personal), ...result.data },
-      });
+      const id = randomUUID();
+      const mail = email ? this.emailColumns(email, personal, locale, timezone) : null;
+      await this.db.$transaction([
+        this.db.watchPartyInvitee.create({
+          data: {
+            id,
+            partyId: party.id,
+            name,
+            tokenHash: hashToken(personal),
+            ...result.data,
+            ...(mail ?? {}),
+          },
+        }),
+        ...(option
+          ? [
+              this.db.watchPartyOption.create({
+                data: { ...option, partyId: party.id, addedByInviteeId: id },
+              }),
+            ]
+          : []),
+      ]);
+      const event = option ? 'OPTION' : (result.event ?? 'RESPONSE');
       await this.notifyHostOfGuest(
         party,
-        result.event ?? 'RESPONSE',
+        event,
         name,
-        result.event === 'RESPONSE' ? result.response : undefined,
+        event === 'RESPONSE' ? result.response : undefined,
       );
+      if (mail) await this.guestMail(party, { id, ...mail }, 'CONFIRM');
       return { ...(await this.inviteView(personal, viewerId, language)), personalToken: personal };
     }
-    const result = this.answer(party, invitee, input);
+    const added = party.options.filter((row) => row.addedByInviteeId === invitee.id).length;
+    const option = this.newOption(party, added, addOption);
+    const { poll, input } = this.withOption(party, rest, option);
+    const result = this.answer(poll, invitee, input);
     const renamed = name !== undefined && name !== invitee.name;
-    if (result.changed || renamed)
-      await this.db.watchPartyInvitee.update({
-        where: { id: invitee.id },
-        data: { ...result.data, ...(renamed ? { name } : {}) },
-      });
-    if (result.event)
+    // A new address (or the same one, not confirmed yet) gets a confirmation mail; null stops.
+    const mailChange =
+      email === undefined
+        ? null
+        : email === null
+          ? invitee.email
+            ? this.emailColumns(null, token, locale, timezone)
+            : null
+          : email.toLowerCase() === invitee.email?.toLowerCase() && invitee.emailConfirmedAt
+            ? null
+            : this.emailColumns(email, token, locale, timezone);
+    if (mailChange?.email) await this.allowConfirmation(address, mailChange.email);
+    if (result.changed || renamed || option || mailChange)
+      await this.db.$transaction([
+        ...(option
+          ? [
+              this.db.watchPartyOption.create({
+                data: { ...option, partyId: party.id, addedByInviteeId: invitee.id },
+              }),
+            ]
+          : []),
+        this.db.watchPartyInvitee.update({
+          where: { id: invitee.id },
+          data: { ...result.data, ...(renamed ? { name } : {}), ...(mailChange ?? {}) },
+        }),
+      ]);
+    const event = option ? 'OPTION' : result.event;
+    if (event)
       await this.notifyHostOfGuest(
         party,
-        result.event,
+        event,
         name ?? invitee.name,
-        result.event === 'RESPONSE' ? result.response : undefined,
+        event === 'RESPONSE' ? result.response : undefined,
       );
+    if (mailChange?.email) await this.guestMail(party, { ...invitee, ...mailChange }, 'CONFIRM');
     return this.inviteView(token, viewerId, language);
+  }
+  /**
+   * The button behind a link in a guest mail: confirms the address (and queues the reminder) or
+   * stops the mails. Signed links, so nobody can switch someone else's mails on or off.
+   */
+  async mailAction(body: unknown, language: string): Promise<InviteMailActionResult> {
+    const parsed = inviteMailActionInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Ungültiger Link.');
+    const { invitee: inviteeId, token, action } = parsed.data;
+    const row = await this.db.watchPartyInvitee.findUnique({
+      where: { id: inviteeId },
+      select: { partyId: true, email: true },
+    });
+    const expected = row?.email ? this.mailSignature(action, inviteeId, row.email) : null;
+    if (
+      !row ||
+      !expected ||
+      !timingSafeEqual(Buffer.from(token.padEnd(43, '=')), Buffer.from(expected.padEnd(43, '=')))
+    )
+      return { action, ok: false, title: null };
+    const party = await this.load(row.partyId, language);
+    const title = party.media.translations?.[0]?.title || party.media.title;
+    const invitee = party.invitees.find((item) => item.id === inviteeId);
+    if (!invitee) return { action, ok: false, title: null };
+    if (action === 'stop') {
+      await this.db.watchPartyInvitee.update({
+        where: { id: inviteeId },
+        data: {
+          email: null,
+          emailConfirmedAt: null,
+          emailLink: null,
+          emailLocale: null,
+          timezone: null,
+        },
+      });
+      return { action, ok: true, title };
+    }
+    const over =
+      !!party.cancelledAt ||
+      (!!party.startsAt && party.startsAt.getTime() < Date.now() - RUNNING_MS);
+    if (over) return { action, ok: false, title };
+    if (!invitee.emailConfirmedAt) {
+      const confirmed = { ...invitee, emailConfirmedAt: new Date() };
+      await this.db.watchPartyInvitee.update({
+        where: { id: inviteeId },
+        data: { emailConfirmedAt: confirmed.emailConfirmedAt },
+      });
+      await this.guestMail(party, confirmed, 'REMINDER');
+    }
+    return { action, ok: true, title };
   }
   /** A single calendar entry for a dated invitation, for people without an account. */
   async inviteIcs(token: string, locale: Locale, language: string) {
@@ -945,6 +1307,7 @@ class PartiesController {
           minItems: 2,
           maxItems: 6,
         },
+        guestOptions: { type: 'boolean' },
         kind: { type: 'string', enum: ['HOME', 'CINEMA'] },
         location: { type: 'string', maxLength: 120 },
         note: { type: 'string', maxLength: 500 },
@@ -978,6 +1341,7 @@ class PartiesController {
           type: 'object',
           additionalProperties: { type: 'string', enum: ['YES', 'MAYBE', 'NO'] },
         },
+        addOption: { type: 'string', format: 'date-time' },
       },
     },
   })
@@ -1049,6 +1413,9 @@ class InvitesController {
         response: { type: 'string', enum: ['YES', 'MAYBE', 'NO'] },
         proposedAt: { type: 'string', format: 'date-time', nullable: true },
         votes: { type: 'object' },
+        addOption: { type: 'string', format: 'date-time' },
+        email: { type: 'string', format: 'email', nullable: true },
+        timezone: { type: 'string' },
       },
     },
   })
@@ -1067,7 +1434,29 @@ class InvitesController {
       req.ip ?? 'unknown',
       session?.userId ?? null,
       requestLanguage(req),
+      requestLocale(req),
     );
+  }
+  /** Link guests: confirm the address for reminders and changes, or stop those mails. */
+  @SessionlessWrite()
+  @Post('mail')
+  @HttpCode(200)
+  @Header('cache-control', 'no-store')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['invitee', 'token', 'action'],
+      properties: {
+        invitee: { type: 'string', format: 'uuid' },
+        token: { type: 'string' },
+        action: { type: 'string', enum: ['confirm', 'stop'] },
+      },
+    },
+  })
+  async mailAction(@Req() req: Request, @Body() body: unknown): Promise<InviteMailActionResult> {
+    if (req.get('origin') !== this.env.APP_ORIGIN)
+      throw new ForbiddenException('Ungültige Herkunft.');
+    return this.parties.mailAction(body, requestLanguage(req));
   }
   /** One calendar entry for a dated invitation. */
   @Get(':token/ics')

@@ -127,6 +127,8 @@ Aufwand: grobe Schätzung in **Personentagen (PT)** für eine mit dem Projekt ve
 
 **Problem:** Eine gemeinsame Watchlist entscheidet weder den Filmabend noch erklärt sie, mit wem man welche Serie verfolgt.
 
+**Stand 13. Dezember 2026:** erste Version umgesetzt (Einladungen unter Freund:innen, Rollen, Vorschläge, unabhängige Abstimmung, Auswahl mit Gründen, Zeitbudget und gemeinsame Dienste, Watch-Abend aus dem Kreis). Kreis-Fortschritt bei Serien und Gastzugang sind offen. Details im [Ausbauplan](ROADMAP.md#phase-4--besondere-funktionen).
+
 **Ablauf:** Privaten Kreis anlegen → Titel ausdrücklich vorschlagen → Zeitbudget und gemeinsame Anbieter wählen → unabhängig mit „ja / vielleicht / heute nicht“ abstimmen → kleine gemeinsame Auswahl.
 
 **Erste Version:** Einladungen für Filmary-Konten, Rollen für Verwaltung/Mitglieder, manuelle Kandidaten, Abstimmung, eine geplante Sitzung. Ergebnis mit erklärbaren Gründen, etwa „alle haben zugestimmt“. Sichtungen bestätigt jede Person selbst.

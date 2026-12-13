@@ -8,6 +8,7 @@ import {
   Delete,
   Req,
   Param,
+  Query,
   Body,
   Inject,
   Injectable,
@@ -23,8 +24,10 @@ import {
   customListInput,
   customListPatch,
   listMembershipInput,
+  PUBLIC_LIST_RESULTS,
   type CustomListDetail,
   type CustomListSummary,
+  type PublicListHit,
   type Visibility,
 } from '@filmary/contracts';
 import { mediaCard, mediaInclude } from '@filmary/metadata';
@@ -33,6 +36,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { requestLanguage } from '../i18n.js';
+import { entryAudience, refSelect, sectionAccess, toRef } from '../users/access.js';
 
 const MAX_LISTS = 50;
 const MAX_ITEMS = 2000;
@@ -85,6 +89,48 @@ export class ListsService {
       covers: list.items.map((item) => item.media.posterPath),
       updatedAt: list.updatedAt.toISOString(),
     }));
+  }
+  /**
+   * Lists of other people the viewer may see: list, profile and the profile's list section must
+   * be visible to them (blocks included), and titles the owner keeps private are not counted.
+   * Matches name or description; without a term the most recently changed lists come first.
+   */
+  async discover(viewerId: string | null, query: unknown): Promise<{ items: PublicListHit[] }> {
+    const parsed = z.object({ q: z.string().trim().max(60).optional() }).safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Ungültige Suche.');
+    const q = parsed.data.q && parsed.data.q.length >= 2 ? parsed.data.q : undefined;
+    const candidates = await this.db.customList.findMany({
+      where: {
+        visibility: { in: ['PUBLIC', 'FOLLOWERS'] },
+        user: { visibility: { in: ['PUBLIC', 'FOLLOWERS'] } },
+        ...(viewerId ? { userId: { not: viewerId } } : {}),
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' as const } },
+                { description: { contains: q, mode: 'insensitive' as const } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+      take: PUBLIC_LIST_RESULTS * 3,
+      select: { id: true, user: { select: refSelect } },
+    });
+    const owners = new Map(candidates.map((row) => [row.user.id, row.user]));
+    const visible = new Map<string, CustomListSummary>();
+    for (const owner of owners.values()) {
+      if (!(await sectionAccess(this.db, viewerId, owner)).lists) continue;
+      const audience = await entryAudience(this.db, viewerId, owner.id);
+      for (const list of await this.summaries(owner.id, true, audience))
+        if (list.count > 0) visible.set(list.id, list);
+    }
+    return {
+      items: candidates
+        .filter((row) => visible.has(row.id))
+        .slice(0, PUBLIC_LIST_RESULTS)
+        .map((row) => ({ list: visible.get(row.id)!, owner: toRef(row.user) })),
+    };
   }
   async detail(
     ownerId: string,
@@ -268,6 +314,11 @@ class ListsController {
   @Post() async create(@Req() req: Request, @Body() body: unknown) {
     const session = await this.auth.require(req);
     return this.lists.create(session.userId, body);
+  }
+  /** Public list search; also for signed-out visitors (then only fully public lists). */
+  @Get('discover') async discover(@Req() req: Request, @Query() query: unknown) {
+    const session = await this.auth.session(req);
+    return this.lists.discover(session?.userId ?? null, query);
   }
   @Get('membership/:mediaId') async membership(
     @Req() req: Request,

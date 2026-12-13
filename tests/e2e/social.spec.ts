@@ -715,6 +715,21 @@ test('community: bans, lifting them and app staff in other people’s communitie
       target: { username: troll.username },
     });
 
+    // The banned person is told in the app, with end and reason but without the moderator.
+    const bannedNotice = await tr.get('/api/me/notifications').then((r) => r.json());
+    expect(bannedNotice.items[0]).toMatchObject({
+      type: 'COMMUNITY_BAN',
+      actor: null,
+      community: { slug },
+      ban: { event: 'BANNED', reason: 'Spam' },
+    });
+    expect(Date.parse(bannedNotice.items[0].ban.until)).toBeGreaterThan(
+      Date.now() + 6 * 86_400_000,
+    );
+    await troll.page.goto('/notifications');
+    await expect(troll.page.getByText(/Du wurdest bis .* ausgeschlossen\./).first()).toBeVisible();
+    await expect(troll.page.getByText('Grund: Spam').first()).toBeVisible();
+
     // The banned person sees why, and no way to join or post.
     await troll.page.goto('/community/c/' + slug);
     await expect(
@@ -732,6 +747,17 @@ test('community: bans, lifting them and app staff in other people’s communitie
         })
       ).status(),
     ).toBe(204);
+    const liftedNotice = await tr.get('/api/me/notifications').then((r) => r.json());
+    expect(liftedNotice.items[0]).toMatchObject({
+      type: 'COMMUNITY_BAN',
+      ban: { event: 'LIFTED', until: null, reason: '' },
+    });
+    // The ban notice was read on /notifications, so it stays next to the lift.
+    expect(
+      liftedNotice.items
+        .filter((item: { type: string }) => item.type === 'COMMUNITY_BAN')
+        .map((item: { ban: { event: string } }) => item.ban.event),
+    ).toEqual(['LIFTED', 'BANNED']);
     expect(
       (
         await tr.put('/api/community/channels/' + slug + '/membership', { headers: troll.headers })
@@ -1514,6 +1540,215 @@ test(
   },
 );
 
+test(
+  'guests add poll dates, link guests get reminders by e-mail and see the host’s time',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(240000);
+    const host = await member(browser, request);
+    const guest = await member(browser, request);
+    const outsider = await browser.newContext({ baseURL: origin, locale: 'de-DE' });
+    const errors: string[] = [];
+    for (const page of [host.page, guest.page])
+      page.on('pageerror', (error) => errors.push(error.message));
+    try {
+      await befriend(host, guest);
+      const api = host.page.request;
+      // The host lives in New York; the guest keeps the default zone.
+      expect(
+        (
+          await api.patch('/api/me/preferences', {
+            headers: host.headers,
+            data: { timezone: 'America/New_York' },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const movie = (await api.get('/api/catalog/resolve/MOVIE/13').then((r) => r.json())).id;
+      const evening = (days: number) => {
+        const date = new Date();
+        date.setDate(date.getDate() + days);
+        date.setHours(20, 0, 0, 0);
+        return date.toISOString();
+      };
+      const poll = await api
+        .post('/api/parties', {
+          headers: host.headers,
+          data: {
+            mediaId: movie,
+            options: [evening(2), evening(3)],
+            guests: [guest.username],
+            link: true,
+            guestOptions: true,
+          },
+        })
+        .then((r) => r.json());
+      expect(poll).toMatchObject({
+        guestOptions: true,
+        canAddOption: false,
+        hostTimezone: 'America/New_York',
+      });
+
+      // The friend adds a date: it joins the poll with their yes, and the host hears about it.
+      const respond = (data: Record<string, unknown>) =>
+        guest.page.request.post('/api/parties/' + poll.id + '/response', {
+          headers: guest.headers,
+          data,
+        });
+      const added = await respond({ addOption: evening(4) });
+      expect(added.ok()).toBeTruthy();
+      const withOption = await added.json();
+      expect(withOption.options).toHaveLength(3);
+      expect(withOption.options[2]).toMatchObject({
+        startsAt: evening(4),
+        addedBy: guest.displayName,
+        mine: 'YES',
+      });
+      expect(withOption.canAddOption).toBe(true);
+      const notices = await api.get('/api/me/notifications').then((r) => r.json());
+      expect(notices.items[0]).toMatchObject({ party: { id: poll.id, event: 'OPTION' } });
+      // Dates already in the poll and a third own date are refused.
+      expect((await respond({ addOption: evening(2) })).status()).toBe(400);
+      expect((await respond({ addOption: evening(5) })).ok()).toBeTruthy();
+      expect((await respond({ addOption: evening(6) })).status()).toBe(400);
+
+      // In the app the guest sees who added a date and the host's local time.
+      await guest.page.goto('/parties');
+      const card = guest.page.locator('#party-' + poll.id);
+      await expect(card.locator('.party-poll li')).toHaveCount(4);
+      await expect(card.getByText('von ' + guest.displayName).first()).toBeVisible();
+      await expect(card.getByText(/Ortszeit bei/).first()).toBeVisible();
+      await expect(card.getByRole('button', { name: 'Eigenen Termin vorschlagen' })).toHaveCount(0);
+      await card.screenshot({ path: 'test-results/party-guest-options.png' });
+
+      // A link guest answers, adds a date and asks for e-mails.
+      const shared = new URL(poll.inviteUrl).pathname;
+      const sharedToken = shared.split('/').pop()!;
+      const address = 'guest-' + randomBytes(4).toString('hex') + '@example.org';
+      const answered = await request.post(origin + '/api/invites/' + sharedToken + '/response', {
+        headers: { origin },
+        data: { name: 'Lea', addOption: evening(7) },
+      });
+      expect(answered.ok()).toBeTruthy();
+      const personalToken = (await answered.json()).personalToken as string;
+      const linkView = (await answered.json()) as {
+        options: { byGuest: boolean }[];
+        canAddOption: boolean;
+        canMail: boolean;
+        hostTimezone: string;
+      };
+      expect(linkView.options).toHaveLength(5);
+      expect(linkView.options[4]).toMatchObject({ byGuest: true, yes: 1 });
+      expect(linkView.hostTimezone).toBe('America/New_York');
+      const guestNotice = await api.get('/api/me/notifications').then((r) => r.json());
+      expect(guestNotice.items[0]).toMatchObject({
+        actor: null,
+        party: { id: poll.id, event: 'OPTION', guestName: 'Lea' },
+      });
+
+      const visitor = await outsider.newPage();
+      visitor.on('pageerror', (error) => errors.push(error.message));
+      await visitor.goto('/invite/' + personalToken);
+      await expect(visitor.locator('.invite-poll li')).toHaveCount(5);
+      await expect(visitor.getByText('von einem Gast vorgeschlagen').first()).toBeVisible();
+      await expect(visitor.getByText(/Ortszeit bei/).first()).toBeVisible();
+      if (!linkView.canMail) {
+        await expect(visitor.locator('.invite-mail')).toHaveCount(0);
+        expect(errors).toEqual([]);
+        return;
+      }
+      await visitor.getByLabel('E-Mail-Adresse').fill(address);
+      await visitor.getByRole('button', { name: 'Erinnern lassen' }).click();
+      await expect(
+        visitor.getByText(/Wir haben eine Bestätigung an gu\*\*\*@example\.org/),
+      ).toBeVisible();
+      await visitor.screenshot({ path: 'test-results/invite-mail-optin.png', fullPage: true });
+
+      // Mails arrive through the worker in Mailpit; links in them are signed.
+      const mailbox = process.env.MAILPIT_URL ?? 'http://127.0.0.1:4182';
+      const mails = async () =>
+        (
+          await request
+            .get(mailbox + '/api/v1/search?query=' + encodeURIComponent('to:' + address))
+            .then((r) => r.json())
+            .catch(() => ({ messages: [] }))
+        ).messages as { ID: string; Subject: string }[];
+      const mailText = async (subject: RegExp) => {
+        await expect
+          .poll(async () => (await mails()).some((mail) => subject.test(mail.Subject)), {
+            timeout: 30000,
+          })
+          .toBe(true);
+        const mail = (await mails()).find((item) => subject.test(item.Subject))!;
+        return (await request.get(mailbox + '/api/v1/message/' + mail.ID).then((r) => r.json()))
+          .Text as string;
+      };
+      const confirmText = await mailText(/Bitte bestätige/);
+      const confirmUrl = confirmText.match(/https?:\/\/\S+\/invite\/mail\?\S+a=confirm/)![0];
+      const confirmParams = new URL(confirmUrl).searchParams;
+      // Opening does nothing; a forged signature or another origin changes nothing either.
+      expect(
+        (
+          await request.post(origin + '/api/invites/mail', {
+            headers: { origin: 'https://evil.example' },
+            data: {
+              invitee: confirmParams.get('i'),
+              token: confirmParams.get('t'),
+              action: 'confirm',
+            },
+          })
+        ).status(),
+      ).toBe(403);
+      expect(
+        await request
+          .post(origin + '/api/invites/mail', {
+            headers: { origin },
+            data: { invitee: confirmParams.get('i'), token: 'A'.repeat(43), action: 'confirm' },
+          })
+          .then((r) => r.json()),
+      ).toMatchObject({ ok: false });
+      await visitor.goto(new URL(confirmUrl).pathname + new URL(confirmUrl).search);
+      await expect(visitor.getByText('E-Mails zur Einladung bestätigen')).toBeVisible();
+      await visitor.getByRole('button', { name: 'Bestätigen' }).click();
+      await expect(visitor.getByRole('heading', { name: 'Bestätigt' })).toBeVisible();
+      const confirmed = await request
+        .get(origin + '/api/invites/' + personalToken)
+        .then((r) => r.json());
+      expect(confirmed.me.email).toEqual({ address: 'gu***@example.org', confirmed: true });
+
+      // The host fixes a date: the link guest hears about it, then about the cancellation.
+      await api.patch('/api/parties/' + poll.id, {
+        headers: host.headers,
+        data: { startsAt: evening(4), location: 'Bei Sam' },
+      });
+      const changed = await mailText(/Neuer Stand/);
+      expect(changed).toContain('Bei Sam');
+      expect(changed).toContain('/invite/' + personalToken);
+      const stopUrl = changed.match(/https?:\/\/\S+\/invite\/mail\?\S+a=stop/)![0];
+      await api.post('/api/parties/' + poll.id + '/cancel', { headers: host.headers, data: {} });
+      await mailText(/Abgesagt/);
+
+      // Unsubscribing deletes the address; the old link then no longer works.
+      await visitor.goto(new URL(stopUrl).pathname + new URL(stopUrl).search);
+      await visitor.getByRole('button', { name: 'Keine E-Mails mehr' }).click();
+      await expect(visitor.getByRole('heading', { name: 'Abgemeldet' })).toBeVisible();
+      const stopped = await request
+        .get(origin + '/api/invites/' + personalToken)
+        .then((r) => r.json());
+      expect(stopped.me.email).toBeNull();
+      await visitor.goto(new URL(stopUrl).pathname + new URL(stopUrl).search);
+      await visitor.getByRole('button', { name: 'Keine E-Mails mehr' }).click();
+      await expect(
+        visitor.getByRole('heading', { name: 'Dieser Link gilt nicht mehr' }),
+      ).toBeVisible();
+      expect(errors).toEqual([]);
+    } finally {
+      await host.context.close();
+      await guest.context.close();
+      await outsider.close();
+    }
+  },
+);
+
 test('moderation log, daily reminder by e-mail and the watch night reminder notice', async ({
   browser,
   request,
@@ -1594,3 +1829,229 @@ test('moderation log, daily reminder by e-mail and the watch night reminder noti
     await helper.context.close();
   }
 });
+
+test(
+  'watch circles: invitations, independent votes, the joint pick and a watch night for the circle',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(240_000);
+    const owner = await member(browser, request);
+    const friend = await member(browser, request);
+    const other = await member(browser, request);
+    try {
+      // The owner is friends with both; the two others do not know each other.
+      await befriend(owner, friend);
+      await befriend(owner, other);
+      const resolve = (tmdb: number) =>
+        owner.page.request
+          .get('/api/catalog/resolve/MOVIE/' + tmdb)
+          .then((r) => r.json())
+          .then((body: { id: string }) => body.id);
+      const forrest = await resolve(13);
+      const fight = await resolve(550);
+
+      // Only friends get an invitation; other names are left out.
+      const stranger = await owner.page.request.post('/api/circles', {
+        headers: owner.headers,
+        data: { name: 'Nur ich', invite: [friend.username.replace('soc_', 'soc_x')] },
+      });
+      expect(stranger.ok()).toBeTruthy();
+      const lonely = (await stranger.json()) as { id: string; members: unknown[] };
+      expect(lonely.members).toHaveLength(1);
+      expect(
+        (
+          await owner.page.request.delete('/api/circles/' + lonely.id, { headers: owner.headers })
+        ).ok(),
+      ).toBeTruthy();
+
+      await owner.page.goto('/circles');
+      await expect(
+        owner.page.getByRole('heading', { name: 'Noch keine Watch Circles' }),
+      ).toBeVisible();
+      await owner.page.getByRole('button', { name: 'Neuer Kreis' }).click();
+      const create = owner.page.getByRole('dialog');
+      await create.getByLabel('Name').fill('Dienstagsrunde');
+      await create.getByRole('checkbox', { name: friend.displayName }).check();
+      await create.getByRole('checkbox', { name: other.displayName }).check();
+      await create.getByRole('button', { name: 'Kreis erstellen' }).click();
+      await expect(owner.page).toHaveURL(/\/circles\/[0-9a-f-]{36}$/);
+      const circleId = owner.page.url().split('/').at(-1)!;
+      await expect(owner.page.getByRole('heading', { name: 'Dienstagsrunde' })).toBeVisible();
+
+      // Invitations show up as notifications and on /circles; only joining reveals the circle.
+      const invited = await friend.page.request.get('/api/me/notifications').then((r) => r.json());
+      expect(
+        (invited.items as { circle: { id: string; event: string } | null }[]).some(
+          (item) => item.circle?.id === circleId && item.circle.event === 'INVITE',
+        ),
+      ).toBeTruthy();
+      expect((await friend.page.request.get('/api/circles/' + circleId)).status()).toBe(404);
+      await friend.page.goto('/circles');
+      await expect(friend.page.getByRole('heading', { name: 'Einladungen' })).toBeVisible();
+      await expect(friend.page.getByText(owner.displayName + ' lädt dich ein')).toBeVisible();
+      await friend.page.getByRole('button', { name: 'Beitreten' }).click();
+      await expect(friend.page).toHaveURL(origin + '/circles/' + circleId);
+      expect(
+        (
+          await other.page.request.put('/api/circles/' + circleId + '/membership', {
+            headers: other.headers,
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const joined = await owner.page.request.get('/api/me/notifications').then((r) => r.json());
+      expect(
+        (joined.items as { circle: { event: string } | null }[]).filter(
+          (item) => item.circle?.event === 'JOINED',
+        ),
+      ).toHaveLength(2);
+
+      // The owner proposes a title through the search; proposing counts as a yes.
+      await owner.page.reload();
+      await owner.page.getByRole('button', { name: 'Titel vorschlagen' }).first().click();
+      const propose = owner.page.getByRole('dialog');
+      await propose.getByRole('combobox').fill('Forrest Gump');
+      await propose
+        .getByRole('option', { name: /Forrest Gump/ })
+        .first()
+        .click();
+      await propose.getByLabel(/Notiz/).fill('Klassiker');
+      await propose.getByRole('button', { name: 'Vorschlagen' }).click();
+      await expect(owner.page.getByText('„Forrest Gump“ vorgeschlagen')).toBeVisible();
+      const again = await owner.page.request.post('/api/circles/' + circleId + '/candidates', {
+        headers: owner.headers,
+        data: { mediaId: forrest },
+      });
+      expect(again.status()).toBe(409);
+
+      // Votes stay hidden until one's own vote.
+      type Detail = {
+        pick: string[];
+        candidates: {
+          id: string;
+          media: { id: string };
+          myVote: string | null;
+          votes: { yes: number; no: number; missing: number } | null;
+          reasons: string[];
+        }[];
+        sessions: { id: string; media: { id: string } }[];
+      };
+      const detail = (who: typeof owner) =>
+        who.page.request.get('/api/circles/' + circleId).then((r) => r.json() as Promise<Detail>);
+      const before = (await detail(friend)).candidates[0]!;
+      expect(before.media.id).toBe(forrest);
+      expect(before.votes).toBeNull();
+      expect(before.reasons).not.toContain('WAITING');
+      await friend.page.reload();
+      const card = friend.page.locator('.circle-candidate', { hasText: 'Forrest Gump' });
+      await expect(card.getByText('Stimm ab, um die Stimmen der anderen zu sehen.')).toBeVisible();
+      await expect(
+        card.getByText('Vorgeschlagen von ' + owner.displayName + ': „Klassiker“'),
+      ).toBeVisible();
+      await card.getByRole('button', { name: 'Ja', exact: true }).click();
+      await expect(card.getByText('2 × Ja')).toBeVisible();
+      await expect(card.getByText('1 Stimme fehlt')).toBeVisible();
+      await expect(card.getByText(owner.displayName + ': Ja')).toBeVisible();
+      await expect(
+        friend.page.locator('.circle-candidates.is-pick .circle-candidate', {
+          hasText: 'Forrest Gump',
+        }),
+      ).toBeVisible();
+
+      // One "not tonight" moves a title out of the pick; another title takes its place.
+      const vote = (who: typeof owner, candidate: string, value: string | null) =>
+        who.page.request.put('/api/circles/' + circleId + '/candidates/' + candidate + '/vote', {
+          headers: who.headers,
+          data: { vote: value },
+        });
+      expect((await vote(other, before.id, 'NO')).ok()).toBeTruthy();
+      const second = await other.page.request.post('/api/circles/' + circleId + '/candidates', {
+        headers: other.headers,
+        data: { mediaId: fight },
+      });
+      expect(second.ok()).toBeTruthy();
+      const afterNo = await detail(friend);
+      const fightId = afterNo.candidates.find((item) => item.media.id === fight)!.id;
+      expect(afterNo.pick).toEqual([fightId]);
+      expect(afterNo.candidates.find((item) => item.id === before.id)!.reasons).toContain(
+        'OBJECTION',
+      );
+      // Members cannot remove other people's proposals.
+      expect(
+        (
+          await friend.page.request.delete('/api/circles/' + circleId + '/candidates/' + fightId, {
+            headers: friend.headers,
+          })
+        ).status(),
+      ).toBe(403);
+
+      // Planning from the circle invites the other members, even ones who are not friends.
+      await friend.page.reload();
+      const pickCard = friend.page.locator('.circle-candidates.is-pick .circle-candidate', {
+        hasText: 'Fight Club',
+      });
+      await friend.page
+        .locator('.circle-page')
+        .screenshot({ path: 'test-results/circle-page.png' });
+      await pickCard.getByRole('button', { name: 'Als Watch-Abend planen' }).click();
+      const plan = friend.page.getByRole('dialog');
+      await plan.getByRole('button', { name: 'Einladen (2)' }).click();
+      await expect(plan).toBeHidden();
+      await expect
+        .poll(async () => (await detail(other)).sessions.map((item) => item.media.id))
+        .toEqual([fight]);
+      const parties = await other.page.request
+        .get('/api/parties?scope=upcoming')
+        .then((r) => r.json());
+      expect(
+        (parties.items as { media: { id: string } }[]).some((item) => item.media.id === fight),
+      ).toBeTruthy();
+      // Without the circle, a party with a non-friend is refused.
+      const direct = await friend.page.request.post('/api/parties', {
+        headers: friend.headers,
+        data: {
+          mediaId: forrest,
+          kind: 'HOME',
+          startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+          guests: [other.username],
+        },
+      });
+      expect(direct.ok()).toBeFalsy();
+
+      // A removed member loses access and their votes.
+      expect(
+        (
+          await owner.page.request.delete(
+            '/api/circles/' + circleId + '/members/' + other.username,
+            {
+              headers: owner.headers,
+            },
+          )
+        ).ok(),
+      ).toBeTruthy();
+      expect((await other.page.request.get('/api/circles/' + circleId)).status()).toBe(404);
+      const afterRemoval = await detail(owner);
+      const forrestAfter = afterRemoval.candidates.find((item) => item.id === before.id)!;
+      expect(forrestAfter.votes).toMatchObject({ yes: 2, no: 0, missing: 0 });
+      expect(afterRemoval.pick).toContain(before.id);
+
+      // Marking as done moves a title out of the choice.
+      await owner.page.reload();
+      await owner.page
+        .locator('.circle-candidate', { hasText: 'Forrest Gump' })
+        .getByRole('button', { name: 'Erledigt' })
+        .click();
+      await expect(owner.page.getByText('1 gesehener oder beiseitegelegter Titel')).toBeVisible();
+
+      // When the owner leaves, the longest-standing member takes over.
+      await owner.page.getByRole('button', { name: 'Verlassen' }).click();
+      await owner.page.getByRole('dialog').getByRole('button', { name: 'Verlassen' }).click();
+      await expect(owner.page).toHaveURL(origin + '/circles');
+      const list = await friend.page.request.get('/api/circles').then((r) => r.json());
+      expect(list.items[0]).toMatchObject({ id: circleId, role: 'OWNER', memberCount: 1 });
+    } finally {
+      await owner.context.close();
+      await friend.context.close();
+      await other.context.close();
+    }
+  },
+);

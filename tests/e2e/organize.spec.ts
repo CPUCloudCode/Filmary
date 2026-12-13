@@ -5,6 +5,7 @@ import {
   type APIRequestContext,
   type Browser,
 } from './fixtures';
+import { publicPrivacy } from '../../packages/contracts/src/index.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -341,6 +342,177 @@ test(
       expect(errors).toEqual([]);
     } finally {
       await me.context.close();
+    }
+  },
+);
+
+test(
+  'library filters for year, ratings and series progress, sortable table and public list search',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(240000);
+    const me = await member(browser, request);
+    const other = await member(browser, request);
+    await publishFixtureProfile(me);
+    try {
+      const api = me.page.request;
+      const headers = me.headers;
+      const resolve = (type: 'MOVIE' | 'TV', tmdb: number) =>
+        api
+          .get('/api/catalog/resolve/' + type + '/' + tmdb)
+          .then((r) => r.json())
+          .then((body: { id: string }) => body.id);
+      const fight = await resolve('MOVIE', 550);
+      const pulp = await resolve('MOVIE', 680);
+      const gump = await resolve('MOVIE', 13);
+      const breaking = await resolve('TV', 1396);
+      const thrones = await resolve('TV', 1399);
+      const put = (id: string, data: unknown) => api.put('/api/library/' + id, { headers, data });
+      expect(
+        (
+          await put(fight, {
+            status: 'COMPLETED',
+            rating: 90,
+            completedAt: '2026-01-10',
+            visibility: 'PUBLIC',
+          })
+        ).ok(),
+      ).toBeTruthy();
+      expect(
+        (
+          await put(pulp, {
+            status: 'COMPLETED',
+            rating: 60,
+            completedAt: '2026-03-01',
+            visibility: 'PUBLIC',
+          })
+        ).ok(),
+      ).toBeTruthy();
+      expect((await put(gump, { status: 'PLANNING', visibility: 'PRIVATE' })).ok()).toBeTruthy();
+      expect((await put(breaking, { status: 'WATCHING', visibility: 'PUBLIC' })).ok()).toBeTruthy();
+      expect((await put(thrones, { status: 'PLANNING', visibility: 'PUBLIC' })).ok()).toBeTruthy();
+      const season = await api.get('/api/catalog/' + breaking + '/seasons/1').then((r) => r.json());
+      expect(
+        (
+          await api.post('/api/tracking/' + breaking + '/episodes', {
+            headers,
+            data: {
+              episodeIds: [(season.episodes as { id: string }[])[0]!.id],
+              watched: true,
+              idempotencyKey: randomUUID(),
+            },
+          })
+        ).ok(),
+      ).toBeTruthy();
+
+      const ids = async (query: string) =>
+        (
+          (await api.get('/api/library?' + query).then((r) => r.json())) as {
+            items: { mediaId: string }[];
+          }
+        ).items.map((item) => item.mediaId);
+      expect((await ids('yearFrom=1995&yearTo=2009')).sort()).toEqual([fight, breaking].sort());
+      expect(await ids('yearTo=1994&sort=title')).toEqual([gump, pulp]);
+      expect((await api.get('/api/library?yearFrom=2010&yearTo=2000')).status()).toBe(400);
+      expect(await ids('rating=80')).toEqual([fight]);
+      expect((await ids('rating=unrated')).sort()).toEqual([gump, breaking, thrones].sort());
+      const community = (await api.get('/api/library?communityMin=70').then((r) => r.json())) as {
+        items: { media: { communityRating: number | null } }[];
+      };
+      expect(community.items.length).toBeGreaterThan(0);
+      expect(community.items.every((item) => (item.media.communityRating ?? 0) >= 70)).toBe(true);
+      expect(await ids('progress=started')).toEqual([breaking]);
+      expect(await ids('progress=unstarted')).toEqual([thrones]);
+      expect((await ids('type=MOVIE&progress=started')).sort()).toEqual([fight, pulp, gump].sort());
+      expect((await ids('status=COMPLETED&sort=completed')).slice(0, 2)).toEqual([pulp, fight]);
+      expect((await api.get('/api/library?sort=popularity')).ok()).toBeTruthy();
+      // Other people see the same filters only on titles shared with them.
+      const theirs = await other.page.request
+        .get('/api/users/' + me.username + '/library?rating=unrated')
+        .then((r) => r.json());
+      expect((theirs.items as { mediaId: string }[]).map((item) => item.mediaId).sort()).toEqual(
+        [breaking, thrones].sort(),
+      );
+
+      // Table view: filter chip and sortable headers.
+      await me.page.evaluate(() => localStorage.setItem('filmary-library-view', 'list'));
+      await me.page.goto('/library?rating=unrated');
+      await expect(
+        me.page.locator('.active-filters').getByText('Ohne eigene Wertung'),
+      ).toBeVisible();
+      await me.page.getByRole('button', { name: 'Titel', exact: true }).first().click();
+      await expect(me.page).toHaveURL(/sort=title/);
+      await expect(me.page.locator('th[aria-sort="ascending"]').first()).toContainText('Titel');
+
+      // Public list search: public lists of visible profiles, private titles not counted.
+      const tag = randomBytes(3).toString('hex');
+      const created = await api
+        .post('/api/lists', {
+          headers,
+          data: {
+            name: 'Kultfilme ' + tag + ' der Neunziger',
+            description: 'Für lange Abende ' + tag,
+          },
+        })
+        .then((r) => r.json());
+      const hidden = await api
+        .post('/api/lists', {
+          headers,
+          data: { name: 'Kultfilme ' + tag + ' geheim', private: true },
+        })
+        .then((r) => r.json());
+      for (const [list, media] of [
+        [created.id, fight],
+        [created.id, pulp],
+        [created.id, gump],
+        [hidden.id, fight],
+      ] as const)
+        expect(
+          (await api.put('/api/lists/' + list + '/items/' + media, { headers })).ok(),
+        ).toBeTruthy();
+      const search = (who: APIRequestContext, q: string) =>
+        who.get('/api/lists/discover?' + new URLSearchParams({ q }).toString()).then(
+          (r) =>
+            r.json() as Promise<{
+              items: { list: { id: string; count: number }; owner: { username: string } }[];
+            }>,
+        );
+      const found = await search(other.page.request, 'Kultfilme ' + tag);
+      expect(found.items.map((item) => item.list.id)).toEqual([created.id]);
+      expect(found.items[0]).toMatchObject({
+        list: { count: 2 },
+        owner: { username: me.username },
+      });
+      expect(
+        (await search(request, 'lange Abende ' + tag)).items.map((item) => item.list.id),
+      ).toEqual([created.id]);
+      expect((await search(api, 'Kultfilme ' + tag)).items).toHaveLength(0);
+
+      await other.page.goto('/search?type=lists&q=' + encodeURIComponent('Kultfilme ' + tag));
+      const hit = other.page.locator('.list-result', {
+        hasText: 'Kultfilme ' + tag + ' der Neunziger',
+      });
+      await expect(hit).toBeVisible();
+      await expect(hit).toContainText('von ' + me.displayName);
+      await expect(hit).toContainText('2 Titel');
+      await hit.click();
+      await expect(other.page).toHaveURL(
+        new RegExp('/u/' + me.username + '/lists\\?list=' + created.id),
+      );
+
+      // Hiding the list section removes the lists from the search.
+      expect(
+        (
+          await api.patch('/api/me/preferences', {
+            headers,
+            data: { privacy: { ...publicPrivacy, lists: 'PRIVATE' } },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      expect((await search(other.page.request, 'Kultfilme ' + tag)).items).toHaveLength(0);
+    } finally {
+      await me.context.close();
+      await other.context.close();
     }
   },
 );

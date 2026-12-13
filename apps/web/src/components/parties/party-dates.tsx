@@ -1,5 +1,14 @@
 'use client';
 import { type WatchPartyItem } from '@filmary/contracts';
+import { useI18n } from '../../i18n';
+
+/** The host's local time next to a date, when the host lives in another time zone. */
+export function HostTime({ at, zone, name }: { at: string; zone: string; name: string }) {
+  const { t, f } = useI18n();
+  const time = f.elsewhere(at, zone);
+  if (!time) return null;
+  return <small className="party-host-time">{t('party.hostTime', { name, time })}</small>;
+}
 
 /** "2026-11-20T20:00" in the browser's time zone, for datetime-local inputs. */
 export function localInput(date: Date) {

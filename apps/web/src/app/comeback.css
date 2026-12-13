@@ -285,3 +285,61 @@
     flex-direction: column;
   }
 }
+.comeback-refresher {
+  margin: -6px 0 18px;
+}
+.comeback-refresher-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.comeback-refresher-toggle:hover {
+  color: var(--text);
+}
+.comeback-refresher-toggle svg {
+  transition: transform 0.15s ease;
+}
+.comeback-refresher.is-open .comeback-refresher-toggle svg {
+  transform: rotate(180deg);
+}
+.comeback-episodes {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.comeback-episodes li {
+  padding-left: 12px;
+  border-left: 2px solid var(--line-strong);
+}
+.comeback-episodes li:last-child {
+  border-left-color: var(--accent-line);
+}
+.comeback-episodes h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+.comeback-episode-code {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.comeback-episodes p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .comeback-refresher-toggle svg {
+    transition: none;
+  }
+}

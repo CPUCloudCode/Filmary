@@ -3,13 +3,17 @@ import {
   calendarMineInput,
   defaultNotificationSettings,
   inviteAnswerInput,
+  inviteMailActionInput,
   planInput,
   partyInput,
   partyMailInput,
   partyResponseInput,
   partyUpdateInput,
 } from '../../packages/contracts/src/index.js';
-import { renderPartyInviteMail } from '../../apps/api/src/notifications/mail.js';
+import {
+  renderPartyGuestMail,
+  renderPartyInviteMail,
+} from '../../apps/api/src/notifications/mail.js';
 
 const media = '00000000-0000-4000-8000-000000000001';
 
@@ -172,5 +176,80 @@ describe('watch nights', () => {
       link: 'https://filmary.example/invite/abc',
     });
     expect(poll.text).toContain('Vote for the dates');
+  });
+  it('let guests add dates and link guests ask for e-mails', () => {
+    const at = '2026-12-20T19:00:00.000Z';
+    expect(partyResponseInput.safeParse({ addOption: at }).success).toBe(true);
+    expect(partyResponseInput.safeParse({ addOption: 'morgen' }).success).toBe(false);
+    expect(inviteAnswerInput.safeParse({ email: 'lea@example.org' }).success).toBe(true);
+    expect(inviteAnswerInput.safeParse({ email: null }).success).toBe(true);
+    expect(inviteAnswerInput.safeParse({ email: 'keine-adresse' }).success).toBe(false);
+    expect(
+      inviteAnswerInput.safeParse({ email: 'lea@example.org', timezone: 'America/New_York' })
+        .success,
+    ).toBe(true);
+    expect(
+      inviteAnswerInput.safeParse({ email: 'lea@example.org', timezone: '../etc' }).success,
+    ).toBe(false);
+    // A poll may grow past the host's six dates with guests' ones, but not past ten.
+    const dates = (count: number) =>
+      Array.from({ length: count }, (_, day) => '2026-12-' + String(10 + day) + 'T19:00:00Z');
+    expect(partyUpdateInput.safeParse({ options: dates(10) }).success).toBe(true);
+    expect(partyUpdateInput.safeParse({ options: dates(11) }).success).toBe(false);
+    expect(partyInput.safeParse({ mediaId: media, options: dates(7), link: true }).success).toBe(
+      false,
+    );
+    expect(
+      partyInput.parse({ mediaId: media, options: dates(2), link: true, guestOptions: true }),
+    ).toMatchObject({ guestOptions: true });
+    expect(
+      inviteMailActionInput.safeParse({
+        invitee: media,
+        token: 'a'.repeat(43),
+        action: 'confirm',
+      }).success,
+    ).toBe(true);
+    expect(
+      inviteMailActionInput.safeParse({ invitee: media, token: 'short', action: 'stop' }).success,
+    ).toBe(false);
+  });
+  it('mail link guests: the confirmation without the host’s free text, later ones can stop', () => {
+    const base = {
+      to: 'lea@example.org',
+      host: 'Sam',
+      title: 'Dune',
+      poll: false,
+      link: 'https://filmary.example/invite/mail?i=1&t=2&a=confirm',
+      stop: 'https://filmary.example/invite/mail?i=1&t=3&a=stop',
+    };
+    const confirm = renderPartyGuestMail({
+      ...base,
+      locale: 'de',
+      kind: 'CONFIRM',
+      when: null,
+    });
+    expect(confirm.subject).toBe('Bitte bestätige: E-Mails zu „Dune“');
+    expect(confirm.text).toContain('a=confirm');
+    expect(confirm.text).not.toContain('a=stop');
+    const reminder = renderPartyGuestMail({
+      ...base,
+      locale: 'en',
+      kind: 'REMINDER',
+      when: 'Friday, 20 December at 20:00 CET · at Sam’s',
+      link: 'https://filmary.example/invite/abc',
+    });
+    expect(reminder.subject).toBe('In one hour: Dune');
+    expect(reminder.text).toContain('at Sam’s');
+    expect(reminder.text).toContain('No more e-mails: ' + base.stop);
+    expect(reminder.html).toContain('a=stop');
+    const changed = renderPartyGuestMail({
+      ...base,
+      locale: 'fr',
+      kind: 'CHANGED',
+      when: null,
+      poll: true,
+      link: 'https://filmary.example/invite/abc',
+    });
+    expect(changed.text).toContain('nouvelles dates');
   });
 });

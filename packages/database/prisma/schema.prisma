@@ -162,6 +162,11 @@ model User {
   personRatings PersonRating[]
   hostedParties WatchParty[]
   partyInvites WatchPartyGuest[]
+  partyOptionsAdded WatchPartyOption[] @relation("partyOptionsAdded")
+  watchCircleMembers WatchCircleMember[] @relation("watchCircleMembers")
+  watchCircleInvites WatchCircleMember[] @relation("watchCircleInvites")
+  watchCircleCandidates WatchCircleCandidate[] @relation("watchCircleCandidates")
+  watchCircleVotes WatchCircleVote[] @relation("watchCircleVotes")
   reviews Review[]
   reviewLikes ReviewLike[]
   reviewComments ReviewComment[]
@@ -941,6 +946,8 @@ model Media {
   translations MediaTranslation[]
   listActivity ListActivity[]
   reviews Review[]
+  commentSpoilers CommunityComment[] @relation("CommunityCommentSpoilers")
+  circleCandidates WatchCircleCandidate[]
   @@index([type, releaseDate])
   @@index([metadataUpdatedAt])
   @@index([title])
@@ -1258,6 +1265,11 @@ model WatchParty {
   remindedAt DateTime? @db.Timestamptz(3)
   /// Shared invitation link for people without an account; null: switched off.
   inviteToken String? @unique @db.VarChar(43)
+  /// Date polls: guests (with or without an account) may add up to two dates each.
+  guestOptions Boolean @default(false)
+  /// Planned from a watch circle (its members may be invited without being the host's friends).
+  circleId String? @db.Uuid
+  circle WatchCircle? @relation(fields: [circleId], references: [id], onDelete: SetNull)
   host User @relation(fields: [hostId], references: [id], onDelete: Cascade)
   media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   guests WatchPartyGuest[]
@@ -1287,7 +1299,12 @@ model WatchPartyOption {
   id String @id @default(uuid()) @db.Uuid
   partyId String @db.Uuid
   startsAt DateTime @db.Timestamptz(3)
+  /// Added by a guest instead of the host (an account or a link guest), if any.
+  addedByUserId String? @db.Uuid
+  addedByInviteeId String? @db.Uuid
   party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  addedByUser User? @relation("partyOptionsAdded", fields: [addedByUserId], references: [id], onDelete: SetNull)
+  addedByInvitee WatchPartyInvitee? @relation(fields: [addedByInviteeId], references: [id], onDelete: SetNull)
   @@unique([partyId, startsAt])
 }
 /// Someone without an account who answered via the shared link or a personal e-mail link.
@@ -1303,8 +1320,17 @@ model WatchPartyInvitee {
   votes Json @default("{}")
   /// Invited with a personal e-mail link (the address is not kept).
   viaMail Boolean @default(false)
+  /// Opt-in: reminders and changes by e-mail, sent only once confirmed. Cleared after the night.
+  email String? @db.VarChar(254)
+  emailConfirmedAt DateTime? @db.Timestamptz(3)
+  /// Language and time zone of these mails, taken from the guest's browser.
+  emailLocale String? @db.VarChar(5)
+  timezone String? @db.VarChar(64)
+  /// The personal link, encrypted, so the mails can lead back to it; cleared with the address.
+  emailLink String?
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  optionsAdded WatchPartyOption[]
   @@index([partyId])
 }
 /// A title a friend sent to the recipient; dismissed ones leave the inbox.
@@ -1531,6 +1557,10 @@ enum NotificationType {
   BOOK_PROPOSAL
   /// Watch night: invitation, answer, change or cancellation (see partyEvent).
   WATCH_PARTY
+  /// The recipient was banned from a community or a ban was lifted early (see banEvent).
+  COMMUNITY_BAN
+  /// Watch circle: an invitation, or someone accepted one (see circleEvent).
+  WATCH_CIRCLE
 }
 /// In-app notification. Created by the API only when the recipient keeps that type switched on.
 model Notification {
@@ -1572,6 +1602,10 @@ model Notification {
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, readAt])
   @@index([actorId])
+  /// WATCH_CIRCLE: the circle and what happened (INVITE, JOINED).
+  circleId String? @db.Uuid
+  circleEvent String? @db.VarChar(8)
+  circle WatchCircle? @relation(fields: [circleId], references: [id], onDelete: Cascade)
   /// Community replies: the post (and comment) the notice is about.
   postId String? @db.Uuid
   commentId String? @db.Uuid
@@ -1581,6 +1615,9 @@ model Notification {
   bookContributionId String? @db.Uuid
   bookContribution BookContribution? @relation(fields: [bookContributionId], references: [id], onDelete: Cascade)
   proposalEvent String? @db.VarChar(20)
+  /// COMMUNITY_BAN: BANNED or LIFTED, the end of the ban (null = permanent); the reason is `message`.
+  banEvent String? @db.VarChar(8)
+  banUntil DateTime? @db.Timestamptz(3)
 }
 
 model Review {
@@ -1622,6 +1659,9 @@ model ReviewComment {
   authorId String? @db.Uuid
   body String @db.VarChar(2000)
   spoiler Boolean @default(false)
+  /// Series reviews: the comment presupposes this episode (both parts or neither); replies inherit it.
+  spoilerSeason Int?
+  spoilerEpisode Int?
   parentId String? @db.Uuid
   deletedAt DateTime? @db.Timestamptz(3)
   hiddenAt DateTime? @db.Timestamptz(3)
@@ -1846,6 +1886,12 @@ model CommunityComment {
   removedAt DateTime? @db.Timestamptz(3)
   editedAt DateTime? @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
+  /// The comment presupposes this episode of a series the thread is about (all three or none);
+  /// replies inherit it. Beyond what the thread itself requires.
+  spoilerMediaId String? @db.Uuid
+  spoilerSeason Int?
+  spoilerEpisode Int?
+  spoilerMedia Media? @relation("CommunityCommentSpoilers", fields: [spoilerMediaId], references: [id], onDelete: Restrict)
   post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
   parent CommunityComment? @relation("CommunityReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies CommunityComment[] @relation("CommunityReplies")
@@ -2466,4 +2512,62 @@ model DeveloperSpentRefreshToken {
   grantId String @db.Uuid
   grant DeveloperGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
   @@index([grantId])
+}
+/// A private group that picks what to watch together (F04). Only joined members see it.
+model WatchCircle {
+  id String @id @default(uuid()) @db.Uuid
+  name String @db.VarChar(60)
+  description String @default("") @db.VarChar(300)
+  /// Time budget for a session in minutes; longer candidates rank lower. Null: none.
+  budgetMinutes Int?
+  /// Country and services chosen for the circle; candidates show whether they stream there.
+  region String? @db.VarChar(2)
+  providerIds Int[] @default([])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  members WatchCircleMember[]
+  candidates WatchCircleCandidate[]
+  parties WatchParty[]
+  notifications Notification[]
+}
+/// Membership with a role (OWNER, ADMIN, MEMBER); joinedAt null: invitation not yet accepted.
+model WatchCircleMember {
+  circleId String @db.Uuid
+  userId String @db.Uuid
+  role String @default("MEMBER") @db.VarChar(6)
+  invitedById String? @db.Uuid
+  joinedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  circle WatchCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user User @relation("watchCircleMembers", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation("watchCircleInvites", fields: [invitedById], references: [id], onDelete: SetNull)
+  @@id([circleId, userId])
+  @@index([userId])
+}
+/// A title someone proposed to the circle; doneAt: watched or set aside.
+model WatchCircleCandidate {
+  id String @id @default(uuid()) @db.Uuid
+  circleId String @db.Uuid
+  mediaId String @db.Uuid
+  addedById String? @db.Uuid
+  note String @default("") @db.VarChar(200)
+  doneAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  circle WatchCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  addedBy User? @relation("watchCircleCandidates", fields: [addedById], references: [id], onDelete: SetNull)
+  votes WatchCircleVote[]
+  @@unique([circleId, mediaId])
+  @@index([mediaId])
+}
+/// A member's vote on a candidate: YES, MAYBE or NO ("not tonight").
+model WatchCircleVote {
+  candidateId String @db.Uuid
+  userId String @db.Uuid
+  vote String @db.VarChar(5)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  candidate WatchCircleCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  user User @relation("watchCircleVotes", fields: [userId], references: [id], onDelete: Cascade)
+  @@id([candidateId, userId])
+  @@index([userId])
 }

@@ -1,6 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useId, useState, type ReactNode, type CSSProperties } from 'react';
 import { ArrowUp, BookOpen, Flag, Heart, MessageSquare, Pencil, Shield, Users } from 'lucide-react';
 import { Button, Dialog, Select } from '@filmary/ui';
@@ -36,7 +41,14 @@ import { useConfirm } from '../shared/feedback/confirm';
 import { VisibilityPicker } from '../shared/forms/fields';
 import { ScoreInput } from '../library/editor/list-editor';
 import { ReportDialog } from '../support/report-dialog';
-import { EpisodeMarkPicker, SpoilerGateNotice, SpoilerMarkChip, useRevealed } from './spoiler-gate';
+import {
+  CommentSpoilerField,
+  EpisodeMarkPicker,
+  SpoilerGateNotice,
+  SpoilerMarkChip,
+  useRevealed,
+  useRevealedIds,
+} from './spoiler-gate';
 import { mediaHref } from '../../lib/links';
 
 function useReviewActions() {
@@ -973,13 +985,13 @@ export function MediaNetwork({ mediaId, type }: { mediaId: string; type: 'MOVIE'
   );
 }
 function CommentForm({
-  reviewId,
+  review,
   value,
   onDone,
   parentId,
   replyTo,
 }: {
-  reviewId: string;
+  review: ReviewItem;
   value?: ReviewCommentItem;
   onDone?: () => void;
   parentId?: string;
@@ -988,8 +1000,10 @@ function CommentForm({
   const { t, error } = useI18n();
   const toast = useToast();
   const send = useReviewActions();
+  const reviewId = review.id;
   const [body, setBody] = useState(value?.body ?? '');
   const [spoiler, setSpoiler] = useState(value?.spoiler ?? false);
+  const [spoilerUntil, setSpoilerUntil] = useState<EpisodeMark | null>(value?.spoilerUntil ?? null);
   const [busy, setBusy] = useState(false);
   return (
     <form
@@ -1000,11 +1014,12 @@ function CommentForm({
         void send(
           '/reviews/' + reviewId + '/comments' + (value ? '/' + value.id : ''),
           value ? 'PUT' : 'POST',
-          { body, spoiler, ...(!value && parentId ? { parentId } : {}) },
+          { body, spoiler, spoilerUntil, ...(!value && parentId ? { parentId } : {}) },
         )
           .then(() => {
             setBody('');
             setSpoiler(false);
+            setSpoilerUntil(null);
             toast(t('review.commentPosted'));
             onDone?.();
           })
@@ -1030,6 +1045,14 @@ function CommentForm({
         />
         {t('review.spoiler')}
       </label>
+      {review.media.type === 'TV' && (
+        <CommentSpoilerField
+          series={[{ id: review.media.id, title: review.media.title, after: review.spoilerUntil }]}
+          value={spoilerUntil ? { mediaId: review.media.id, until: spoilerUntil } : null}
+          onChange={(next) => setSpoilerUntil(next?.until ?? null)}
+          disabled={busy}
+        />
+      )}
       <div className="button-row end">
         {(value || parentId) && (
           <Button type="button" variant="ghost" onClick={onDone}>
@@ -1064,6 +1087,7 @@ function CommentCard({
   const [editing, setEditing] = useState(false);
   const [replying, setReplying] = useState(false);
   const [expanded, setExpanded] = useState(autoExpand && depth < 1);
+  const [, revealComment] = useRevealed('review-comment:' + review.id + ':' + value.id);
   return (
     <article className="review-comment" id={'comment-' + value.id} data-depth={depth}>
       {value.unavailable || !value.author ? (
@@ -1076,9 +1100,14 @@ function CommentCard({
               <strong>{value.author.displayName}</strong>
             </Link>
             <time dateTime={value.createdAt}>{f.dateTime(value.createdAt)}</time>
+            {value.spoilerUntil && <SpoilerMarkChip mark={value.spoilerUntil} />}
           </header>
           {editing ? (
-            <CommentForm reviewId={review.id} value={value} onDone={() => setEditing(false)} />
+            <CommentForm review={review} value={value} onDone={() => setEditing(false)} />
+          ) : value.withheld ? (
+            <div className="comment-withheld">
+              <SpoilerGateNotice gates={[value.withheld]} compact onReveal={revealComment} />
+            </div>
           ) : (
             <Spoiler spoiler={value.spoiler}>
               <p className="review-text">{value.body}</p>
@@ -1136,7 +1165,7 @@ function CommentCard({
           {replying && (
             <div className="review-reply-editor">
               <CommentForm
-                reviewId={review.id}
+                review={review}
                 parentId={value.id}
                 replyTo={value.author.displayName}
                 onDone={() => {
@@ -1198,6 +1227,7 @@ function CommentThread({
   const { session, loading } = useSession();
   const [revealed] = useRevealed('review:' + review.id);
   const reveal = !!review.withheld && revealed;
+  const shown = useRevealedIds('review-comment:' + review.id + ':');
   const query = useInfiniteQuery({
     queryKey: [
       'reviews',
@@ -1208,12 +1238,15 @@ function CommentThread({
       initialLimit,
       session.user?.id,
       reveal,
+      shown.join(','),
     ],
+    placeholderData: keepPreviousData,
     enabled: !loading,
     initialPageParam: { cursor: null as string | null, limit: initialLimit },
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams({ sort, limit: String(pageParam.limit) });
       if (reveal) params.set('reveal', '1');
+      if (shown.length) params.set('revealComments', shown.join(','));
       if (parentId) params.set('parentId', parentId);
       if (pageParam.cursor) params.set('cursor', pageParam.cursor);
       return api<ReviewCommentPage>('/reviews/' + review.id + '/comments?' + params);
@@ -1302,7 +1335,7 @@ function Comments({
         autoExpand={!inline}
       />
       {session.user ? (
-        review.published && !review.hidden && !gated && <CommentForm reviewId={review.id} />
+        review.published && !review.hidden && !gated && <CommentForm review={review} />
       ) : (
         <p>
           <a className="section-link" href={loginHref('/reviews/' + review.id)}>

@@ -40,6 +40,7 @@ import { LibrarySwitch } from './library-switch';
 import { ProfileShell } from '../profile/profile';
 import { LockedSection } from '../profile/privacy';
 import { SavedViews } from '../planning/watch-tools';
+import { useScore } from '../../lib/score';
 import { TagNav } from './editor/tags';
 import { CompanionNav } from './editor/companions';
 import { BulkBar } from './library-bulk';
@@ -61,6 +62,7 @@ function readView(): View {
  */
 export function Library({ owner }: { owner?: PublicProfile }) {
   const { t, tp, status: statusLabel } = useI18n();
+  const score = useScore();
   const { session, loading } = useSession();
   const params = useSearchParams();
   const router = useRouter();
@@ -81,6 +83,11 @@ export function Library({ owner }: { owner?: PublicProfile }) {
   const favorite = params.get('favorite') ?? '';
   const sort = params.get('sort') ?? '';
   const maxRuntime = params.get('maxRuntime') ?? '';
+  const yearFrom = params.get('yearFrom') ?? '';
+  const yearTo = params.get('yearTo') ?? '';
+  const rating = params.get('rating') ?? '';
+  const communityMin = params.get('communityMin') ?? '';
+  const progress = params.get('progress') ?? '';
   // Own library only: titles included in the active streaming subscriptions.
   const subscribed = readOnly ? '' : (params.get('subscribed') ?? '');
   const snoozedOnly = readOnly ? '' : (params.get('snoozed') ?? '');
@@ -151,6 +158,11 @@ export function Library({ owner }: { owner?: PublicProfile }) {
       favorite,
       sort,
       maxRuntime,
+      yearFrom,
+      yearTo,
+      rating,
+      communityMin,
+      progress,
       subscribed,
       snoozedOnly,
       tag,
@@ -172,6 +184,11 @@ export function Library({ owner }: { owner?: PublicProfile }) {
             ...(status ? {} : { group: 'status' }),
             ...(sort ? { sort } : {}),
             ...(maxRuntime ? { maxRuntime } : {}),
+            ...(yearFrom ? { yearFrom } : {}),
+            ...(yearTo ? { yearTo } : {}),
+            ...(rating ? { rating } : {}),
+            ...(communityMin ? { communityMin } : {}),
+            ...(progress ? { progress } : {}),
             ...(subscribed ? { subscribed } : {}),
             ...(snoozedOnly ? { snoozed: snoozedOnly } : {}),
             ...(tag ? { tag } : {}),
@@ -264,14 +281,29 @@ export function Library({ owner }: { owner?: PublicProfile }) {
     favorite ||
     q ||
     maxRuntime ||
+    yearFrom ||
+    yearTo ||
+    rating ||
+    communityMin ||
+    progress ||
     subscribed ||
     snoozedOnly ||
     tag ||
     companion
   );
-  const extraFilters = [type, genre, favorite, sort, maxRuntime, subscribed, snoozedOnly].filter(
-    Boolean,
-  ).length;
+  const extraFilters = [
+    type,
+    genre,
+    favorite,
+    sort,
+    maxRuntime,
+    yearFrom || yearTo,
+    rating,
+    communityMin,
+    progress,
+    subscribed,
+    snoozedOnly,
+  ].filter(Boolean).length;
   const genreName = facets.data?.genres.find((item) => item.id === genre)?.name;
   const selectToggle = !readOnly && !listId && (
     <Button
@@ -487,6 +519,34 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                   {maxRuntime && (
                     <span className="chip">≤ {t('watch.minutes', { count: maxRuntime })}</span>
                   )}
+                  {(yearFrom || yearTo) && (
+                    <span className="chip">
+                      {yearFrom && yearTo
+                        ? yearFrom === yearTo
+                          ? yearFrom
+                          : yearFrom + '–' + yearTo
+                        : yearFrom
+                          ? t('lib.yearSince', { year: yearFrom })
+                          : t('lib.yearUntil', { year: yearTo })}
+                    </span>
+                  )}
+                  {rating && (
+                    <span className="chip">
+                      {rating === 'unrated'
+                        ? t('lib.unrated')
+                        : t('lib.ownAtLeast', { value: score.show(Number(rating)) })}
+                    </span>
+                  )}
+                  {communityMin && (
+                    <span className="chip">
+                      {t('lib.communityAtLeast', { value: communityMin + ' %' })}
+                    </span>
+                  )}
+                  {progress && (
+                    <span className="chip">
+                      {t(progress === 'started' ? 'lib.progressStarted' : 'lib.progressUnstarted')}
+                    </span>
+                  )}
                   {subscribed && <span className="chip">{t('lib.subscribed')}</span>}
                   {snoozedOnly && <span className="chip">{t('plan.snoozedNotice')}</span>}
                   {tag && <span className="chip">#{tag}</span>}
@@ -598,6 +658,10 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                           entries={group.items}
                           readOnly={readOnly}
                           selection={selection}
+                          sort={{
+                            value: sort || 'updated',
+                            onChange: (value) => update({ sort: value === 'updated' ? '' : value }),
+                          }}
                         />
                       ) : (
                         <EntryGrid
