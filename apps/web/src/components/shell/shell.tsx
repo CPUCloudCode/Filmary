@@ -62,6 +62,8 @@ import { useI18n, type MessageKey } from '../../i18n';
 import { localeNames } from '../../i18n/core';
 import { useToast } from '../shared/feedback/toast';
 import { RestrictionNotice } from '../account/restriction-notice';
+import { useAppShell } from '../../lib/native/shell-context';
+import { NativeShell } from './native-shell';
 
 /**
  * `desktop`: shown in the top bar only; the phone tab bar keeps five readable tabs.
@@ -98,7 +100,7 @@ function ThemeButton() {
   return (
     <button
       type="button"
-      className="icon-button"
+      className="icon-button theme-button"
       onClick={() => set(next)}
       aria-label={label}
       title={label}
@@ -315,6 +317,7 @@ function Footer() {
         { href: '/privacy', key: 'footer.privacy' },
         { href: '/copyright', key: 'footer.copyright' },
         { href: '/roadmap', key: 'footer.roadmap' },
+        { href: '/download', key: 'footer.apps' },
         { href: '/developers', key: 'developer.title' },
         { href: '/support', key: 'menu.support' },
         { href: '/rankings', key: 'nav.rankings' },
@@ -441,6 +444,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { t } = useI18n();
   const { session, loading, error } = useSession();
+  // Inside the Filmary app: no website footer (legal notices live in Settings → About Filmary).
+  const shell = useAppShell();
   const [searchOpen, setSearchOpen] = useState(false);
   // The bar folds away while scrolling down and slides back (solid) on the way up; over a banner
   // it is see-through only at the very top (see .topnav in CSS).
@@ -583,7 +588,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="main" className="main">
         {children}
       </main>
-      <Footer />
+      {!shell && <Footer />}
       <nav className="tabbar" aria-label={t('nav.mobile')}>
         {/* Search stays in the top bar on phones; five tabs keep their labels readable. */}
         {items
@@ -602,6 +607,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
       <FloatingTips />
+      <NativeShell />
     </div>
   );
 }

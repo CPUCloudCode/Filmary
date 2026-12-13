@@ -74,6 +74,17 @@ class AuthController {
       );
     }
   }
+  /** Native shells: redeems the one-time sign-in code inside the app's WebView. */
+  @SessionlessWrite()
+  @Post('app/exchange')
+  @HttpCode(200)
+  exchangeApp(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: unknown,
+  ) {
+    return this.auth.exchangeAppHandoff(req, res, body);
+  }
   @Get('session') session(@Req() req: Request) {
     return this.auth.publicSession(req);
   }

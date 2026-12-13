@@ -54,7 +54,7 @@ export async function startApi(module: Type<unknown>) {
     }
     // Avatars and banners are cached immutably; they get their own, larger budget.
     const bucket =
-      /^\/api\/auth\/(?:login|callback|delete-login|staff-verify|backchannel)(?:\/|$)/.test(
+      /^\/api\/auth\/(?:login|callback|delete-login|staff-verify|backchannel|app\/exchange)(?:\/|$)/.test(
         req.path,
       )
         ? 'auth'

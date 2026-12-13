@@ -12,6 +12,11 @@ export default ts.config(
       'playwright-report/**',
       'test-results/**',
       '.local/**',
+      // Native shells: generated platform projects and build output (docs/APPS.md).
+      'apps/mobile/android/**',
+      'apps/mobile/ios/**',
+      'apps/mobile/www/**',
+      'apps/desktop/src-tauri/**',
     ],
   },
   js.configs.recommended,

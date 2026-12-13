@@ -1,3 +1,5 @@
+const desktopShell = /\bFilmaryApp\/\d+\.\d+\.\d+\S* \((?:windows|macos|linux);/;
+
 /** Render and send the same policy so Next can attach the nonce to framework scripts. */
 export function pageSecurity(
   incoming: Headers,
@@ -7,6 +9,11 @@ export function pageSecurity(
   const scripts = [`'nonce-${nonce}'`, "'strict-dynamic'", "'self'"];
   if (process.env.NODE_ENV === 'development') scripts.push("'unsafe-eval'");
   const images = ["'self'", 'https:', 'data:'];
+  // The Filmary desktop app (Tauri) talks to its shell over the ipc: protocol; nothing else
+  // gets these sources (apps/desktop, docs/APPS.md).
+  const connect = ["'self'"];
+  if (options.web && desktopShell.test(incoming.get('user-agent') ?? ''))
+    connect.push('ipc:', 'http://ipc.localhost');
   if (options.appImages) images.push(options.appImages);
   if (options.web) images.push('blob:');
   const policy = [
@@ -22,7 +29,7 @@ export function pageSecurity(
         ]
       : []),
     "font-src 'self'",
-    "connect-src 'self'",
+    'connect-src ' + connect.join(' '),
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

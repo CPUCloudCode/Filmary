@@ -1,0 +1,30 @@
+{
+  "name": "@filmary/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Elastic-2.0",
+  "type": "module",
+  "description": "Capacitor shell for Android and iOS; loads the live Filmary origin (docs/APPS.md).",
+  "scripts": {
+    "native:assets": "node scripts/assets.mjs",
+    "native:web": "node ../../scripts/native-offline.mjs www",
+    "native:sync": "pnpm native:web && cap sync",
+    "native:android": "pnpm native:sync && cap open android",
+    "native:apk": "pnpm native:sync && node scripts/gradle.mjs assembleDebug",
+    "native:release": "pnpm native:sync && node scripts/gradle.mjs assembleRelease bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.7.1",
+    "typescript": "^5.9.3"
+  }
+}

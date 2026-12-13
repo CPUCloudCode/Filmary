@@ -65,6 +65,10 @@ Ergebnis: `ghcr.io/cpucloudcode/filmary-<dienst>:<version>` mit OCI-Labels für 
 
 Für den Browserlauf mit echten Metadaten den Workflow „Filmary checks“ manuell mit `provider_e2e` und dem Actions-Secret `FILMARY_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
 
+### App-Releases (Android, Windows, macOS, Linux)
+
+Die nativen Hüllen haben eine eigene Versionslinie (`apps-v<version>`, Version in `apps/native.app.json`). Sie werden über den Workflow „Publish Filmary apps“ als Draft-Release mit Installern, APK, Updater-Signaturen und `SHA256SUMS.txt` gebaut und nach dem Test manuell veröffentlicht. Server-Releases brauchen dafür kein neues Image: Download-Seite und Desktop-Updater lesen die GitHub-Releases über die API (`APP_RELEASES_REPO`, 15 min Cache). Ablauf, Secrets, Signierung und Store-Checklisten: [Native Apps](APPS.md).
+
 ## VPS einrichten (einmalig)
 
 1. **System:** Ubuntu 24.04 LTS. Deploy-Benutzer mit SSH-Schlüssel anlegen; in `/etc/ssh/sshd_config` `PasswordAuthentication no` und `PermitRootLogin no`. `unattended-upgrades` aktivieren. 2 GB Swap anlegen, `vm.overcommit_memory=1` in `/etc/sysctl.d/` setzen.
@@ -94,6 +98,7 @@ Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity-
 - [Entwickler-API](DEVELOPER.md): Der App-Host gibt die OAuth-Metadaten und die fest definierten Maschinenpfade frei. Filmary prüft an diesen Endpunkten Client-Credentials, Grants und Scopes. HTTP Basic auf den POST-Routen für Token und Widerruf dient der OAuth-Client-Authentifizierung.
 - Passwort und Hash stehen lokal in `.local/beta-access.txt` (git-ignoriert, nie committen). Auf dem Server nur den Hash in `.env.production` setzen: `BETA_PASSWORD_HASH='…'` mit einfachen Anführungszeichen, weil der Hash `$` enthält.
 - Passwort wechseln: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (verdeckte Eingabe; kein Passwort als CLI-Argument), Hash eintragen, `fc up -d --no-build gateway`.
+- Native Apps: WebViews zeigen keinen Basic-Auth-Dialog. Gegen Produktion funktionieren die Apps deshalb erst mit `BETA_GATE=off`. Ohne Passwort erreichbar ist nur der Desktop-Update-Endpunkt (`GET /api/apps/desktop/update/<system>/<arch>/<version>`), der ausschließlich öffentliche Release-Metadaten liefert.
 - Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway api support-api`.
 - **Abzeichen für frühe Konten:** Wer sich anmeldet, solange `BETA_GATE=on` gilt, bekommt dauerhaft das Abzeichen „Alpha“. Mit `BETA_GATE=off` und `OPEN_BETA=on` gibt es „Beta“, mit `OPEN_BETA=off` keines mehr. Das Abzeichen wird bei der Kontoerstellung gespeichert und bleibt bei späteren Phasenwechseln erhalten. API und Support-API müssen nach jeder Änderung neu starten (`fc up -d --no-build api support-api`), sonst vergeben sie noch die alte Phase.
 

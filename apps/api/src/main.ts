@@ -17,6 +17,7 @@ import { ReviewsModule } from './reviews/reviews.module.js';
 import { CommunityModule } from './community/community.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { LegalModule } from './legal/legal.module.js';
+import { AppsModule } from './apps/apps.module.js';
 import { TransfersModule } from './transfers/transfers.module.js';
 import { TraktModule } from './trakt/trakt.module.js';
 import { WatchToolsModule } from './watch-tools/watch-tools.module.js';
@@ -66,6 +67,7 @@ class HealthController {
     CommunityModule,
     AnalyticsModule,
     LegalModule,
+    AppsModule,
     TransfersModule,
     TraktModule,
     WatchToolsModule,

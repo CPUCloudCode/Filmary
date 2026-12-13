@@ -45,6 +45,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
     return;
   }
+  if (PRECACHE.includes(url.pathname)) {
+    // The offline page's own files (icon) must work without a network.
+    event.respondWith(fetch(request).catch(() => caches.match(url.pathname)));
+    return;
+  }
   if (immutable.test(url.pathname)) {
     event.respondWith(
       caches.open(VERSION).then((cache) =>

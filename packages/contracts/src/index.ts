@@ -19,6 +19,7 @@ export * from './parties.js';
 export * from './for-you.js';
 export * from './person-ratings.js';
 export * from './criteria.js';
+export * from './native.js';
 import { episodeMark, type EpisodeMark, type SpoilerGate } from './spoilers.js';
 import { libraryTag, type PlanPriority } from './watch-tools.js';
 import type { TitleCriteria } from './criteria.js';
