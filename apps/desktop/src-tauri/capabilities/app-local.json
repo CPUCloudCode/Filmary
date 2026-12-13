@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "app-local",
+  "description": "Local development only (tauri.local.conf.json): the same rights for the local stack.",
+  "windows": ["main"],
+  "remote": { "urls": ["http://localhost:4180/*"] },
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-app-ready",
+    "allow-open-external",
+    "allow-check-update",
+    "allow-pending-update",
+    "allow-restart-to-update"
+  ]
+}

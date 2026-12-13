@@ -126,8 +126,9 @@ test('about page explains Filmary and the privacy policy states missing operator
   await expect(
     page.getByRole('heading', { name: 'Datenschutzerklärung', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.policy-section')).toHaveCount(14);
+  await expect(page.locator('.policy-section')).toHaveCount(15);
   await expect(page.getByRole('heading', { name: 'Verbundene Entwickler-Apps' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Filmary-Apps und Downloads' })).toBeVisible();
   if (legal.configured) await expect(page.locator('.policy-operator')).toContainText(legal.email);
   else await expect(page.locator('.policy-missing')).toBeVisible();
   await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();

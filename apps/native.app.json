@@ -1,0 +1,10 @@
+{
+  "$comment": "Single source for the native shells (apps/mobile, apps/desktop). Keep name/appId/scheme in step with NATIVE_APP in packages/contracts/src/native.ts. The app id is fixed per store after the first upload.",
+  "name": "Filmary",
+  "appId": "app.filmary",
+  "scheme": "app.filmary",
+  "shellVersion": "0.1.0",
+  "productionOrigin": "https://filmary.app",
+  "devOrigin": "http://localhost:4180",
+  "background": { "dark": "#0e0f12", "light": "#f4f5f8" }
+}

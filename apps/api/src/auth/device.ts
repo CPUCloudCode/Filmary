@@ -1,9 +1,20 @@
+import { parseAppShell, type AppPlatform } from '@filmary/contracts';
+
+const appSystems: Record<AppPlatform, string> = {
+  android: 'Android',
+  ios: 'iOS',
+  windows: 'Windows',
+  macos: 'macOS',
+  linux: 'Linux',
+};
 /**
  * Coarse, human-readable device summary for the session list ("Firefox · Windows"). Only this
  * label is stored; the raw user agent and the IP address are never kept.
  */
 export function deviceLabel(userAgent: string | undefined | null): string {
-  const ua = (userAgent ?? '').slice(0, 512);
+  const ua = (userAgent ?? '').slice(0, 1024);
+  const app = parseAppShell(ua);
+  if (app) return 'Filmary App · ' + appSystems[app.platform];
   const browser = /Edg(e|A|iOS)?\//.test(ua)
     ? 'Edge'
     : /OPR\/|Opera/.test(ua)

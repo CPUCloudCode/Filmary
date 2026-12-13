@@ -34,6 +34,13 @@ x-app-env: &app-env
   LEGAL_NAME: ${LEGAL_NAME:-}
   LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
   LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+  # Native apps (docs/APPS.md): GitHub releases `apps-v*` and store listings; empty = hidden.
+  APP_RELEASES_REPO: ${APP_RELEASES_REPO-CPUCloudCode/Filmary}
+  APP_STORE_URL: ${APP_STORE_URL:-}
+  PLAY_STORE_URL: ${PLAY_STORE_URL:-}
+  MS_STORE_URL: ${MS_STORE_URL:-}
+  FLATHUB_URL: ${FLATHUB_URL:-}
+  APP_MIN_SHELL_VERSION: ${APP_MIN_SHELL_VERSION:-}
   # Launch phase for new accounts (alpha while the password gate is on, then beta).
   BETA_GATE: ${BETA_GATE:-off}
   OPEN_BETA: ${OPEN_BETA:-off}

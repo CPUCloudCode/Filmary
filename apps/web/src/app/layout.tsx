@@ -36,6 +36,8 @@ import './color-picker.css';
 import './media-sources.css';
 import '@filmary/portal/styles.css';
 import { PortalLinksProvider } from '@filmary/portal';
+import { parseAppShell } from '@filmary/contracts';
+import { AppShellProvider } from '../lib/native/shell-context';
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = createTranslator(await getLocale());
   return {
@@ -54,6 +56,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 export const viewport: Viewport = {
+  // Edge to edge: safe-area insets (notch, gesture bar) become available to CSS.
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: dark)', color: '#0e0f12' },
     { media: '(prefers-color-scheme: light)', color: '#f4f5f8' },
@@ -61,8 +65,16 @@ export const viewport: Viewport = {
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [locale, requestHeaders] = await Promise.all([getLocale(), headers()]);
+  // Inside the Filmary app the layout starts in app mode (no footer, edge-to-edge insets).
+  const shell = parseAppShell(requestHeaders.get('user-agent'));
   return (
-    <html lang={locale} data-theme="dark" suppressHydrationWarning>
+    <html
+      lang={locale}
+      data-theme="dark"
+      data-shell={shell?.kind}
+      data-platform={shell?.platform}
+      suppressHydrationWarning
+    >
       <head>
         <script
           nonce={requestHeaders.get('x-filmary-nonce') ?? undefined}
@@ -77,7 +89,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             appOrigin={process.env.APP_ORIGIN ?? 'http://localhost:4180'}
             supportOrigin={process.env.SUPPORT_ORIGIN ?? 'http://localhost:4185'}
           >
-            <Shell>{children}</Shell>
+            <AppShellProvider shell={shell}>
+              <Shell>{children}</Shell>
+            </AppShellProvider>
           </PortalLinksProvider>
         </Providers>
       </body>

@@ -170,8 +170,16 @@ export function MenuContent({
   children,
   align = 'end',
   className,
+  onPointerDownOutside,
+  onPointerDown,
+  onKeyDown,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof MenuPrimitive.Content>) {
+  // Closed with a pointer (outside click, tapped item): focus stays where the person clicked
+  // instead of returning to the button, which would keep e.g. the top bar in its focus state.
+  // Closed with the keyboard, focus goes back to the button as usual.
+  const pointer = React.useRef(false);
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Content
@@ -179,6 +187,23 @@ export function MenuContent({
         sideOffset={6}
         collisionPadding={12}
         className={cn('menu', className)}
+        onPointerDownOutside={(event) => {
+          pointer.current = true;
+          onPointerDownOutside?.(event);
+        }}
+        onPointerDown={(event) => {
+          pointer.current = true;
+          onPointerDown?.(event);
+        }}
+        onKeyDown={(event) => {
+          pointer.current = false;
+          onKeyDown?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          if (pointer.current) event.preventDefault();
+          pointer.current = false;
+          onCloseAutoFocus?.(event);
+        }}
         {...props}
       >
         {children}

@@ -105,6 +105,26 @@ const schema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  /**
+   * Native apps (docs/APPS.md). Download page and desktop updater read the GitHub releases tagged
+   * `apps-v<version>` of this public repository; an empty value hides direct downloads. Store
+   * listings appear only once their URL is set.
+   */
+  APP_RELEASES_REPO: z
+    .string()
+    .trim()
+    .regex(/^$|^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
+    .default('CPUCloudCode/Filmary'),
+  APP_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
+  PLAY_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
+  MS_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
+  FLATHUB_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
+  /** Older desktop shells are asked to update (bridge contract changes); empty = no minimum. */
+  APP_MIN_SHELL_VERSION: z
+    .string()
+    .trim()
+    .regex(/^$|^\d+\.\d+\.\d+$/)
+    .default(''),
   LEGAL_ADDRESS: z.string().trim().max(500).default(''),
   LEGAL_EMAIL: z.preprocess(
     (value) => (typeof value === 'string' ? value.trim() : value),

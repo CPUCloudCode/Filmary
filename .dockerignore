@@ -100,3 +100,9 @@ volumes
 **/*.tar.gz
 **/*.tar.zst
 **/*.tgz
+
+# Native shells (not part of the server images)
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/www
+apps/desktop/src-tauri

@@ -35,6 +35,7 @@ import {
   MonitorPlay,
   Link2,
   Code2,
+  Info,
 } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import { api } from '@filmary/ui/api';
@@ -70,6 +71,7 @@ import { SubscriptionValuePanel } from '../planning/subscription-value';
 import { DeleteAccountSection, SessionsSection } from './account';
 import { SecuritySections } from './security';
 import { DeveloperSettings } from '../developer/developer-settings';
+import { AboutSection } from './about-app';
 
 type Section =
   | 'profile'
@@ -81,7 +83,8 @@ type Section =
   | 'connections'
   | 'developer'
   | 'data'
-  | 'account';
+  | 'account'
+  | 'about';
 const sections: { id: Section; key: MessageKey; icon: typeof UserRound }[] = [
   { id: 'profile', key: 'settings.profile', icon: UserRound },
   { id: 'privacy', key: 'privacy.title', icon: Lock },
@@ -93,6 +96,7 @@ const sections: { id: Section; key: MessageKey; icon: typeof UserRound }[] = [
   { id: 'developer', key: 'developer.title', icon: Code2 },
   { id: 'data', key: 'transfer.title', icon: ArrowDownUp },
   { id: 'account', key: 'settings.account', icon: ShieldCheck },
+  { id: 'about', key: 'about.section', icon: Info },
 ];
 export function SettingsPage() {
   const { t } = useI18n();
@@ -115,6 +119,7 @@ export function SettingsPage() {
         <PageHeader title={t('settings.title')} description={t('settings.description')} />
         <div className="settings">
           <LanguageSection />
+          <AboutSection />
           <LoginPrompt
             title={t('settings.title')}
             text={t('settings.loginText')}
@@ -221,6 +226,7 @@ export function SettingsPage() {
             </>
           )}
           {section === 'developer' && <DeveloperSettings key={user.id} />}
+          {section === 'about' && <AboutSection />}
           {section === 'data' && (
             <>
               <StatsSection />

@@ -54,7 +54,7 @@ import {
 } from '../catalog/search/search-navigation';
 import { NotificationBell } from './notifications';
 import { Avatar } from '../shared/media/media';
-import { api } from '@filmary/ui/api';
+import { api, ApiError } from '@filmary/ui/api';
 import { tmdbImage } from '../../lib/format';
 import { loginHref, useYearReviewWindow } from '../../lib/hooks';
 import { useTheme } from '@filmary/ui/theme';
@@ -62,6 +62,8 @@ import { useI18n, type MessageKey } from '../../i18n';
 import { localeNames } from '../../i18n/core';
 import { useToast } from '../shared/feedback/toast';
 import { RestrictionNotice } from '../account/restriction-notice';
+import { useAppShell } from '../../lib/native/shell-context';
+import { NativeShell } from './native-shell';
 
 /**
  * `desktop`: shown in the top bar only; the phone tab bar keeps five readable tabs.
@@ -98,7 +100,7 @@ function ThemeButton() {
   return (
     <button
       type="button"
-      className="icon-button"
+      className="icon-button theme-button"
       onClick={() => set(next)}
       aria-label={label}
       title={label}
@@ -154,7 +156,9 @@ function UserMenu() {
       );
       window.location.assign(data.url);
     } catch (failure) {
-      toast(error(failure), 'error');
+      // Already signed out (elsewhere, expired, or ended on the server): show the signed-out app.
+      if (failure instanceof ApiError && failure.status === 401) window.location.assign('/');
+      else toast(error(failure), 'error');
     }
   }
   return (
@@ -315,6 +319,7 @@ function Footer() {
         { href: '/privacy', key: 'footer.privacy' },
         { href: '/copyright', key: 'footer.copyright' },
         { href: '/roadmap', key: 'footer.roadmap' },
+        { href: '/download', key: 'footer.apps' },
         { href: '/developers', key: 'developer.title' },
         { href: '/support', key: 'menu.support' },
         { href: '/rankings', key: 'nav.rankings' },
@@ -437,10 +442,14 @@ function Footer() {
     </footer>
   );
 }
+/** Keyboard focus or an open menu keep the top bar shown and solid (see .topnav in CSS). */
+const barActive = ":has(:focus-visible, [aria-expanded='true'])";
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { session, loading, error } = useSession();
+  // Inside the Filmary app: no website footer (legal notices live in Settings → About Filmary).
+  const shell = useAppShell();
   const [searchOpen, setSearchOpen] = useState(false);
   // The bar folds away while scrolling down and slides back (solid) on the way up; over a banner
   // it is see-through only at the very top (see .topnav in CSS).
@@ -466,7 +475,7 @@ export function Shell({ children }: { children: ReactNode }) {
       travel =
         delta === 0 ? travel : Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
       if (y < 80 || travel < -6) setHidden(false);
-      else if (travel > 12 && !bar.current?.matches(':focus-within')) setHidden(true);
+      else if (travel > 12 && !bar.current?.matches(barActive)) setHidden(true);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -478,6 +487,27 @@ export function Shell({ children }: { children: ReactNode }) {
       cancelAnimationFrame(frame);
     };
   }, []);
+  // Window width, language and sign-in state decide how much fits: the bar steps down (CSS
+  // `data-fit` 1 to 5) until nothing is cut off, instead of guessing with fixed breakpoints.
+  const signedIn = Boolean(session.user);
+  useEffect(() => {
+    const header = bar.current;
+    const inner = header?.querySelector<HTMLElement>('.topnav-inner');
+    const actions = inner?.querySelector<HTMLElement>('.topnav-actions');
+    if (!header || !inner || !actions) return;
+    // The actions may narrow, so their own overflow counts too (it ends inside the bar's padding).
+    const overflows = (box: HTMLElement) => box.scrollWidth > box.clientWidth;
+    const fit = () => {
+      delete header.dataset.fit;
+      for (let level = 1; level <= 5 && (overflows(inner) || overflows(actions)); level++)
+        header.dataset.fit = String(level);
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [locale, signedIn, loading]);
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -533,6 +563,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   className="topnav-link"
+                  data-nav={item.key.slice(4)}
                   aria-current={isActive(path, item.href) ? 'page' : undefined}
                 >
                   {t(item.key)}
@@ -583,7 +614,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="main" className="main">
         {children}
       </main>
-      <Footer />
+      {!shell && <Footer />}
       <nav className="tabbar" aria-label={t('nav.mobile')}>
         {/* Search stays in the top bar on phones; five tabs keep their labels readable. */}
         {items
@@ -602,6 +633,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
       <FloatingTips />
+      <NativeShell />
     </div>
   );
 }

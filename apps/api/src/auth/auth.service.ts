@@ -21,7 +21,14 @@ import {
 import * as oidc from 'openid-client';
 import { createRemoteJWKSet, jwtVerify, customFetch } from 'jose';
 import { Redis } from 'ioredis';
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+} from 'node:crypto';
 import type { Request, Response } from 'express';
 import {
   ENV,
@@ -34,6 +41,11 @@ import {
 } from '../platform.js';
 import { safeReturnPath } from '@filmary/utils';
 import {
+  NATIVE_APP,
+  appChallenge,
+  appHandoffExchange,
+  isAppPlatform,
+  type AppPlatform,
   effectiveStaffRoles,
   permissionsFor,
   securityLabelInput,
@@ -70,7 +82,21 @@ type Transaction = {
   /** Self-service step and its `kc_action` value (action `security`). */
   security?: { step: SecurityAction; kcAction: string };
   sessionHash?: string;
+  /**
+   * Started by a native shell in the system browser. A sign-in then ends with a one-time code for
+   * the app's WebView instead of a cookie in the system browser (see `exchangeAppHandoff`).
+   */
+  app?: { platform: AppPlatform; challenge?: string };
 };
+/** Prepared app session waiting for the WebView to redeem its one-time code. */
+type AppHandoff = {
+  challenge: string;
+  platform: AppPlatform;
+  session: AuthSession;
+  ttl: number;
+  returnTo: string;
+};
+const APP_HANDOFF_SECONDS = 120;
 const REFRESH_LOCK_SECONDS = 15;
 const SECURITY_PAGE = '/settings?section=account';
 const AUTH_TRANSACTION_SECONDS = 600;
@@ -299,6 +325,7 @@ export class AuthService {
     currentSessionHash?: string,
     security?: Transaction['security'],
   ) {
+    const app = this.appRequest(req, action);
     const configuration = await this.configuration();
     const handle = randomBytes(32).toString('base64url');
     const transaction: Transaction = {
@@ -307,6 +334,7 @@ export class AuthService {
       nonce: oidc.randomNonce(),
       verifier: oidc.randomPKCECodeVerifier(),
       returnTo: safeReturnPath(req.query.returnTo),
+      ...(app ? { app } : {}),
       ...(action ? { action } : {}),
       ...(security ? { security } : {}),
       ...(currentSessionHash ? { sessionHash: currentSessionHash } : {}),
@@ -358,7 +386,9 @@ export class AuthService {
    */
   async securityAction(req: Request, res: Response, step: string) {
     this.assertSecuritySettings();
-    if (!(await this.session(req)))
+    // From a native shell the step opens in the system browser, which holds no Filmary cookie;
+    // Keycloak authenticates the person itself (a browser link already works the same way).
+    if (!isAppPlatform(req.query.app) && !(await this.session(req)))
       return res.redirect('/api/auth/login?returnTo=' + encodeURIComponent(SECURITY_PAGE));
     const kcAction = keycloakAction(step, req.query.credential);
     if (!kcAction) return res.redirect(SECURITY_PAGE);
@@ -499,9 +529,9 @@ export class AuthService {
       if (req.query.state !== tx.state || !tx.security)
         throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
       const result = actionResult(req.query.kc_action_status, req.query.error);
-      return res.redirect(
-        SECURITY_PAGE + '&security=' + encodeURIComponent(tx.security.step) + '&result=' + result,
-      );
+      const page =
+        SECURITY_PAGE + '&security=' + encodeURIComponent(tx.security.step) + '&result=' + result;
+      return res.redirect(tx.app ? this.appReturn(tx.app.platform, { return: page }) : page);
     }
     if (tx.action === 'delete_account') {
       // Coming back here means the login was not deleted (cancelled or failed); success ends on
@@ -509,7 +539,8 @@ export class AuthService {
       if (req.query.state !== tx.state)
         throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
       const deleted = req.query.kc_action_status === 'success';
-      return res.redirect('/account-deleted' + (deleted ? '' : '?login=kept'));
+      const page = '/account-deleted' + (deleted ? '' : '?login=kept');
+      return res.redirect(tx.app ? this.appReturn(tx.app.platform, { return: page }) : page);
     }
     const configuration = await this.configuration();
     let tokens: Awaited<ReturnType<typeof oidc.authorizationCodeGrant>>;
@@ -571,7 +602,6 @@ export class AuthService {
     const key = this.env.SESSION_ENCRYPTION_KEY;
     const { ttl, persistent } = sessionLifetime(tokens.refresh_expires_in);
     const now = Date.now();
-    const value = randomBytes(32).toString('base64url');
     const session: AuthSession = {
       clientId: this.env.OIDC_CLIENT_ID,
       userId: user.id,
@@ -588,11 +618,96 @@ export class AuthService {
       createdAt: now,
       device: deviceLabel(req.get('user-agent')),
     };
+    res.clearCookie(this.suspensionName, this.cookieOptions());
+    if (tx.app?.challenge && !verification) {
+      // The system browser never gets a Filmary session; the app's WebView redeems the code.
+      const code = randomBytes(32).toString('base64url');
+      const handoff: AppHandoff = {
+        challenge: tx.app.challenge,
+        platform: tx.app.platform,
+        session,
+        ttl,
+        returnTo: tx.returnTo,
+      };
+      await this.redis.set(
+        'app-handoff:' + sessionHash(code),
+        JSON.stringify(handoff),
+        'EX',
+        APP_HANDOFF_SECONDS,
+      );
+      return res.redirect(this.appReturn(tx.app.platform, { code }));
+    }
+    const value = randomBytes(32).toString('base64url');
     await this.sessions.create(sessionHash(value), session, ttl);
     if (previous && tx.sessionHash) await this.sessions.remove(tx.sessionHash, previous);
-    res.clearCookie(this.suspensionName, this.cookieOptions());
     this.setSessionCookie(res, value, persistent, ttl);
     res.redirect(tx.returnTo);
+  }
+  /**
+   * Native shells start sign-in in the system browser (`?app=<platform>&app_challenge=<S256>`):
+   * Google refuses OAuth in embedded WebViews, and passkeys and password managers work there.
+   * Keycloak, its client and redirect URI stay exactly as for the web.
+   */
+  private appRequest(req: Request, action?: Transaction['action']): Transaction['app'] {
+    const platform = req.query.app;
+    if (platform === undefined) return undefined;
+    if (!isAppPlatform(platform)) throw new BadRequestException('Unbekannte App-Plattform.');
+    if (action === 'staff_verify') return undefined;
+    if (action) return { platform };
+    const challenge = appChallenge.safeParse(req.query.app_challenge);
+    if (!challenge.success) throw new BadRequestException('Der App-Anmeldecode fehlt.');
+    return { platform, challenge: challenge.data };
+  }
+  /**
+   * Back into the app. Mobile system browsers follow a redirect to the private-use scheme
+   * directly; desktop browsers ask first, so a small page offers the step with a button.
+   */
+  private appReturn(platform: AppPlatform, params: { code?: string; return?: string }) {
+    const query = new URLSearchParams();
+    if (params.code) query.set('code', params.code);
+    if (params.return) query.set('return', safeReturnPath(params.return));
+    return platform === 'android' || platform === 'ios'
+      ? NATIVE_APP.scheme + ':/auth/callback?' + query.toString()
+      : '/auth/app-return?' + query.toString();
+  }
+  /**
+   * Redeems a sign-in hand-off inside the app's WebView: single use, two minutes, bound to the
+   * S256 challenge only the app knows the verifier of (RFC 7636). Another app catching the
+   * redirect therefore cannot use the code. The cookie is always persistent, because WebViews
+   * drop session cookies when the app is closed.
+   */
+  async exchangeAppHandoff(req: Request, res: Response, body: unknown) {
+    if (req.get('origin') !== this.env.APP_ORIGIN)
+      throw new ForbiddenException('Ungültiger CSRF-Schutz.');
+    const input = appHandoffExchange.safeParse(body);
+    if (!input.success)
+      throw new UnauthorizedException('Die App-Anmeldung ist abgelaufen. Bitte erneut anmelden.');
+    const raw = await this.redis.getdel('app-handoff:' + sessionHash(input.data.code));
+    if (!raw)
+      throw new UnauthorizedException('Die App-Anmeldung ist abgelaufen. Bitte erneut anmelden.');
+    const handoff = JSON.parse(raw) as AppHandoff;
+    const expected = Buffer.from(handoff.challenge);
+    const actual = Buffer.from(
+      createHash('sha256').update(input.data.verifier).digest('base64url'),
+    );
+    if (expected.length !== actual.length || !timingSafeEqual(expected, actual))
+      throw new UnauthorizedException('Die App-Anmeldung konnte nicht bestätigt werden.');
+    const now = Date.now();
+    const session: AuthSession = {
+      ...handoff.session,
+      csrf: randomBytes(32).toString('base64url'),
+      persistent: true,
+      app: handoff.platform,
+      createdAt: now,
+      device: deviceLabel(req.get('user-agent')),
+    };
+    const value = randomBytes(32).toString('base64url');
+    await this.sessions.create(sessionHash(value), session, handoff.ttl);
+    await this.db.auditEvent
+      .create({ data: { userId: session.userId, action: 'session.app' }, select: { id: true } })
+      .catch(() => undefined);
+    this.setSessionCookie(res, value, true, handoff.ttl);
+    return { returnTo: safeReturnPath(handoff.returnTo) };
   }
   /** Creates the app profile on first login; contact details are refreshed on every login. */
   private async provision(
@@ -767,6 +882,12 @@ export class AuthService {
     res.clearCookie(this.cookieName, this.cookieOptions());
     // Local logout must succeed even when fresh OIDC discovery is unavailable.
     const configuration = await this.configuration().catch(() => null);
+    if (session.app) {
+      // The Keycloak sign-in of an app lives in the system browser, not in this WebView. Ending
+      // it server-side with the refresh token also lets the next sign-in pick another account.
+      await this.endKeycloakSession(configuration, session);
+      return { url: '/' };
+    }
     if (!configuration) return { url: this.env.APP_ORIGIN };
     return {
       url: oidc.buildEndSessionUrl(configuration, {
@@ -774,6 +895,24 @@ export class AuthService {
         post_logout_redirect_uri: this.env.APP_ORIGIN,
       }).href,
     };
+  }
+  /** Keycloak's logout with a refresh token (confidential client) ends the whole SSO session. */
+  private async endKeycloakSession(configuration: oidc.Configuration | null, session: AuthSession) {
+    const endpoint = configuration?.serverMetadata().end_session_endpoint;
+    if (!endpoint || !session.refreshToken) return;
+    await this.fetchOidc(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: this.env.OIDC_CLIENT_ID,
+        client_secret: this.env.OIDC_CLIENT_SECRET,
+        refresh_token: decrypt(session.refreshToken, this.env.SESSION_ENCRYPTION_KEY),
+      }),
+    })
+      .then((response) => {
+        if (!response.ok) this.log.warn('App sign-out at the identity service failed');
+      })
+      .catch(() => this.log.warn('App sign-out at the identity service failed'));
   }
   /** Hash of the request's own session cookie (identifies "this device"). */
   currentSessionHash(req: Request): string | null {

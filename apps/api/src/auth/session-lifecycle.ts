@@ -32,6 +32,8 @@ export type AuthSession = {
   createdAt?: number;
   /** Coarse device summary such as "Firefox · Windows" (no raw user agent, no IP address). */
   device?: string;
+  /** Signed in through a native shell's hand-off (WebView session of the Filmary app). */
+  app?: 'android' | 'ios' | 'windows' | 'macos' | 'linux';
 };
 
 /** Role and account changes in Keycloak reach running sessions within this interval. */

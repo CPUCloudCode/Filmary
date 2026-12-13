@@ -134,6 +134,8 @@ apps/
   support/        Support-Portal (Next.js)
   staff/          Staff-Panel (Next.js)
   identity/       Keycloak-Image, Realm-Import und Themes
+  mobile/         Capacitor-Hülle für Android und iOS
+  desktop/        Tauri-Hülle für Windows, macOS und Linux
 packages/
   contracts/      Zod-Schemas und Transporttypen zwischen Web und API
   database/       Prisma-Schema, Migrationen und Client (nur serverseitig)
@@ -245,6 +247,7 @@ Releases werden außerhalb des Servers gebaut, versioniert über GHCR ausgeliefe
 | [TMDB-Konten](docs/TMDB_ACCOUNTS.md)        | Kontoverbindung, Abgleich und Datenschutz              |
 | [Support und Staff](docs/SUPPORT.md)        | Portal, Rollen, Tickets und Moderation                 |
 | [Deployment](docs/DEPLOYMENT.md)            | Releases, VPS, Kapazität, TMDB-Budget und E-Mail       |
+| [Native Apps](docs/APPS.md)                 | Android, iOS und Desktop: Build, Login, Updates        |
 | [Betrieb](docs/OPERATIONS.md)               | Backup, Restore, Rollen und Beobachtbarkeit            |
 | [Mail mit Resend](docs/RESEND.md)           | Produktiven Mailversand einrichten, testen und warten  |
 | [Repository](docs/REPOSITORY.md)            | Branch-Regeln, Checks und Sicherheitseinstellungen     |

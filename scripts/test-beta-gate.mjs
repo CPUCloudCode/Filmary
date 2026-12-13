@@ -173,6 +173,8 @@ for (const gate of ['on', 'off']) {
       '/fonts/figtree-latin.woff2',
       '/_next/static/chunks/app/invite/%5Btoken%5D/page-0a1b2c.js',
       '/_next/static/css/app-0a1b2c.css',
+      '/api/apps/desktop/update/windows/x86_64/0.1.0',
+      '/api/apps/desktop/update/darwin/aarch64/1.12.3',
     ];
     for (const [path, method] of [
       ['/api/oauth/token', 'POST'],
@@ -236,6 +238,11 @@ for (const gate of ['on', 'off']) {
       '/icons/sub/icon.png',
       '/sw.js/../private',
       '/_beta/prefetch-locked/../../private',
+      '/api/apps/downloads',
+      '/api/apps/desktop/update/windows/x86_64/0.1',
+      '/api/apps/desktop/update/android/x86_64/0.1.0',
+      '/api/apps/desktop/update/windows/x86_64/0.1.0/../../../../../me',
+      '/api/apps/desktop/update/windows/x86_64/0.1.0%2f..%2f..%2fme',
     ]) {
       const response = await get(port, 'app.validation.invalid', path);
       assert.equal(response.status, 401, path + ': beta gate bypass');

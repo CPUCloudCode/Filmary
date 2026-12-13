@@ -1,0 +1,229 @@
+name: Publish Filmary apps
+
+# Builds the native shells (docs/APPS.md) for one tested main commit and collects them in a DRAFT
+# GitHub release `apps-v<version>`. Publishing the draft stays a manual step; only published
+# releases reach the download page and the desktop updater.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Shell version without prefix; must equal apps/native.app.json shellVersion
+        required: true
+        type: string
+      revision:
+        description: Full SHA of the tested main commit
+        required: true
+        type: string
+
+concurrency:
+  group: filmary-apps-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
+  RELEASE_REVISION: ${{ inputs.revision }}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - name: Check version, commit and CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo '::error::Shell versions are plain MAJOR.MINOR.PATCH (the updater compares them).'
+            exit 1
+          fi
+          configured=$(node -p "require('./apps/native.app.json').shellVersion")
+          if [[ "$configured" != "$RELEASE_VERSION" ]]; then
+            echo "::error::apps/native.app.json says $configured; bump it in a PR first."
+            exit 1
+          fi
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/apps-v$RELEASE_VERSION")" ]]; then
+            echo '::error::This shell version was already released. Pick a new one.'
+            exit 1
+          fi
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --branch main --event push --commit "$RELEASE_REVISION" --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z "$run_id" ]]; then
+            echo '::error::This main commit needs a successful Filmary checks run.'
+            exit 1
+          fi
+
+  desktop:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: ''
+          - os: ubuntu-22.04
+            args: ''
+          - os: macos-latest
+            args: '--target universal-apple-darwin'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.4.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf rpm
+      # The native shells are standalone projects outside the server workspace.
+      - run: pnpm --dir apps/desktop install --frozen-lockfile --ignore-workspace
+      - name: Build the desktop shell
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # macOS signing and notarization start working once these secrets exist (Apple account).
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        shell: bash
+        run: pnpm --dir apps/desktop native:build ${{ matrix.args }}
+      - name: Collect release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/release" && mkdir -p "$out"
+          bundle=apps/desktop/src-tauri/target/release/bundle
+          case "$RUNNER_OS" in
+            Windows)
+              cp "$bundle/nsis/Filmary_${RELEASE_VERSION}_x64-setup.exe"* "$out/" ;;
+            Linux)
+              cp "$bundle/appimage/Filmary_${RELEASE_VERSION}_amd64.AppImage"* "$out/"
+              cp "$bundle/deb/Filmary_${RELEASE_VERSION}_amd64.deb" "$out/"
+              cp "$bundle/rpm/Filmary-${RELEASE_VERSION}-1.x86_64.rpm" "$out/" ;;
+            macOS)
+              bundle=apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
+              cp "$bundle/dmg/Filmary_${RELEASE_VERSION}_universal.dmg" "$out/"
+              cp "$bundle/macos/Filmary.app.tar.gz" "$out/Filmary_${RELEASE_VERSION}_universal.app.tar.gz"
+              cp "$bundle/macos/Filmary.app.tar.gz.sig" "$out/Filmary_${RELEASE_VERSION}_universal.app.tar.gz.sig" ;;
+          esac
+          ls -l "$out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+
+  android:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.4.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --ignore-workspace
+      - name: Build signed APK and AAB
+        env:
+          FILMARY_CHANNEL: direct
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FILMARY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FILMARY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FILMARY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo '::error::ANDROID_KEYSTORE_BASE64 is missing; see docs/APPS.md (Android signing).'
+            exit 1
+          fi
+          export FILMARY_KEYSTORE_FILE="$RUNNER_TEMP/filmary.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$FILMARY_KEYSTORE_FILE"
+          export FILMARY_JAVA_HOME="$JAVA_HOME"
+          pnpm --dir apps/mobile native:release
+          out="$RUNNER_TEMP/release" && mkdir -p "$out"
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$out/Filmary-${RELEASE_VERSION}.apk"
+          cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "$out/Filmary-${RELEASE_VERSION}.aab"
+          rm -f "$FILMARY_KEYSTORE_FILE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+
+  release:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        working-directory: artifacts
+        run: |
+          # The AAB goes to Google Play only; it is kept as a workflow artifact, not released.
+          mkdir -p ../play && mv ./*.aab ../play/
+          sha256sum -- * | grep -v '\.sig$' > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: artifacts/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: google-play-bundle
+          path: play/*.aab
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apps-v$RELEASE_VERSION" artifacts/* \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_REVISION" --draft \
+            --title "Filmary Apps $RELEASE_VERSION" \
+            --notes "Native shells $RELEASE_VERSION for Android, Windows, macOS and Linux. Content and features come live from the server; see docs/APPS.md. Verify downloads with SHA256SUMS.txt."

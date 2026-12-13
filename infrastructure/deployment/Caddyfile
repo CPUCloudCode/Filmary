@@ -41,6 +41,12 @@
       method GET HEAD OPTIONS
       path /api/v1/me/library /api/v1/me/history /.well-known/oauth-authorization-server
     }
+    # Installed desktop apps keep receiving signed shell updates (public release metadata only).
+    not {
+      host {$APP_HOST}
+      method GET HEAD
+      path_regexp beta_app_update ^/api/apps/desktop/update/(?:windows|darwin|linux)/(?:x86_64|aarch64)/\d{1,4}\.\d{1,4}\.\d{1,4}$
+    }
   }
   basic_auth @beta_locked bcrypt "Filmary Beta" {
     {$BETA_USER:beta} {$BETA_PASSWORD_HASH}

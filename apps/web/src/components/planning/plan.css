@@ -295,7 +295,7 @@
 .bulk-bar {
   position: fixed;
   left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom));
+  bottom: max(16px, var(--inset-bottom));
   z-index: 40;
   transform: translateX(-50%);
   display: flex;

@@ -38,6 +38,7 @@ import { colorPickerMessages } from './color-picker';
 import { securityMessages } from './security';
 import { editorWatchMessages } from './editor-watches';
 import { menuMessages } from './menu';
+import { nativeAppMessages } from './native-apps';
 import { bookMessages } from './books';
 import { mediaNavMessages } from './media-nav';
 import { transferMessages } from './transfers';
@@ -138,6 +139,7 @@ export const en: Messages = {
   ...securityMessages.en,
   ...editorWatchMessages.en,
   ...menuMessages.en,
+  ...nativeAppMessages.en,
   ...bookMessages.en,
   ...mediaNavMessages.en,
   ...reportingMessages.en,

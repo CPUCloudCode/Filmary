@@ -1,6 +1,6 @@
 # Filmary · Arbeitskonventionen
 
-- Produktvision: docs/PRODUCT.md. Architektur: docs/ARCHITECTURE.md. Aktueller Funktionsumfang/Ausbau: docs/ROADMAP.md. Designauftrag: docs/DESIGN_BRIEF.md. Releases, VPS-Betrieb, Kapazität, TMDB-Budget und Mail: docs/DEPLOYMENT.md (nie auf dem Server bauen).
+- Produktvision: docs/PRODUCT.md. Architektur: docs/ARCHITECTURE.md. Aktueller Funktionsumfang/Ausbau: docs/ROADMAP.md. Designauftrag: docs/DESIGN_BRIEF.md. Releases, VPS-Betrieb, Kapazität, TMDB-Budget und Mail: docs/DEPLOYMENT.md (nie auf dem Server bauen). Native Apps (Capacitor/Tauri, Login-Übergabe, Releases `apps-v*`): docs/APPS.md.
 - pnpm-Monorepo mit Turborepo. Next.js-Web, NestJS-API, BullMQ-Worker und Keycloak sind getrennte Prozesse.
 - Keine .env-Dateien, Tokens, privaten Schlüssel, lokalen Artefakte, Datenbank-Dumps oder generierten Build-/Prisma-Dateien committen. Nur die bereinigten .env.example und .env.production.example gehören in Git.
 - Fachliche Browserzugriffe über /api und die gemeinsamen Verträge; keine DB-/IdP-Admin-Zugriffe im Frontend. OIDC, HttpOnly-Sitzungen, CSRF, Rollen und private Defaults erhalten.

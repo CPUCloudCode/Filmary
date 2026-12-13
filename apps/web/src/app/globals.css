@@ -13,4 +13,5 @@
 @import './styles/social-and-library.css';
 @import './styles/search.css';
 @import './styles/account-and-dialogs.css';
+@import './styles/app-mode.css';
 @source "../../../../packages/ui/src";
