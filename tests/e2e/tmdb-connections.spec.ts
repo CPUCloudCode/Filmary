@@ -201,6 +201,9 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await expect(pushed).toContainText('900');
     await expect(pushed.locator('.tmdb-split')).toHaveText('Filme 640 · Serien 260');
     await expect(section.locator('.tmdb-summary')).not.toContainText('Hardcover');
+    await expect(
+      section.getByText(/^57 Titel ohne Änderung\. Unverändert bleiben Titel.*Gesehen-Status/),
+    ).toBeVisible();
     await section.locator('.tmdb-run').screenshot({ path: 'test-results/tmdb-preview-split.png' });
     await section
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })

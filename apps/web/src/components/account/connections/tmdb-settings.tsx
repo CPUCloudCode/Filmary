@@ -124,6 +124,7 @@ function RunPanel({
         {run.summary.skipped > 0 && (
           <> · {t('hardcover.skipped', { count: run.summary.skipped })}</>
         )}
+        {run.summary.unchanged > 0 && <>. {t('tmdb.unchangedHint')}</>}
       </p>
       {run.error && (
         <p className="form-error" role="alert">

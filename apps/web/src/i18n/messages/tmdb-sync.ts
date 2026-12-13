@@ -48,6 +48,8 @@ const de = {
   'tmdb.removals': 'Entfernungen',
   'tmdb.reviews': 'Rezensionsentwürfe',
   'tmdb.unchanged': '{count} Titel ohne Änderung',
+  'tmdb.unchangedHint':
+    'Unverändert bleiben Titel, die schon abgeglichen sind oder weder Bewertung noch Favorit oder Watchlist haben. Einen Gesehen-Status kann TMDB nicht speichern.',
   'tmdb.initial': 'Beim ersten Zusammenführen',
   'tmdb.initial.MERGE': 'Ergänzen und Favoriten/Watchlist zusammenführen',
   'tmdb.initial.FILMARY': 'Filmary bevorzugen',
@@ -146,6 +148,8 @@ const en: Messages = {
   'tmdb.removals': 'Removals',
   'tmdb.reviews': 'Review drafts',
   'tmdb.unchanged': '{count} titles unchanged',
+  'tmdb.unchangedHint':
+    'Titles stay unchanged when they are already in sync or have no rating, favourite or watchlist entry. TMDB cannot store a watched status.',
   'tmdb.initial': 'When first merging',
   'tmdb.initial.MERGE': 'Fill gaps and combine favorites/watchlists',
   'tmdb.initial.FILMARY': 'Prefer Filmary',
@@ -243,6 +247,8 @@ const fr: Messages = {
   'tmdb.removals': 'Retraits',
   'tmdb.reviews': 'Brouillons de critiques',
   'tmdb.unchanged': '{count} titres inchangés',
+  'tmdb.unchangedHint':
+    "Un titre reste inchangé s'il est déjà synchronisé ou n'a ni note, ni favori, ni liste de suivi. TMDB ne peut pas enregistrer un statut « vu ».",
   'tmdb.initial': 'Lors de la première fusion',
   'tmdb.initial.MERGE': 'Compléter et réunir favoris/listes à voir',
   'tmdb.initial.FILMARY': 'Préférer Filmary',
@@ -340,6 +346,8 @@ const es: Messages = {
   'tmdb.removals': 'Eliminaciones de valores',
   'tmdb.reviews': 'Borradores de reseñas',
   'tmdb.unchanged': '{count} títulos sin cambios',
+  'tmdb.unchangedHint':
+    'Un título no cambia si ya está sincronizado o no tiene valoración, favorito ni lista de seguimiento. TMDB no puede guardar el estado de visto.',
   'tmdb.initial': 'Al combinar por primera vez',
   'tmdb.initial.MERGE': 'Completar y unir favoritos/pendientes',
   'tmdb.initial.FILMARY': 'Preferir Filmary',
@@ -436,6 +444,8 @@ const it: Messages = {
   'tmdb.removals': 'Rimozioni',
   'tmdb.reviews': 'Bozze di recensioni',
   'tmdb.unchanged': '{count} titoli invariati',
+  'tmdb.unchangedHint':
+    'Un titolo resta invariato se è già sincronizzato o non ha voto, preferito né watchlist. TMDB non può salvare lo stato di visto.',
   'tmdb.initial': 'Alla prima unione',
   'tmdb.initial.MERGE': 'Completa e unisci preferiti/da vedere',
   'tmdb.initial.FILMARY': 'Preferisci Filmary',
