@@ -157,6 +157,36 @@ export async function visibleTo<T extends { id: string; visibility: RefRecord['v
   );
 }
 export const friendshipKey = (a: string, b: string) => [a, b].sort().join(':');
+/** Ids of accepted, unblocked friends of `userId` among the usernames. */
+export async function friendIdsAmong(db: PrismaClient, userId: string, usernames: string[]) {
+  if (!usernames.length) return [];
+  const users = await db.user.findMany({
+    where: { username: { in: usernames }, id: { not: userId } },
+    select: { id: true },
+  });
+  const ids = users.map((user) => user.id);
+  const [friendships, blocks] = await Promise.all([
+    db.friendship.findMany({
+      where: {
+        pairKey: { in: ids.map((id) => friendshipKey(userId, id)) },
+        acceptedAt: { not: null },
+      },
+      select: { pairKey: true },
+    }),
+    db.block.findMany({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: { in: ids } },
+          { blockedId: userId, blockerId: { in: ids } },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    }),
+  ]);
+  const accepted = new Set(friendships.map((row) => row.pairKey));
+  const blocked = new Set(blocks.flatMap((row) => [row.blockerId, row.blockedId]));
+  return ids.filter((id) => accepted.has(friendshipKey(userId, id)) && !blocked.has(id));
+}
 export function privacyOf(value: unknown) {
   const parsed = privacySettings.safeParse(value);
   return parsed.success

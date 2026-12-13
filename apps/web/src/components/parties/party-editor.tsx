@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Button, Dialog } from '@filmary/ui';
-import { type PartyKind, type WatchPartyItem } from '@filmary/contracts';
+import { PARTY_POLL_MAX, type PartyKind, type WatchPartyItem } from '@filmary/contracts';
 import { useI18n } from '../../i18n';
 import { useToast } from '../shared/feedback/toast';
 import { usePartyActions } from './party-actions';
@@ -21,6 +21,7 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
   const [options, setOptions] = useState(initialOptions.length ? initialOptions : pollStart());
   const [location, setLocation] = useState(party.location);
   const [note, setNote] = useState(party.note);
+  const [guestOptions, setGuestOptions] = useState(party.guestOptions);
   const current = party.guests.map((guest) => guest.user.username);
   const [people, setPeople] = useState<People>({ friends: current, names: party.guestNames });
   const [busy, setBusy] = useState(false);
@@ -35,8 +36,10 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
     mode === 'POLL'
       ? JSON.stringify(options) !== JSON.stringify(initialOptions)
       : party.options.length > 0 && !party.startsAt && mode === 'OPEN';
+  const guestOptionsChanged = mode === 'POLL' && guestOptions !== party.guestOptions;
   const unchanged =
     !timeChanged &&
+    !guestOptionsChanged &&
     !optionsChanged &&
     kind === party.kind &&
     location === party.location &&
@@ -58,6 +61,7 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
               options: mode === 'POLL' ? options.map((value) => new Date(value).toISOString()) : [],
             }
           : {}),
+        ...(guestOptionsChanged ? { guestOptions } : {}),
         ...(kind !== party.kind ? { kind } : {}),
         ...(location !== party.location ? { location } : {}),
         ...(note !== party.note ? { note } : {}),
@@ -97,6 +101,9 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
         setNote={setNote}
         people={people}
         setPeople={setPeople}
+        guestOptions={guestOptions}
+        setGuestOptions={setGuestOptions}
+        pollMax={PARTY_POLL_MAX}
       />
       <p className="field-hint">{t('party.changeHint')}</p>
       <div className="button-row end">

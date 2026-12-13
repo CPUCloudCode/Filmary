@@ -55,7 +55,7 @@ import {
   type PrismaClient,
 } from '../platform.js';
 import { friendshipKey, refSelect, toRef } from '../users/access.js';
-import { maskEmail, renderMail, type MailJob, type MailType } from './mail.js';
+import { maskEmail, renderMail, type GuestMailKind, type MailJob, type MailType } from './mail.js';
 
 export const MAIL_QUEUE = 'notification-mail';
 const PAGE = 30;
@@ -134,6 +134,28 @@ export class NotificationsService implements OnModuleDestroy {
   }
 
   /**
+   * A mail a link guest asked for. Reminders wait until an hour before the night under a job id
+   * per start time, so a new time adds a new one and `replace` refreshes the queued one.
+   */
+  async queueGuestMail(
+    job: MailJob & {
+      inviteeId: string;
+      guestMail: { kind: GuestMailKind; startsAt: string | null };
+    },
+    schedule?: { delay: number; jobId: string; replace?: boolean },
+  ) {
+    if (!this.queue) throw new Error('Mail delivery is not configured');
+    if (schedule?.replace) await this.queue.remove(schedule.jobId).catch(() => 0);
+    await this.queue.add('PARTY_GUEST', job, {
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 30_000 },
+      removeOnComplete: true,
+      removeOnFail: mailRetention,
+      ...(schedule ? { delay: schedule.delay, jobId: schedule.jobId } : {}),
+    });
+  }
+
+  /**
    * Tells `userId` about something `actorId` did, in the app and/or by e-mail as the recipient
    * chose. Never throws: a failed notice must not undo the social action that caused it.
    */
@@ -182,6 +204,86 @@ export class NotificationsService implements OnModuleDestroy {
         data: { ...fields, createdAt: new Date() },
       });
     else await this.db.notification.create({ data: { userId, type, ...fields } });
+  }
+  /**
+   * Tells someone they were banned from a community or that a ban was lifted early. A system
+   * notice without actor: who moderated stays out of it, as on the community page. A newer ban
+   * event replaces an unread one for the same community.
+   */
+  async banNotice(
+    userId: string,
+    communityId: string,
+    event: 'BANNED' | 'LIFTED',
+    until: Date | null,
+    reason: string,
+  ) {
+    try {
+      const recipient = await this.db.user.findUnique({
+        where: { id: userId },
+        select: { notificationSettings: true },
+      });
+      if (!recipient || !settingsOf(recipient.notificationSettings).COMMUNITY_BAN.app) return;
+      await this.db.$transaction([
+        this.db.notification.deleteMany({
+          where: { userId, type: 'COMMUNITY_BAN', communityId, readAt: null },
+        }),
+        this.db.notification.create({
+          data: {
+            userId,
+            type: 'COMMUNITY_BAN',
+            communityId,
+            banEvent: event,
+            banUntil: event === 'BANNED' ? until : null,
+            message: event === 'BANNED' && reason ? reason.slice(0, 300) : null,
+          },
+        }),
+      ]);
+    } catch (error) {
+      this.log.warn(
+        { type: 'COMMUNITY_BAN', errorType: (error as Error).name },
+        'Notification not delivered',
+      );
+    }
+  }
+  /**
+   * Watch circles: an invitation (to the invitee) or an accepted one (to whoever invited).
+   * A newer one replaces an unread notice of the same circle and event.
+   */
+  async circleNotice(
+    userId: string,
+    actorId: string,
+    circleId: string,
+    event: 'INVITE' | 'JOINED',
+  ) {
+    if (userId === actorId) return;
+    try {
+      const recipient = await this.db.user.findUnique({
+        where: { id: userId },
+        select: { notificationSettings: true },
+      });
+      if (!recipient || !settingsOf(recipient.notificationSettings).WATCH_CIRCLE.app) return;
+      await this.db.$transaction([
+        // A new invitation replaces an unread one; joins only replace the same person's.
+        this.db.notification.deleteMany({
+          where: {
+            userId,
+            type: 'WATCH_CIRCLE',
+            circleId,
+            circleEvent: event,
+            readAt: null,
+            ...(event === 'JOINED' ? { actorId } : {}),
+          },
+        }),
+        this.db.notification.create({
+          data: { userId, actorId, type: 'WATCH_CIRCLE', circleId, circleEvent: event },
+        }),
+      ]);
+    } catch (error) {
+      this.log.warn(
+        { type: 'WATCH_CIRCLE', errorType: (error as Error).name },
+        'Notification not delivered',
+      );
+    }
   }
   /** Removes an unread reaction notice once nobody reacts to that item any more. */
   async dropReactionNotice(userId: string, activityId: string) {
@@ -372,6 +474,7 @@ class NotificationsController {
         media: { select: { id: true, title: true, posterPath: true, type: true } },
         community: { select: { slug: true, name: true } },
         sharedUser: { select: { username: true, displayName: true } },
+        circle: { select: { id: true, name: true } },
         party: {
           select: {
             id: true,
@@ -470,6 +573,22 @@ class NotificationsController {
           community:
             row.type !== 'SHARED' && row.community
               ? { slug: row.community.slug, name: row.community.name }
+              : null,
+          circle:
+            row.type === 'WATCH_CIRCLE' && row.circle
+              ? {
+                  id: row.circle.id,
+                  name: row.circle.name,
+                  event: row.circleEvent === 'JOINED' ? ('JOINED' as const) : ('INVITE' as const),
+                }
+              : null,
+          ban:
+            row.type === 'COMMUNITY_BAN'
+              ? {
+                  event: row.banEvent === 'LIFTED' ? 'LIFTED' : 'BANNED',
+                  until: row.banUntil?.toISOString() ?? null,
+                  reason: row.message ?? '',
+                }
               : null,
           party:
             row.type === 'WATCH_PARTY' && row.party

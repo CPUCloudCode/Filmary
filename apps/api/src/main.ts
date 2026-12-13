@@ -32,6 +32,7 @@ import { ShareModule } from './share/share.module.js';
 import { ForYouModule } from './for-you/for-you.module.js';
 import { PersonRatingsModule } from './people/person-ratings.module.js';
 import { PartiesModule } from './parties/parties.module.js';
+import { CirclesModule } from './circles/circles.module.js';
 import { DeveloperModule } from './developer/developer.module.js';
 @Controller('health')
 class HealthController {
@@ -82,6 +83,7 @@ class HealthController {
     ForYouModule,
     PersonRatingsModule,
     PartiesModule,
+    CirclesModule,
     DeveloperModule,
   ],
   controllers: [HealthController],

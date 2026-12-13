@@ -732,4 +732,4 @@ export interface ProfileRecognition {
   contributions: { id: string; title: string; status: IdeaStatus }[];
   count: number;
 }
-export const APP_VERSION = '0.22.0';
+export const APP_VERSION = '0.23.0';

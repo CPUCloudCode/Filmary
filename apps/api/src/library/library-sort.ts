@@ -7,4 +7,6 @@ export const sorts = [
   'community',
   'favorite',
   'priority',
+  'completed',
+  'popularity',
 ] as const;

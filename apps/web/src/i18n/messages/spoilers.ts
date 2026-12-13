@@ -38,6 +38,12 @@ const de = {
   'spoiler.revealSeason': 'Alle Titel dieser Staffel anzeigen',
   'spoiler.hiddenThread': 'Beitrag mit Spoilern, die du noch nicht gesehen hast',
   'spoiler.notice': 'Spoiler bis {code}',
+  'spoiler.commentAdd': 'Spoiler-Folge angeben',
+  'spoiler.commentSeries': 'Serie',
+  'spoiler.commentAfter': 'Der Beitrag setzt schon {code} voraus. Wähle eine spätere Folge.',
+  'spoiler.commentRemove': 'Ohne Spoiler-Folge',
+  'spoiler.commentHint':
+    'Wer die Folge noch nicht gesehen hat, sieht deinen Kommentar und alle Antworten darauf erst auf Wunsch.',
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
@@ -79,6 +85,12 @@ const en: Messages = {
   'spoiler.revealSeason': 'Show all titles of this season',
   'spoiler.hiddenThread': 'Post with spoilers you have not reached yet',
   'spoiler.notice': 'Spoilers up to {code}',
+  'spoiler.commentAdd': 'Mark spoilers up to an episode',
+  'spoiler.commentSeries': 'Series',
+  'spoiler.commentAfter': 'The post already presupposes {code}. Pick a later episode.',
+  'spoiler.commentRemove': 'No spoiler episode',
+  'spoiler.commentHint':
+    'Anyone who has not seen the episode only sees your comment and all replies to it on request.',
 };
 const fr: Messages = {
   'spoiler.until': 'Spoilers jusqu’à {code}',
@@ -119,6 +131,12 @@ const fr: Messages = {
   'spoiler.revealSeason': 'Afficher tous les titres de cette saison',
   'spoiler.hiddenThread': 'Publication avec des spoilers que tu n’as pas encore vus',
   'spoiler.notice': 'Spoilers jusqu’à {code}',
+  'spoiler.commentAdd': 'Indiquer l’épisode des spoilers',
+  'spoiler.commentSeries': 'Série',
+  'spoiler.commentAfter': 'La publication suppose déjà {code}. Choisis un épisode plus tardif.',
+  'spoiler.commentRemove': 'Sans épisode de spoiler',
+  'spoiler.commentHint':
+    'Qui n’a pas vu l’épisode ne voit ton commentaire et toutes ses réponses que sur demande.',
 };
 const es: Messages = {
   'spoiler.until': 'Spoilers hasta {code}',
@@ -159,6 +177,12 @@ const es: Messages = {
   'spoiler.revealSeason': 'Mostrar todos los títulos de esta temporada',
   'spoiler.hiddenThread': 'Publicación con spoilers que aún no has visto',
   'spoiler.notice': 'Spoilers hasta {code}',
+  'spoiler.commentAdd': 'Indicar episodio de spoilers',
+  'spoiler.commentSeries': 'Serie',
+  'spoiler.commentAfter': 'La publicación ya presupone {code}. Elige un episodio posterior.',
+  'spoiler.commentRemove': 'Sin episodio de spoiler',
+  'spoiler.commentHint':
+    'Quien no haya visto el episodio solo verá tu comentario y todas sus respuestas si lo pide.',
 };
 const it: Messages = {
   'spoiler.until': 'Spoiler fino a {code}',
@@ -199,5 +223,11 @@ const it: Messages = {
   'spoiler.revealSeason': 'Mostra tutti i titoli di questa stagione',
   'spoiler.hiddenThread': 'Post con spoiler che non hai ancora visto',
   'spoiler.notice': 'Spoiler fino a {code}',
+  'spoiler.commentAdd': 'Indica l’episodio degli spoiler',
+  'spoiler.commentSeries': 'Serie',
+  'spoiler.commentAfter': 'Il post presuppone già {code}. Scegli un episodio successivo.',
+  'spoiler.commentRemove': 'Senza episodio di spoiler',
+  'spoiler.commentHint':
+    'Chi non ha visto l’episodio vede il tuo commento e tutte le risposte solo su richiesta.',
 };
 export const spoilerMessages = { de, en, fr, es, it };

@@ -120,6 +120,32 @@ export function createFormat(intlLocale: string, t: Translate, timeZone = defaul
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? null : timestamp.format(date);
     },
+    /** The zone timestamps are shown in. */
+    timeZone,
+    /**
+     * Weekday and time of a timestamp in another zone ("Fr., 21:00 GMT+1"), or null when that
+     * zone shows the same wall time as the viewer's at that moment.
+     */
+    elsewhere(value: string, zone: string) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return null;
+      try {
+        const offset = (inZone: string) =>
+          new Intl.DateTimeFormat('en', { timeZone: inZone, timeZoneName: 'longOffset' })
+            .formatToParts(date)
+            .find((part) => part.type === 'timeZoneName')?.value;
+        if (offset(zone) === offset(timeZone)) return null;
+        return new Intl.DateTimeFormat(intlLocale, {
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZoneName: 'short',
+          timeZone: zone,
+        }).format(date);
+      } catch {
+        return null;
+      }
+    },
     pattern(options: Intl.DateTimeFormatOptions) {
       return new Intl.DateTimeFormat(intlLocale, options);
     },

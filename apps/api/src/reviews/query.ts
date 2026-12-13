@@ -39,6 +39,13 @@ export const commentListInput = z
     limit: z.coerce.number().int().min(1).max(30).default(30),
     /** Comments of a review withheld for spoilers are only sent once it is revealed on purpose. */
     reveal: z.literal('1').optional(),
+    /** Comment ids (comma-separated) the viewer chose to see despite their episode mark. */
+    revealComments: z
+      .string()
+      .max(3800)
+      .transform((value) => value.split(',').filter(Boolean))
+      .pipe(z.array(z.uuid()).max(100))
+      .optional(),
   })
   .strict();
 export function commentQueryKey(

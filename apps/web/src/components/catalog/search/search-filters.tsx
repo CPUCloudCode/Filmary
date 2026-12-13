@@ -27,7 +27,7 @@ type ProviderPage = {
 };
 export function useSearchOptions(kind: SearchKind) {
   const { t, f } = useI18n();
-  const media = kind !== 'person' && kind !== 'user';
+  const media = kind !== 'person' && kind !== 'user' && kind !== 'lists';
   const movies = useQuery({
     queryKey: ['genres', 'MOVIE'],
     enabled: media && kind !== 'tv',

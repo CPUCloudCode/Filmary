@@ -33,6 +33,13 @@ const de = {
   'cm.youBannedReason': 'Grund: {reason}',
   'cm.log.member_banned': 'hat ausgeschlossen:',
   'cm.log.member_unbanned': 'hat den Ausschluss aufgehoben von',
+  'notif.ban.BANNED': 'Du wurdest bis {date} aus {community} ausgeschlossen.',
+  'notif.ban.PERMANENT': 'Du wurdest dauerhaft aus {community} ausgeschlossen.',
+  'notif.ban.LIFTED': 'Dein Ausschluss aus {community} wurde aufgehoben.',
+  'notif.ban.reason': 'Grund: {reason}',
+  'notif.typeCOMMUNITY_BAN': 'Ausschlüsse aus Communities',
+  'notif.hintCOMMUNITY_BAN':
+    'Du wurdest aus einer Community ausgeschlossen oder wieder zugelassen.',
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
@@ -69,6 +76,12 @@ const en: Messages = {
   'cm.youBannedReason': 'Reason: {reason}',
   'cm.log.member_banned': 'banned',
   'cm.log.member_unbanned': 'lifted the ban of',
+  'notif.ban.BANNED': 'You were banned from {community} until {date}.',
+  'notif.ban.PERMANENT': 'You were permanently banned from {community}.',
+  'notif.ban.LIFTED': 'Your ban from {community} was lifted.',
+  'notif.ban.reason': 'Reason: {reason}',
+  'notif.typeCOMMUNITY_BAN': 'Community bans',
+  'notif.hintCOMMUNITY_BAN': 'You were banned from a community or allowed back in.',
 };
 const fr: Messages = {
   'cm.ban': 'Exclure',
@@ -104,6 +117,12 @@ const fr: Messages = {
   'cm.youBannedReason': 'Motif : {reason}',
   'cm.log.member_banned': 'a exclu',
   'cm.log.member_unbanned': 'a levé l’exclusion de',
+  'notif.ban.BANNED': 'Tu as été exclu·e de {community} jusqu’au {date}.',
+  'notif.ban.PERMANENT': 'Tu as été exclu·e définitivement de {community}.',
+  'notif.ban.LIFTED': 'Ton exclusion de {community} a été levée.',
+  'notif.ban.reason': 'Motif : {reason}',
+  'notif.typeCOMMUNITY_BAN': 'Exclusions de communautés',
+  'notif.hintCOMMUNITY_BAN': 'Tu as été exclu·e d’une communauté ou réadmis·e.',
 };
 const es: Messages = {
   'cm.ban': 'Expulsar',
@@ -140,6 +159,12 @@ const es: Messages = {
   'cm.youBannedReason': 'Motivo: {reason}',
   'cm.log.member_banned': 'expulsó a',
   'cm.log.member_unbanned': 'levantó la expulsión de',
+  'notif.ban.BANNED': 'Te han expulsado de {community} hasta el {date}.',
+  'notif.ban.PERMANENT': 'Te han expulsado de {community} de forma permanente.',
+  'notif.ban.LIFTED': 'Se ha levantado tu expulsión de {community}.',
+  'notif.ban.reason': 'Motivo: {reason}',
+  'notif.typeCOMMUNITY_BAN': 'Expulsiones de comunidades',
+  'notif.hintCOMMUNITY_BAN': 'Te han expulsado de una comunidad o readmitido.',
 };
 const it: Messages = {
   'cm.ban': 'Escludi',
@@ -175,5 +200,11 @@ const it: Messages = {
   'cm.youBannedReason': 'Motivo: {reason}',
   'cm.log.member_banned': 'ha escluso',
   'cm.log.member_unbanned': 'ha revocato l’esclusione di',
+  'notif.ban.BANNED': 'Sei stato/a escluso/a da {community} fino al {date}.',
+  'notif.ban.PERMANENT': 'Sei stato/a escluso/a definitivamente da {community}.',
+  'notif.ban.LIFTED': 'La tua esclusione da {community} è stata revocata.',
+  'notif.ban.reason': 'Motivo: {reason}',
+  'notif.typeCOMMUNITY_BAN': 'Esclusioni dalle community',
+  'notif.hintCOMMUNITY_BAN': 'Sei stato/a escluso/a da una community o riammesso/a.',
 };
 export const communityBanMessages = { de, en, fr, es, it };

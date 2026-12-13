@@ -24,6 +24,8 @@ export type MailType = Exclude<
   | 'SHARED'
   | 'WATCH_PARTY'
   | 'BOOK_PROPOSAL'
+  | 'COMMUNITY_BAN'
+  | 'WATCH_CIRCLE'
 >;
 type Copy = {
   subject: Record<MailType, string>;
@@ -379,6 +381,216 @@ export function renderPartyInviteMail(input: {
 <tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
 <tr><td style="padding-top:22px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta)}</a></td></tr>
 <tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(footer)}</td></tr>
+</table></td></tr></table></body></html>`,
+  };
+}
+
+export type GuestMailKind = 'CONFIRM' | 'CHANGED' | 'CANCELLED' | 'REMINDER';
+type GuestCopy = {
+  subject: Record<GuestMailKind, string>;
+  body: Record<GuestMailKind, string>;
+  cta: Record<GuestMailKind, string>;
+  undated: string;
+  poll: string;
+  footer: string;
+  confirmFooter: string;
+  stop: string;
+};
+const guestCopy: Record<Locale, GuestCopy> = {
+  de: {
+    subject: {
+      CONFIRM: 'Bitte bestätige: E-Mails zu „{title}“',
+      CHANGED: 'Neuer Stand: {title}',
+      CANCELLED: 'Abgesagt: {title}',
+      REMINDER: 'In einer Stunde: {title}',
+    },
+    body: {
+      CONFIRM:
+        'Du möchtest Erinnerungen und Änderungen zur Einladung von {name} („{title}“) per E-Mail bekommen. Bestätige das bitte. Wenn du das nicht warst, ignoriere diese Mail; dann kommt nichts weiter.',
+      CHANGED: '{name} hat die Einladung zu „{title}“ geändert. {when}',
+      CANCELLED: '{name} hat „{title}“ abgesagt.',
+      REMINDER: 'Gleich geht’s los: „{title}“ mit {name}. {when}',
+    },
+    cta: {
+      CONFIRM: 'E-Mails bestätigen',
+      CHANGED: 'Einladung ansehen',
+      CANCELLED: 'Einladung ansehen',
+      REMINDER: 'Einladung ansehen',
+    },
+    undated: 'Ein Termin steht noch nicht fest.',
+    poll: 'In der Umfrage gibt es neue Termine.',
+    footer:
+      'Du bekommst diese Mail, weil du bei der Einladung um E-Mails gebeten hast. Filmary löscht deine Adresse einen Tag nach dem Abend.',
+    confirmFooter:
+      'Filmary nutzt die Adresse nur für diese Einladung und löscht sie einen Tag nach dem Abend.',
+    stop: 'Keine E-Mails mehr',
+  },
+  en: {
+    subject: {
+      CONFIRM: 'Please confirm: e-mails about “{title}”',
+      CHANGED: 'Update: {title}',
+      CANCELLED: 'Called off: {title}',
+      REMINDER: 'In one hour: {title}',
+    },
+    body: {
+      CONFIRM:
+        'You asked for reminders and changes to {name}’s invitation (“{title}”) by e-mail. Please confirm. If that wasn’t you, ignore this mail and nothing else will follow.',
+      CHANGED: '{name} changed the invitation to “{title}”. {when}',
+      CANCELLED: '{name} called off “{title}”.',
+      REMINDER: 'Starting soon: “{title}” with {name}. {when}',
+    },
+    cta: {
+      CONFIRM: 'Confirm e-mails',
+      CHANGED: 'View invitation',
+      CANCELLED: 'View invitation',
+      REMINDER: 'View invitation',
+    },
+    undated: 'There is no date yet.',
+    poll: 'The poll has new dates.',
+    footer:
+      'You get this mail because you asked for e-mails about this invitation. Filmary deletes your address one day after the night.',
+    confirmFooter:
+      'Filmary only uses the address for this invitation and deletes it one day after the night.',
+    stop: 'No more e-mails',
+  },
+  fr: {
+    subject: {
+      CONFIRM: 'Merci de confirmer : e-mails pour « {title} »',
+      CHANGED: 'Du nouveau : {title}',
+      CANCELLED: 'Annulé : {title}',
+      REMINDER: 'Dans une heure : {title}',
+    },
+    body: {
+      CONFIRM:
+        'Tu as demandé à recevoir par e-mail les rappels et changements de l’invitation de {name} (« {title} »). Merci de confirmer. Si ce n’était pas toi, ignore ce message : tu ne recevras rien d’autre.',
+      CHANGED: '{name} a modifié l’invitation pour « {title} ». {when}',
+      CANCELLED: '{name} a annulé « {title} ».',
+      REMINDER: 'Ça commence bientôt : « {title} » avec {name}. {when}',
+    },
+    cta: {
+      CONFIRM: 'Confirmer les e-mails',
+      CHANGED: 'Voir l’invitation',
+      CANCELLED: 'Voir l’invitation',
+      REMINDER: 'Voir l’invitation',
+    },
+    undated: 'Aucune date n’est encore fixée.',
+    poll: 'Le sondage a de nouvelles dates.',
+    footer:
+      'Tu reçois ce message parce que tu as demandé des e-mails pour cette invitation. Filmary supprime ton adresse un jour après la soirée.',
+    confirmFooter:
+      'Filmary n’utilise l’adresse que pour cette invitation et la supprime un jour après la soirée.',
+    stop: 'Ne plus recevoir d’e-mails',
+  },
+  es: {
+    subject: {
+      CONFIRM: 'Confirma: correos sobre «{title}»',
+      CHANGED: 'Novedades: {title}',
+      CANCELLED: 'Cancelado: {title}',
+      REMINDER: 'Dentro de una hora: {title}',
+    },
+    body: {
+      CONFIRM:
+        'Pediste recibir por correo recordatorios y cambios de la invitación de {name} («{title}»). Confírmalo, por favor. Si no fuiste tú, ignora este correo y no recibirás nada más.',
+      CHANGED: '{name} cambió la invitación a «{title}». {when}',
+      CANCELLED: '{name} canceló «{title}».',
+      REMINDER: 'Empieza pronto: «{title}» con {name}. {when}',
+    },
+    cta: {
+      CONFIRM: 'Confirmar correos',
+      CHANGED: 'Ver invitación',
+      CANCELLED: 'Ver invitación',
+      REMINDER: 'Ver invitación',
+    },
+    undated: 'Todavía no hay fecha.',
+    poll: 'La encuesta tiene fechas nuevas.',
+    footer:
+      'Recibes este correo porque pediste correos sobre esta invitación. Filmary borra tu dirección un día después de la noche.',
+    confirmFooter:
+      'Filmary solo usa la dirección para esta invitación y la borra un día después de la noche.',
+    stop: 'No quiero más correos',
+  },
+  it: {
+    subject: {
+      CONFIRM: 'Conferma: e-mail per «{title}»',
+      CHANGED: 'Novità: {title}',
+      CANCELLED: 'Annullato: {title}',
+      REMINDER: 'Tra un’ora: {title}',
+    },
+    body: {
+      CONFIRM:
+        'Hai chiesto di ricevere via e-mail promemoria e modifiche dell’invito di {name} («{title}»). Conferma, per favore. Se la richiesta non è partita da te, ignora questa e-mail: non riceverai altro.',
+      CHANGED: '{name} ha modificato l’invito per «{title}». {when}',
+      CANCELLED: '{name} ha annullato «{title}».',
+      REMINDER: 'Si comincia a breve: «{title}» con {name}. {when}',
+    },
+    cta: {
+      CONFIRM: 'Conferma le e-mail',
+      CHANGED: 'Vedi l’invito',
+      CANCELLED: 'Vedi l’invito',
+      REMINDER: 'Vedi l’invito',
+    },
+    undated: 'Non c’è ancora una data.',
+    poll: 'Il sondaggio ha nuove date.',
+    footer:
+      'Ricevi questa e-mail perché hai chiesto e-mail per questo invito. Filmary cancella il tuo indirizzo un giorno dopo la serata.',
+    confirmFooter:
+      'Filmary usa l’indirizzo solo per questo invito e lo cancella un giorno dopo la serata.',
+    stop: 'Non voglio più e-mail',
+  },
+};
+
+/**
+ * Mails a link guest asked for: the confirmation of the address, then changes, a cancellation
+ * and a reminder an hour before. The confirmation goes to an address someone typed in, so it
+ * carries only the host's name and the title; the later ones add date and place.
+ */
+export function renderPartyGuestMail(input: {
+  to: string;
+  locale: Locale;
+  kind: GuestMailKind;
+  host: string;
+  title: string;
+  /** Formatted date and time (with place), or null for no date. */
+  when: string | null;
+  poll: boolean;
+  /** Confirmation link (CONFIRM) or the guest's invitation. */
+  link: string;
+  /** Unsubscribe page; unused for the confirmation. */
+  stop: string;
+}): MailJob {
+  const text = guestCopy[input.locale] ?? guestCopy.de;
+  const name = plainName(input.host);
+  const title = plainName(input.title).slice(0, 80);
+  const when = input.when ?? (input.poll ? text.poll : text.undated);
+  const fill = (template: string) =>
+    template.replaceAll('{name}', name).replaceAll('{title}', title).replaceAll('{when}', when);
+  const subject = fill(text.subject[input.kind]);
+  const body = fill(text.body[input.kind]).trim();
+  const confirm = input.kind === 'CONFIRM';
+  const footer = confirm ? text.confirmFooter : text.footer;
+  const stopLine = confirm
+    ? ''
+    : ` <a href="${escapeHtml(input.stop)}" style="color:#5a46e0">${escapeHtml(text.stop)}</a>`;
+  return {
+    to: input.to,
+    subject,
+    text: [
+      body,
+      '',
+      text.cta[input.kind] + ': ' + input.link,
+      '',
+      '—',
+      footer,
+      ...(confirm ? [] : [text.stop + ': ' + input.stop]),
+    ].join('\n'),
+    html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.02em">filmary<span style="color:#6e5bf0">.</span></td></tr>
+<tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
+<tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
+<tr><td style="padding-top:22px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta[input.kind])}</a></td></tr>
+<tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(footer)}${stopLine}</td></tr>
 </table></td></tr></table></body></html>`,
   };
 }

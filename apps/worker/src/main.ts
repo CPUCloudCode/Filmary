@@ -93,8 +93,10 @@ type MailJob = {
   recipientId?: string;
   postId?: string;
   commentId?: string;
-  /** Personal invitation for someone without an account (PARTY_INVITE). */
+  /** Personal invitation for someone without an account (PARTY_INVITE, PARTY_GUEST). */
   inviteeId?: string;
+  /** PARTY_GUEST: what the mail is about and, for reminders, the start it was queued for. */
+  guestMail?: { kind: 'CONFIRM' | 'CHANGED' | 'CANCELLED' | 'REMINDER'; startsAt: string | null };
   supportTicketId?: string;
   to: string;
   subject: string;
@@ -119,7 +121,21 @@ const mailer = transport
       'notification-mail',
       async (job) => {
         const { to, subject, text, html } = job.data;
-        if (Date.now() - job.timestamp > MAIL_RETENTION_SECONDS * 1000) return;
+        // Reminders are queued with a delay; their age counts from when they were due.
+        if (Date.now() - job.timestamp - (job.opts.delay ?? 0) > MAIL_RETENTION_SECONDS * 1000)
+          return;
+        if (job.name === 'PARTY_GUEST') {
+          // Link guest: only while the address is still theirs and the mail still applies.
+          if (!job.data.inviteeId || !job.data.guestMail) return;
+          const [open] = await db.$queryRaw<{ open: boolean }[]>`
+            SELECT filmary_party_guest_mail(
+              ${job.data.inviteeId}::uuid, ${to}, ${job.data.guestMail.kind},
+              ${job.data.guestMail.startsAt}::timestamptz
+            ) AS open`;
+          if (open?.open)
+            await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
+          return;
+        }
         if (job.name === 'PARTY_INVITE') {
           // No account behind the address: deliver only while the invitation still stands.
           if (!job.data.inviteeId) return;
@@ -413,6 +429,8 @@ async function dailyDigests() {
 async function partyReminders() {
   const rows = await db.$queryRaw<{ created: number }[]>`
     SELECT filmary_party_reminders() AS "created"`;
+  // Link guests' addresses only serve the one night.
+  await db.$queryRaw`SELECT filmary_party_guest_mail_cleanup()`;
   return rows[0]?.created ?? 0;
 }
 async function streamingNotices() {

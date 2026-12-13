@@ -1,5 +1,5 @@
-export type SearchKind = 'all' | 'movie' | 'tv' | 'person' | 'user';
-export const searchKinds: SearchKind[] = ['all', 'movie', 'tv', 'person', 'user'];
+export type SearchKind = 'all' | 'movie' | 'tv' | 'person' | 'user' | 'lists';
+export const searchKinds: SearchKind[] = ['all', 'movie', 'tv', 'person', 'user', 'lists'];
 export const searchFilterKeys = [
   'genres',
   'excludedGenres',
@@ -63,7 +63,7 @@ export function searchHref(
   if (kind === 'all') params.delete('source');
   if (kind === 'all' && ['watched', 'favorites'].includes(params.get('sort') ?? ''))
     params.delete('sort');
-  if (kind === 'person' || kind === 'user') {
+  if (kind === 'person' || kind === 'user' || kind === 'lists') {
     for (const key of [...searchFilterKeys, 'list']) params.delete(key);
     params.set('type', kind);
   }

@@ -2,9 +2,15 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, NotebookPen, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowRight, ChevronDown, NotebookPen, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
-import type { ComebackItem, ComebackState, MediaDetail, SeriesBookmark } from '@filmary/contracts';
+import type {
+  ComebackEpisodes,
+  ComebackItem,
+  ComebackState,
+  MediaDetail,
+  SeriesBookmark,
+} from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { episodeCode } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -26,6 +32,67 @@ const later = (
   a: { season: number; number: number },
   b: { season: number; number: number } | null,
 ) => !b || a.season > b.season || (a.season === b.season && a.number > b.number);
+
+/**
+ * TMDB's descriptions of the last watched episodes, loaded on demand. Only episodes with own
+ * progress come back, so the refresher never reaches past the viewer's position.
+ */
+function EpisodeRefresher({ mediaId, watched }: { mediaId: string; watched: number }) {
+  const { session } = useSession();
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const query = useQuery({
+    queryKey: ['comeback-episodes', mediaId, session.user?.id, watched],
+    enabled: open && !!session.user,
+    staleTime: 300_000,
+    queryFn: () => api<ComebackEpisodes>('/me/watch-tools/comeback/' + mediaId + '/episodes'),
+  });
+  const items = query.data?.items ?? [];
+  return (
+    <div className={'comeback-refresher' + (open ? ' is-open' : '')}>
+      <button
+        type="button"
+        className="comeback-refresher-toggle"
+        aria-expanded={open}
+        aria-controls={'comeback-episodes-' + mediaId}
+        onClick={() => setOpen(!open)}
+      >
+        <ChevronDown size={15} aria-hidden="true" />
+        {t('comeback.refresh')}
+      </button>
+      {open && (
+        <div id={'comeback-episodes-' + mediaId}>
+          {query.isError ? (
+            <p className="muted small">{t('comeback.refreshError')}</p>
+          ) : !query.data ? (
+            <div className="skeleton skeleton-line" />
+          ) : !items.length ? (
+            <p className="muted small">{t('comeback.refreshEmpty')}</p>
+          ) : (
+            <ol className="comeback-episodes">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <h3>
+                    <span className="comeback-episode-code">
+                      {episodeCode(item.season, item.number)}
+                    </span>{' '}
+                    {item.title}
+                  </h3>
+                  {item.overview ? (
+                    <p>{item.overview}</p>
+                  ) : (
+                    <p className="muted">{t('comeback.noOverview')}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="caption">{t('comeback.refreshSource')}</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * "Where was I?" on a series page: last own viewing, the next episode and up to three private
@@ -236,6 +303,7 @@ export function ComebackCard({
           </div>
         )}
       </dl>
+      {state.furthest && <EpisodeRefresher mediaId={media.id} watched={watched ?? 0} />}
       {bookmark ? (
         <>
           <div className="comeback-notes">

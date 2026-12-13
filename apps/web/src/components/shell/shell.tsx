@@ -26,6 +26,7 @@ import {
   Sun,
   Tv,
   UserRound,
+  UsersRound,
   MessagesSquare,
 } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -213,6 +214,11 @@ function UserMenu() {
             <PartyPopper size={16} /> {t('party.nav')}
           </Link>
         </MenuItem>
+        <MenuItem asChild>
+          <Link href="/circles">
+            <UsersRound size={16} /> {t('circle.nav')}
+          </Link>
+        </MenuItem>
         {yearOpen && (
           <MenuItem asChild>
             <Link href="/year">
@@ -306,6 +312,7 @@ function Footer() {
         { href: '/profile/stats', key: 'nav.stats' },
         ...(yearOpen ? [{ href: '/year', key: 'year.nav' as const }] : []),
         { href: '/parties', key: 'party.nav' },
+        { href: '/circles', key: 'circle.nav' },
         { href: '/for-you', key: 'fy.title' },
         { href: '/recommendations', key: 'reco.title' },
         { href: '/settings', key: 'nav.settings' },

@@ -1638,6 +1638,41 @@
     padding: 14px;
   }
 }
+/* Guests' own poll dates, the host's local time and link guests' mail opt-in. */
+.party-poll-head {
+  flex-wrap: wrap;
+}
+.party-poll-head small {
+  font-weight: 400;
+}
+.party-host-time {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.party-poll-add {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 8px;
+}
+.invite-mail {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.invite-mail h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.invite-mail p {
+  margin: 0;
+  font-size: 13.5px;
+}
 .invite-poll .party-answer button {
   display: inline-flex;
   align-items: center;

@@ -9,6 +9,8 @@ import {
   CircleHelp,
   Copy,
   Download,
+  Mail,
+  MailX,
   MapPin,
   PartyPopper,
   Ticket,
@@ -24,6 +26,8 @@ import { Avatar, PosterImage } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
 import { localInput } from './parties';
+import { HostTime } from './party-dates';
+import { AddPollDate } from './party-poll';
 
 const answers = ['YES', 'MAYBE', 'NO'] as const;
 const voteIcon = { YES: Check, MAYBE: CircleHelp, NO: X } as const;
@@ -61,6 +65,8 @@ export function InvitePage({ token: initial }: { token: string }) {
   const [proposing, setProposing] = useState(false);
   const [when, setWhen] = useState('');
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState('');
+  const [changingEmail, setChangingEmail] = useState(false);
   const [loadedFor, setLoadedFor] = useState<PartyInviteView | null>(null);
   if (view && view !== loadedFor) {
     setLoadedFor(view);
@@ -177,7 +183,14 @@ export function InvitePage({ token: initial }: { token: string }) {
           <p className="invite-meta">
             <CalendarClock size={15} aria-hidden="true" />
             {view.startsAt ? (
-              <time dateTime={view.startsAt}>{f.dateTime(view.startsAt)}</time>
+              <>
+                <time dateTime={view.startsAt}>{f.dateTime(view.startsAt)}</time>
+                <HostTime
+                  at={view.startsAt}
+                  zone={view.hostTimezone}
+                  name={view.host.displayName}
+                />
+              </>
             ) : poll ? (
               t('party.pollCount', { count: view.options.length })
             ) : (
@@ -246,6 +259,12 @@ export function InvitePage({ token: initial }: { token: string }) {
                   <li key={option.id}>
                     <div>
                       <time dateTime={option.startsAt}>{f.dateTime(option.startsAt)}</time>
+                      <HostTime
+                        at={option.startsAt}
+                        zone={view.hostTimezone}
+                        name={view.host.displayName}
+                      />
+                      {option.byGuest && <small className="muted">{t('invite.pollByGuest')}</small>}
                       <small className="muted">
                         {t('party.pollVoters', {
                           yes: option.yes,
@@ -279,6 +298,18 @@ export function InvitePage({ token: initial }: { token: string }) {
                 ))}
               </ul>
               {!Object.keys(votes).length && <p className="field-hint">{t('invite.needVote')}</p>}
+              {view.canAddOption && (
+                <AddPollDate
+                  after={view.options[view.options.length - 1]?.startsAt}
+                  busy={busy || (!view.me && !name.trim())}
+                  onAdd={(at) =>
+                    send(
+                      { ...(view.me ? {} : { name: name.trim() }), addOption: at },
+                      t('party.pollGuestAdded'),
+                    )
+                  }
+                />
+              )}
             </fieldset>
           ) : (
             <div className="field">
@@ -373,6 +404,90 @@ export function InvitePage({ token: initial }: { token: string }) {
             >
               <CalendarPlus size={14} /> {t('invite.propose')}
             </Button>
+          )}
+        </section>
+      )}
+
+      {view.canMail && !closed && (
+        <section className="invite-mail" aria-labelledby="invite-mail-title">
+          <h2 id="invite-mail-title" className="field-label">
+            <Mail size={14} aria-hidden="true" /> {t('invite.mailTitle')}
+          </h2>
+          {view.me?.email && !changingEmail ? (
+            <>
+              <p>
+                {t(view.me.email.confirmed ? 'invite.mailOn' : 'invite.mailPending', {
+                  address: view.me.email.address,
+                })}
+              </p>
+              <div className="button-row">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setEmail('');
+                    setChangingEmail(true);
+                  }}
+                >
+                  {t('invite.mailChange')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void send({ email: null }, t('invite.mailStopped'))}
+                >
+                  <MailX size={14} /> {t('invite.mailStop')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <form
+              className="party-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!view.me && !name.trim()) return;
+                void send(
+                  {
+                    ...(view.me ? {} : { name: name.trim() }),
+                    email: email.trim(),
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                  },
+                  t('invite.mailSent'),
+                ).then((ok) => ok && setChangingEmail(false));
+              }}
+            >
+              <label className="field">
+                <span className="field-label">{t('invite.mailAddress')}</span>
+                <input
+                  type="email"
+                  value={email}
+                  maxLength={254}
+                  required
+                  autoComplete="email"
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                <span className="field-hint">{t('invite.mailHint')}</span>
+              </label>
+              {!view.me && !name.trim() && (
+                <p className="field-hint">{t('invite.mailNeedsName')}</p>
+              )}
+              <div className="button-row">
+                {changingEmail && (
+                  <Button type="button" variant="secondary" onClick={() => setChangingEmail(false)}>
+                    {t('common.cancel')}
+                  </Button>
+                )}
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={busy || !email.trim() || (!view.me && !name.trim())}
+                >
+                  <Mail size={15} /> {t('invite.mailSend')}
+                </Button>
+              </div>
+            </form>
           )}
         </section>
       )}

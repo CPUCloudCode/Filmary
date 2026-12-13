@@ -29,6 +29,8 @@ import {
   type ReviewItem,
   type ReviewPage,
   type ReviewCommentPage,
+  type ReviewCommentItem,
+  type EpisodeMark,
   type MediaNetworkPage,
   type ReviewReportItem,
   type SpoilerGate,
@@ -47,6 +49,7 @@ import {
   commentQueryKey,
 } from './query.js';
 import { threadContext } from './thread.js';
+import { compareMarks, inheritedMarks } from '../spoilers/rules.js';
 import { reviewPreview } from './preview.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { lockReportTarget, publishReportOutcome } from '../support/report-outcome.js';
@@ -208,6 +211,8 @@ export class ReviewsService {
         authorId: true,
         hiddenAt: true,
         deletedAt: true,
+        spoilerSeason: true,
+        spoilerEpisode: true,
         author: { select: refSelect },
       },
     });
@@ -230,16 +235,90 @@ export class ReviewsService {
         )
         .map((row) => row.id),
     );
-    return { readable, ...threadContext(rows, readable) };
+    return { readable, rows, ...threadContext(rows, readable) };
+  }
+  /**
+   * Per comment of a series review: the episode gate the viewer has not met. Replies inherit the
+   * marks of the comments they answer; own comments and revealed ones are never withheld.
+   */
+  async commentGates(
+    review: Row,
+    rows: {
+      id: string;
+      parentId: string | null;
+      authorId: string | null;
+      spoilerSeason: number | null;
+      spoilerEpisode: number | null;
+    }[],
+    ids: string[],
+    viewerId: string | null,
+    language: string,
+    reveal: Set<string>,
+  ) {
+    const gates = new Map<string, SpoilerGate>();
+    if (review.media.type !== 'TV') return gates;
+    const marks = inheritedMarks(
+      rows.map((row) => ({
+        id: row.id,
+        parentId: row.parentId,
+        mediaId: row.spoilerSeason !== null ? review.mediaId : null,
+        season: row.spoilerSeason,
+        episode: row.spoilerEpisode,
+      })),
+    );
+    const authors = new Map(rows.map((row) => [row.id, row.authorId]));
+    const marked = ids.flatMap((id) => {
+      const until = marks.get(id)?.[0]?.until;
+      return until && !reveal.has(id) && !(viewerId && authors.get(id) === viewerId)
+        ? [{ id, until }]
+        : [];
+    });
+    if (!marked.length) return gates;
+    const translation = review.media.translations.find((value) => value.language === language);
+    const media = {
+      id: review.media.id,
+      title: translation?.title ?? review.media.title,
+      posterPath: translation?.posterPath ?? review.media.posterPath,
+    };
+    const result = await this.spoilers.evaluate(
+      viewerId,
+      marked.map((item) => ({ media, until: item.until })),
+    );
+    marked.forEach((item, index) => {
+      const gate = result[index];
+      if (gate) gates.set(item.id, gate);
+    });
+    return gates;
+  }
+  /**
+   * A comment's own episode requirement on a series review: an existing episode after the one
+   * the review presupposes.
+   */
+  async commentMark(review: Row, until: EpisodeMark | null) {
+    if (!until) return { spoilerSeason: null, spoilerEpisode: null };
+    if (review.media.type !== 'TV')
+      throw new BadRequestException('Folgen lassen sich nur bei Serien angeben.');
+    if (
+      review.spoilerSeason !== null &&
+      review.spoilerEpisode !== null &&
+      compareMarks(until, { season: review.spoilerSeason, episode: review.spoilerEpisode }) <= 0
+    )
+      throw new BadRequestException(
+        'Die Folge muss nach der liegen, die die Rezension schon voraussetzt.',
+      );
+    if (!(await this.spoilers.assertMarks([{ mediaId: review.mediaId, until }])))
+      throw new BadRequestException('Diese Folge gibt es bei der Serie nicht.');
+    return { spoilerSeason: until.season, spoilerEpisode: until.episode };
   }
   async comments(
     id: string,
     viewerId: string | null,
     query: z.infer<typeof commentListInput>,
+    language = 'de',
   ): Promise<ReviewCommentPage> {
     const review = await this.accessible(id, viewerId);
     // Comments inherit the review's requirement: nothing from the thread before the reveal.
-    if (!query.reveal && (await this.gates([review], viewerId, 'de')).get(review.id))
+    if (!query.reveal && (await this.gates([review], viewerId, language)).get(review.id))
       return { items: [], nextCursor: null, withheld: true };
     const context = await this.commentContext(id, viewerId);
     if (query.parentId && !context.included.has(query.parentId)) throw new NotFoundException();
@@ -285,17 +364,31 @@ export class ReviewsService {
       },
     });
     const byId = new Map(rows.map((row) => [row.id, row]));
-    const items = page.flatMap((position) => {
+    const gates = await this.commentGates(
+      review,
+      context.rows,
+      page.map((row) => row.id).filter((value) => context.readable.has(value)),
+      viewerId,
+      language,
+      new Set(query.revealComments ?? []),
+    );
+    const items = page.flatMap((position): ReviewCommentItem[] => {
       const row = byId.get(position.id);
       if (!row) return [];
       const readable = context.readable.has(row.id);
+      const withheld = readable ? (gates.get(row.id) ?? null) : null;
       return [
         {
           id: row.id,
           parentId: row.parentId,
           author: readable && row.author ? toRef(row.author) : null,
-          body: readable ? row.body : '',
+          body: readable && !withheld ? row.body : '',
           spoiler: readable && row.spoiler,
+          spoilerUntil:
+            readable && row.spoilerSeason !== null && row.spoilerEpisode !== null
+              ? { season: row.spoilerSeason, episode: row.spoilerEpisode }
+              : null,
+          withheld,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
           isAuthor: readable && row.authorId === viewerId,
@@ -666,7 +759,12 @@ class ReviewsController {
   ): Promise<ReviewCommentPage> {
     const parsed = commentListInput.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Invalid comment filters.');
-    return this.reviews.comments(id, (await this.auth.session(req))?.userId ?? null, parsed.data);
+    return this.reviews.comments(
+      id,
+      (await this.auth.session(req))?.userId ?? null,
+      parsed.data,
+      requestLanguage(req),
+    );
   }
   @Put(':id/comments/:commentId/vote') @HttpCode(204) async voteComment(
     @Req() req: Request,
@@ -725,8 +823,14 @@ class ReviewsController {
       if (!parent?.author || !(await visibleTo(this.db, session.userId, [parent.author])).length)
         throw new NotFoundException('Antwort nicht verfügbar.');
     }
+    const { spoilerUntil, ...data } = parsed.data;
     const comment = await this.db.reviewComment.create({
-      data: { ...parsed.data, reviewId: id, authorId: session.userId },
+      data: {
+        ...data,
+        ...(await this.reviews.commentMark(review, spoilerUntil)),
+        reviewId: id,
+        authorId: session.userId,
+      },
     });
     return { id: comment.id };
   }
@@ -738,9 +842,11 @@ class ReviewsController {
   ) {
     const session = await this.auth.require(req);
     await assertCanPublish(this.db, session.userId);
-    await this.reviews.accessible(id, session.userId);
+    const review = await this.reviews.accessible(id, session.userId);
     const parsed = reviewCommentInput.omit({ parentId: true }).safeParse(body);
     if (!parsed.success) throw new BadRequestException('Kommentar: 1 bis 2000 Zeichen.');
+    const { spoilerUntil, ...data } = parsed.data;
+    const mark = await this.reviews.commentMark(review, spoilerUntil);
     const result = await this.db.reviewComment.updateMany({
       where: {
         id: uuid(commentId),
@@ -749,7 +855,7 @@ class ReviewsController {
         hiddenAt: null,
         deletedAt: null,
       },
-      data: parsed.data,
+      data: { ...data, ...mark },
     });
     if (!result.count) throw new NotFoundException();
   }
@@ -767,7 +873,13 @@ class ReviewsController {
           authorId: session.userId,
           deletedAt: null,
         },
-        data: { deletedAt: new Date(), body: '', spoiler: false },
+        data: {
+          deletedAt: new Date(),
+          body: '',
+          spoiler: false,
+          spoilerSeason: null,
+          spoilerEpisode: null,
+        },
       });
       if (result.count)
         await tx.reviewReport.updateMany({

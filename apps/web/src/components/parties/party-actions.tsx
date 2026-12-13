@@ -61,6 +61,7 @@ export function usePartyActions() {
           response?: string;
           proposedAt?: string | null;
           votes?: Record<string, PartyVote>;
+          addOption?: string;
         },
       ) => send('/' + id + '/response', 'POST', body),
       mail: (id: string, invites: { name: string; email: string }[]) =>

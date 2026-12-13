@@ -58,6 +58,7 @@ export class CommentsController {
     @Param('id') id: string,
     @Query('sort') sortParam: unknown,
     @Query('reveal') reveal?: string,
+    @Query('revealComments') revealComments?: string,
   ): Promise<ForumCommentPage> {
     const sort = z.enum(forumCommentSorts).catch('best').parse(sortParam);
     const session = await this.auth.session(req);
@@ -66,12 +67,16 @@ export class CommentsController {
     const hidden = await this.forum.hiddenFor(viewerId);
     if (post.authorId && hidden.has(post.authorId))
       throw new NotFoundException('Beitrag nicht gefunden.');
+    const [full] = await this.forum.postRows({ id }, requestLanguage(req));
     // Replies inherit the thread's episode requirements.
-    if (reveal !== '1') {
-      const [full] = await this.forum.postRows({ id }, requestLanguage(req));
-      if ((await this.forum.gates([full!], viewerId)).has(id))
-        return { items: [], truncated: false, withheld: true };
-    }
+    if (reveal !== '1' && (await this.forum.gates([full!], viewerId)).has(id))
+      return { items: [], truncated: false, withheld: true };
+    const revealed = new Set(
+      (revealComments ?? '')
+        .split(',')
+        .filter((value) => z.uuid().safeParse(value).success)
+        .slice(0, 100),
+    );
     const rows = await this.db.communityComment.findMany({
       where: { postId: id },
       orderBy: { createdAt: 'asc' },
@@ -100,15 +105,41 @@ export class CommentsController {
         })
       : [];
     const myVotes = new Map(votes.map((vote) => [vote.commentId, vote.value]));
+    const series = this.forum.threadSeries(full!);
+    const gates = await this.forum.commentGates(
+      full!,
+      rows.map((row) => ({
+        id: row.id,
+        parentId: row.parentId,
+        authorId: row.authorId,
+        mediaId: row.spoilerMediaId,
+        season: row.spoilerSeason,
+        episode: row.spoilerEpisode,
+      })),
+      viewerId,
+      revealed,
+    );
     return {
       items: shown.map((row): ForumComment => {
         const state = stateOf(row);
         const visible = state === 'VISIBLE';
+        const withheld = visible ? (gates.get(row.id) ?? null) : null;
+        const markMedia = row.spoilerMediaId
+          ? (series.get(row.spoilerMediaId)?.media ?? withheld?.media)
+          : undefined;
         return {
           id: row.id,
           parentId: row.parentId,
           author: visible && row.author ? toRef(row.author) : null,
-          body: visible ? row.body : '',
+          body: visible && !withheld ? row.body : '',
+          spoilerMark:
+            visible && row.spoilerSeason !== null && row.spoilerEpisode !== null && markMedia
+              ? {
+                  media: { id: markMedia.id, title: markMedia.title },
+                  until: { season: row.spoilerSeason, episode: row.spoilerEpisode },
+                }
+              : null,
+          withheld,
           state,
           depth: row.depth,
           score: row.score,
@@ -152,6 +183,8 @@ export class CommentsController {
       (await this.forum.blocks(session.userId, addressee))
     )
       throw new ForbiddenException('Hier kannst du nicht antworten.');
+    const [full] = await this.forum.postRows({ id }, requestLanguage(req));
+    const spoiler = await this.forum.commentSpoiler(full!, parsed.data.spoiler ?? null);
     await this.forum.limit(session.userId, 'comment', 30, 600);
     await this.forum.limit(session.userId, 'comment-day', 300, 86_400);
     const now = new Date();
@@ -163,6 +196,7 @@ export class CommentsController {
           authorId: session.userId,
           body: parsed.data.body,
           depth: parent ? parent.depth + 1 : 0,
+          ...spoiler,
         },
         include: { author: { select: refSelect } },
       }),
@@ -197,6 +231,17 @@ export class CommentsController {
       editedAt: null,
       byPoster: post.authorId === session.userId,
       canEdit: true,
+      spoilerMark:
+        parsed.data.spoiler && spoiler.spoilerMediaId
+          ? {
+              media: {
+                id: spoiler.spoilerMediaId,
+                title: this.forum.threadSeries(full!).get(spoiler.spoilerMediaId)!.media.title,
+              },
+              until: parsed.data.spoiler.until,
+            }
+          : null,
+      withheld: null,
     } satisfies ForumComment;
   }
 
@@ -211,9 +256,16 @@ export class CommentsController {
     if (row.authorId !== session.userId || row.deletedAt || row.removedAt)
       throw new ForbiddenException('Nur eigene Kommentare lassen sich bearbeiten.');
     await this.forum.assertNotBanned(row.post.communityId, session.userId);
+    const spoiler =
+      parsed.data.spoiler === undefined
+        ? {}
+        : await this.forum.commentSpoiler(
+            (await this.forum.postRows({ id: row.postId }, requestLanguage(req)))[0]!,
+            parsed.data.spoiler,
+          );
     await this.db.communityComment.update({
       where: { id },
-      data: { body: parsed.data.body, editedAt: new Date() },
+      data: { body: parsed.data.body, editedAt: new Date(), ...spoiler },
     });
     await this.forum.mention(
       session.userId,

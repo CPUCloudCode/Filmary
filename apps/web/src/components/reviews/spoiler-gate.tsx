@@ -41,6 +41,21 @@ export function useRevealed(key: string): [boolean, () => void] {
   ];
 }
 
+/** Revealed keys starting with `prefix` (without it), sorted; stable while nothing changes. */
+export function useRevealedIds(prefix: string): string[] {
+  const joined = useSyncExternalStore(
+    subscribe,
+    () =>
+      [...revealed]
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => key.slice(prefix.length))
+        .sort()
+        .join(','),
+    () => '',
+  );
+  return joined ? joined.split(',') : [];
+}
+
 /** "Spoilers up to S02E04" chip for content with an episode requirement. */
 export function SpoilerMarkChip({ mark }: { mark: EpisodeMark }) {
   const { t } = useI18n();
@@ -180,6 +195,86 @@ export function EpisodeMarkPicker({
       )}
       <p className="caption">{t('spoiler.markHint')}</p>
     </fieldset>
+  );
+}
+
+export type CommentSpoiler = { mediaId: string; until: EpisodeMark };
+
+/**
+ * A comment's own episode requirement on one of the series its thread is about. Hidden behind a
+ * small link until used; `after` is the episode the thread already presupposes (if any).
+ */
+export function CommentSpoilerField({
+  series,
+  value,
+  onChange,
+  disabled,
+}: {
+  series: { id: string; title: string; after: EpisodeMark | null }[];
+  value: CommentSpoiler | null;
+  onChange: (value: CommentSpoiler | null) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(value !== null);
+  const [mediaId, setMediaId] = useState(value?.mediaId ?? series[0]?.id ?? '');
+  const current = series.find((item) => item.id === mediaId) ?? series[0];
+  if (!current) return null;
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="text-button comment-spoiler-toggle"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <ShieldAlert size={14} aria-hidden="true" /> {t('spoiler.commentAdd')}
+      </button>
+    );
+  const tooEarly =
+    value && current.after
+      ? value.until.season < current.after.season ||
+        (value.until.season === current.after.season &&
+          value.until.episode <= current.after.episode)
+      : false;
+  return (
+    <div className="comment-spoiler-field">
+      {series.length > 1 && (
+        <Select
+          label={t('spoiler.commentSeries')}
+          value={current.id}
+          disabled={disabled}
+          onValueChange={(next) => {
+            setMediaId(next);
+            onChange(null);
+          }}
+          options={series.map((item) => ({ value: item.id, label: item.title }))}
+        />
+      )}
+      <EpisodeMarkPicker
+        mediaId={current.id}
+        value={value?.mediaId === current.id ? value.until : null}
+        disabled={disabled}
+        onChange={(until) => onChange(until ? { mediaId: current.id, until } : null)}
+      />
+      {current.after && (
+        <p className={'caption' + (tooEarly ? ' is-error' : '')}>
+          {t('spoiler.commentAfter', { code: episodeCode(current.after) })}
+        </p>
+      )}
+      <p className="caption">{t('spoiler.commentHint')}</p>
+      <button
+        type="button"
+        className="text-button"
+        disabled={disabled}
+        onClick={() => {
+          onChange(null);
+          setOpen(false);
+        }}
+      >
+        {t('spoiler.commentRemove')}
+      </button>
+    </div>
   );
 }
 

@@ -27,6 +27,9 @@ import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
+import { circleMessages } from './circles';
+import { libraryFilterMessages } from './library-filters';
+import { listSearchMessages } from './list-search';
 import { forYouMessages } from './for-you';
 import { seasonRatingMessages } from './season-ratings';
 import { watchDetailMessages } from './watch-details';
@@ -127,6 +130,9 @@ export const de = {
   ...copyrightMessages.de,
   ...modlogMessages.de,
   ...communityBanMessages.de,
+  ...circleMessages.de,
+  ...libraryFilterMessages.de,
+  ...listSearchMessages.de,
   ...forYouMessages.de,
   ...seasonRatingMessages.de,
   ...watchDetailMessages.de,

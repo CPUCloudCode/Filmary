@@ -45,6 +45,15 @@ const filters = z.object({
    * a status last), each sorted by `sort`, so endless scrolling only ever appends to the last group.
    */
   group: z.enum(['status']).optional(),
+  /** Release year range (inclusive). */
+  yearFrom: z.coerce.number().int().min(1870).max(2100).optional(),
+  yearTo: z.coerce.number().int().min(1870).max(2100).optional(),
+  /** Own rating at least this (1–100), or `unrated` for titles without one. */
+  rating: z.union([z.literal('unrated'), z.coerce.number().int().min(1).max(100)]).optional(),
+  /** TMDB average at least this (0–100 scale). */
+  communityMin: z.coerce.number().int().min(1).max(100).optional(),
+  /** Series: no episode watched yet, or at least one. */
+  progress: z.enum(['unstarted', 'started']).optional(),
 });
 
 /** Display order of the library's status groups; `null` = favourite only. */
@@ -89,7 +98,25 @@ export class LibraryService {
       tag,
       with: companion,
       group,
+      yearFrom,
+      yearTo,
+      rating,
+      communityMin,
+      progress,
     } = parsed.data;
+    if (yearFrom && yearTo && yearFrom > yearTo)
+      throw new BadRequestException('Ungültiger Zeitraum.');
+    const released =
+      yearFrom || yearTo
+        ? {
+            releaseDate: {
+              ...(yearFrom ? { gte: new Date(Date.UTC(yearFrom, 0, 1)) } : {}),
+              ...(yearTo ? { lt: new Date(Date.UTC(yearTo + 1, 0, 1)) } : {}),
+            },
+          }
+        : {};
+    // Progress counts the owner's watched episodes, never anyone else's.
+    const watchedSome = { episodes: { some: { progress: { some: { userId: ownerId } } } } };
     const friend =
       companion?.startsWith('@') && !publicOnly
         ? await this.db.user.findUnique({
@@ -125,7 +152,17 @@ export class LibraryService {
       // Favourite-only entries (no status) appear only in the favourites filter.
       ...(status ? { status } : favorite ? {} : { status: { not: null } }),
       ...(favorite ? { favorite: true } : {}),
+      ...(rating === 'unrated' ? { rating: null } : rating ? { rating: { gte: rating } } : {}),
       media: {
+        ...released,
+        ...(communityMin ? { communityRating: { gte: communityMin } } : {}),
+        // Only series have episodes; with movies selected the progress filter does not apply.
+        ...(progress === 'started' && type !== 'MOVIE'
+          ? { type: 'TV' as const, ...watchedSome }
+          : {}),
+        ...(progress === 'unstarted' && type !== 'MOVIE'
+          ? { type: 'TV' as const, NOT: watchedSome }
+          : {}),
         ...(maxRuntime ? { runtimeMinutes: { gt: 0, lte: maxRuntime } } : {}),
         ...(type ? { type } : {}),
         ...(q
@@ -168,6 +205,15 @@ export class LibraryService {
       priority: [
         { priority: 'desc' as const },
         { createdAt: 'asc' as const },
+        { id: 'asc' as const },
+      ],
+      completed: [
+        { completedAt: { sort: 'desc' as const, nulls: 'last' as const } },
+        { updatedAt: 'desc' as const },
+        { id: 'asc' as const },
+      ],
+      popularity: [
+        { media: { popularity: { sort: 'desc' as const, nulls: 'last' as const } } },
         { id: 'asc' as const },
       ],
     }[sort];

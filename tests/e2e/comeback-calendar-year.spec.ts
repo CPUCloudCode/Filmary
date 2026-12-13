@@ -115,6 +115,29 @@ test(
       expect(state.pausedDays).toBe(0);
       expect(state.bookmark).toBeNull();
       expect((await api.get('/api/me/watch-tools/comeback/' + movie.id)).status()).toBe(400);
+      // Refresher: TMDB descriptions of watched episodes only, oldest first.
+      const recap = await api
+        .get('/api/me/watch-tools/comeback/' + show.id + '/episodes')
+        .then((r) => r.json());
+      expect(
+        (recap.items as { season: number; number: number }[]).map((item) => [
+          item.season,
+          item.number,
+        ]),
+      ).toEqual([
+        [1, 1],
+        [1, 2],
+      ]);
+      expect(
+        (recap.items as { overview: string }[]).every((item) => item.overview.length > 0),
+      ).toBe(true);
+      expect(
+        (
+          await b.page.request
+            .get('/api/me/watch-tools/comeback/' + show.id + '/episodes')
+            .then((r) => r.json())
+        ).items,
+      ).toHaveLength(0);
 
       // Notes need text and CSRF; they are private to the account.
       const url = '/api/me/watch-tools/comeback/' + show.id;
@@ -158,6 +181,11 @@ test(
       await expect(
         card.getByText('Walt kocht zum ersten Mal mit Jesse.', { exact: true }),
       ).toBeVisible();
+      await card.getByRole('button', { name: 'Letzte Folgen auffrischen' }).click();
+      const episodes = card.locator('.comeback-episodes li');
+      await expect(episodes).toHaveCount(2);
+      await expect(episodes.last()).toContainText('S1 · E2');
+      await expect(card.locator('.comeback-episodes')).not.toContainText('S1 · E3');
       await card.screenshot({ path: 'test-results/comeback-card.png' });
       expect((await mark([three!.id])).ok()).toBeTruthy();
       await a.page.reload();

@@ -13,6 +13,7 @@ import {
   Tv,
   UserRound,
   Users,
+  List as ListIcon,
 } from 'lucide-react';
 import { useI18n, type MessageKey } from '../../../i18n';
 
@@ -245,6 +246,10 @@ export function SearchNavigation() {
         <Link href="/search?type=user">
           <Users size={15} />
           {t('search.kindUsers')}
+        </Link>
+        <Link href="/search?type=lists">
+          <ListIcon size={15} />
+          {t('search.kindLists')}
         </Link>
         <Link href="/rankings">
           <Trophy size={15} />

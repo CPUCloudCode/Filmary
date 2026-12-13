@@ -149,3 +149,26 @@
     justify-content: center;
   }
 }
+
+/* Own episode requirement of a comment (community threads and series reviews) */
+.comment-spoiler-toggle {
+  justify-self: start;
+  font-size: 13px;
+}
+.comment-spoiler-field {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.comment-spoiler-field > .spoiler-mark-picker {
+  justify-self: stretch;
+}
+.comment-spoiler-field .caption {
+  margin: 0;
+}
+.comment-spoiler-field .caption.is-error {
+  color: var(--danger);
+}
+.comment-withheld {
+  margin: 6px 0;
+}

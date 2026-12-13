@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Check, Heart, Minus, Pencil, Plus, RotateCcw } from 'lucide-react';
+import { ArrowDown, Check, Heart, Minus, Pencil, Plus, RotateCcw } from 'lucide-react';
 import type { LibraryEntry } from '@filmary/contracts';
 import { scoreTone, statusTone, year } from '../../lib/format';
 import { useActions } from '../../lib/hooks';
@@ -92,18 +92,46 @@ function ProgressCell({ entry, readOnly }: { entry: LibraryEntry; readOnly: bool
   );
 }
 
+/** Columns that map to a server sort order (title A–Z, highest rating, latest change first). */
+const columnSorts = { title: 'title', score: 'rating', updated: 'updated' } as const;
+type SortableColumn = keyof typeof columnSorts;
+
 export function EntryTable({
   entries,
   readOnly,
   selection,
+  sort,
 }: {
   entries: LibraryEntry[];
   readOnly: boolean;
   selection?: Selection;
+  /** Current library sort and a way to change it; makes the matching headers clickable. */
+  sort?: { value: string; onChange: (value: string) => void };
 }) {
   const { t, f, status, typeLabel } = useI18n();
   const editor = useEditor();
   const score = useScore();
+  const heading = (column: SortableColumn, label: string) => {
+    if (!sort) return label;
+    const active = sort.value === columnSorts[column];
+    return (
+      <button
+        type="button"
+        className={'th-sort' + (active ? ' is-active' : '')}
+        onClick={() => sort.onChange(columnSorts[column])}
+        title={t('lib.sortBy', { column: label })}
+      >
+        {label}
+        {active && <ArrowDown size={12} aria-hidden="true" />}
+      </button>
+    );
+  };
+  const ariaSort = (column: SortableColumn) =>
+    sort?.value === columnSorts[column]
+      ? column === 'title'
+        ? ('ascending' as const)
+        : ('descending' as const)
+      : undefined;
   return (
     <table className="lib-table">
       <thead>
@@ -113,11 +141,11 @@ export function EntryTable({
               <span className="sr-only">{t('bulk.select')}</span>
             </th>
           )}
-          <th scope="col" className="col-title" colSpan={2}>
-            {t('lib.colTitle')}
+          <th scope="col" className="col-title" colSpan={2} aria-sort={ariaSort('title')}>
+            {heading('title', t('lib.colTitle'))}
           </th>
-          <th scope="col" className="col-score">
-            {t('lib.colScore')}
+          <th scope="col" className="col-score" aria-sort={ariaSort('score')}>
+            {heading('score', t('lib.colScore'))}
           </th>
           <th scope="col" className="col-progress">
             {t('lib.colProgress')}
@@ -125,8 +153,8 @@ export function EntryTable({
           <th scope="col" className="col-type">
             {t('lib.colType')}
           </th>
-          <th scope="col" className="col-updated">
-            {t('lib.colUpdated')}
+          <th scope="col" className="col-updated" aria-sort={ariaSort('updated')}>
+            {heading('updated', t('lib.colUpdated'))}
           </th>
           <th scope="col" className="col-actions">
             <span className="sr-only">{t('lib.colActions')}</span>
