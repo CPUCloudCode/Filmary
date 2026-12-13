@@ -359,8 +359,8 @@ export const libraryInput = z
     rating: z.number().int().min(1).max(100).nullable().default(null),
     favorite: z.boolean().default(false),
     notes: z.string().max(5000).default(''),
-    // Missing preserves the visibility of an existing entry and uses the database default
-    // (public, restricted by profile and library privacy) on create.
+    // Missing preserves the visibility of an existing entry and uses the profile-based
+    // default on create. Profile and library settings still limit access.
     visibility: visibility.optional(),
     startedAt: isoDate.nullable().default(null),
     completedAt: isoDate.nullable().default(null),

@@ -122,4 +122,15 @@ Der private Kontoexport enthält eigene Tickets, öffentliche Antworten, eigene 
 
 Sperrgründe werden nach der Anmeldung über eine kurzlebige HttpOnly-Berechtigung angezeigt. Bei konfigurierter Kontaktadresse gibt es einen direkten Link für den Einspruch per E-Mail. Externe Bilder in Buchvorschlägen lädt das Panel erst nach Freigabe durch die prüfende Person.
 
-Für den Betrieb vor dem öffentlichen Start Aufbewahrungsfristen für geschlossene Vorgänge, interne Notizen und Audit festlegen und das Löschverfahren mit einem Restore prüfen. Tickettexte können auch nach dem Entfernen der Kontozuordnung personenbezogene Angaben enthalten.
+### Aufbewahrung
+
+| Daten                                                                                                           | Frist                                                                                             |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Erledigte oder geschlossene Tickets und Meldungen samt Antworten, Verlauf, Beobachtern und offenen Antwortmails | 180 Tage seit der letzten Änderung                                                                |
+| Interne Ticketnotizen erledigter oder geschlossener Vorgänge                                                    | 90 Tage seit der letzten Änderung des Vorgangs                                                    |
+| Private Supporttickets eines gelöschten Kontos                                                                  | 30 Tage ab Trennung vom Konto, sofern die Frist für einen erledigten Vorgang nicht früher abläuft |
+| Staff-Audit                                                                                                     | 365 Tage ab Eintrag                                                                               |
+
+Offene Tickets und Meldungen bleiben für die Bearbeitung erhalten. Bei Kontolöschung bleiben offene Meldungen in der Moderationsqueue, unabhängig von der kürzeren Frist für private Supporttickets. Die Kontozuordnung fällt bei der Löschung weg. Freitext kann bis zur jeweiligen Bereinigung personenbezogene Angaben enthalten. Bereits getrennte private Tickets erhalten bei der Migration eine 30-tägige Übergangsfrist, soweit die Frist für abgeschlossene Vorgänge noch läuft.
+
+Der Worker bereinigt beim Start und danach stündlich in begrenzten Transaktionen. Er bekommt nur Anzahlen zurück. Support und Haupt-API können die Löschfunktion nicht aufrufen. Der Audit-Verlauf ist bis zum Ablauf der Aufbewahrung unveränderlich. Die Prüfung `tests/database/support-retention.sql` legt eigene Fälle an, prüft Berechtigungen und Fristen und rollt den Lauf zurück. Nach einem Restore auf einer isolierten Kopie prüfen und nach Freigabe den Worker auf der wiederhergestellten Instanz starten, damit fällige Einträge erneut bereinigt werden.

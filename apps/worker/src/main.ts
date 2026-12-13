@@ -341,6 +341,31 @@ async function mailMaintenance() {
 await mailMaintenance();
 const mailMaintenanceTimer = setInterval(() => void mailMaintenance(), 15 * 60_000);
 mailMaintenanceTimer.unref();
+async function pruneSupport() {
+  const removed = { tickets: 0, notes: 0, audit: 0 };
+  for (let batch = 0; batch < 8; batch++) {
+    const [result] = await db.$queryRaw<(typeof removed)[]>`
+      SELECT * FROM filmary_prune_support()`;
+    if (!result) throw new Error('Support retention returned no result');
+    removed.tickets += result.tickets;
+    removed.notes += result.notes;
+    removed.audit += result.audit;
+    if (Math.max(result.tickets, result.notes, result.audit) < 250) break;
+  }
+  if (removed.tickets + removed.notes + removed.audit > 0)
+    log.info(removed, 'Support retention completed');
+}
+let supportMaintenance: Promise<void> | undefined;
+function runSupportMaintenance() {
+  supportMaintenance ??= pruneSupport()
+    .catch(() => log.warn('Support retention cleanup unavailable'))
+    .finally(() => {
+      supportMaintenance = undefined;
+    });
+}
+runSupportMaintenance();
+const supportMaintenanceTimer = setInterval(runSupportMaintenance, 60 * 60_000);
+supportMaintenanceTimer.unref();
 async function dailyDigests() {
   const rows = await db.$queryRaw<
     { email: string; locale: string; episodes: number; series: number; mediaIds: string[] }[]
@@ -514,8 +539,10 @@ log.info('Filmary worker ready');
 async function shutdown() {
   clearInterval(timer);
   clearInterval(mailMaintenanceTimer);
+  clearInterval(supportMaintenanceTimer);
   clearInterval(replyTimer);
   await replyDelivery;
+  await supportMaintenance;
   await transfers.close();
   await worker.close();
   await mailer?.close();
