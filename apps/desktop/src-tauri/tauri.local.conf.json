@@ -2,7 +2,7 @@
   "identifier": "app.filmary.local",
   "productName": "Filmary Local",
   "app": {
-    "security": { "capabilities": ["app", "app-local"] }
+    "security": { "capabilities": ["app", "app-local", "start"] }
   },
   "plugins": {
     "updater": {

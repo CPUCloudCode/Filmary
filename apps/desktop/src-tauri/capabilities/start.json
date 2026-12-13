@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "start",
+  "description": "The bundled start and offline pages: only the connection check before the live origin opens.",
+  "windows": ["main"],
+  "permissions": ["allow-reachable"]
+}

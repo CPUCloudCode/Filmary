@@ -92,18 +92,21 @@
     box-shadow 0.3s ease,
     border-color 0.2s;
 }
-/* Scrolled down: the bar folds away; scrolling up brings it back. Focus keeps it visible. */
+/*
+ * Scrolled down: the bar folds away; scrolling up brings it back. Keyboard focus and an open
+ * menu keep it visible (not the focus a closed menu hands back to its button after a click).
+ */
 .topnav[data-scrolled] {
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
 }
-.topnav[data-hidden]:not(:focus-within) {
+.topnav[data-hidden]:not(:has(:focus-visible, [aria-expanded='true'])) {
   --nav-motion: 0.26s cubic-bezier(0.4, 0, 1, 1);
   transform: translateY(calc(-100% - 1px));
   box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .topnav,
-  .topnav[data-hidden]:not(:focus-within) {
+  .topnav[data-hidden]:not(:has(:focus-visible, [aria-expanded='true'])) {
     --nav-motion: 0.01ms linear;
   }
 }
@@ -111,7 +114,7 @@
 .app {
   --nav-offset: var(--nav-h);
 }
-.app:has(> .topnav[data-hidden]:not(:focus-within)) {
+.app:has(> .topnav[data-hidden]):not(:has(> .topnav :is(:focus-visible, [aria-expanded='true']))) {
   --nav-offset: 0px;
 }
 .topnav-inner {
@@ -189,6 +192,76 @@
 .register-link {
   margin-left: 2px;
 }
+/*
+ * When the bar does not fit (narrow window, longer words in some languages, guest buttons), the
+ * shell sets data-fit 1 to 4 until it does: the search field narrows first, then becomes an
+ * icon, then the register button, the profile link (avatar menu) and finally the calendar link
+ * and theme switch give way. Signed-in people find language and theme in Settings.
+ */
+.topnav-links,
+.topnav-actions > * {
+  flex: none;
+}
+.topnav-actions {
+  min-width: 0;
+}
+/* Narrows down to its label and shortcut, never cutting them; below that it turns into an icon. */
+.search-trigger {
+  flex: 0 1 240px;
+  min-width: min-content;
+}
+.search-trigger-text {
+  white-space: nowrap;
+}
+.topnav[data-fit] .topnav-inner {
+  gap: 16px;
+}
+.topnav[data-fit] .topnav-link {
+  padding: 0 9px;
+}
+.topnav[data-fit] .search-trigger {
+  flex: none;
+  width: 40px;
+  min-width: 0;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  margin: 0;
+}
+.topnav[data-fit] :is(.search-trigger-text, .search-trigger kbd, .language-code) {
+  display: none;
+}
+.topnav[data-fit] .language-button {
+  width: 38px;
+  padding: 0;
+  justify-content: center;
+}
+.topnav:is([data-fit='2'], [data-fit='3'], [data-fit='4']) .register-link {
+  display: none;
+}
+.topnav:is([data-fit='3'], [data-fit='4']) {
+  .topnav-inner {
+    gap: 12px;
+  }
+  .topnav-link {
+    padding: 0 7px;
+  }
+  .topnav-link[data-nav='profile'],
+  .topnav-actions:has(.avatar-button) .language-button {
+    display: none;
+  }
+}
+.topnav[data-fit='4'] {
+  .topnav-link {
+    padding: 0 5px;
+  }
+  .topnav-link[data-nav='calendar'],
+  .theme-button {
+    display: none;
+  }
+}
 
 /*
  * Over a page that opens with a banner (profile, title, person) the bar floats see-through on
@@ -223,17 +296,17 @@
     backdrop-filter: saturate(1.4) blur(10px);
     opacity: 0;
   }
-  .topnav:is([data-scrolled], :hover, :focus-within) {
+  .topnav:is([data-scrolled], :hover, :has(:focus-visible, [aria-expanded='true'])) {
     border-bottom-color: var(--line);
   }
-  .topnav:is([data-scrolled], :hover, :focus-within)::after {
+  .topnav:is([data-scrolled], :hover, :has(:focus-visible, [aria-expanded='true']))::after {
     opacity: 1;
   }
-  .topnav:is([data-scrolled], :hover, :focus-within)::before {
+  .topnav:is([data-scrolled], :hover, :has(:focus-visible, [aria-expanded='true']))::before {
     opacity: 0;
   }
   /* See-through state: light text on the image in both themes. */
-  .topnav:not([data-scrolled], :hover, :focus-within) {
+  .topnav:not([data-scrolled], :hover, :has(:focus-visible, [aria-expanded='true'])) {
     --text: #ffffff;
     --text-2: rgb(255 255 255 / 0.86);
     --text-3: rgb(255 255 255 / 0.72);
@@ -244,7 +317,8 @@
     color-scheme: dark;
     text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
   }
-  .topnav:not([data-scrolled], :hover, :focus-within) .search-trigger {
+  .topnav:not([data-scrolled], :hover, :has(:focus-visible, [aria-expanded='true']))
+    .search-trigger {
     backdrop-filter: blur(6px);
   }
   /* The banner grows by the bar height, so the visible part of the image keeps its size. */
@@ -278,6 +352,7 @@
   }
   .search-trigger {
     width: 40px;
+    min-width: 0;
     padding: 0;
     justify-content: center;
     border: 0;

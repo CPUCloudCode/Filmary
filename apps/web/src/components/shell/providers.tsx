@@ -20,6 +20,8 @@ function SessionProvider({ children, locale }: { children: ReactNode; locale: Lo
     queryFn: () => api<Session>('/auth/session'),
     staleTime: 60000,
     retry: 1,
+    // Back in the tab or app: a sign-out elsewhere (or an expired session) shows right away.
+    refetchOnWindowFocus: true,
   });
   const accent = query.isSuccess ? (query.data.user?.accent ?? null) : undefined;
   useEffect(() => {

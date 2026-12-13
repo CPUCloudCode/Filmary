@@ -22,18 +22,25 @@ const origin = new URL(process.env.FILMARY_APP_ORIGIN || app.productionOrigin).o
 const icon =
   'data:image/svg+xml;base64,' +
   Buffer.from(await readFile(join(root, 'apps/web/src/app/icon.svg'))).toString('base64');
-const offline = (await readFile(join(root, 'apps/web/public/offline.html'), 'utf8'))
+// "Try again" goes back to the live app instead of reloading this local page. The desktop shell
+// returns to its start page, which checks the connection first (see below).
+const retry = `<script>
+      function filmaryRetry() {
+        if (window.__TAURI__) location.replace('index.html');
+        else location.replace(${JSON.stringify(origin + '/')});
+      }
+    </script>
+  </head>`;
+const source = await readFile(join(root, 'apps/web/public/offline.html'), 'utf8');
+const offline = source
   .replaceAll('/icon.svg', icon)
-  // "Try again" goes back to the live app instead of reloading this local page.
-  .replace(
-    'onclick="location.reload()"',
-    `onclick="location.replace(${JSON.stringify(origin + '/')})"`,
-  )
+  .replace('</head>', retry)
+  .replace('onclick="location.reload()"', 'onclick="filmaryRetry()"')
   .replace(
     "window.addEventListener('online', () => location.reload());",
-    `window.addEventListener('online', () => location.replace(${JSON.stringify(origin + '/')}));`,
+    "window.addEventListener('online', () => filmaryRetry());",
   );
-if (!offline.includes(JSON.stringify(origin + '/')))
+if (offline.includes('location.reload()') || !offline.includes('onclick="filmaryRetry()"'))
   throw new Error('apps/web/public/offline.html changed; update scripts/native-offline.mjs');
 
 const start = `<!doctype html>
@@ -50,14 +57,15 @@ const start = `<!doctype html>
   <body>
     <script>
       // Reach the live app first; without a connection show the local offline page instead of
-      // the WebView's own error screen.
-      fetch(${JSON.stringify(origin + '/api/health/live')}, {
-        mode: 'no-cors',
-        cache: 'no-store',
-        signal: AbortSignal.timeout(8000),
-      })
-        .then(() => location.replace(${JSON.stringify(origin + '/')}))
-        .catch(() => location.replace('offline.html'));
+      // the WebView's own error screen. The desktop shell checks in Rust: a fetch from this
+      // page cannot tell, because the API blocks cross-origin reads (CORP) like a network error.
+      const live = ${JSON.stringify(origin + '/')};
+      const check = window.__TAURI__
+        ? window.__TAURI__.core.invoke('reachable')
+        : Promise.resolve(true);
+      check
+        .catch(() => true)
+        .then((online) => location.replace(online ? live : 'offline.html'));
     </script>
   </body>
 </html>

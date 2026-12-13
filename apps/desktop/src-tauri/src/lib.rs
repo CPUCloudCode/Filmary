@@ -79,6 +79,18 @@ fn app_ready(app: AppHandle) {
     reveal(&app);
 }
 
+/// The start page asks before opening the live origin. A fetch from that page cannot tell: the API
+/// blocks cross-origin reads (CORP), which looks exactly like a network error.
+#[tauri::command]
+async fn reachable() -> bool {
+    let live = origin();
+    let (Some(host), Some(port)) = (live.host_str(), live.port_or_known_default()) else {
+        return false;
+    };
+    let connect = tokio::net::TcpStream::connect((host, port));
+    matches!(tokio::time::timeout(Duration::from_secs(8), connect).await, Ok(Ok(_)))
+}
+
 /// Opens http(s) links in the default browser (sign-in, other websites).
 #[tauri::command]
 fn open_external(url: String) -> Result<(), String> {
@@ -233,6 +245,7 @@ pub fn run() {
     builder
         .invoke_handler(tauri::generate_handler![
             app_ready,
+            reachable,
             open_external,
             check_update,
             pending_update,

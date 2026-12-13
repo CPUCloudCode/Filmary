@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [],
     "security": {
-      "capabilities": ["app"],
+      "capabilities": ["app", "start"],
       "csp": null
     }
   },

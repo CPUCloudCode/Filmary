@@ -54,7 +54,7 @@ import {
 } from '../catalog/search/search-navigation';
 import { NotificationBell } from './notifications';
 import { Avatar } from '../shared/media/media';
-import { api } from '@filmary/ui/api';
+import { api, ApiError } from '@filmary/ui/api';
 import { tmdbImage } from '../../lib/format';
 import { loginHref, useYearReviewWindow } from '../../lib/hooks';
 import { useTheme } from '@filmary/ui/theme';
@@ -156,7 +156,9 @@ function UserMenu() {
       );
       window.location.assign(data.url);
     } catch (failure) {
-      toast(error(failure), 'error');
+      // Already signed out (elsewhere, expired, or ended on the server): show the signed-out app.
+      if (failure instanceof ApiError && failure.status === 401) window.location.assign('/');
+      else toast(error(failure), 'error');
     }
   }
   return (
@@ -440,9 +442,11 @@ function Footer() {
     </footer>
   );
 }
+/** Keyboard focus or an open menu keep the top bar shown and solid (see .topnav in CSS). */
+const barActive = ":has(:focus-visible, [aria-expanded='true'])";
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { session, loading, error } = useSession();
   // Inside the Filmary app: no website footer (legal notices live in Settings → About Filmary).
   const shell = useAppShell();
@@ -471,7 +475,7 @@ export function Shell({ children }: { children: ReactNode }) {
       travel =
         delta === 0 ? travel : Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
       if (y < 80 || travel < -6) setHidden(false);
-      else if (travel > 12 && !bar.current?.matches(':focus-within')) setHidden(true);
+      else if (travel > 12 && !bar.current?.matches(barActive)) setHidden(true);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -483,6 +487,27 @@ export function Shell({ children }: { children: ReactNode }) {
       cancelAnimationFrame(frame);
     };
   }, []);
+  // Window width, language and sign-in state decide how much fits: the bar steps down (CSS
+  // `data-fit` 1 to 4) until nothing is cut off, instead of guessing with fixed breakpoints.
+  const signedIn = Boolean(session.user);
+  useEffect(() => {
+    const header = bar.current;
+    const inner = header?.querySelector<HTMLElement>('.topnav-inner');
+    const actions = inner?.querySelector<HTMLElement>('.topnav-actions');
+    if (!header || !inner || !actions) return;
+    // The actions may narrow, so their own overflow counts too (it ends inside the bar's padding).
+    const overflows = (box: HTMLElement) => box.scrollWidth > box.clientWidth;
+    const fit = () => {
+      delete header.dataset.fit;
+      for (let level = 1; level <= 4 && (overflows(inner) || overflows(actions)); level++)
+        header.dataset.fit = String(level);
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [locale, signedIn, loading]);
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -538,6 +563,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   className="topnav-link"
+                  data-nav={item.key.slice(4)}
                   aria-current={isActive(path, item.href) ? 'page' : undefined}
                 >
                   {t(item.key)}
