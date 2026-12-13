@@ -1,9 +1,16 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { CheckCheck, Eye, EyeOff, Star, Undo2 } from 'lucide-react';
 import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@filmary/ui';
-import type { MediaDetail, SeasonDetail, TrackingState } from '@filmary/contracts';
+import type {
+  MediaDetail,
+  SeasonDetail,
+  TmdbConnectionInfo,
+  TmdbEpisodeRatingPreview,
+  TrackingState,
+} from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { scoreTone, tmdbImage, todayIso } from '../../lib/format';
 import { useScore } from '../../lib/score';
@@ -11,6 +18,7 @@ import { useActions } from '../../lib/hooks';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { ErrorState, EmptyState } from '../shared/feedback/states';
+import { useConfirm } from '../shared/feedback/confirm';
 import { useToast } from '../shared/feedback/toast';
 import { useRevealed } from '../reviews/spoiler-gate';
 
@@ -31,7 +39,10 @@ export function Seasons({
     [media.seasons],
   );
   const firstUnfinished = tracking?.nextEpisode?.season;
-  const [selected, setSelected] = useState<number | null>(null);
+  const requested = useSearchParams().get('season');
+  const [selected, setSelected] = useState<number | null>(
+    () => seasons.find(({ number }) => String(number) === requested)?.number ?? null,
+  );
   useEffect(() => {
     if (selected === null && seasons.length)
       setSelected(
@@ -98,8 +109,15 @@ function SeasonPanel({
   const actions = useActions();
   const toast = useToast();
   const score = useScore();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const { session } = useSession();
+  const tmdb = useQuery({
+    queryKey: ['tmdb-connection', session.user?.id, 'episode-rating'],
+    enabled: signedIn && number > 0 && Object.keys(ratings).length > 0,
+    staleTime: 30000,
+    queryFn: () => api<TmdbConnectionInfo>('/tmdb'),
+  });
   // Episode shield: newly watched episodes lose their cover, so progress is part of the key.
   const shield = session.user?.episodeShield ? watched.size : -1;
   const [revealed, reveal] = useRevealed('season:' + mediaId + ':' + number);
@@ -155,6 +173,34 @@ function SeasonPanel({
           ? t('toast.ratingRemoved')
           : t('toast.episodeRated', { number: episodeNumber, value: score.show(value) }),
       );
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function sendRating(episodeId: string) {
+    setBusy(episodeId);
+    try {
+      const path = '/tmdb/episode-rating/' + episodeId;
+      const preview = await api<TmdbEpisodeRatingPreview>(path);
+      if (preview.remote === preview.target) {
+        toast(t('tmdb.episodeRatingSame'));
+        return;
+      }
+      if (
+        !(await confirm({
+          message: t('tmdb.episodeRatingConfirm', {
+            before: preview.remote === null ? '—' : f.number(preview.remote, 1),
+            next: f.number(preview.target, 1),
+          }),
+          action: t('tmdb.episodeRatingSend'),
+          danger: false,
+        }))
+      )
+        return;
+      await api<void>(path, { method: 'PUT', body: JSON.stringify(preview) }, session.csrfToken);
+      toast(t('tmdb.episodeRatingSent'));
     } catch (failure) {
       toast(error(failure), 'error');
     } finally {
@@ -328,6 +374,11 @@ function SeasonPanel({
                     remove={t('episode.removeRating')}
                     disabled={busy !== null}
                     onRate={(value) => void rate(episode.id, episode.number, value)}
+                    onTmdb={
+                      tmdb.data?.connected && !tmdb.data.needsReauth && ratings[episode.id]
+                        ? () => void sendRating(episode.id)
+                        : undefined
+                    }
                   />
                 )}
               </div>
@@ -347,6 +398,7 @@ function RateMenu({
   disabled,
   title,
   onRate,
+  onTmdb,
 }: {
   value: number | null;
   label: string;
@@ -355,7 +407,9 @@ function RateMenu({
   disabled: boolean;
   title?: string;
   onRate: (value: number | null) => void;
+  onTmdb?: () => void;
 }) {
+  const { t } = useI18n();
   const score = useScore();
   // Whole steps keep the menu short; 1–100 users rate in tens here and finely in the editor.
   const options =
@@ -394,6 +448,7 @@ function RateMenu({
           <>
             <MenuSeparator />
             <MenuItem onSelect={() => onRate(null)}>{remove}</MenuItem>
+            {onTmdb && <MenuItem onSelect={onTmdb}>{t('tmdb.episodeRatingSend')}</MenuItem>}
           </>
         )}
       </MenuContent>

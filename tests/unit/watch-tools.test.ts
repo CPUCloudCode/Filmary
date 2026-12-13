@@ -5,8 +5,55 @@ import {
   tonightInput,
 } from '../../packages/contracts/src/watch-tools.js';
 import { laterEpisode, redactRatings } from '../../apps/api/src/watch-tools/rules.js';
+import {
+  doubleFeature,
+  movieDirectors,
+  type ProgramFilm,
+} from '../../apps/api/src/watch-tools/program.js';
 
 describe('private watch tools', () => {
+  it('prefers a shared director and includes the break in the time budget', () => {
+    const directors = movieDirectors({ directors: [{ id: 8, name: 'Director' }] });
+    const films = [
+      { id: 'one', genres: ['drama'], directors },
+      { id: 'two', genres: ['comedy'], directors: [] },
+      { id: 'three', genres: ['drama'], directors },
+    ].map(({ id, genres, directors }): ProgramFilm => ({
+      pick: {
+        media: {
+          id,
+          type: 'MOVIE',
+          title: id,
+          overview: '',
+          posterPath: null,
+          backdropPath: null,
+          releaseDate: null,
+          communityRating: null,
+          voteCount: null,
+          runtimeMinutes: 90,
+          episodeCount: null,
+          seasonCount: null,
+          productionStatus: null,
+          genres,
+        },
+        minutes: 90,
+        episode: null,
+        reason: 'planned',
+      },
+      genres,
+      directors,
+    }));
+    expect(doubleFeature(films, 194)).toBeUndefined();
+    const fit = doubleFeature(films, 195);
+    expect(fit?.items.map((item) => item.media.id)).toEqual(['one', 'three']);
+    expect(fit?.program).toEqual({
+      minutes: 195,
+      breakMinutes: 15,
+      connection: 'director',
+      director: 'Director',
+    });
+    expect(doubleFeature(films.slice(0, 2), 195)?.program.connection).toBe('genres');
+  });
   it('accepts only supported versioned filter rules and bounded budgets', () => {
     expect(
       savedViewInput.parse({

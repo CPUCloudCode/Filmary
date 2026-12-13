@@ -86,12 +86,14 @@ test(
         .get('/api/users/' + username + '/book-stats')
         .then((r) => r.json());
       expect(own).toMatchObject({ total: 2, completed: 2, pages: 500, rated: 2, thisYear: 2 });
+      expect(own.yearly[0]).toMatchObject({ books: 2, pages: 500 });
       expect(own.authors[0]).toMatchObject({ name: 'Erika Testerin', count: 2 });
       expect(own.longest).toMatchObject({ pages: 320 });
       const seen = await visitor.page.request
         .get('/api/users/' + username + '/book-stats')
         .then((r) => r.json());
       expect(seen).toMatchObject({ total: 1, completed: 1, pages: 320 });
+      expect(seen.yearly[0]).toMatchObject({ books: 1, pages: 320 });
       // Comparisons: one row per figure with a value, never other people's values.
       const ranking = await page.request
         .get('/api/users/' + username + '/ranking')
@@ -115,7 +117,30 @@ test(
       await expect(page.locator('.kpi-grid').first()).toBeVisible();
       await expect(page.locator('#ranking-title')).toBeVisible();
       await expect(page.locator('#community-title')).toBeVisible();
+      await page.getByLabel('Name des Bereichs').fill('Meine Monatsstatistik');
+      await page.getByRole('button', { name: 'Linke Seite' }).click();
+      await page.getByRole('menuitemradio').nth(1).click();
+      await page.getByRole('button', { name: 'Rechte Seite' }).click();
+      await page.getByRole('menuitemradio').nth(2).click();
+      await page.getByRole('button', { name: 'Bereich anlegen' }).click();
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Meine Monatsstatistik' })).toBeVisible();
       await page.screenshot({ path: 'test-results/profile-stats.png', fullPage: true });
+
+      const availability = await page.request
+        .get('/api/year-review/availability')
+        .then((r) => r.json());
+      if (availability.open) {
+        // The film marks above have no dates, so this is a reading-only story.
+        await page.goto('/year?story=1');
+        const story = page.getByRole('dialog', { name: /Jahr .* als Geschichte/ });
+        await expect(story).toBeVisible();
+        await story.getByRole('button', { name: 'Pausieren' }).click();
+        await story.getByRole('button', { name: 'Nächster Teil' }).click();
+        await expect(story.getByRole('heading', { name: '2 Bücher' })).toBeVisible();
+        await expect(story.getByText('500 Seiten')).toBeVisible();
+        await page.goto('/u/' + username + '/stats');
+      }
 
       // Customise: hide the activity, show the scores wide, recolour films, books on the overview.
       await page.getByRole('button', { name: 'Anpassen' }).click();
@@ -148,6 +173,9 @@ test(
       await expect(visitor.page.locator('#scores-title')).toBeVisible();
       await expect(visitor.page.locator('#activity-title')).toHaveCount(0);
       await expect(visitor.page.getByRole('button', { name: 'Anpassen' })).toHaveCount(0);
+      await expect(
+        visitor.page.getByRole('heading', { name: 'Eigene Statistikbereiche' }),
+      ).toHaveCount(0);
       await expect(visitor.page.locator('#criteria-title')).toHaveCount(0);
       await visitor.page.goto('/u/' + username);
       await expect(visitor.page.locator('.summary-strip .summary-seg')).toHaveCount(3);

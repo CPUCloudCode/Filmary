@@ -28,7 +28,7 @@ export function bookCoverAt(url: string | null, size: 'S' | 'M' | 'L') {
  */
 export function useResolvedId(kind: 'media' | 'books', segment: string) {
   const parsed = parseRef(segment);
-  const direct = parsed && 'id' in parsed ? parsed.id : null;
+  const direct = kind === 'media' && parsed && 'id' in parsed ? parsed.id : null;
   const query = useQuery({
     queryKey: ['ref', kind, segment],
     enabled: !direct && !!parsed,

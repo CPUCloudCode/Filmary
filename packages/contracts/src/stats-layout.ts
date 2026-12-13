@@ -164,6 +164,10 @@ export interface BookStats {
   pages: number;
   /** Books finished in the current calendar year. */
   thisYear: number;
+  /** Finished books and known pages by completion date. Rereads have no individual date. */
+  yearly: { year: number; books: number; pages: number }[];
+  /** Rereads recorded separately from completion dates. */
+  rereads: number;
   averagePages: number | null;
   rated: number;
   meanScore: number | null;

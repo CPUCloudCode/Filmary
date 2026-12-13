@@ -7,6 +7,8 @@ import {
   HttpCode,
   Inject,
   Module,
+  Param,
+  ParseUUIDPipe,
   Post,
   Put,
   Query,
@@ -21,6 +23,7 @@ import {
   tmdbRunRequest,
   tmdbBadgeInput,
   tmdbExtrasInput,
+  tmdbEpisodeRatingPreview,
 } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
@@ -95,6 +98,22 @@ class TmdbController {
   }
   @Get('overview') async overview(@Req() req: Request) {
     return this.tmdb.overview((await this.auth.require(req)).userId);
+  }
+  @Get('episode-rating/:id') async episodeRating(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tmdb.episodeRating((await this.auth.require(req)).userId, id);
+  }
+  @Put('episode-rating/:id') @HttpCode(204) async writeEpisodeRating(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    const userId = (await this.auth.require(req)).userId;
+    const preview = tmdbEpisodeRatingPreview.safeParse(body);
+    if (!preview.success) throw new BadRequestException('Bitte zuerst die Folgenbewertung prüfen.');
+    await this.tmdb.writeEpisodeRating(userId, id, preview.data);
   }
   @Post('extras') @HttpCode(202) async extras(@Req() req: Request, @Body() body: unknown) {
     const userId = (await this.auth.require(req)).userId;

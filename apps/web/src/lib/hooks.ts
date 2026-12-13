@@ -60,6 +60,7 @@ const personalKeys = [
   'data-summary',
   'watch-views',
   'tonight',
+  'viewing-route',
   'capsules',
   'recommendations',
   'year-review',
@@ -180,12 +181,14 @@ export function useActions() {
         place: WatchPlace | null,
         note: string,
         date?: { day: string; precision: WatchPrecision } | null,
+        viewingContext?: string | null,
       ) =>
         send<void>('/tracking/watches/details', 'POST', {
           ids,
           place,
           note,
           ...(date !== undefined ? { date } : {}),
+          ...(viewingContext !== undefined ? { viewingContext } : {}),
         }),
       rateEpisode: (mediaId: string, episodeId: string, rating: number | null) =>
         send<TrackingState>('/tracking/' + mediaId + '/episodes/' + episodeId + '/rating', 'PUT', {

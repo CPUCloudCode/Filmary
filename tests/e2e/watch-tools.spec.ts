@@ -81,6 +81,7 @@ test(
   async ({ browser, request }) => {
     test.setTimeout(180000);
     expect((await request.get('/api/me/watch-tools/views')).status()).toBe(401);
+    expect((await request.get('/api/me/watch-tools/routes/clone-wars')).status()).toBe(401);
     const a = await member(browser, request);
     const b = await member(browser, request);
     const errors: string[] = [];
@@ -88,6 +89,14 @@ test(
     try {
       const api = a.page.request;
       const headers = a.headers;
+      const pilot = await api.get('/api/me/watch-tools/routes/clone-wars');
+      expect(pilot.ok()).toBe(true);
+      expect((await pilot.json()).steps).toEqual([
+        expect.objectContaining({ id: 'attack', seen: 0 }),
+        expect.objectContaining({ id: 'cat', seen: 0 }),
+        expect.objectContaining({ id: 'enemy', seen: 0 }),
+        expect.objectContaining({ id: 'clone-film', seen: 0 }),
+      ]);
       const movie = await api.get('/api/catalog/resolve/MOVIE/550').then((r) => r.json());
       const show = await api.get('/api/catalog/resolve/TV/1396').then((r) => r.json());
       expect(movie.id).toBeTruthy();

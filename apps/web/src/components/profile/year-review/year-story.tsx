@@ -2,7 +2,16 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Flame, Pause, Play, RotateCcw, X } from 'lucide-react';
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import type { YearReview, YearReviewTitle } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
@@ -138,7 +147,13 @@ function useSlides(data: YearReview, onReplay: () => void, onClose: () => void):
       new Intl.DateTimeFormat(intl, { weekday: 'long', timeZone: 'UTC' }).format(
         new Date(Date.UTC(2024, 0, n)),
       );
-    const { totals } = data;
+    const { totals, books } = data;
+    const hasViewings = totals.movieViews + totals.episodeViews > 0;
+    const featuredBooks = books.top.length
+      ? books.top.slice(0, 3)
+      : books.longest
+        ? [books.longest]
+        : [];
     const hours = totals.minutes / 60;
     const titles = [...data.topShows, ...data.topMovies];
     // A full wall even for a small year: repeat the own posters up to twelve tiles.
@@ -182,7 +197,7 @@ function useSlides(data: YearReview, onReplay: () => void, onClose: () => void):
               ))}
           </h2>
           <p className="story-lead story-fade" style={delay(1000)}>
-            {t('story.introText')}
+            {t(books.finished > 0 ? 'yb.storyIntro' : 'story.introText')}
           </p>
           {data.partial && (
             <p className="story-note story-fade" style={delay(1400)}>
@@ -193,74 +208,76 @@ function useSlides(data: YearReview, onReplay: () => void, onClose: () => void):
       ),
     });
 
-    slides.push({
-      id: 'time',
-      tone: 1,
-      duration: 6000,
-      render: () => {
-        const change =
-          data.previous && data.previous.minutes > 0
-            ? (totals.minutes - data.previous.minutes) / data.previous.minutes
-            : null;
-        return (
-          <div className="story-center">
-            <p className="story-kicker story-fade">{t('story.timeKicker')}</p>
-            <p className="story-giant">
-              <Count
-                value={hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours)}
-                digits={hours < 10 ? 1 : 0}
-              />
-            </p>
-            <p className="story-unit story-fade" style={delay(600)}>
-              {tp('story.timeUnit', Math.round(hours))}
-            </p>
-            {totals.minutes >= 1440 && (
-              <p className="story-lead story-fade" style={delay(1700)}>
-                {t('story.timeDays', { value: f.number(totals.minutes / 1440, 1) })}
+    if (totals.minutes > 0)
+      slides.push({
+        id: 'time',
+        tone: 1,
+        duration: 6000,
+        render: () => {
+          const change =
+            data.previous && data.previous.minutes > 0
+              ? (totals.minutes - data.previous.minutes) / data.previous.minutes
+              : null;
+          return (
+            <div className="story-center">
+              <p className="story-kicker story-fade">{t('story.timeKicker')}</p>
+              <p className="story-giant">
+                <Count
+                  value={hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours)}
+                  digits={hours < 10 ? 1 : 0}
+                />
               </p>
-            )}
-            {change !== null && (
-              <p className="story-chip story-pop" style={delay(2300)}>
-                {t(change >= 0 ? 'story.timeMore' : 'story.timeLess', {
-                  value: f.percent(Math.abs(change)),
-                  year: data.year - 1,
-                })}
+              <p className="story-unit story-fade" style={delay(600)}>
+                {tp('story.timeUnit', Math.round(hours))}
               </p>
-            )}
-          </div>
-        );
-      },
-    });
+              {totals.minutes >= 1440 && (
+                <p className="story-lead story-fade" style={delay(1700)}>
+                  {t('story.timeDays', { value: f.number(totals.minutes / 1440, 1) })}
+                </p>
+              )}
+              {change !== null && (
+                <p className="story-chip story-pop" style={delay(2300)}>
+                  {t(change >= 0 ? 'story.timeMore' : 'story.timeLess', {
+                    value: f.percent(Math.abs(change)),
+                    year: data.year - 1,
+                  })}
+                </p>
+              )}
+            </div>
+          );
+        },
+      });
 
-    slides.push({
-      id: 'counts',
-      tone: 2,
-      duration: 6000,
-      render: () => (
-        <div className="story-center">
-          <p className="story-kicker story-fade">{t('story.countKicker')}</p>
-          <ul className="story-counts">
-            {[
-              { value: totals.movies, key: 'story.films' as const },
-              { value: totals.shows, key: 'story.shows' as const },
-              { value: totals.episodes, key: 'story.episodes' as const },
-            ]
-              .filter((item) => item.value > 0)
-              .map((item, index) => (
-                <li key={item.key} className="story-in-up" style={delay(250 + index * 450)}>
-                  <strong>
-                    <Count value={item.value} delay={250 + index * 450} />
-                  </strong>
-                  <span>{tp(item.key, item.value)}</span>
-                </li>
-              ))}
-          </ul>
-          <p className="story-lead story-fade" style={delay(1900)}>
-            {tp('story.countText', totals.activeDays)}
-          </p>
-        </div>
-      ),
-    });
+    if (hasViewings)
+      slides.push({
+        id: 'counts',
+        tone: 2,
+        duration: 6000,
+        render: () => (
+          <div className="story-center">
+            <p className="story-kicker story-fade">{t('story.countKicker')}</p>
+            <ul className="story-counts">
+              {[
+                { value: totals.movies, key: 'story.films' as const },
+                { value: totals.shows, key: 'story.shows' as const },
+                { value: totals.episodes, key: 'story.episodes' as const },
+              ]
+                .filter((item) => item.value > 0)
+                .map((item, index) => (
+                  <li key={item.key} className="story-in-up" style={delay(250 + index * 450)}>
+                    <strong>
+                      <Count value={item.value} delay={250 + index * 450} />
+                    </strong>
+                    <span>{tp(item.key, item.value)}</span>
+                  </li>
+                ))}
+            </ul>
+            <p className="story-lead story-fade" style={delay(1900)}>
+              {tp('story.countText', totals.activeDays)}
+            </p>
+          </div>
+        ),
+      });
 
     if (busiest.minutes > 0)
       slides.push({
@@ -486,6 +503,41 @@ function useSlides(data: YearReview, onReplay: () => void, onClose: () => void):
       });
     }
 
+    if (books.finished > 0)
+      slides.push({
+        id: 'reading',
+        tone: 3,
+        duration: featuredBooks.length ? 8500 : 5500,
+        render: () => (
+          <div className="story-center">
+            <p className="story-kicker story-fade">{t('yb.storyReading')}</p>
+            <h2 className="story-title story-fade">{tp('yb.books', books.finished)}</h2>
+            {books.pages > 0 && (
+              <p className="story-lead story-fade">{tp('yb.pageCount', books.pages)}</p>
+            )}
+            {featuredBooks.length > 0 && (
+              <ul className="story-rows">
+                {featuredBooks.map((book, index) => (
+                  <li key={book.id} className="story-in-right" style={delay(350 + index * 220)}>
+                    <span className="story-row-poster">
+                      {book.coverUrl ? (
+                        <img src={book.coverUrl} alt="" />
+                      ) : (
+                        <BookOpen aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="story-row-text">
+                      <strong>{book.title}</strong>
+                      <span>{book.authors.slice(0, 2).join(', ')}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ),
+      });
+
     slides.push({
       id: 'outro',
       tone: 0,
@@ -494,25 +546,41 @@ function useSlides(data: YearReview, onReplay: () => void, onClose: () => void):
         <div className="story-center story-outro">
           <p className="story-kicker story-fade">{t('story.outroKicker', { year: data.year })}</p>
           <h2 className="story-title story-fade" style={delay(200)}>
-            {t('story.outroTitle')}
+            {t(books.finished > 0 ? 'yb.storyOutro' : 'story.outroTitle')}
           </h2>
           <dl className="story-summary story-pop" style={delay(500)}>
-            <div>
-              <dt>{t('year.watchtime')}</dt>
-              <dd>{f.runtime(totals.minutes) ?? '0'}</dd>
-            </div>
-            <div>
-              <dt>{t('year.movies')}</dt>
-              <dd>{f.number(totals.movies)}</dd>
-            </div>
-            <div>
-              <dt>{t('year.episodes')}</dt>
-              <dd>{f.number(totals.episodes)}</dd>
-            </div>
-            <div>
-              <dt>{t('year.activeDays')}</dt>
-              <dd>{f.number(totals.activeDays)}</dd>
-            </div>
+            {hasViewings && (
+              <>
+                <div>
+                  <dt>{t('year.watchtime')}</dt>
+                  <dd>{f.runtime(totals.minutes) ?? '0'}</dd>
+                </div>
+                <div>
+                  <dt>{t('year.movies')}</dt>
+                  <dd>{f.number(totals.movies)}</dd>
+                </div>
+                <div>
+                  <dt>{t('year.episodes')}</dt>
+                  <dd>{f.number(totals.episodes)}</dd>
+                </div>
+                <div>
+                  <dt>{t('year.activeDays')}</dt>
+                  <dd>{f.number(totals.activeDays)}</dd>
+                </div>
+              </>
+            )}
+            {books.finished > 0 && (
+              <div>
+                <dt>{t('yb.finished')}</dt>
+                <dd>{f.number(books.finished)}</dd>
+              </div>
+            )}
+            {books.pages > 0 && (
+              <div>
+                <dt>{t('yb.pages')}</dt>
+                <dd>{f.number(books.pages)}</dd>
+              </div>
+            )}
             {genre && (
               <div>
                 <dt>{t('story.genreKicker')}</dt>
@@ -716,7 +784,7 @@ export function YearStory({ data, onClose }: { data: YearReview; onClose: () => 
 
 /**
  * While the year in review is open (December) the home page announces the story until it was
- * watched to the end or hidden in this browser. Only with dated viewings in that year.
+ * watched to the end or hidden in this browser, with dated viewings or finished books.
  */
 export function YearStoryPromo({ onOpen }: { onOpen?: (year: number) => void }) {
   const { t } = useI18n();
@@ -734,11 +802,21 @@ export function YearStoryPromo({ onOpen }: { onOpen?: (year: number) => void }) 
     queryFn: () => api<YearReview>('/year-review?year=' + year),
   });
   const data = query.data;
-  if (!season || dismissed || !data || data.totals.movieViews + data.totals.episodeViews === 0)
+  if (
+    !season ||
+    dismissed ||
+    !data ||
+    data.totals.movieViews + data.totals.episodeViews + data.books.finished === 0
+  )
     return null;
   const posters = [...data.topShows, ...data.topMovies]
     .filter((item) => item.media.posterPath)
     .slice(0, 5);
+  const bookCovers = data.books.top.length
+    ? data.books.top
+    : data.books.longest
+      ? [data.books.longest]
+      : [];
   return (
     <section className="story-promo" aria-labelledby="story-promo-title">
       <div className="story-promo-posters" aria-hidden="true">
@@ -752,11 +830,19 @@ export function YearStoryPromo({ onOpen }: { onOpen?: (year: number) => void }) 
             />
           </span>
         ))}
+        {bookCovers
+          .filter((item) => item.coverUrl)
+          .slice(0, 5 - posters.length)
+          .map((book, index) => (
+            <span key={book.id} style={{ '--i': posters.length + index } as CSSProperties}>
+              <img src={book.coverUrl!} alt="" />
+            </span>
+          ))}
       </div>
       <div className="story-promo-body">
         <p className="story-promo-kicker">{t('year.nav')}</p>
         <h2 id="story-promo-title">{t('story.promoKicker', { year })}</h2>
-        <p>{t('story.promoText')}</p>
+        <p>{t(data.books.finished > 0 ? 'yb.storyPromo' : 'story.promoText')}</p>
         <div className="button-row">
           <button
             type="button"

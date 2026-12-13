@@ -639,6 +639,12 @@ export function TmdbSettingsSection() {
                   <p className="field-hint">{t('tmdb.priorityHint')}</p>
                   <div className="hc-switches">
                     <Toggle
+                      label={t('tmdb.autoEpisodeImport')}
+                      hint={t('tmdb.autoEpisodeHint')}
+                      checked={draft.importEpisodeRatings}
+                      onChange={(value) => set('importEpisodeRatings', value)}
+                    />
+                    <Toggle
                       label={t('tmdb.syncRemovals')}
                       hint={t('tmdb.removalsHint')}
                       checked={draft.syncRemovals}

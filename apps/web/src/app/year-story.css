@@ -614,6 +614,8 @@
   color: var(--tone-c);
 }
 .story-row-poster {
+  display: grid;
+  place-items: center;
   flex: none;
   width: 52px;
   aspect-ratio: 2 / 3;

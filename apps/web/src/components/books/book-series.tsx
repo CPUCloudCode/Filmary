@@ -405,6 +405,7 @@ export function SeriesPage({ id }: { id: string }) {
   const { session } = useSession();
   const { map } = useBookIndex();
   const [extras, setExtras] = useState(false);
+  const [unread, setUnread] = useState(false);
   const [marking, setMarking] = useState(false);
   const query = useQuery({
     queryKey: ['book-series', id, locale],
@@ -425,12 +426,17 @@ export function SeriesPage({ id }: { id: string }) {
     );
   const primary = series.books.filter((book) => book.primary);
   const others = series.books.filter((book) => !book.primary);
-  const shown = extras || !primary.length ? series.books : primary;
   // Own progress through the main volumes (only books Filmary stores can be on the shelf).
   const counted = primary.length ? primary : series.books;
-  const read = counted.filter(
-    (book) => book.item.bookId && map.get(book.item.bookId)?.status === 'COMPLETED',
-  ).length;
+  const isRead = ({ item }: BookSeriesDetail['books'][number]) => {
+    const status = item.bookId ? map.get(item.bookId)?.status : undefined;
+    return status === 'COMPLETED' || status === 'REREADING';
+  };
+  const read = counted.filter(isRead).length;
+  const next = counted.find((book) => !isRead(book));
+  const nextHref = next ? openBookHref(next.item.bookId, next.item.seed) : null;
+  const candidates = extras || !primary.length ? series.books : primary;
+  const shown = unread && session.user ? candidates.filter((book) => !isRead(book)) : candidates;
   return (
     <div className="container page series-page">
       <header className="series-head">
@@ -467,13 +473,18 @@ export function SeriesPage({ id }: { id: string }) {
             <Button variant="secondary" onClick={() => setMarking(true)}>
               <CheckCheck size={16} /> {t('bq.series.mark')}
             </Button>
-            {read > 0 && (
+            {counted.length > 0 && (
               <span className="series-progress">
                 <span className="series-progress-bar" aria-hidden="true">
                   <span style={{ width: Math.round((read / counted.length) * 100) + '%' }} />
                 </span>
                 {t('bq.series.progress', { read, total: counted.length })}
               </span>
+            )}
+            {next && nextHref && (
+              <Button asChild variant="secondary">
+                <Link href={nextHref}>{t('yb.nextBook', { title: title(next.item) })}</Link>
+              </Button>
             )}
           </div>
         )}
@@ -484,6 +495,14 @@ export function SeriesPage({ id }: { id: string }) {
           </a>
         )}
       </header>
+      {session.user && read > 0 && (
+        <div className="button-row">
+          <Button variant="secondary" aria-pressed={unread} onClick={() => setUnread(!unread)}>
+            {t('yb.unread')}
+          </Button>
+        </div>
+      )}
+      {!shown.length && unread && <p className="muted small">{t('yb.allRead')}</p>}
       <ol className="series-list">
         {shown.map((book, index) => (
           <li key={index} className={book.primary ? undefined : 'is-extra'}>

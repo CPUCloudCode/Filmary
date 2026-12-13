@@ -15,6 +15,7 @@ import { gzipSync } from 'node:zlib';
 import { Redis } from 'ioredis';
 import { acquireLease } from '../sync/redis-lease.js';
 import { writeSyncedMediaEntry } from '../sync/media-entry.js';
+import { fillEpisodeRatings, traktEpisodeRatings } from '../sync/episode-ratings.js';
 import { z } from 'zod';
 import type { Prisma } from '@filmary/database';
 import {
@@ -500,8 +501,17 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         progress: progressSchema.parse(run.progress),
         assertActive,
       };
-      if (run.status === 'PREPARING') await this.prepare(context);
-      else await this.apply(context);
+      if (run.status === 'PREPARING') {
+        if (
+          run.automatic &&
+          context.settings.importEpisodeRatings &&
+          ['IMPORT', 'TWO_WAY'].includes(direction(traktRules(context.settings), 'rating'))
+        ) {
+          const rows = await context.client.episodeRatings();
+          await fillEpisodeRatings(this.db, run.userId, traktEpisodeRatings(rows), assertActive);
+        }
+        await this.prepare(context);
+      } else await this.apply(context);
     } catch (error) {
       if (!(error instanceof Interrupted) && (await lock.owned())) {
         const auth = error instanceof TraktAuthError;

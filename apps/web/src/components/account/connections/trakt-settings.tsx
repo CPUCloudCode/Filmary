@@ -553,6 +553,12 @@ export function TraktSettingsSection() {
                   <p className="field-hint">{t('traktsync.rulesHint')}</p>
                   <div className="hc-switches">
                     <Toggle
+                      label={t('tmdb.autoEpisodeImport')}
+                      hint={t('tmdb.autoEpisodeHint')}
+                      checked={draft.importEpisodeRatings}
+                      onChange={(value) => set('importEpisodeRatings', value)}
+                    />
+                    <Toggle
                       label={t('tmdb.syncRemovals')}
                       hint={t('traktsync.removalsHint')}
                       checked={draft.syncRemovals}

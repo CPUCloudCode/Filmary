@@ -36,24 +36,38 @@ export class RefsController {
   @Get('books/:ref')
   @ApiParam({ name: 'ref', description: 'Full id or first eight hex digits plus optional slug' })
   async book(@Param('ref') ref: string) {
-    return this.resolve(ref, async (prefix) =>
-      (
-        await this.db.bookWork.findMany({
+    const resolved = await this.resolve(ref, async (prefix) => {
+      const [works, redirects] = await Promise.all([
+        this.db.bookWork.findMany({
           where: { id: refRange(prefix) },
           select: { id: true, title: true, translations: true },
           take: 10,
-        })
-      ).map((row) => ({
-        id: row.id,
-        // Community translations: {de: {title, description}, …}.
-        titles: [
-          row.title,
-          ...Object.values((row.translations ?? {}) as Record<string, { title?: unknown }>).map(
-            (item) => (typeof item?.title === 'string' ? item.title : ''),
-          ),
-        ],
-      })),
-    );
+        }),
+        this.db.bookWorkRedirect.findMany({
+          where: { id: refRange(prefix) },
+          select: { id: true, title: true },
+          take: 10,
+        }),
+      ]);
+      return [
+        ...works.map((row) => ({
+          id: row.id,
+          // Community translations: {de: {title, description}, …}.
+          titles: [
+            row.title,
+            ...Object.values((row.translations ?? {}) as Record<string, { title?: unknown }>).map(
+              (item) => (typeof item?.title === 'string' ? item.title : ''),
+            ),
+          ],
+        })),
+        ...redirects.map(({ id, title }) => ({ id, titles: [title] })),
+      ];
+    });
+    const redirected = await this.db.bookWorkRedirect.findUnique({
+      where: { id: resolved.id },
+      select: { targetId: true },
+    });
+    return { id: redirected?.targetId ?? resolved.id };
   }
   private async resolve(
     ref: string,

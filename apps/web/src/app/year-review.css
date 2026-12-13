@@ -794,6 +794,25 @@ a.year-moment:focus-visible {
   gap: 10px;
   margin: 0;
 }
+
+.year-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.year-comparison th,
+.year-comparison td {
+  padding: 0.6rem 0.45rem;
+  text-align: end;
+}
+
+.year-comparison th:first-child {
+  text-align: start;
+}
+
+.year-comparison tbody tr {
+  border-top: 1px solid var(--line);
+}
 .year-book-stats div {
   display: grid;
   gap: 2px;

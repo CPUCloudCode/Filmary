@@ -18,6 +18,10 @@ test(
       .get('/api/catalog?type=TV&list=popular&page=1')
       .then((response) => response.json());
     const media = list.items[0] as { id: string; title: string };
+    const original = await moderator.page.request
+      .get('/api/media-sources/' + media.id)
+      .then((response) => response.json());
+    const comic = 'E2E Comic ' + stamp;
     const decide = (id: string, reason: string) =>
       moderator.page.request
         .post('/api/moderation/books/contributions/' + id + '/decision', {
@@ -57,6 +61,9 @@ test(
       const hit = dialog.locator('.source-hits li', { hasText: title });
       await hit.getByRole('button', { name: 'Hinzufügen' }).click();
       await expect(dialog.locator('.source-picked li', { hasText: title })).toBeVisible();
+      await dialog.getByRole('button', { name: 'Weitere Vorlage hinzufügen' }).click();
+      await dialog.getByLabel('Titel der Vorlage').fill(comic);
+      await dialog.getByLabel('Quellennachweis').fill('E2E Quellenbeleg aus dem Abspann');
       await dialog.getByLabel('Begründung').fill('Laut Abspann nach dem Roman.');
       await dialog.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
       await expect(dialog).toBeHidden();
@@ -67,14 +74,35 @@ test(
         .get('/api/media-sources/' + media.id)
         .then((response) => response.json());
       const proposalId = sources.own[0].id as string;
+      const warningsPath = '/api/media-sources/' + media.id + '/warnings';
+      expect(
+        (
+          await page.request.put(warningsPath, {
+            headers: fan.headers,
+            data: [{ topic: 'Testhinweis', source: 'Testreferenz' }],
+          })
+        ).status(),
+      ).toBe(403);
+      expect(
+        (
+          await moderator.page.request.put(warningsPath, {
+            headers: moderator.headers,
+            data: [...original.warnings, { topic: 'Hinweis ' + stamp, source: 'E2E-Katalogbeleg' }],
+          })
+        ).ok(),
+      ).toBeTruthy();
       await moderator.page.goto('/books/proposals/' + proposalId);
       await expect(moderator.page.locator('.source-diff')).toContainText(title);
+      await expect(moderator.page.locator('.source-diff')).toContainText(comic);
       await expect(moderator.page.getByRole('link', { name: 'Titel öffnen' })).toBeVisible();
       await decide(proposalId, 'Passt, Abspann geprüft.');
 
       // Published: the tab, the overview and the book page show the link.
       await page.reload();
       await expect(page.locator('.media-sources .source-book', { hasText: title })).toBeVisible();
+      await expect(page.locator('.media-sources')).toContainText(comic);
+      await page.getByText('Inhaltshinweise', { exact: true }).click();
+      await expect(page.locator('#warnings')).toContainText('Hinweis ' + stamp);
       await expect(page.getByText('Dein Vorschlag wird gerade geprüft.')).toBeHidden();
       await page.locator('.source-history summary').click();
       await expect(page.locator('.source-history')).toContainText('Vorlage (Film/Serie)');
@@ -98,11 +126,25 @@ test(
       const current = await moderator.page.request
         .get('/api/media-sources/' + media.id)
         .then((response) => response.json());
-      if (current.books.length) {
+      if (current.warnings?.some((item: { topic: string }) => item.topic === 'Hinweis ' + stamp))
+        await moderator.page.request.put('/api/media-sources/' + media.id + '/warnings', {
+          headers: moderator.headers,
+          data: original.warnings,
+        });
+      if (
+        current.books.some((book: { title: string }) => book.title === title) ||
+        current.other.some((source: { title: string }) => source.title === comic)
+      ) {
         const removal = await moderator.page.request
           .post('/api/books/contributions', {
             headers: moderator.headers,
-            data: { kind: 'MEDIA_SOURCE', mediaId: media.id, books: [], reason: 'E2E aufräumen' },
+            data: {
+              kind: 'MEDIA_SOURCE',
+              mediaId: media.id,
+              books: original.books.map((book: { id: string }) => book.id),
+              other: original.other,
+              reason: 'E2E aufräumen',
+            },
           })
           .then((response) => response.json());
         await decide(removal.id, 'E2E aufräumen');
@@ -116,3 +158,94 @@ test(
     }
   },
 );
+
+test('book duplicate preview protects overlapping library entries and merges disjoint ones', async ({
+  browser,
+  request,
+}) => {
+  const reader = await member(browser, request);
+  const admin = await member(browser, request, 'admin');
+  const title = 'E2E Dublette ' + randomBytes(5).toString('hex');
+  const create = async () => {
+    const submission = await reader.page.request.post('/api/books/contributions', {
+      headers: reader.headers,
+      data: {
+        kind: 'CREATE',
+        reason: 'E2E-Dublette prüfen',
+        fields: {
+          title,
+          description: '',
+          authors: ['Erika Testerin'],
+          subjects: [],
+          firstPublishedYear: 2020,
+          coverId: null,
+        },
+      },
+    });
+    expect(submission.ok()).toBeTruthy();
+    const { id } = await submission.json();
+    const decision = await admin.page.request.post(
+      '/api/moderation/books/contributions/' + id + '/decision',
+      {
+        headers: admin.headers,
+        data: { action: 'APPROVE', reason: 'E2E-Dublette freigeben' },
+      },
+    );
+    expect(decision.ok()).toBeTruthy();
+    return (await decision.json()).bookId as string;
+  };
+  try {
+    const sourceId = await create();
+    const targetId = await create();
+    const readerApi = reader.page.request;
+    const editorApi = admin.page.request;
+    const path = '/api/moderation/books/duplicates';
+    const query = '?' + new URLSearchParams({ sourceId, targetId });
+    expect((await readerApi.get(path + query)).status()).toBe(403);
+    const add = (id: string) =>
+      readerApi.put('/api/books/' + id + '/library', {
+        headers: reader.headers,
+        data: { revision: null, status: 'READING', rating: 80, notes: 'Privater Test' },
+      });
+    expect((await add(sourceId)).ok()).toBe(true);
+    const preview = await editorApi.get(path + query).then((response) => response.json());
+    expect(preview).toMatchObject({ readings: 1, conflicts: [] });
+    const body = {
+      sourceId,
+      targetId,
+      sourceRevision: preview.source.revision,
+      targetRevision: preview.target.revision,
+      reason: 'Zwei E2E-Einträge desselben Werks.',
+    };
+    const overlap = await add(targetId);
+    expect(overlap.ok()).toBe(true);
+    const entry = await overlap.json();
+    const apply = () => editorApi.post(path, { headers: admin.headers, data: body });
+    expect((await apply()).status()).toBe(409);
+    expect(
+      (
+        await readerApi.delete('/api/books/' + targetId + '/library?revision=' + entry.revision, {
+          headers: reader.headers,
+        })
+      ).ok(),
+    ).toBeTruthy();
+    const merged = await apply();
+    expect(merged.ok(), await merged.text()).toBe(true);
+    const redirect = await readerApi
+      .get('/api/refs/books/' + sourceId)
+      .then((response) => response.json());
+    expect(redirect.id).toBe(targetId);
+    const reading = await readerApi
+      .get('/api/books/' + targetId + '/library')
+      .then((response) => response.json());
+    expect(reading).toMatchObject({ rating: 80, notes: 'Privater Test' });
+  } finally {
+    for (const account of [reader, admin]) {
+      await account.page.request.post('/api/me/account/delete', {
+        headers: account.headers,
+        data: { confirm: account.username },
+      });
+      await account.context.close();
+    }
+  }
+});

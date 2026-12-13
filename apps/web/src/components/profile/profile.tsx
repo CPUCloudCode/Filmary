@@ -1200,7 +1200,15 @@ function FavoriteEntities({ items }: { items: FavoriteEntityItem[] }) {
     </ul>
   );
 }
-function DiaryList({ items, removable = false }: { items: WatchEntry[]; removable?: boolean }) {
+function DiaryList({
+  items,
+  removable = false,
+  onContext,
+}: {
+  items: WatchEntry[];
+  removable?: boolean;
+  onContext?: (context: string) => void;
+}) {
   const { t, tp, f, error } = useI18n();
   const actions = useActions();
   const toast = useToast();
@@ -1263,9 +1271,19 @@ function DiaryList({ items, removable = false }: { items: WatchEntry[]; removabl
                       {watchLabel(item, t, tp)}
                       {item.runtimeMinutes ? ' · ' + f.runtime(item.runtimeMinutes) : ''}
                     </span>
-                    {(item.place || item.note) && (
+                    {(item.place || item.note || item.viewingContext) && (
                       <span className="diary-details">
                         {item.place && <PlaceBadge place={item.place} />}
+                        {item.viewingContext && onContext && (
+                          <button
+                            type="button"
+                            className="chip"
+                            title={t('wd.contextFilter')}
+                            onClick={() => onContext(item.viewingContext!)}
+                          >
+                            {item.viewingContext}
+                          </button>
+                        )}
                         {item.note && <span className="diary-note">{item.note}</span>}
                       </span>
                     )}
@@ -1299,13 +1317,21 @@ function DiaryTab() {
   const { t, tp } = useI18n();
   const { session } = useSession();
   const [place, setPlace] = useState<WatchPlace | null>(null);
+  const [context, setContext] = useState<string | null>(null);
   const query = useInfiniteQuery({
-    queryKey: ['diary', session.user?.id, place ?? 'all'],
+    queryKey: ['diary', session.user?.id, place, context],
     enabled: !!session.user,
     initialPageParam: 1,
     placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
-      api<DiaryPage>('/tracking/diary?page=' + pageParam + (place ? '&place=' + place : '')),
+      api<DiaryPage>(
+        '/tracking/diary?' +
+          new URLSearchParams({
+            page: String(pageParam),
+            ...(place ? { place } : {}),
+            ...(context ? { context } : {}),
+          }),
+      ),
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
   });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -1318,19 +1344,24 @@ function DiaryTab() {
         )}
       </div>
       <PlaceFilter value={place} onChange={setPlace} />
+      {context && (
+        <button type="button" className="chip" onClick={() => setContext(null)}>
+          {t('wd.contextClear', { context })}
+        </button>
+      )}
       {query.error ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
         <div className="skeleton skeleton-block" />
-      ) : items.length === 0 && place ? (
-        <p className="inline-empty">{t('wd.filterEmpty')}</p>
+      ) : items.length === 0 && (place || context) ? (
+        <p className="inline-empty">{t(context ? 'wd.contextEmpty' : 'wd.filterEmpty')}</p>
       ) : items.length === 0 ? (
         <EmptyState icon={BookOpen} title={t('diary.emptyTitle')}>
           <p>{t('diary.emptyText')}</p>
         </EmptyState>
       ) : (
         <>
-          <DiaryList items={items} removable />
+          <DiaryList items={items} removable onContext={setContext} />
           {query.hasNextPage && (
             <div className="load-more">
               <Button

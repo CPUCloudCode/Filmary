@@ -179,6 +179,7 @@ export function YearReviewPage() {
   const { totals } = data;
   const views = totals.movieViews + totals.episodeViews;
   const empty = views === 0;
+  const hasStory = !empty || data.books.finished > 0;
   const maxMonth = Math.max(1, ...data.months.map((m) => m.minutes));
   const busiestMonth = data.months.reduce((best, m) => (m.minutes > best.minutes ? m : best));
   const maxWeekday = Math.max(1, ...data.weekdays.map((d) => d.minutes));
@@ -208,7 +209,7 @@ export function YearReviewPage() {
           <h1>{t('year.title', { year: data.year })}</h1>
           <p className="year-intro">{t('year.intro')}</p>
           {data.partial && <p className="year-partial">{t('year.partial')}</p>}
-          {!empty && (
+          {hasStory && (
             <div className="year-hero-actions">
               <button
                 type="button"
@@ -262,6 +263,53 @@ export function YearReviewPage() {
         )}
       </header>
 
+      {(data.previous || data.books.previous > 0) && (
+        <section className="panel year-comparison" aria-labelledby="year-comparison-title">
+          <div className="panel-head">
+            <h2 id="year-comparison-title">{t('yb.comparison')}</h2>
+          </div>
+          {data.partial && <p className="caption">{t('yb.comparisonPartial')}</p>}
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t('yb.comparisonMetric')}</th>
+                <th scope="col">{data.year}</th>
+                <th scope="col">{data.year - 1}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(views > 0 || data.previous) && (
+                <>
+                  <tr>
+                    <th scope="row">{t('year.watchtime')}</th>
+                    <td>{f.runtime(totals.minutes) ?? '0'}</td>
+                    <td>{f.runtime(data.previous?.minutes ?? 0) ?? '0'}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{t('yb.comparisonViews')}</th>
+                    <td>{f.number(views)}</td>
+                    <td>{f.number(data.previous?.views ?? 0)}</td>
+                  </tr>
+                </>
+              )}
+              {(data.books.finished > 0 || data.books.previous > 0) && (
+                <>
+                  <tr>
+                    <th scope="row">{t('yb.finished')}</th>
+                    <td>{f.number(data.books.finished)}</td>
+                    <td>{f.number(data.books.previous)}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{t('yb.comparisonPages')}</th>
+                    <td>{f.number(data.books.pages)}</td>
+                    <td>{f.number(data.books.previousPages ?? 0)}</td>
+                  </tr>
+                </>
+              )}
+            </tbody>
+          </table>
+        </section>
+      )}
       {empty && data.books.finished > 0 ? (
         <YearBooks books={data.books} monthName={(month) => monthLong.format(monthDate(month))} />
       ) : empty ? (
@@ -499,7 +547,9 @@ export function YearReviewPage() {
           </p>
         </>
       )}
-      {story && !empty && <YearStory data={data} onClose={() => setStory(false)} />}
+      {story && hasStory && (
+        <YearStory key={data.year} data={data} onClose={() => setStory(false)} />
+      )}
     </div>
   );
 }

@@ -27,6 +27,7 @@ describe('books in the year in review', () => {
     ]);
     expect(summary.finished).toBe(3);
     expect(summary.previous).toBe(1);
+    expect(summary.previousPages).toBe(300);
     expect(summary.pages).toBe(760);
     expect(summary.rated).toBe(2);
     expect(summary.meanScore).toBe(88);

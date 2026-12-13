@@ -18,6 +18,7 @@ import {
   tmdbSyncSummarySchema,
   tmdbSettingsInput,
   type TmdbConnectionInfo,
+  type TmdbEpisodeRatingPreview,
   type TmdbOverview,
   type TmdbSettings,
 } from '@filmary/contracts';
@@ -25,7 +26,7 @@ import { TmdbAccountClient, TmdbError, tmdbGate } from '@filmary/metadata';
 import { gzipSync } from 'node:zlib';
 import { createTransfer } from '../transfers/transfers.module.js';
 import { extrasSnapshot, remoteCounts } from './extras.js';
-import { direction } from './merge.js';
+import { direction, tmdbRating } from './merge.js';
 import { decrypt, encrypt } from '../auth/auth.service.js';
 import {
   CACHE,
@@ -282,6 +283,77 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
         throw new ConflictException('Bitte TMDB erneut verbinden.');
       }
       throw new ServiceUnavailableException('TMDB ist gerade nicht erreichbar.');
+    }
+  }
+  private async episodeToRate(userId: string, episodeId: string) {
+    const row = await this.db.episodeProgress.findUnique({
+      where: { userId_episodeId: { userId, episodeId } },
+      select: {
+        rating: true,
+        episode: {
+          select: {
+            number: true,
+            season: { select: { number: true } },
+            media: {
+              select: {
+                references: {
+                  where: { provider: 'tmdb', type: 'TV' },
+                  select: { externalId: true },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const series = row?.episode.media.references[0]?.externalId;
+    if (!row?.rating || !series || !/^\d{1,9}$/.test(series) || row.episode.season.number < 1)
+      throw new NotFoundException('Keine übertragbare Filmary-Folgenbewertung gefunden.');
+    return {
+      position: [Number(series), row.episode.season.number, row.episode.number] as const,
+      local: row.rating,
+    };
+  }
+  async episodeRating(userId: string, episodeId: string): Promise<TmdbEpisodeRatingPreview> {
+    const { row, session } = await this.readable(userId);
+    const episode = await this.episodeToRate(userId, episodeId);
+    const remote = await this.remote(userId, () =>
+      this.client().episodeRating(session, ...episode.position),
+    );
+    return {
+      remote,
+      local: episode.local,
+      target: tmdbRating(episode.local)!,
+      account: fingerprint(row.sessionToken),
+    };
+  }
+  async writeEpisodeRating(userId: string, episodeId: string, preview: TmdbEpisodeRatingPreview) {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Bitte warte, bis der TMDB-Abgleich beendet ist.');
+    try {
+      const { row, session } = await this.readable(userId);
+      if (fingerprint(row.sessionToken) !== preview.account)
+        throw new ConflictException('Das TMDB-Konto wurde geändert. Bitte erneut prüfen.');
+      const episode = await this.episodeToRate(userId, episodeId);
+      const target = tmdbRating(episode.local)!;
+      if (episode.local !== preview.local || target !== preview.target)
+        throw new ConflictException('Die Filmary-Bewertung wurde geändert. Bitte erneut prüfen.');
+      const client = this.client();
+      const remote = await this.remote(userId, () =>
+        client.episodeRating(session, ...episode.position),
+      );
+      if (remote === target) return;
+      if (remote !== preview.remote)
+        throw new ConflictException('Die TMDB-Bewertung wurde geändert. Bitte erneut prüfen.');
+      if ((await this.episodeToRate(userId, episodeId)).local !== episode.local)
+        throw new ConflictException('Die Filmary-Bewertung wurde geändert. Bitte erneut prüfen.');
+      await this.remote(userId, () =>
+        client.writeEpisodeRating(session, ...episode.position, target),
+      );
+      await this.redis.del('tmdb:overview:' + userId).catch(() => undefined);
+    } finally {
+      await this.unlock(userId, lock);
     }
   }
   /** Per data type: totals on TMDB and in Filmary (cached for five minutes). */

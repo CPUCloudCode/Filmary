@@ -42,6 +42,8 @@ import {
   bookGoalInput,
   bookListInput,
   bookListItemInput,
+  bookMergePair,
+  bookMergeInput,
   hardcoverSettingsInput,
 } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
@@ -60,6 +62,7 @@ import { HardcoverService } from './hardcover.js';
 import { BookCoversController } from './covers.js';
 import { BookAuthorsController, BookAuthorsService } from './authors.js';
 import { MediaSourcesController, MediaSourcesService } from './media-sources.js';
+import { BookDuplicateMerge } from './merge-duplicates.js';
 
 const isModerator = (roles: string[]) =>
   roles.some((role) => role === 'admin' || role === 'moderator');
@@ -540,11 +543,25 @@ export class BookModerationController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(BookContributionsService) private readonly contributions: BookContributionsService,
     @Inject(BookReviewsService) private readonly reviews: BookReviewsService,
+    @Inject(BookDuplicateMerge) private readonly duplicateMerge: BookDuplicateMerge,
   ) {}
   private async moderator(req: Request) {
     const session = await this.auth.require(req);
     if (!isModerator(session.roles)) throw new ForbiddenException('Moderationsrolle erforderlich.');
     return session;
+  }
+  @Get('duplicates') async previewDuplicate(@Req() req: Request, @Query() query: unknown) {
+    const session = await this.moderator(req);
+    if (!session.roles.includes('admin')) throw new ForbiddenException();
+    return this.duplicateMerge.preview(parse(bookMergePair, query));
+  }
+  @Post('duplicates') @HttpCode(200) async mergeDuplicate(
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    const session = await this.moderator(req);
+    if (!session.roles.includes('admin')) throw new ForbiddenException();
+    return this.duplicateMerge.apply(session.userId, parse(bookMergeInput, body));
   }
   @Get('contributions') async queue(@Req() req: Request, @Query() query: unknown) {
     await this.moderator(req);
@@ -649,6 +666,7 @@ export class BookModerationController {
     HardcoverService,
     BookAuthorsService,
     MediaSourcesService,
+    BookDuplicateMerge,
   ],
   exports: [HardcoverService, BookCatalogService],
 })

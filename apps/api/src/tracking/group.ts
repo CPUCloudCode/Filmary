@@ -9,6 +9,7 @@ export type EventRow = {
   batchId: string | null;
   backfill: boolean;
   datePrecision?: string;
+  viewingContext?: string | null;
   episode: {
     id: string;
     number: number;
@@ -42,6 +43,7 @@ export function groupEvents(events: EventRow[], timezone: string): WatchEntry[] 
       !!event.episode &&
       !!head.episode &&
       head.mediaId === event.mediaId &&
+      head.viewingContext === event.viewingContext &&
       (head.datePrecision ?? 'DAY') === (event.datePrecision ?? 'DAY') &&
       (head.batchId ? head.batchId === event.batchId : !event.batchId && last.day === day);
     if (joins) last!.events.push(event);

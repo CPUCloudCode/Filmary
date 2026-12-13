@@ -32,7 +32,7 @@ Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nich
 | Watchlist                                                    | Als „Geplant“, ohne aktive Sehstatus zu ersetzen | Ausschließlich der Status „Geplant“         |
 | Eigene öffentliche Rezensionen                               | Optional als private Entwürfe mit Spoilerschutz  | Kein dokumentierter TMDB-API-Schreibzugriff |
 | Eigene TMDB-Listen                                           | Auf Abruf als prüfbarer Import (private Listen)  | Nein (Schreiben bräuchte die v4-API)        |
-| Folgenbewertungen                                            | Auf Abruf als prüfbarer Import, nur gesehene     | Nein                                        |
+| Folgenbewertungen                                            | Auf Abruf als prüfbarer Import, nur gesehene     | Einzeln im Folgenmenü nach Vorschau         |
 | Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen | Keine Übernahme                                  | Keine Übernahme                             |
 
 TMDB-Gast-Sessions erlauben ausschließlich numerische Wertungen. Sie geben keinen Zugriff auf
@@ -49,9 +49,12 @@ Folgenbewertungen), wie viele Einträge das TMDB-Konto und Filmary haben und wie
 (`account/{id}/rated/tv/episodes`, ohne Specials) und legt daraus einen normalen Import mit
 Vorschau, Konfliktregel und Rücknahme an (`tmdb-account.json.gz`, intern im Trakt-Format).
 Listen werden private Filmary-Listen mit Reihenfolge und Beschreibung, Folgenbewertungen behalten
-halbe Punkte und gelten nur für bereits gesehene Folgen. Filmary schreibt weder Listen noch
-Folgenbewertungen zu TMDB; das bleibt offen (Listen-Schreiben bräuchte die v4-API mit eigener
-Benutzerfreigabe).
+halbe Punkte und gelten nur für bereits gesehene Folgen. Im Wertungsmenü einer bewerteten Folge
+kannst du die Wertung einzeln an TMDB senden. Filmary zeigt die bisherige und die gerundete neue
+TMDB-Wertung zur Bestätigung und prüft Konto und Werte beim Schreiben erneut. Bei automatischen
+Läufen kann Filmary fehlende Wertungen bereits gesehener Folgen ergänzen, wenn du die zusätzliche
+Option aktivierst und deine Bewertungsrichtung den Import erlaubt. Für Schreibzugriffe auf
+private gemischte Listen ist eine zusätzliche [v4-Benutzerfreigabe](https://developer.themoviedb.org/v4/docs/authentication-user) nötig.
 
 Eine Bewertung erfindet weder Sichtungen noch einen Abgeschlossen-Status. Ein abgeschlossener
 Film ohne ausgewählte Bewertung, Favorit oder Watchlist-Zuordnung hat bei TMDB keinen entsprechenden

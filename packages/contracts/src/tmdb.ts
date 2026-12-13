@@ -7,6 +7,7 @@ export const tmdbSettingsInput = z
     schedule: z.enum(['MANUAL', 'AUTO']),
     intervalHours: syncInterval.default(6),
     syncRatings: z.boolean(),
+    importEpisodeRatings: z.boolean().default(false),
     syncFavorites: z.boolean(),
     syncWatchlist: z.boolean(),
     ratingsDirection: z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']).default('INHERIT'),
@@ -48,6 +49,15 @@ export interface TmdbConnectionInfo {
 }
 export const tmdbRunRequest = z.object({ runId: z.uuid() }).strict();
 export const tmdbBadgeInput = z.object({ showBadge: z.boolean() }).strict();
+export const tmdbEpisodeRatingPreview = z
+  .object({
+    remote: z.number().min(0.5).max(10).nullable(),
+    local: z.number().int().min(1).max(100),
+    target: z.number().min(0.5).max(10),
+    account: z.string().regex(/^[a-f0-9]{64}$/),
+  })
+  .strict();
+export type TmdbEpisodeRatingPreview = z.infer<typeof tmdbEpisodeRatingPreview>;
 export type TmdbRunStatus =
   'PREPARING' | 'PREVIEW' | 'RUNNING' | 'COMPLETED' | 'PARTIAL' | 'FAILED' | 'CANCELLED';
 export interface TmdbRunInfo {

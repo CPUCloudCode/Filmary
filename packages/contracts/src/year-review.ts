@@ -43,6 +43,8 @@ export interface YearReviewBooks {
   months: { month: number; books: number }[];
   /** Books finished in the previous year. */
   previous: number;
+  /** Known pages of the books finished in the previous year. */
+  previousPages: number;
   longest: YearReviewBook | null;
   /** Up to five, best rated first. */
   top: YearReviewBook[];

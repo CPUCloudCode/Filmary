@@ -16,7 +16,7 @@ const de = {
   'tmdb.dir.REVIEW': 'Import mit Vorschau',
   'tmdb.extras': 'Listen und Folgenbewertungen abrufen',
   'tmdb.extrasHint':
-    'Eigene TMDB-Listen werden zu privaten Filmary-Listen, Folgenbewertungen zu Bewertungen der jeweiligen Folge. Du prüfst alles unter „Daten“, bevor etwas übernommen wird; ein Import lässt sich rückgängig machen. Filmary schreibt keine Listen oder Folgenbewertungen zu TMDB.',
+    'Eigene TMDB-Listen werden zu privaten Filmary-Listen, Folgenbewertungen zu Bewertungen der jeweiligen Folge. Du prüfst alles unter „Daten“, bevor etwas übernommen wird; ein Import lässt sich rückgängig machen. Einzelne Folgenbewertungen lassen sich im Folgenmenü an TMDB senden.',
   'tmdb.extrasStarted': 'TMDB-Daten abgerufen. Prüfe die Vorschau unter „Daten“.',
   'tmdb.statusHint':
     'TMDB hat keinen passenden „Abgeschlossen“-Sehstatus. Ohne ausgewählte Bewertung, Favorit oder Watchlist-Eintrag wird ein Titel dort nicht als gesehen übertragen.',
@@ -110,7 +110,7 @@ const en: Messages = {
   'tmdb.dir.REVIEW': 'Import with preview',
   'tmdb.extras': 'Fetch lists and episode ratings',
   'tmdb.extrasHint':
-    'Own TMDB lists become private Filmary lists, episode ratings become ratings of that episode. You review everything under “Data” before anything is applied; an import can be undone. Filmary writes no lists or episode ratings to TMDB.',
+    'Own TMDB lists become private Filmary lists, episode ratings become ratings of that episode. You review everything under “Data” before anything is applied; an import can be undone. Send individual episode ratings to TMDB from the episode menu.',
   'tmdb.extrasStarted': 'TMDB data fetched. Check the preview under “Data”.',
   'tmdb.statusHint':
     'TMDB has no matching Completed watch status. Without a selected rating, favorite or watchlist entry, a title cannot be transferred as watched.',
@@ -202,7 +202,7 @@ const fr: Messages = {
   'tmdb.dir.REVIEW': 'Import avec aperçu',
   'tmdb.extras': 'Récupérer listes et notes d’épisodes',
   'tmdb.extrasHint':
-    'Les listes TMDB deviennent des listes Filmary privées, les notes d’épisodes des notes de l’épisode concerné. Vous vérifiez tout sous « Données » avant toute reprise ; un import peut être annulé. Filmary n’écrit ni listes ni notes d’épisodes sur TMDB.',
+    'Les listes TMDB deviennent des listes Filmary privées, les notes d’épisodes des notes de l’épisode concerné. Vous vérifiez tout sous « Données » avant toute reprise ; un import peut être annulé. Envoie une note à TMDB depuis le menu de l’épisode.',
   'tmdb.extrasStarted': 'Données TMDB récupérées. Vérifiez l’aperçu sous « Données ».',
   'tmdb.statusHint':
     'TMDB n’a pas de statut Terminé équivalent. Sans note, favori ou entrée à voir sélectionnés, un titre ne peut pas être transféré comme vu.',
@@ -294,7 +294,7 @@ const es: Messages = {
   'tmdb.dir.REVIEW': 'Importación con vista previa',
   'tmdb.extras': 'Traer listas y valoraciones de episodios',
   'tmdb.extrasHint':
-    'Las listas de TMDB se convierten en listas privadas de Filmary y las valoraciones de episodios en valoraciones de ese episodio. Lo revisas todo en «Datos» antes de aplicar nada; una importación se puede deshacer. Filmary no escribe listas ni valoraciones de episodios en TMDB.',
+    'Las listas de TMDB se convierten en listas privadas de Filmary y las valoraciones de episodios en valoraciones de ese episodio. Lo revisas todo en «Datos» antes de aplicar nada; una importación se puede deshacer. Envía una valoración a TMDB desde el menú del episodio.',
   'tmdb.extrasStarted': 'Datos de TMDB obtenidos. Revisa la vista previa en «Datos».',
   'tmdb.statusHint':
     'TMDB no tiene un estado Completado equivalente. Sin valoración, favorito o entrada pendiente seleccionados, un título no se transfiere como visto.',
@@ -385,7 +385,7 @@ const it: Messages = {
   'tmdb.dir.REVIEW': 'Importazione con anteprima',
   'tmdb.extras': 'Recupera liste e voti degli episodi',
   'tmdb.extrasHint':
-    'Le liste TMDB diventano liste Filmary private, i voti degli episodi diventano voti di quell’episodio. Controlli tutto in «Dati» prima di applicare qualcosa; un’importazione si può annullare. Filmary non scrive liste né voti degli episodi su TMDB.',
+    'Le liste TMDB diventano liste Filmary private, i voti degli episodi diventano voti di quell’episodio. Controlli tutto in «Dati» prima di applicare qualcosa; un’importazione si può annullare. Invia un voto a TMDB dal menu dell’episodio.',
   'tmdb.extrasStarted': 'Dati TMDB recuperati. Controlla l’anteprima in «Dati».',
   'tmdb.statusHint':
     'TMDB non ha uno stato Completato equivalente. Senza voto, preferito o voce da vedere selezionati, un titolo non viene trasferito come visto.',

@@ -11,6 +11,17 @@
     ),
     var(--surface);
 }
+.viewing-routes {
+  margin-bottom: 28px;
+}
+.viewing-route-steps {
+  display: grid;
+  gap: 12px;
+  padding-inline-start: 1.5rem;
+}
+.viewing-route-steps p {
+  margin: 0.25rem 0;
+}
 .tonight-icon {
   display: inline-grid;
   place-items: center;

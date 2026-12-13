@@ -4,9 +4,11 @@ Unter **Einstellungen → Verbindungen** kann ein Trakt-Konto verbunden werden. 
 einen einstellbaren **Abgleich** für Verlauf, Bewertungen, Merkliste und Favoriten (Richtung je
 Datenart, Regeln für den ersten Abgleich und für Konflikte, manuell oder automatisch alle 1–24
 Stunden). Was der Abgleich nicht laufend vergleicht (eigene Listen, Rezensionen, abgebrochene
-Serien, Folgen- und Staffelbewertungen), holt „Einmalig komplett importieren“ als normalen
+Serien und Staffelbewertungen), holt „Einmalig komplett importieren“ als normalen
 Trakt-Import mit Vorschau und Rücknahme (siehe [DATA_TRANSFERS.md](DATA_TRANSFERS.md)). Zu Trakt
 schreibt Filmary, wenn eine Abgleichrichtung oder eine einmalige Aktion im Rezensionseditor es erlaubt.
+Fehlende Wertungen bereits gesehener Folgen lassen sich zusätzlich beim automatischen Lauf
+ergänzen. Dafür müssen die Option und eine Bewertungsrichtung mit Import aktiviert sein.
 
 ## Einrichtung
 

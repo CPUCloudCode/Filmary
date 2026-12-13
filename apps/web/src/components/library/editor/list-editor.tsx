@@ -20,6 +20,7 @@ import { Button, Dialog, Select } from '@filmary/ui';
 import {
   criteriaSuggestion,
   titleCriteriaSets,
+  criteriaFocus,
   type LibraryEntry,
   type MediaCard,
   type CriteriaKind,
@@ -205,8 +206,8 @@ export const sameCriteria = (a: TitleCriteria, b: TitleCriteria) => {
 /** The criteria mean snapped to the personal scale, like any score typed in by hand. */
 function useSuggestion() {
   const score = useScore();
-  return (criteria: TitleCriteria) => {
-    const mean = criteriaSuggestion(criteria);
+  return (criteria: TitleCriteria, focus?: readonly TitleCriterion[]) => {
+    const mean = criteriaSuggestion(criteria, focus);
     return mean === null ? null : score.toStored(score.value(mean));
   };
 }
@@ -214,7 +215,7 @@ function useSuggestion() {
  * Final overall rating at save time. With automatic scores on and the criteria changed in this
  * edit, a different existing rating is only replaced after asking; dismissing keeps it.
  */
-export function useCriteriaScore() {
+export function useCriteriaScore(type: CriteriaKind) {
   const { t } = useI18n();
   const { session } = useSession();
   const confirm = useConfirm();
@@ -224,6 +225,7 @@ export function useCriteriaScore() {
     if (!session.user?.criteriaAutoScore || sameCriteria(criteria, before)) return rating;
     const suggestion = suggest(criteria);
     if (suggestion === null || rating === null || rating === suggestion) return rating;
+    if (rating === suggest(criteria, criteriaFocus[type])) return rating;
     const values = { current: score.show(rating), next: score.show(suggestion) };
     const adopt = await confirm({
       message: t('criteria.confirm', values),
@@ -307,7 +309,9 @@ export function CriteriaEditor({
   }
   // Last rating set automatically; the overall rating follows while it still equals this.
   const [followed, setFollowed] = useState<number | null>(null);
-  const suggestion = suggest(value);
+  const [focused, setFocused] = useState(false);
+  const emphasis = criteriaFocus[type];
+  const suggestion = suggest(value, focused ? emphasis : undefined);
   function change(next: TitleCriteria) {
     onChange(next);
     if (!auto || (rating !== null && rating !== followed)) return;
@@ -358,23 +362,44 @@ export function CriteriaEditor({
             ))}
           </div>
           {suggestion !== null && (
-            <div className="criteria-suggestion" role="status">
-              <span>{tp('criteria.suggestion', filled, { value: score.show(suggestion) })}</span>
-              {rating === suggestion ? (
-                <span className="muted small">{t('criteria.adopted')}</span>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setFollowed(suggestion);
-                    onRating(suggestion);
-                  }}
-                >
-                  {t('criteria.adopt')}
-                </Button>
-              )}
-            </div>
+            <>
+              <label className="switch-row">
+                <span>
+                  {t(`criteria.focus.${type}`)}
+                  <small className="switch-hint">
+                    {t('criteria.focusHint', {
+                      criteria: emphasis.map((criterion) => t(`criteria.${criterion}`)).join(', '),
+                    })}
+                  </small>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={focused}
+                  onChange={(event) => setFocused(event.target.checked)}
+                />
+                <span className="switch-track" aria-hidden="true" />
+              </label>
+              <div className="criteria-suggestion">
+                <span role="status">
+                  {tp('criteria.suggestion', filled, { value: score.show(suggestion) })}
+                </span>
+                {rating === suggestion ? (
+                  <span className="muted small">{t('criteria.adopted')}</span>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setFollowed(focused ? null : suggestion);
+                      onRating(suggestion);
+                    }}
+                  >
+                    {t('criteria.adopt')}
+                  </Button>
+                )}
+              </div>
+            </>
           )}
           <CriteriaAutoSwitch compact />
         </div>
@@ -556,7 +581,7 @@ function ListEditor({
     entry.data?.visibility ??
     (session.user?.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC');
   const [criteria, setCriteria] = useState<TitleCriteria>({});
-  const resolveScore = useCriteriaScore();
+  const resolveScore = useCriteriaScore(media.type);
   const [listIds, setListIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -1071,6 +1096,7 @@ function ListEditor({
                       <li key={item.id}>
                         <span>{item.backfill ? t('wdate.unknown') : viewingDateText(item, f)}</span>
                         {item.place && <PlaceBadge place={item.place} />}
+                        {item.viewingContext && <span className="chip">{item.viewingContext}</span>}
                         <WatchDetailsButton item={item} title={media.title} />
                       </li>
                     ))}

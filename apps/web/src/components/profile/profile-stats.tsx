@@ -41,6 +41,7 @@ import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { toWeeks } from './profile-insights';
 import { CriteriaPanel } from '../library/editor/rating-criteria';
 import { StatsCustomizer } from './stats-layout-editor';
+import { StatsComparisons } from './stats-comparisons';
 import { typeColorValue } from '../../lib/community-accent';
 import { bookHref, mediaHref } from '../../lib/links';
 
@@ -882,6 +883,7 @@ function BookTiles({ books }: { books: BookStats }) {
         },
         { label: t('pstats.books.pages'), value: f.number(books.pages), icon: Layers },
         { label: t('pstats.books.reading'), value: f.number(books.reading), icon: Clock },
+        { label: t('yb.rereads'), value: f.number(books.rereads ?? 0), icon: BookOpen },
         {
           label: t('pstats.books.avgPages'),
           value: books.averagePages === null ? '–' : f.number(books.averagePages),
@@ -1115,6 +1117,17 @@ function StatsBoard({
                 detail: t('pstats.books.pagesCount', { count: f.number(item.pages) }),
               }))}
             />
+            {books!.yearly?.some((year) => year.books > 0) && (
+              <dl className="year-book-stats">
+                {books!.yearly.map((year) => (
+                  <div key={year.year}>
+                    <dt>{year.year}</dt>
+                    <dd>{tp('yb.books', year.books)}</dd>
+                    <dd className="small">{tp('yb.pageCount', year.pages)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </Panel>
         );
       case 'bookScores':
@@ -1258,6 +1271,13 @@ export function StatsTab({ profile }: { profile: PublicProfile }) {
             </p>
           )}
         </>
+      )}
+      {profile.isSelf && overall.data && (
+        <StatsComparisons
+          owner={profile.username}
+          media={overall.data}
+          books={bookData ?? undefined}
+        />
       )}
       {profile.isSelf && (
         <StatsCustomizer
