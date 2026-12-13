@@ -323,6 +323,8 @@ export interface BookMergePreview {
   source: { id: string; title: string; revision: number };
   target: { id: string; title: string; revision: number };
   conflicts: string[];
+  /** Editorial fields of the duplicate that the target's values replace. */
+  replaced: string[];
   editions: number;
   readings: number;
   reviews: number;

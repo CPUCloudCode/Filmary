@@ -234,7 +234,7 @@ Stand 14. November 2026 umgesetzt (Migration `202611140001_comeback_ical`, Versi
 
 - Herz unabhängig vom Lesestand (reiner Favorit ohne „Geplant“), Status-Schnellknöpfe auf der Buchseite und beim Überfahren von Buchcovern, globaler Leseeintrag-Editor.
 - Ganze Buchreihen als Favorit; mehrere Bände auf einmal als gelesen oder geplant markieren.
-- Admins können zwei Buchwerke nach Vorschau zusammenführen. Der Zielkatalog behält Ausgaben, Regal- und Listeneinträge, Rezensionen und Verknüpfungen. Alte Buchadressen lösen zum Zielwerk auf. Doppelte persönliche Einträge und widersprüchliche redaktionelle Daten blockieren die Zusammenführung.
+- Admins können zwei Buchwerke nach Vorschau zusammenführen. Der Zielkatalog behält Ausgaben, Regal- und Listeneinträge, Rezensionen und Verknüpfungen. Alte Buchadressen lösen zum Zielwerk auf. Doppelte persönliche Einträge, Rezensionen oder Listenplätze, Bearbeitungsvorschläge an der Dublette und verschiedene Open-Library-Werke blockieren die Zusammenführung. Bei abweichenden redaktionellen Angaben gelten die des Zielwerks; die Vorschau nennt die betroffenen Felder, und die Werte der Dublette bleiben im Snapshot der Weiterleitung (`BookWorkRedirect`).
 - Standardausgabe: eigene Sprache, sonst Original (bei Light Novels/Manga Englisch), bevorzugt mit Seitenzahl.
 - Schnellerer Buchimport: ISBN-Querabfragen laufen im Hintergrund.
 - Profilübersicht: Reihenfolge und Sichtbarkeit der Favoriten-Blöcke in den Einstellungen wählbar, mit „Standard“.

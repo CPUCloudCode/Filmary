@@ -53,10 +53,12 @@ export class BookDuplicateMerge {
           WHERE "workId"=${sourceId}::uuid AND kind <> 'CREATE') AS proposals`;
     const localSource = bookWorkFields.partial().parse(source.localFields);
     const localTarget = bookWorkFields.partial().parse(target.localFields);
-    const hasConflictingEdits = Object.entries(localSource).some(
-      ([field, value]) =>
-        field in localTarget &&
-        JSON.stringify(value) !== JSON.stringify(localTarget[field as keyof typeof localTarget]),
+    // The target's editorial values win; the duplicate's stay in the redirect snapshot.
+    const replaced = Object.entries(localSource).flatMap(([field, value]) =>
+      field in localTarget &&
+      JSON.stringify(value) !== JSON.stringify(localTarget[field as keyof typeof localTarget])
+        ? [field]
+        : [],
     );
     const conflict = [
       [collisions?.readings, 'Dasselbe Konto hat beide Bücher im Regal.'],
@@ -66,7 +68,6 @@ export class BookDuplicateMerge {
         collisions?.proposals,
         'Für die Dublette gibt es Bearbeitungsvorschläge oder einen Korrekturverlauf.',
       ],
-      [hasConflictingEdits, 'Die redaktionellen Buchdaten widersprechen sich.'],
       [
         source.openLibraryId &&
           target.openLibraryId &&
@@ -78,6 +79,7 @@ export class BookDuplicateMerge {
       source: { id: source.id, title: source.title, revision: source.revision },
       target: { id: target.id, title: target.title, revision: target.revision },
       conflicts: conflict.flatMap(([present, description]) => (present ? [description] : [])),
+      replaced,
       editions: source._count.editions,
       readings: source._count.entries,
       reviews: source._count.reviews,

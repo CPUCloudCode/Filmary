@@ -19,6 +19,8 @@ const de = {
   'source.mergeCounts':
     '{editions} Ausgaben · {readings} Leseeinträge · {reviews} Rezensionen · {lists} Listen',
   'source.mergeDone': 'Zusammengeführt. Zielbuch öffnen.',
+  'source.mergeReplaced':
+    'Bei {fields} bleiben die Angaben des Zielbuchs. Die Werte der Dublette werden im Protokoll der Zusammenführung aufbewahrt.',
   'source.other': 'Weitere Vorlagen',
   'source.kind': 'Vorlagenart',
   'source.workTitle': 'Titel der Vorlage',
@@ -99,6 +101,8 @@ const en: Messages = {
   'source.mergeCounts':
     '{editions} editions · {readings} reading entries · {reviews} reviews · {lists} lists',
   'source.mergeDone': 'Merged. Open the target book.',
+  'source.mergeReplaced':
+    'For {fields} the target book’s values stay. The duplicate’s values are kept in the merge record.',
   'source.other': 'Other sources',
   'source.kind': 'Source type',
   'source.workTitle': 'Source title',
@@ -178,6 +182,8 @@ const fr: Messages = {
   'source.mergeCounts':
     '{editions} éditions · {readings} lectures · {reviews} critiques · {lists} listes',
   'source.mergeDone': 'Fusion terminée. Ouvrir le livre cible.',
+  'source.mergeReplaced':
+    'Pour {fields}, les données du livre cible sont conservées. Celles du doublon restent dans le journal de fusion.',
   'source.other': 'Autres œuvres originales',
   'source.kind': 'Type de source',
   'source.workTitle': 'Titre de l’œuvre',
@@ -257,6 +263,8 @@ const es: Messages = {
   'source.mergeCounts':
     '{editions} ediciones · {readings} lecturas · {reviews} reseñas · {lists} listas',
   'source.mergeDone': 'Fusionado. Abrir el libro de destino.',
+  'source.mergeReplaced':
+    'En {fields} se mantienen los datos del libro de destino. Los del duplicado quedan guardados en el registro de la fusión.',
   'source.other': 'Otras obras originales',
   'source.kind': 'Tipo de fuente',
   'source.workTitle': 'Título de la obra',
@@ -336,6 +344,8 @@ const it: Messages = {
   'source.mergeCounts':
     '{editions} edizioni · {readings} letture · {reviews} recensioni · {lists} liste',
   'source.mergeDone': 'Unione completata. Apri il libro di destinazione.',
+  'source.mergeReplaced':
+    'Per {fields} restano i dati del libro di destinazione. Quelli del duplicato restano nel registro dell’unione.',
   'source.other': 'Altre opere originali',
   'source.kind': 'Tipo di fonte',
   'source.workTitle': 'Titolo dell’opera',

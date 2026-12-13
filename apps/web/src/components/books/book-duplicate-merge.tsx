@@ -6,7 +6,7 @@ import { Button } from '@filmary/ui';
 import type { BookMergePreview } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { useQueryClient } from '@tanstack/react-query';
-import { useI18n } from '../../i18n';
+import { useI18n, type MessageKey } from '../../i18n';
 import { bookHref } from '../../lib/links';
 import { useSession } from '../shell/providers';
 import { useConfirm } from '../shared/feedback/confirm';
@@ -125,6 +125,15 @@ export function BookDuplicateMergeForm() {
                 lists: preview.lists,
               })}
             </p>
+            {preview.replaced.length > 0 && (
+              <p className="muted">
+                {t('source.mergeReplaced', {
+                  fields: preview.replaced
+                    .map((field) => t(('books.field.' + field) as MessageKey))
+                    .join(', '),
+                })}
+              </p>
+            )}
             {preview.conflicts.map((item) => (
               <p role="status" key={item}>
                 {item}

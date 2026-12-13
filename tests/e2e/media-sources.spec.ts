@@ -166,7 +166,8 @@ test('book duplicate preview protects overlapping library entries and merges dis
   const reader = await member(browser, request);
   const admin = await member(browser, request, 'admin');
   const title = 'E2E Dublette ' + randomBytes(5).toString('hex');
-  const create = async () => {
+  // Identical title and author are refused at creation, so the duplicate differs in spelling.
+  const create = async (title: string) => {
     const submission = await reader.page.request.post('/api/books/contributions', {
       headers: reader.headers,
       data: {
@@ -195,8 +196,8 @@ test('book duplicate preview protects overlapping library entries and merges dis
     return (await decision.json()).bookId as string;
   };
   try {
-    const sourceId = await create();
-    const targetId = await create();
+    const sourceId = await create(title + ': Roman');
+    const targetId = await create(title);
     const readerApi = reader.page.request;
     const editorApi = admin.page.request;
     const path = '/api/moderation/books/duplicates';
@@ -210,6 +211,7 @@ test('book duplicate preview protects overlapping library entries and merges dis
     expect((await add(sourceId)).ok()).toBe(true);
     const preview = await editorApi.get(path + query).then((response) => response.json());
     expect(preview).toMatchObject({ readings: 1, conflicts: [] });
+    expect(preview.replaced).toContain('title');
     const body = {
       sourceId,
       targetId,
