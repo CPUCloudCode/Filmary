@@ -198,6 +198,9 @@ export class TraktUserClient {
       ...(await this.all('/sync/' + kind + '/shows', fields, true)),
     ];
   }
+  episodeRatings() {
+    return this.all('/sync/ratings/episodes', ['rating'], true);
+  }
 
   ownReviews() {
     return this.all('/users/me/comments/reviews/all', ['comment'], true);

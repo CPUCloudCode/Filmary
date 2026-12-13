@@ -249,7 +249,18 @@ model BookWork {
   listItems BookListItem[]
   adaptations MediaBookSource[]
   communityReferences CommunityReference[]
+  mergedWorks BookWorkRedirect[]
   @@index([title])
+}
+model BookWorkRedirect {
+  id String @id @db.Uuid
+  targetId String @db.Uuid
+  title String @db.VarChar(500)
+  /// Original catalog data for audit and recovery.
+  snapshot Json
+  reason String @db.VarChar(1000)
+  target BookWork @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  @@index([targetId])
 }
 model BookEdition {
   id String @id @default(uuid()) @db.Uuid
@@ -576,6 +587,7 @@ model TmdbConnection {
   /// Hours between automatic syncs (1, 3, 6, 12 or 24).
   intervalHours Int @default(6) @db.SmallInt
   syncRatings Boolean @default(true)
+  importEpisodeRatings Boolean @default(false)
   syncFavorites Boolean @default(true)
   syncWatchlist Boolean @default(true)
   ratingsDirection String @default("INHERIT") @db.VarChar(16)
@@ -667,6 +679,7 @@ model TraktConnection {
   intervalHours Int @default(6) @db.SmallInt
   syncHistory Boolean @default(true)
   syncRatings Boolean @default(true)
+  importEpisodeRatings Boolean @default(false)
   syncWatchlist Boolean @default(true)
   syncFavorites Boolean @default(true)
   historyDirection String @default("INHERIT") @db.VarChar(16)
@@ -931,6 +944,10 @@ model Media {
   releaseDates MediaReleaseDate[]
   /// Books the title is based on (community-maintained through reviewed proposals).
   bookSources MediaBookSource[]
+  /// Other adaptation sources with a citation, maintained through the same review process.
+  otherAdaptationSources Json @default("[]")
+  /// Editorial content advisories with source citations.
+  verifiedWarnings Json @default("[]")
   bookContributions BookContribution[]
   metadataUpdatedAt DateTime @default(now()) @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -1174,6 +1191,8 @@ model WatchEvent {
   place String? @db.VarChar(12)
   /// Private note on this viewing (max. 500 characters); never in feeds.
   note String @default("") @db.VarChar(500)
+  /// Optional private label for who was there or the context of this viewing.
+  viewingContext String? @db.VarChar(60)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
   episode Episode? @relation(fields: [episodeId, mediaId], references: [id, mediaId], onDelete: Restrict)

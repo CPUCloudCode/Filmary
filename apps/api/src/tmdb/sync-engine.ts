@@ -21,7 +21,8 @@ import {
 import { applyTask, StalePlan } from './apply.js';
 import { prepareRun } from './prepare.js';
 import { planSchema } from './plan.js';
-import { fields, remoteRating, sameState } from './merge.js';
+import { direction, fields, remoteRating, sameState } from './merge.js';
+import { fillEpisodeRatings, tmdbEpisodeRatings } from '../sync/episode-ratings.js';
 import { emptySummary, type SyncContext } from './sync-context.js';
 
 class Interrupted extends Error {}
@@ -204,8 +205,17 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
         region: this.env.TMDB_REGION,
         assertActive,
       };
-      if (run.status === 'PREPARING') await prepareRun(context, me.username);
-      else {
+      if (run.status === 'PREPARING') {
+        if (
+          run.automatic &&
+          settings.importEpisodeRatings &&
+          ['IMPORT', 'TWO_WAY'].includes(direction(settings, 'rating'))
+        ) {
+          const ratings = await tmdbEpisodeRatings(client, me.id, session, assertActive);
+          await fillEpisodeRatings(this.db, run.userId, ratings, assertActive);
+        }
+        await prepareRun(context, me.username);
+      } else {
         const tasks = await this.db.tmdbSyncTask.findMany({
           where: { runId, status: 'PENDING' },
           orderBy: { id: 'asc' },

@@ -39,6 +39,7 @@ const accountStateSchema = z.object({
   watchlist: z.boolean(),
   rated: z.union([z.literal(false), z.object({ value: z.number().min(0.5).max(10) })]),
 });
+const episodeStateSchema = accountStateSchema.pick({ rated: true });
 
 const pageOf = <T extends z.ZodType>(item: T) =>
   z.object({
@@ -221,6 +222,33 @@ export class TmdbAccountClient {
         page: String(page),
         sort_by: 'created_at.asc',
       }),
+    );
+  }
+  async episodeRating(session: string, series: number, season: number, episode: number) {
+    const data = episodeStateSchema.parse(
+      await this.request(
+        `tv/${series}/season/${season}/episode/${episode}/account_states`,
+        'GET',
+        undefined,
+        { session_id: session },
+      ),
+    );
+    return data.rated ? data.rated.value : null;
+  }
+  async writeEpisodeRating(
+    session: string,
+    series: number,
+    season: number,
+    episode: number,
+    value: number,
+  ) {
+    success.parse(
+      await this.request(
+        `tv/${series}/season/${season}/episode/${episode}/rating`,
+        'POST',
+        { value },
+        { session_id: session },
+      ),
     );
   }
   async set(

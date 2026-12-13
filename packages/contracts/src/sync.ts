@@ -76,6 +76,7 @@ export const traktSettingsInput = z
     intervalHours: syncInterval.default(6),
     syncHistory: z.boolean(),
     syncRatings: z.boolean(),
+    importEpisodeRatings: z.boolean().default(false),
     syncWatchlist: z.boolean(),
     syncFavorites: z.boolean(),
     historyDirection: syncFieldDirection.default('INHERIT'),

@@ -14,6 +14,7 @@ import {
 import { Button, Dialog, Select } from '@filmary/ui';
 import {
   WATCH_NOTE_MAX,
+  WATCH_CONTEXT_MAX,
   watchPlaces,
   watchPrecisions,
   type WatchEntry,
@@ -221,6 +222,7 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<WatchPlace | null>(item.place ?? null);
   const [note, setNote] = useState(item.note ?? '');
+  const [context, setContext] = useState(item.viewingContext ?? '');
   const initialPrecision: ViewingPrecision = item.backfill
     ? 'UNKNOWN'
     : (item.datePrecision ?? 'DAY');
@@ -228,11 +230,12 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
   const [precision, setPrecision] = useState<ViewingPrecision>(initialPrecision);
   const [day, setDay] = useState(initialDay);
   const [busy, setBusy] = useState(false);
-  const has = !!item.place || !!item.note;
+  const has = !!item.place || !!item.note || !!item.viewingContext;
   const today = new Date().toISOString().slice(0, 10);
   function show() {
     setPlace(item.place ?? null);
     setNote(item.note ?? '');
+    setContext(item.viewingContext ?? '');
     setPrecision(initialPrecision);
     setDay(initialDay);
     setOpen(true);
@@ -247,6 +250,7 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
         place,
         note.trim(),
         !changed ? undefined : precision === 'UNKNOWN' ? null : { day, precision },
+        context.trim() === (item.viewingContext ?? '') ? undefined : context.trim() || null,
       );
       toast(t('wd.saved'));
       setOpen(false);
@@ -291,6 +295,17 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
             />
           </fieldset>
           <PlacePicker value={place} onChange={setPlace} legend={t('wd.where')} />
+          <div className="field">
+            <label htmlFor={'watch-context-' + item.id}>{t('wd.context')}</label>
+            <input
+              id={'watch-context-' + item.id}
+              maxLength={WATCH_CONTEXT_MAX}
+              value={context}
+              placeholder={t('wd.contextPlaceholder')}
+              onChange={(event) => setContext(event.target.value)}
+            />
+            <span className="caption">{t('wd.private')}</span>
+          </div>
           <div className="field">
             <label htmlFor="watch-note">{t('wd.note')}</label>
             <textarea

@@ -1,5 +1,12 @@
 /** Own ratings by criteria (F05): editor section and the private "what shapes your rating" panel. */
 const de = {
+  'criteria.direction': 'Regie',
+  'criteria.consistency': 'Konstanz',
+  'criteria.narration': 'Erzählweise',
+  'criteria.focus.MOVIE': 'Schwerpunkt Inszenierung',
+  'criteria.focus.TV': 'Schwerpunkt Handlung und Figuren',
+  'criteria.focus.BOOK': 'Schwerpunkt Stil und Welt',
+  'criteria.focusHint': 'Doppelt gewichtet, wenn bewertet: {criteria}. Gilt für diesen Vorschlag.',
   'criteria.title': 'Nach Kriterien bewerten',
   'criteria.hint':
     'Optional und nur für dich: Bewerte einzelne Aspekte. Deine Gesamtwertung bleibt so, wie du sie setzt.',
@@ -42,6 +49,13 @@ const de = {
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
+  'criteria.direction': 'Direction',
+  'criteria.consistency': 'Consistency',
+  'criteria.narration': 'Narrative voice',
+  'criteria.focus.MOVIE': 'Focus on filmmaking',
+  'criteria.focus.TV': 'Focus on story and characters',
+  'criteria.focus.BOOK': 'Focus on style and world',
+  'criteria.focusHint': 'If rated, these count double in this suggestion: {criteria}.',
   'criteria.title': 'Rate by criteria',
   'criteria.hint':
     'Optional and only for you: rate single aspects. Your overall rating stays exactly as you set it.',
@@ -82,6 +96,14 @@ const en: Messages = {
   'criteria.link.weak': 'little influence',
 };
 const fr: Messages = {
+  'criteria.direction': 'Réalisation',
+  'criteria.consistency': 'Constance',
+  'criteria.narration': 'Narration',
+  'criteria.focus.MOVIE': 'Priorité à la mise en scène',
+  'criteria.focus.TV': 'Priorité à l’histoire et aux personnages',
+  'criteria.focus.BOOK': 'Priorité au style et à l’univers',
+  'criteria.focusHint':
+    'Si ces critères sont notés, ils comptent double pour cette suggestion : {criteria}.',
   'criteria.title': 'Noter par critères',
   'criteria.hint':
     'Facultatif et visible par toi seul : note des aspects précis. Ta note globale reste celle que tu choisis.',
@@ -123,6 +145,14 @@ const fr: Messages = {
   'criteria.link.weak': 'influence faible',
 };
 const es: Messages = {
+  'criteria.direction': 'Dirección',
+  'criteria.consistency': 'Consistencia',
+  'criteria.narration': 'Narración',
+  'criteria.focus.MOVIE': 'Dar más peso a la puesta en escena',
+  'criteria.focus.TV': 'Dar más peso a la historia y los personajes',
+  'criteria.focus.BOOK': 'Dar más peso al estilo y al mundo',
+  'criteria.focusHint':
+    'Si están puntuados, estos criterios cuentan doble en la sugerencia: {criteria}.',
   'criteria.title': 'Valorar por criterios',
   'criteria.hint':
     'Opcional y solo para ti: valora aspectos concretos. Tu nota global se queda tal como la pongas.',
@@ -163,6 +193,13 @@ const es: Messages = {
   'criteria.link.weak': 'influye poco',
 };
 const it: Messages = {
+  'criteria.direction': 'Regia',
+  'criteria.consistency': 'Coerenza',
+  'criteria.narration': 'Voce narrante',
+  'criteria.focus.MOVIE': 'Dai più peso alla messa in scena',
+  'criteria.focus.TV': 'Dai più peso a trama e personaggi',
+  'criteria.focus.BOOK': 'Dai più peso a stile e mondo',
+  'criteria.focusHint': 'Se valutati, questi criteri contano doppio nel suggerimento: {criteria}.',
   'criteria.title': 'Valuta per criteri',
   'criteria.hint':
     'Facoltativo e solo per te: valuta singoli aspetti. Il tuo voto complessivo resta quello che scegli.',

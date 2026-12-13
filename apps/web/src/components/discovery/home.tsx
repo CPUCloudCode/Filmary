@@ -17,6 +17,7 @@ import { MediaGrid, PosterImage, Section, SkeletonGrid } from '../shared/media/m
 import { ErrorState, NotConfigured } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
 import { WatchTonight } from '../planning/watch-tools';
+import { ViewingRoutes } from '../planning/viewing-routes';
 import { ComebackPanel } from '../planning/comeback';
 import { YearStoryPromo } from '../profile/year-review/year-story';
 import { OwnProviderBadge } from '../planning/streaming';
@@ -373,6 +374,7 @@ function Personal() {
     <>
       <YearStoryPromo />
       <WatchTonight />
+      <ViewingRoutes />
       <div className="home-layout">
         <div className="home-main">
           <Feed />

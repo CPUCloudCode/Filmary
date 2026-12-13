@@ -311,6 +311,55 @@ const workPatch = bookWorkFields.partial().refine((value) => Object.keys(value).
 const editionPatch = bookEditionFields.partial().refine((value) => Object.keys(value).length > 0);
 /** Books one film or series can be based on (e.g. one per season). */
 export const MEDIA_SOURCE_LIMIT = 12;
+export const bookMergePair = z.object({ sourceId: z.uuid(), targetId: z.uuid() }).strict();
+export const bookMergeInput = bookMergePair
+  .extend({
+    reason: text(1000).min(5),
+    sourceRevision: z.number().int().positive(),
+    targetRevision: z.number().int().positive(),
+  })
+  .strict();
+export interface BookMergePreview {
+  source: { id: string; title: string; revision: number };
+  target: { id: string; title: string; revision: number };
+  conflicts: string[];
+  /** Editorial fields of the duplicate that the target's values replace. */
+  replaced: string[];
+  editions: number;
+  readings: number;
+  reviews: number;
+  lists: number;
+}
+export const otherSourceKinds = ['COMIC', 'GAME', 'PLAY', 'ARTICLE', 'PODCAST', 'OTHER'] as const;
+export const otherMediaSources = z
+  .array(
+    z
+      .object({
+        kind: z.enum(otherSourceKinds),
+        title: text(200).min(1),
+        citation: text(500).min(5),
+      })
+      .strict(),
+  )
+  .max(MEDIA_SOURCE_LIMIT)
+  .refine(
+    (items) =>
+      new Set(items.map((item) => item.kind + ':' + item.title.toLowerCase())).size ===
+      items.length,
+    'Jede Vorlage nur einmal.',
+  );
+export type OtherMediaSource = z.infer<typeof otherMediaSources>[number];
+export const mediaWarningsInput = z
+  .array(
+    z
+      .object({
+        topic: text(160).min(1),
+        source: text(500).min(5),
+      })
+      .strict(),
+  )
+  .max(12);
+export type MediaWarning = z.infer<typeof mediaWarningsInput>[number];
 export const bookContributionInput = z.discriminatedUnion('kind', [
   z
     .object({
@@ -425,6 +474,7 @@ export const bookContributionInput = z.discriminatedUnion('kind', [
         .array(z.uuid())
         .max(MEDIA_SOURCE_LIMIT)
         .refine((ids) => new Set(ids).size === ids.length, 'Jedes Buch nur einmal.'),
+      other: otherMediaSources.optional(),
       reason: text(2000).min(5),
     })
     .strict(),
@@ -1199,7 +1249,12 @@ export interface BookContributionItem {
   /** Film or series of a "based on" change (or the restore of one). */
   media: { id: string; title: string; type: 'MOVIE' | 'TV' } | null;
   /** "Based on" change: linked books now and as proposed (null = not loaded). */
-  sources: { current: MediaSourceBook[]; proposed: MediaSourceBook[] } | null;
+  sources: {
+    current: MediaSourceBook[];
+    proposed: MediaSourceBook[];
+    currentOther?: OtherMediaSource[];
+    proposedOther?: OtherMediaSource[];
+  } | null;
   decisionReason: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1218,6 +1273,8 @@ export interface MediaSourceBook {
 /** "Based on" of a film or series with the own open proposals about it. */
 export interface MediaSources {
   books: MediaSourceBook[];
+  other: OtherMediaSource[];
+  warnings: MediaWarning[];
   lastChangedAt: string | null;
   /** Own proposals in review or sent back (signed in only). */
   own: { id: string; status: BookContributionItem['status'] }[];

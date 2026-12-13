@@ -909,7 +909,7 @@ export function BookEntryEditor({
   const [startedAt, setStartedAt] = useState('');
   const [completedAt, setCompletedAt] = useState('');
   const [criteria, setCriteria] = useState<TitleCriteria>({});
-  const resolveScore = useCriteriaScore();
+  const resolveScore = useCriteriaScore('BOOK');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [loaded, setLoaded] = useState(false);

@@ -1,12 +1,46 @@
 /** "Based on": books a film or series adapts, maintained through reviewed proposals. */
 const de = {
+  'source.warnings': 'Inhaltshinweise',
+  'source.warningCoverage':
+    'Die Hinweise decken die angegebenen Quellen ab. Weitere Inhalte können vorkommen.',
+  'source.warningUnknown':
+    'Für diesen Titel sind keine geprüften Hinweise erfasst. Inhalte können trotzdem vorkommen.',
+  'source.warningTopic': 'Thema des Hinweises',
+  'source.warningRemove': 'Hinweis entfernen',
+  'source.warningAdd': 'Hinweis hinzufügen',
+  'source.warningEdit': 'Hinweise bearbeiten',
+  'source.mergeTitle': 'Buchdubletten zusammenführen',
+  'source.mergeSource': 'Link oder ID der Dublette',
+  'source.mergeTarget': 'Link oder ID des Zielbuchs',
+  'source.mergePreview': 'Vorschau',
+  'source.mergeApply': 'Zusammenführen',
+  'source.mergeConfirm':
+    '„{source}“ mit „{target}“ zusammenführen? Der alte Link führt danach zum Zielbuch.',
+  'source.mergeCounts':
+    '{editions} Ausgaben · {readings} Leseeinträge · {reviews} Rezensionen · {lists} Listen',
+  'source.mergeDone': 'Zusammengeführt. Zielbuch öffnen.',
+  'source.mergeReplaced':
+    'Bei {fields} bleiben die Angaben des Zielbuchs. Die Werte der Dublette werden im Protokoll der Zusammenführung aufbewahrt.',
+  'source.other': 'Weitere Vorlagen',
+  'source.kind': 'Vorlagenart',
+  'source.workTitle': 'Titel der Vorlage',
+  'source.citation': 'Quellennachweis',
+  'source.removeOther': 'Vorlage entfernen',
+  'source.addOther': 'Weitere Vorlage hinzufügen',
+  'source.otherHint':
+    'Gib für jede unterschiedliche Vorlage einen Titel und einen nachprüfbaren Beleg an.',
+  'source.kind.COMIC': 'Comic',
+  'source.kind.GAME': 'Spiel',
+  'source.kind.PLAY': 'Theaterstück',
+  'source.kind.ARTICLE': 'Artikel',
+  'source.kind.PODCAST': 'Podcast',
+  'source.kind.OTHER': 'Sonstige',
   'source.tab': 'Vorlage',
   'source.title': 'Basiert auf',
   'source.intro':
-    'Bücher, auf denen dieser Titel beruht. Änderungen prüft die Moderation wie Buchvorschläge.',
+    'Hier stehen die Vorlagen dieses Titels. Änderungen prüft die Moderation wie Buchvorschläge.',
   'source.empty': 'Noch keine Vorlage verknüpft',
-  'source.emptyText':
-    'Beruht der Titel auf einem Buch? Schlag die Verknüpfung vor – nach der Prüfung erscheint sie hier mit der ganzen Reihe.',
+  'source.emptyText': 'Schlag eine Vorlage mit einem nachprüfbaren Beleg vor.',
   'source.propose': 'Vorlage vorschlagen',
   'source.change': 'Vorlage ändern',
   'source.login': 'Melde dich an, um eine Vorlage vorzuschlagen.',
@@ -49,13 +83,45 @@ const de = {
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
+  'source.warnings': 'Content advisories',
+  'source.warningCoverage': 'The advisories cover the cited sources. Other content may be present.',
+  'source.warningUnknown':
+    'There are no reviewed advisories for this title. Sensitive content may still be present.',
+  'source.warningTopic': 'Advisory topic',
+  'source.warningRemove': 'Remove advisory',
+  'source.warningAdd': 'Add advisory',
+  'source.warningEdit': 'Edit advisories',
+  'source.mergeTitle': 'Merge duplicate books',
+  'source.mergeSource': 'Duplicate book URL or ID',
+  'source.mergeTarget': 'Target book URL or ID',
+  'source.mergePreview': 'Preview',
+  'source.mergeApply': 'Merge',
+  'source.mergeConfirm':
+    'Merge “{source}” into “{target}”? The old link will lead to the target book.',
+  'source.mergeCounts':
+    '{editions} editions · {readings} reading entries · {reviews} reviews · {lists} lists',
+  'source.mergeDone': 'Merged. Open the target book.',
+  'source.mergeReplaced':
+    'For {fields} the target book’s values stay. The duplicate’s values are kept in the merge record.',
+  'source.other': 'Other sources',
+  'source.kind': 'Source type',
+  'source.workTitle': 'Source title',
+  'source.citation': 'Citation',
+  'source.removeOther': 'Remove source',
+  'source.addOther': 'Add another source',
+  'source.otherHint': 'Give each distinct source a title and a verifiable citation.',
+  'source.kind.COMIC': 'Comic',
+  'source.kind.GAME': 'Game',
+  'source.kind.PLAY': 'Play',
+  'source.kind.ARTICLE': 'Article',
+  'source.kind.PODCAST': 'Podcast',
+  'source.kind.OTHER': 'Other',
   'source.tab': 'Source',
   'source.title': 'Based on',
   'source.intro':
-    'Books this title is based on. Moderators review changes just like book proposals.',
+    'Sources this title is based on. Moderators review changes just like book proposals.',
   'source.empty': 'No source linked yet',
-  'source.emptyText':
-    'Is this title based on a book? Propose the link – once reviewed it shows up here with the whole series.',
+  'source.emptyText': 'Propose a source with a verifiable citation.',
   'source.propose': 'Propose source',
   'source.change': 'Change source',
   'source.login': 'Sign in to propose a source.',
@@ -97,13 +163,46 @@ const en: Messages = {
   'source.nothing': 'No source',
 };
 const fr: Messages = {
+  'source.warnings': 'Avertissements de contenu',
+  'source.warningCoverage':
+    'Ces avertissements couvrent les sources citées. D’autres contenus sont possibles.',
+  'source.warningUnknown':
+    'Aucun avertissement vérifié pour ce titre. Des contenus sensibles restent possibles.',
+  'source.warningTopic': 'Sujet de l’avertissement',
+  'source.warningRemove': 'Retirer l’avertissement',
+  'source.warningAdd': 'Ajouter un avertissement',
+  'source.warningEdit': 'Modifier les avertissements',
+  'source.mergeTitle': 'Fusionner les doublons',
+  'source.mergeSource': 'Lien ou ID du doublon',
+  'source.mergeTarget': 'Lien ou ID du livre cible',
+  'source.mergePreview': 'Aperçu',
+  'source.mergeApply': 'Fusionner',
+  'source.mergeConfirm':
+    'Fusionner « {source} » avec « {target} » ? L’ancien lien mènera au livre cible.',
+  'source.mergeCounts':
+    '{editions} éditions · {readings} lectures · {reviews} critiques · {lists} listes',
+  'source.mergeDone': 'Fusion terminée. Ouvrir le livre cible.',
+  'source.mergeReplaced':
+    'Pour {fields}, les données du livre cible sont conservées. Celles du doublon restent dans le journal de fusion.',
+  'source.other': 'Autres œuvres originales',
+  'source.kind': 'Type de source',
+  'source.workTitle': 'Titre de l’œuvre',
+  'source.citation': 'Référence',
+  'source.removeOther': 'Retirer la source',
+  'source.addOther': 'Ajouter une autre source',
+  'source.otherHint': 'Indique un titre et une référence vérifiable pour chaque source distincte.',
+  'source.kind.COMIC': 'Bande dessinée',
+  'source.kind.GAME': 'Jeu',
+  'source.kind.PLAY': 'Pièce de théâtre',
+  'source.kind.ARTICLE': 'Article',
+  'source.kind.PODCAST': 'Podcast',
+  'source.kind.OTHER': 'Autre',
   'source.tab': 'Œuvre originale',
   'source.title': 'Adapté de',
   'source.intro':
-    'Livres dont ce titre est adapté. La modération vérifie les changements comme les propositions de livres.',
+    'Œuvres dont ce titre est adapté. La modération vérifie les changements comme les propositions de livres.',
   'source.empty': 'Aucune œuvre originale liée',
-  'source.emptyText':
-    'Ce titre est adapté d’un livre ? Propose le lien : une fois vérifié, il apparaît ici avec toute la série.',
+  'source.emptyText': 'Propose une œuvre avec une référence vérifiable.',
   'source.propose': 'Proposer une œuvre',
   'source.change': 'Modifier l’œuvre',
   'source.login': 'Connecte-toi pour proposer une œuvre originale.',
@@ -145,13 +244,46 @@ const fr: Messages = {
   'source.nothing': 'Aucune œuvre',
 };
 const es: Messages = {
+  'source.warnings': 'Avisos de contenido',
+  'source.warningCoverage':
+    'Los avisos se basan en las fuentes citadas. Puede haber otros contenidos.',
+  'source.warningUnknown':
+    'No hay avisos verificados para este título. Puede contener material sensible.',
+  'source.warningTopic': 'Tema del aviso',
+  'source.warningRemove': 'Quitar aviso',
+  'source.warningAdd': 'Añadir aviso',
+  'source.warningEdit': 'Editar avisos',
+  'source.mergeTitle': 'Fusionar libros duplicados',
+  'source.mergeSource': 'Enlace o ID del duplicado',
+  'source.mergeTarget': 'Enlace o ID del libro de destino',
+  'source.mergePreview': 'Vista previa',
+  'source.mergeApply': 'Fusionar',
+  'source.mergeConfirm':
+    '¿Fusionar «{source}» con «{target}»? El enlace antiguo llevará al libro de destino.',
+  'source.mergeCounts':
+    '{editions} ediciones · {readings} lecturas · {reviews} reseñas · {lists} listas',
+  'source.mergeDone': 'Fusionado. Abrir el libro de destino.',
+  'source.mergeReplaced':
+    'En {fields} se mantienen los datos del libro de destino. Los del duplicado quedan guardados en el registro de la fusión.',
+  'source.other': 'Otras obras originales',
+  'source.kind': 'Tipo de fuente',
+  'source.workTitle': 'Título de la obra',
+  'source.citation': 'Referencia',
+  'source.removeOther': 'Quitar la fuente',
+  'source.addOther': 'Añadir otra fuente',
+  'source.otherHint': 'Indica el título y una referencia verificable para cada fuente distinta.',
+  'source.kind.COMIC': 'Cómic',
+  'source.kind.GAME': 'Juego',
+  'source.kind.PLAY': 'Obra de teatro',
+  'source.kind.ARTICLE': 'Artículo',
+  'source.kind.PODCAST': 'Pódcast',
+  'source.kind.OTHER': 'Otra',
   'source.tab': 'Obra original',
   'source.title': 'Basado en',
   'source.intro':
-    'Libros en los que se basa este título. La moderación revisa los cambios como las propuestas de libros.',
+    'Obras en las que se basa este título. La moderación revisa los cambios como las propuestas de libros.',
   'source.empty': 'Aún no hay obra original vinculada',
-  'source.emptyText':
-    '¿Este título se basa en un libro? Propón el vínculo: tras la revisión aparece aquí con toda la saga.',
+  'source.emptyText': 'Propón una obra con una referencia verificable.',
   'source.propose': 'Proponer obra',
   'source.change': 'Cambiar obra',
   'source.login': 'Inicia sesión para proponer una obra original.',
@@ -193,13 +325,46 @@ const es: Messages = {
   'source.nothing': 'Sin obra',
 };
 const it: Messages = {
+  'source.warnings': 'Avvisi sui contenuti',
+  'source.warningCoverage':
+    'Gli avvisi coprono le fonti citate. Potrebbero esserci altri contenuti.',
+  'source.warningUnknown':
+    'Questo titolo non ha avvisi verificati. Potrebbe comunque contenere materiale sensibile.',
+  'source.warningTopic': 'Argomento dell’avviso',
+  'source.warningRemove': 'Rimuovi avviso',
+  'source.warningAdd': 'Aggiungi avviso',
+  'source.warningEdit': 'Modifica avvisi',
+  'source.mergeTitle': 'Unisci libri duplicati',
+  'source.mergeSource': 'Link o ID del duplicato',
+  'source.mergeTarget': 'Link o ID del libro di destinazione',
+  'source.mergePreview': 'Anteprima',
+  'source.mergeApply': 'Unisci',
+  'source.mergeConfirm':
+    'Unire «{source}» a «{target}»? Il vecchio link porterà al libro di destinazione.',
+  'source.mergeCounts':
+    '{editions} edizioni · {readings} letture · {reviews} recensioni · {lists} liste',
+  'source.mergeDone': 'Unione completata. Apri il libro di destinazione.',
+  'source.mergeReplaced':
+    'Per {fields} restano i dati del libro di destinazione. Quelli del duplicato restano nel registro dell’unione.',
+  'source.other': 'Altre opere originali',
+  'source.kind': 'Tipo di fonte',
+  'source.workTitle': 'Titolo dell’opera',
+  'source.citation': 'Riferimento',
+  'source.removeOther': 'Rimuovi fonte',
+  'source.addOther': 'Aggiungi un’altra fonte',
+  'source.otherHint': 'Indica un titolo e un riferimento verificabile per ogni fonte distinta.',
+  'source.kind.COMIC': 'Fumetto',
+  'source.kind.GAME': 'Gioco',
+  'source.kind.PLAY': 'Opera teatrale',
+  'source.kind.ARTICLE': 'Articolo',
+  'source.kind.PODCAST': 'Podcast',
+  'source.kind.OTHER': 'Altro',
   'source.tab': 'Opera originale',
   'source.title': 'Tratto da',
   'source.intro':
-    'Libri da cui è tratto questo titolo. La moderazione verifica le modifiche come le proposte sui libri.',
+    'Opere da cui è tratto questo titolo. La moderazione verifica le modifiche come le proposte sui libri.',
   'source.empty': 'Nessuna opera originale collegata',
-  'source.emptyText':
-    'Questo titolo è tratto da un libro? Proponi il collegamento: dopo la verifica compare qui con tutta la serie.',
+  'source.emptyText': 'Proponi un’opera con un riferimento verificabile.',
   'source.propose': 'Proponi opera',
   'source.change': 'Modifica opera',
   'source.login': 'Accedi per proporre un’opera originale.',

@@ -491,6 +491,11 @@ export class BookCatalogService {
     });
   }
   async detail(id: string, editionPage = 1): Promise<BookDetail> {
+    const redirect = await this.db.bookWorkRedirect.findUnique({
+      where: { id: bookId(id) },
+      select: { targetId: true },
+    });
+    id = redirect?.targetId ?? id;
     const work = await this.db.bookWork.findUnique({
       where: { id: bookId(id) },
       include: { sources: { orderBy: { createdAt: 'asc' } } },

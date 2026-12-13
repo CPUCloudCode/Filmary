@@ -6,9 +6,9 @@ import { z } from 'zod';
  * becomes it when the person takes it over (or has chosen automatic scores and confirms).
  */
 export const titleCriteriaSets = {
-  MOVIE: ['story', 'characters', 'acting', 'atmosphere', 'visuals', 'sound'],
-  TV: ['story', 'characters', 'acting', 'atmosphere', 'pacing', 'sound'],
-  BOOK: ['story', 'characters', 'writing', 'world', 'pacing', 'impact'],
+  MOVIE: ['story', 'characters', 'acting', 'direction', 'atmosphere', 'visuals', 'sound'],
+  TV: ['story', 'characters', 'acting', 'atmosphere', 'pacing', 'sound', 'consistency'],
+  BOOK: ['story', 'characters', 'writing', 'narration', 'world', 'pacing', 'impact'],
 } as const;
 export type CriteriaKind = keyof typeof titleCriteriaSets;
 export const titleCriteria = [
@@ -22,6 +22,9 @@ export const titleCriteria = [
   'writing',
   'world',
   'impact',
+  'direction',
+  'consistency',
+  'narration',
 ] as const;
 export type TitleCriterion = (typeof titleCriteria)[number];
 export type TitleCriteria = Partial<Record<TitleCriterion, number>>;
@@ -48,11 +51,28 @@ export function criteriaOf(value: unknown): TitleCriteria {
   }
   return out;
 }
-/** Mean of the filled criteria (1–100), or null without any; empty criteria never count as 0. */
-export function criteriaSuggestion(criteria: TitleCriteria): number | null {
-  const values = Object.values(criteria).filter((value): value is number => value !== undefined);
-  if (!values.length) return null;
-  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+/** Criteria with double weight for each optional, manually chosen suggestion. */
+export const criteriaFocus = {
+  MOVIE: ['direction', 'visuals', 'sound'],
+  TV: ['story', 'characters', 'consistency'],
+  BOOK: ['writing', 'narration', 'world'],
+} as const satisfies Record<CriteriaKind, readonly TitleCriterion[]>;
+
+/** Mean of the filled criteria (1–100), or null without any. */
+export function criteriaSuggestion(
+  criteria: TitleCriteria,
+  focus: readonly TitleCriterion[] = [],
+): number | null {
+  let total = 0;
+  let weights = 0;
+  for (const criterion of titleCriteria) {
+    const value = criteria[criterion];
+    if (value === undefined) continue;
+    const weight = focus.includes(criterion) ? 2 : 1;
+    total += value * weight;
+    weights += weight;
+  }
+  return weights ? Math.round(total / weights) : null;
 }
 
 /** Pairs of criterion and overall rating needed before a relation is reported at all. */

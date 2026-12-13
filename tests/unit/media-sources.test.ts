@@ -35,6 +35,26 @@ it('is only accepted or rejected, never sent back for changes', () => {
   expect(canRequestBookProposalChanges('EDIT_BOOK')).toBe(true);
 });
 
+it('accepts a sourced comic while requiring a citation and rejecting duplicate works', () => {
+  const proposal = {
+    kind: 'MEDIA_SOURCE',
+    mediaId,
+    books: [],
+    reason: 'Der Abspann nennt die Vorlage.',
+  };
+  const comic = { kind: 'COMIC', title: 'Ausgabe 1', citation: 'Verlag, Impressum und Abspann' };
+  expect(bookContributionInput.safeParse({ ...proposal, other: [comic] }).success).toBe(true);
+  expect(
+    bookContributionInput.safeParse({ ...proposal, other: [{ ...comic, citation: '' }] }).success,
+  ).toBe(false);
+  expect(
+    bookContributionInput.safeParse({
+      ...proposal,
+      other: [comic, { ...comic, title: 'ausgabe 1' }],
+    }).success,
+  ).toBe(false);
+});
+
 it('keeps older restore payloads valid without a title', () => {
   const parsed = bookContributionInput.parse({
     kind: 'RESTORE',

@@ -59,8 +59,8 @@ export async function bookStats(
         .slice(0, 7),
     );
   const monthly = new Map(months.map((month) => [month, { books: 0, pages: 0 }]));
-  const year = String(now.getUTCFullYear());
-  let thisYear = 0;
+  const year = now.getUTCFullYear();
+  const yearly = new Map([year, year - 1].map((year) => [year, { year, books: 0, pages: 0 }]));
   let pages = 0;
   for (const row of rows) {
     const total = row.totalPages ?? 0;
@@ -70,7 +70,11 @@ export async function bookStats(
       row.rereadCount * total;
     if (row.status !== 'COMPLETED' || !row.completedAt) continue;
     const day = row.completedAt.toISOString().slice(0, 10);
-    if (day.startsWith(year)) thisYear += 1;
+    const annual = yearly.get(row.completedAt.getUTCFullYear());
+    if (annual) {
+      annual.books += 1;
+      annual.pages += total || row.pagesRead;
+    }
     const month = monthly.get(day.slice(0, 7));
     if (month) {
       month.books += 1;
@@ -99,7 +103,9 @@ export async function bookStats(
     completed: completed.length,
     reading: rows.filter((row) => row.status === 'READING' || row.status === 'REREADING').length,
     pages,
-    thisYear,
+    thisYear: yearly.get(year)!.books,
+    yearly: [...yearly.values()],
+    rereads: rows.reduce((sum, row) => sum + row.rereadCount, 0),
     averagePages: withPages.length
       ? Math.round(withPages.reduce((sum, row) => sum + row.totalPages!, 0) / withPages.length)
       : null,

@@ -35,9 +35,11 @@ import {
   type SavedLibraryView,
   type SeriesBookmark,
   type TheoryCapsule,
+  type TonightPick,
   type TonightResult,
   type WatchProvider,
 } from '@filmary/contracts';
+import type { Prisma } from '@filmary/database';
 import { mediaCard, mediaInclude } from '@filmary/metadata';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -47,9 +49,17 @@ import { requestLanguage } from '../i18n.js';
 import { laterEpisode, redactRatings } from './rules.js';
 import { localDay, notSnoozed, userTimezone, waitingSeries } from '../tracking/progress.js';
 import { StreamingModule, StreamingService } from '../streaming/streaming.module.js';
+import { viewingRouteProgress } from './routes.js';
+import {
+  doubleFeature,
+  movieDirectors,
+  PROGRAM_BREAK_MINUTES,
+  type ProgramFilm,
+} from './program.js';
 
 /** Provider lookups per suggestion request; beyond that the result is marked incomplete. */
 const MAX_PROVIDER_LOOKUPS = 24;
+const MAX_PROGRAM_CANDIDATES = 24;
 /** Days without a dated viewing after which a running series counts as paused. */
 const COMEBACK_DAYS = 14;
 const DAY = 86_400_000;
@@ -184,20 +194,45 @@ class WatchToolsController {
     return { ok: true };
   }
 
+  @Get('routes/:id') async route(@Req() req: Request, @Param('id') id: string) {
+    const { userId } = await this.auth.require(req);
+    return viewingRouteProgress(this.db, this.catalog, userId, id, requestLanguage(req));
+  }
+
   @Get('tonight') async tonight(
     @Req() req: Request,
     @Query() query: unknown,
   ): Promise<TonightResult> {
     const { userId } = await this.auth.require(req);
     const input = parse(tonightInput, query);
+    const type = input.mode ? 'MOVIE' : input.type;
+    const watched: Prisma.MediaWhereInput | undefined =
+      input.mode === 'discover'
+        ? {
+            OR: [
+              { watches: { some: { userId } } },
+              { entries: { some: { userId, status: { in: ['COMPLETED', 'REWATCHING'] } } } },
+            ],
+          }
+        : undefined;
+    const watchedCredits = watched
+      ? await this.db.media.findMany({
+          where: { type: 'MOVIE', ...watched },
+          select: { people: true },
+        })
+      : [];
+    const pastDirectors = watchedCredits.map((row) => movieDirectors(row.people));
+    const knownDirectors = new Set(
+      pastDirectors.flatMap((directors) => directors.map(({ id }) => id)),
+    );
     const language = requestLanguage(req);
     const entries = await this.db.userMediaEntry.findMany({
       where: {
         userId,
-        status: { in: ['PLANNING', 'WATCHING', 'REWATCHING'] },
+        status: input.mode ? 'PLANNING' : { in: ['PLANNING', 'WATCHING', 'REWATCHING'] },
         ...(await notSnoozed(this.db, userId)),
         ...(input.exclude ? { mediaId: { notIn: input.exclude } } : {}),
-        ...(input.type ? { media: { type: input.type } } : {}),
+        ...(type ? { media: { type, ...(watched ? { NOT: watched } : {}) } } : {}),
       },
       // Scan only small candidate fields; cast/crew JSON and translations are loaded for
       // the final (at most three) picks below, not for every title in a large library.
@@ -229,6 +264,8 @@ class WatchToolsController {
         : await this.streaming.context(userId);
     const mine = context.activeIds.size > 0;
     let lookups = 0;
+    let inspected = 0;
+    const programFilms: ProgramFilm[] = [];
     const result: TonightResult = { items: [], incomplete: false, mine };
     // Existing watching entries first, then own priority, then oldest plans; no popularity or
     // rating bias (the sort is stable, so the creation order stays within each group).
@@ -252,7 +289,12 @@ class WatchToolsController {
         (!entry.media.releaseDate || entry.media.releaseDate > new Date())
       )
         continue;
-      if (minutes > input.minutes) continue;
+      if (minutes > input.minutes - (input.mode === 'double' ? PROGRAM_BREAK_MINUTES + 1 : 0))
+        continue;
+      if (input.mode && inspected++ >= MAX_PROGRAM_CANDIDATES) {
+        result.incomplete = true;
+        break;
+      }
       let streaming: WatchProvider[] | undefined;
       if (mine) {
         if (lookups >= MAX_PROVIDER_LOOKUPS) {
@@ -275,7 +317,7 @@ class WatchToolsController {
         card.communityRating = null;
         card.voteCount = null;
       }
-      result.items.push({
+      const pick: TonightPick = {
         media: card,
         minutes,
         episode: episode
@@ -284,8 +326,31 @@ class WatchToolsController {
         reason:
           entry.status !== 'PLANNING' ? 'continue' : entry.priority === 3 ? 'priority' : 'planned',
         ...(streaming ? { streaming } : {}),
-      });
+      };
+      if (input.mode === 'double') {
+        programFilms.push({
+          pick,
+          directors: movieDirectors(selectedMedia.people),
+          genres: selectedMedia.genres.map((genre) => genre.genreId),
+        });
+        continue;
+      }
+      if (input.mode === 'discover') {
+        const director = movieDirectors(selectedMedia.people).find(
+          ({ id }) => !knownDirectors.has(id),
+        );
+        if (!director) continue;
+        result.discovery = {
+          director: director.name,
+          historyIncomplete: pastDirectors.some((directors) => directors.length === 0),
+        };
+        result.items.push(pick);
+        break;
+      }
+      result.items.push(pick);
     }
+    if (input.mode === 'double')
+      return { ...result, ...doubleFeature(programFilms, input.minutes) };
     return result;
   }
 

@@ -20,6 +20,7 @@ import {
   emptyWorkFields,
   mergeEdition,
   mergeWork,
+  otherMediaSources,
   proposalBookId,
   uploadedCoverIds,
   bookAuthorFields,
@@ -44,7 +45,14 @@ import { BookIngestService } from './ingest.js';
 import { rematerializeAuthor } from './author-links.js';
 import { editionCard, editionColumns, workCard, workColumns } from './serialization.js';
 import { syncProposalTicket } from './proposal-tickets.js';
-import { linkedBookIds, setLinkedBooks, withSources } from './media-source-links.js';
+import {
+  canonicalBookIds,
+  linkedBookIds,
+  linkedOtherSources,
+  setLinkedBooks,
+  setLinkedOtherSources,
+  withSources,
+} from './media-source-links.js';
 
 const include = {
   work: true,
@@ -177,6 +185,7 @@ const mediaSnapshot = z.object({
   scope: z.literal('media'),
   mediaId: z.uuid(),
   books: z.array(z.uuid()),
+  other: otherMediaSources.optional(),
 });
 const snapshotSchema = z.discriminatedUnion('scope', [workSnapshot, authorSnapshot, mediaSnapshot]);
 /** Changed fields of a published proposal, for the public history. */
@@ -258,7 +267,11 @@ export class BookContributionsService {
       if (known !== input.books.length)
         throw new BadRequestException('Unbekanntes Buch. Bitte erneut auswählen.');
       const current = await linkedBookIds(this.db, input.mediaId);
-      if (current.join() === input.books.join())
+      const currentOther = input.other && (await linkedOtherSources(this.db, input.mediaId));
+      if (
+        current.join() === input.books.join() &&
+        (!input.other || JSON.stringify(currentOther) === JSON.stringify(input.other))
+      )
         throw new BadRequestException('Der Vorschlag enthält keine Änderung.');
       return;
     }
@@ -748,12 +761,15 @@ export class BookContributionsService {
 
   private async snapshotOf(tx: Tx, payload: BookContributionInput) {
     if (payload.kind === 'CREATE' || payload.kind === 'RESTORE') return null;
-    if (payload.kind === 'MEDIA_SOURCE')
+    if (payload.kind === 'MEDIA_SOURCE') {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'media-source:' + payload.mediaId}, 0))`;
       return {
         scope: 'media' as const,
         mediaId: payload.mediaId,
         books: await linkedBookIds(tx, payload.mediaId),
+        other: await linkedOtherSources(tx, payload.mediaId),
       };
+    }
     if (payload.kind === 'EDIT_AUTHOR') {
       const author = await tx.bookAuthor.findUnique({
         where: { id: payload.authorId },
@@ -850,19 +866,27 @@ export class BookContributionsService {
     return item(created);
   }
   private async applyRestore(tx: Tx, contributionId: string, restoreId: string) {
+    const target = await tx.bookContribution.findUnique({
+      where: { id: contributionId },
+      select: { mediaId: true },
+    });
+    if (target?.mediaId)
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'media-source:' + target.mediaId}, 0))`;
     const { row, snapshot } = await this.restorable(tx, contributionId, restoreId);
     if (snapshot.scope === 'media') {
       // Books removed from the catalog since then cannot come back.
+      const requested = await canonicalBookIds(tx, snapshot.books);
       const known = await tx.bookWork.findMany({
-        where: { id: { in: snapshot.books } },
+        where: { id: { in: requested } },
         select: { id: true },
       });
       const ids = new Set(known.map((book) => book.id));
       await setLinkedBooks(
         tx,
         snapshot.mediaId,
-        snapshot.books.filter((id) => ids.has(id)),
+        requested.filter((id) => ids.has(id)),
       );
+      await setLinkedOtherSources(tx, snapshot.mediaId, snapshot.other);
     } else if (snapshot.scope === 'author') {
       await tx.bookAuthor.update({
         where: { id: snapshot.authorId },
@@ -1034,8 +1058,8 @@ export class BookContributionsService {
     }
     if (input.kind === 'RESTORE') return this.applyRestore(tx, input.contributionId, id);
     if (input.kind === 'MEDIA_SOURCE') {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'media-source:' + input.mediaId}, 0))`;
-      return setLinkedBooks(tx, input.mediaId, input.books);
+      await setLinkedBooks(tx, input.mediaId, input.books);
+      return setLinkedOtherSources(tx, input.mediaId, input.other);
     }
     if (input.kind === 'EDIT_AUTHOR') {
       const author = await tx.bookAuthor.findUnique({ where: { id: input.authorId } });

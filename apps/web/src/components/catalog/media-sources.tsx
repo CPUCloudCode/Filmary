@@ -17,9 +17,12 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog, Select } from '@filmary/ui';
 import {
   MEDIA_SOURCE_LIMIT,
+  otherMediaSources,
+  otherSourceKinds,
+  type BookContributionItem,
   type BookDetail,
   type BookSearchItem,
   type BookSearchResult,
@@ -27,6 +30,7 @@ import {
   type MediaCard,
   type MediaSourceBook,
   type MediaSources,
+  type OtherMediaSource,
 } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { useBookActions } from '../../lib/books';
@@ -39,6 +43,7 @@ import { ChangeHistory } from '../books/contributions/book-history';
 import { MediaGrid } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
+import { MediaWarnings } from './media-warnings';
 
 type Title = { id: string; title: string; type: 'MOVIE' | 'TV' };
 
@@ -77,6 +82,22 @@ function SourceBookCard({ book }: { book: MediaSourceBook }) {
     </li>
   );
 }
+function OtherSources({ items }: { items: OtherMediaSource[] }) {
+  const { t } = useI18n();
+  if (!items.length) return null;
+  return (
+    <ul className="source-diff-list">
+      {items.map(({ kind, title, citation }) => (
+        <li key={kind + ':' + title}>
+          <strong>{title}</strong>{' '}
+          <span className="muted small">
+            · {t(`source.kind.${kind}`)} · {citation}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 /** Series of the linked books (each series once), with the linked volume highlighted. */
 function SourceSeries({ books }: { books: MediaSourceBook[] }) {
   const details = useQueries({
@@ -107,7 +128,8 @@ export function SourceTeaser({ mediaId, onOpen }: { mediaId: string; onOpen: () 
   const { t } = useI18n();
   const query = useMediaSources(mediaId);
   const books = query.data?.books ?? [];
-  if (!books.length) return null;
+  const other = query.data?.other ?? [];
+  if (!books.length && !other.length) return null;
   return (
     <section className="detail-section source-teaser" aria-labelledby="source-teaser">
       <header className="source-teaser-head">
@@ -121,6 +143,7 @@ export function SourceTeaser({ mediaId, onOpen }: { mediaId: string; onOpen: () 
           <SourceBookCard key={book.id} book={book} />
         ))}
       </ul>
+      <OtherSources items={other.slice(0, 4)} />
     </section>
   );
 }
@@ -134,6 +157,8 @@ export function MediaSourcesTab({ media }: { media: Title }) {
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (!query.data) return <div className="skeleton skeleton-block" />;
   const data = query.data;
+  const other = data.other ?? [];
+  const hasSources = data.books.length > 0 || other.length > 0;
   const own = data.own[0];
   const action = session.user ? (
     own ? (
@@ -144,8 +169,8 @@ export function MediaSourcesTab({ media }: { media: Title }) {
       </Button>
     ) : (
       <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-        {data.books.length ? <Pencil size={15} /> : <Plus size={15} />}{' '}
-        {t(data.books.length ? 'source.change' : 'source.propose')}
+        {hasSources ? <Pencil size={15} /> : <Plus size={15} />}{' '}
+        {t(hasSources ? 'source.change' : 'source.propose')}
       </Button>
     )
   ) : null;
@@ -165,7 +190,7 @@ export function MediaSourcesTab({ media }: { media: Title }) {
         </p>
       )}
       {!session.user && <p className="muted small">{t('source.login')}</p>}
-      {data.books.length ? (
+      {data.books.length > 0 && (
         <>
           <ul className="source-books">
             {data.books.map((book) => (
@@ -174,7 +199,14 @@ export function MediaSourcesTab({ media }: { media: Title }) {
           </ul>
           <SourceSeries books={data.books} />
         </>
-      ) : (
+      )}
+      <OtherSources items={other} />
+      <MediaWarnings
+        id={media.id}
+        warnings={data.warnings ?? []}
+        onSaved={() => void query.refetch()}
+      />
+      {!hasSources && (
         <EmptyState icon={BookOpen} title={t('source.empty')} compact>
           <p>{t('source.emptyText')}</p>
         </EmptyState>
@@ -199,7 +231,12 @@ export function MediaSourcesTab({ media }: { media: Title }) {
         </details>
       )}
       {editing && (
-        <MediaSourceDialog media={media} current={data.books} onClose={() => setEditing(false)} />
+        <MediaSourceDialog
+          media={media}
+          current={data.books}
+          other={other}
+          onClose={() => setEditing(false)}
+        />
       )}
     </section>
   );
@@ -237,16 +274,19 @@ function useBookHits(q: string) {
 function MediaSourceDialog({
   media,
   current,
+  other,
   onClose,
 }: {
   media: Title;
   current: MediaSourceBook[];
+  other: OtherMediaSource[];
   onClose: () => void;
 }) {
   const { t, error } = useI18n();
   const actions = useBookActions();
   const toast = useToast();
   const [selected, setSelected] = useState<MediaSourceBook[]>(current);
+  const [external, setExternal] = useState(other);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [reason, setReason] = useState('');
@@ -258,8 +298,17 @@ function MediaSourceDialog({
     const timer = setTimeout(() => setQ(text.trim()), 350);
     return () => clearTimeout(timer);
   }, [text]);
+  const externalInput = otherMediaSources.safeParse(external);
+  const changedExternal =
+    externalInput.success && JSON.stringify(externalInput.data) !== JSON.stringify(other);
   const unchanged =
+    !changedExternal &&
     selected.map((book) => book.id).join() === current.map((book) => book.id).join();
+  function updateExternal(index: number, patch: Partial<OtherMediaSource>) {
+    setExternal((items) =>
+      items.map((item, position) => (position === index ? { ...item, ...patch } : item)),
+    );
+  }
   const has = (id: string | null) => !!id && selected.some((book) => book.id === id);
   async function add(hit: Hit) {
     setAdding(hit.key);
@@ -294,12 +343,14 @@ function MediaSourceDialog({
     });
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (!externalInput.success) return;
     setBusy(true);
     void actions
       .propose({
         kind: 'MEDIA_SOURCE',
         mediaId: media.id,
         books: selected.map((book) => book.id),
+        ...(changedExternal ? { other: externalInput.data } : {}),
         reason: reason.trim(),
       })
       .then(() => {
@@ -458,6 +509,68 @@ function MediaSourceDialog({
             )}
           </section>
         )}
+        <fieldset className="field">
+          <legend className="source-form-label">{t('source.other')}</legend>
+          {external.map((item, index) => (
+            <div className="field" key={index}>
+              <Select
+                label={t('source.kind')}
+                value={item.kind}
+                onValueChange={(kind) =>
+                  updateExternal(index, { kind: kind as OtherMediaSource['kind'] })
+                }
+              >
+                {otherSourceKinds.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`source.kind.${kind}`)}
+                  </option>
+                ))}
+              </Select>
+              <label htmlFor={'other-source-title-' + index}>{t('source.workTitle')}</label>
+              <input
+                id={'other-source-title-' + index}
+                value={item.title}
+                required
+                maxLength={200}
+                onChange={(event) => updateExternal(index, { title: event.target.value })}
+              />
+              <label htmlFor={'other-source-citation-' + index}>{t('source.citation')}</label>
+              <input
+                id={'other-source-citation-' + index}
+                value={item.citation}
+                required
+                minLength={5}
+                maxLength={500}
+                onChange={(event) => updateExternal(index, { citation: event.target.value })}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setExternal((items) => items.filter((_, position) => position !== index))
+                }
+              >
+                {t('source.removeOther')}
+              </Button>
+            </div>
+          ))}
+          {external.length < MEDIA_SOURCE_LIMIT && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                setExternal((items) => [...items, { kind: 'COMIC', title: '', citation: '' }])
+              }
+            >
+              <Plus size={15} /> {t('source.addOther')}
+            </Button>
+          )}
+          {external.length > 0 && !externalInput.success && (
+            <p className="field-hint">{t('source.otherHint')}</p>
+          )}
+        </fieldset>
         <div className="field">
           <label htmlFor="source-reason" className="source-form-label">
             {t('source.reason')}
@@ -477,7 +590,10 @@ function MediaSourceDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" disabled={busy || unchanged || reason.trim().length < 5}>
+          <Button
+            type="submit"
+            disabled={busy || unchanged || !externalInput.success || reason.trim().length < 5}
+          >
             {busy ? <Loader2 size={15} className="spin" /> : <GitPullRequestArrow size={15} />}{' '}
             {t('source.submit')}
           </Button>
@@ -514,23 +630,26 @@ export function SourceProposalFields({
   archived,
 }: {
   media: Title | null;
-  sources: { current: MediaSourceBook[]; proposed: MediaSourceBook[] } | null;
+  sources: BookContributionItem['sources'];
   archived: boolean;
 }) {
   const { t } = useI18n();
   if (!sources) return null;
-  const list = (books: MediaSourceBook[]) =>
-    books.length ? (
-      <ol className="source-diff-list">
-        {books.map((book) => (
-          <li key={book.id}>
-            <Link href={bookHref(book)} className="text-link">
-              {book.title}
-            </Link>
-            {bookMeta(book) && <span className="muted small"> · {bookMeta(book)}</span>}
-          </li>
-        ))}
-      </ol>
+  const list = (books: MediaSourceBook[], others: OtherMediaSource[] = []) =>
+    books.length || others.length ? (
+      <>
+        <ol className="source-diff-list">
+          {books.map((book) => (
+            <li key={book.id}>
+              <Link href={bookHref(book)} className="text-link">
+                {book.title}
+              </Link>
+              {bookMeta(book) && <span className="muted small"> · {bookMeta(book)}</span>}
+            </li>
+          ))}
+        </ol>
+        <OtherSources items={others} />
+      </>
     ) : (
       <span className="muted">{t('source.nothing')}</span>
     );
@@ -548,7 +667,7 @@ export function SourceProposalFields({
         {!archived && (
           <div>
             <dt>{t('source.before')}</dt>
-            <dd>{list(sources.current)}</dd>
+            <dd>{list(sources.current, sources.currentOther)}</dd>
           </div>
         )}
         <div>
@@ -556,7 +675,12 @@ export function SourceProposalFields({
             {archived ? t('books.field.basedOn') : t('source.after')}{' '}
             {!archived && <ArrowRight size={13} aria-hidden="true" />}
           </dt>
-          <dd>{list(sources.proposed)}</dd>
+          <dd>
+            {list(
+              sources.proposed,
+              sources.proposedOther ?? (archived ? undefined : sources.currentOther),
+            )}
+          </dd>
         </div>
       </dl>
     </div>

@@ -67,6 +67,7 @@ export function WatchTonight() {
   const { session } = useSession();
   const [minutes, setMinutes] = useState('90');
   const [type, setType] = useState('');
+  const [mode, setMode] = useState('');
   const [onlyMine, setOnlyMine] = useState(true);
   const streaming = useStreaming();
   const hasSubscriptions = streaming.activeIds.size > 0;
@@ -105,14 +106,14 @@ export function WatchTonight() {
     }
   }
   const query = useQuery({
-    queryKey: ['tonight', session.user?.id, minutes, type, skipped, onlyMine],
+    queryKey: ['tonight', session.user?.id, minutes, type, skipped, onlyMine, mode],
     enabled: !!session.user && ready,
     queryFn: () =>
       api<TonightResult>(
         '/me/watch-tools/tonight?' +
           new URLSearchParams({
             minutes,
-            ...(type ? { type } : {}),
+            ...(mode ? { mode } : type ? { type } : {}),
             ...(onlyMine ? {} : { mine: 'false' }),
             ...(skipped.length ? { exclude: skipped.join(',') } : {}),
           }),
@@ -123,22 +124,37 @@ export function WatchTonight() {
       <div className="watch-tool-heading">
         <div>
           <h2 id="watch-tonight-title">{t('watch.tonight')}</h2>
-          <p className="muted small">{t('watch.intro')}</p>
+          <p className="muted small">
+            {t(
+              mode === 'double'
+                ? 'watch.doubleIntro'
+                : mode === 'discover'
+                  ? 'watch.discoverIntro'
+                  : 'watch.intro',
+            )}
+          </p>
         </div>
         <div className="watch-budget">
           <label htmlFor="tonight-minutes">{t('watch.budget')}</label>
           <Select id="tonight-minutes" value={minutes} onValueChange={setMinutes}>
-            {[20, 30, 45, 60, 90, 120, 180, 240].map((n) => (
+            {[20, 30, 45, 60, 90, 120, 180, 240, 300, 360].map((n) => (
               <option key={n} value={n}>
                 {t('watch.minutes', { count: n })}
               </option>
             ))}
           </Select>
-          <Select label={t('lib.type')} value={type} onValueChange={setType}>
-            <option value="">{t('common.all')}</option>
-            <option value="MOVIE">{t('common.movies')}</option>
-            <option value="TV">{t('common.shows')}</option>
+          <Select label={t('watch.mode')} value={mode} onValueChange={setMode}>
+            <option value="">{t('watch.singleMode')}</option>
+            <option value="double">{t('watch.doubleMode')}</option>
+            <option value="discover">{t('watch.discoverMode')}</option>
           </Select>
+          {!mode && (
+            <Select label={t('lib.type')} value={type} onValueChange={setType}>
+              <option value="">{t('common.all')}</option>
+              <option value="MOVIE">{t('common.movies')}</option>
+              <option value="TV">{t('common.shows')}</option>
+            </Select>
+          )}
           {hasSubscriptions && (
             <label className="switch-row tonight-mine">
               <span>{t('streaming.onlyMine')}</span>
@@ -161,7 +177,31 @@ export function WatchTonight() {
         <>
           {!query.data.items.length && (
             <p className="inline-empty">
-              {t('watch.empty')} <Link href="/movies">{t('nav.movies')}</Link>
+              {t(
+                mode === 'double'
+                  ? 'watch.doubleEmpty'
+                  : mode === 'discover'
+                    ? 'watch.discoverEmpty'
+                    : 'watch.empty',
+              )}{' '}
+              <Link href="/movies">{t('nav.movies')}</Link>
+            </p>
+          )}
+          {query.data.program && (
+            <p className="small">
+              {t('watch.doubleTime', {
+                minutes: query.data.program.minutes,
+                pause: query.data.program.breakMinutes,
+              })}{' '}
+              {query.data.program.connection === 'director'
+                ? t('watch.doubleDirector', { name: query.data.program.director ?? '' })
+                : t('watch.doubleGenres')}
+            </p>
+          )}
+          {query.data.discovery && (
+            <p className="small">
+              {t('watch.discoverReason', { name: query.data.discovery.director })}
+              {query.data.discovery.historyIncomplete && ' ' + t('watch.discoverCoverage')}
             </p>
           )}
           <ul className="tonight-picks">
@@ -253,6 +293,14 @@ export function WatchTonight() {
                           <ArrowRight size={14} aria-hidden="true" />
                         </Link>
                       </Button>
+                      {mode && pick.media.type === 'MOVIE' && (
+                        <Link
+                          className="text-link small"
+                          href={mediaHref(pick.media, '?tab=source#warnings')}
+                        >
+                          {t('source.warnings')}
+                        </Link>
+                      )}
                       <button
                         className="text-button small"
                         type="button"
@@ -272,7 +320,9 @@ export function WatchTonight() {
         <p className="caption tonight-note">
           <Info size={13} aria-hidden="true" />
           <span>
-            {query.data?.incomplete ? t('watch.incomplete') + ' ' : ''}
+            {query.data?.incomplete
+              ? t(mode ? 'watch.modeIncomplete' : 'watch.incomplete') + ' '
+              : ''}
             {t('watch.availability')}
           </span>
         </p>

@@ -53,6 +53,7 @@ describe('ratings by criteria', () => {
     expect(criteriaSuggestion({})).toBeNull();
     expect(criteriaSuggestion({ story: 90 })).toBe(90);
     expect(criteriaSuggestion({ story: 90, acting: 71 })).toBe(81);
+    expect(criteriaSuggestion({ story: 90, direction: 60 }, ['direction', 'visuals'])).toBe(70);
   });
   it('report what follows the overall rating only with enough pairs', () => {
     const few = criteriaInsights('MOVIE', [

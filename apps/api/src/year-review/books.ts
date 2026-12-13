@@ -15,7 +15,7 @@ export type FinishedBook = {
 /** Sums finished books of one year; `rows` hold the year and the year before. */
 export function summarizeBooks(year: number, rows: FinishedBook[]): YearReviewBooks {
   const inYear = rows.filter((row) => row.completedAt.startsWith(String(year)));
-  const previous = rows.filter((row) => row.completedAt.startsWith(String(year - 1))).length;
+  const previous = rows.filter((row) => row.completedAt.startsWith(String(year - 1)));
   const ratings = inYear.flatMap((row) => (row.rating ? [row.rating] : []));
   const months = Array.from({ length: 12 }, (_, index) => ({ month: index + 1, books: 0 }));
   const authors = new Map<string, number>();
@@ -33,7 +33,8 @@ export function summarizeBooks(year: number, rows: FinishedBook[]): YearReviewBo
       ? Math.round(ratings.reduce((sum, value) => sum + value, 0) / ratings.length)
       : null,
     months,
-    previous,
+    previous: previous.length,
+    previousPages: previous.reduce((sum, row) => sum + (row.pages ?? 0), 0),
     longest: withPages.length
       ? book(withPages.reduce((top, row) => (row.pages! > top.pages! ? row : top)))
       : null,

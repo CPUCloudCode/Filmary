@@ -15,6 +15,7 @@ import {
 } from '@filmary/contracts';
 import { ApiError, api } from '@filmary/ui/api';
 import { useBookActions, useBookModeration } from '../../lib/books';
+import { BookDuplicateMergeForm } from './book-duplicate-merge';
 import { scoreTone } from '../../lib/format';
 import { useScore } from '../../lib/score';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -636,6 +637,7 @@ export function BookModeration() {
         <p>{t('error.403')}</p>
       ) : (
         <>
+          {session.roles.includes('admin') && <BookDuplicateMergeForm />}
           <div className="segmented small book-mod-tabs" role="group">
             <button
               type="button"

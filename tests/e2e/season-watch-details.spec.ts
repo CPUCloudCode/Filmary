@@ -134,6 +134,35 @@ test(
           })
         ).ok(),
       ).toBeTruthy();
+      // Exercise the send button and confirmation using a provider response in the test browser.
+      const preview = { remote: 6.5, local: 70, target: 7, account: 'a'.repeat(64) };
+      let written: unknown;
+      await me.page.route('**/api/tmdb', (route) =>
+        route.fulfill({ json: { connected: true, needsReauth: false } }),
+      );
+      await me.page.route('**/api/tmdb/episode-rating/' + one!.id, async (route) => {
+        if (route.request().method() === 'GET') return route.fulfill({ json: preview });
+        written = route.request().postDataJSON();
+        await route.fulfill({ status: 204 });
+      });
+      await me.page.goto('/media/' + show.id + '?tab=episodes&season=1');
+      const episode = me.page.locator('.episode').first();
+      await expect(episode.locator('.episode-rate')).toContainText('70');
+      await expect(async () => {
+        await episode.locator('.episode-rate').click();
+        const send = me.page.getByRole('menuitem', { name: 'An TMDB senden' });
+        if (!(await send.isVisible())) {
+          await me.page.keyboard.press('Escape');
+          throw new Error('Waiting for the connected account');
+        }
+        await send.click();
+      }).toPass({ timeout: 5000 });
+      const confirmation = me.page.getByRole('dialog', { name: 'Folgenbewertung an TMDB senden?' });
+      await expect(confirmation).toContainText('6,5');
+      expect(written).toBeUndefined();
+      await confirmation.getByRole('button', { name: 'An TMDB senden' }).click();
+      await expect(me.page.getByText('Folgenbewertung an TMDB gesendet.')).toBeVisible();
+      expect(written).toEqual(preview);
       const rewatch = await api
         .post('/api/tracking/' + show.id + '/rewatch', { headers: me.headers, data: {} })
         .then((r) => r.json());
@@ -251,10 +280,18 @@ test(
       const dialog = me.page.getByRole('dialog', { name: 'Sichtungsdetails' });
       await dialog.getByText('Zuhause').click();
       await dialog.getByLabel('Notiz').fill('Mit der Familie');
+      await dialog.getByLabel('Sichtungskontext').fill('Filmabend Testkontext');
       await dialog.screenshot({ path: 'test-results/watch-details-dialog.png' });
       await dialog.getByRole('button', { name: 'Speichern' }).click();
       await expect(plain.locator('.place-badge')).toHaveText('Zuhause');
       await expect(plain.locator('.diary-note')).toHaveText('Mit der Familie');
+      await plain.getByRole('button', { name: 'Filmabend Testkontext' }).click();
+      await expect(me.page.locator('.diary-row')).toHaveCount(1);
+      await expect(me.page.locator('.diary-row')).toContainText(titles.second);
+      await me.page.getByRole('button', { name: /Kontextfilter entfernen/ }).click();
+      expect(await api.get('/api/activity?scope=mine').then((r) => r.text())).not.toContain(
+        'Filmabend Testkontext',
+      );
       await me.page.locator('.diary').screenshot({ path: 'test-results/watch-details-diary.png' });
 
       await me.page.goto('/year');

@@ -1,5 +1,13 @@
 import { tmdbSyncMessages } from './tmdb-sync';
 const de = {
+  'tmdb.autoEpisodeImport': 'Fehlende Folgenbewertungen automatisch importieren',
+  'tmdb.autoEpisodeHint':
+    'Ergänzt beim automatischen Abgleich fehlende Wertungen bereits gesehener Folgen, wenn Wertungen importiert werden dürfen.',
+  'tmdb.episodeRatingSame': 'TMDB hat bereits diese Folgenbewertung.',
+  'tmdb.episodeRatingConfirm':
+    'Folgenbewertung an TMDB senden? Dort ändert sich die Bewertung von {before} auf {next} von 10.',
+  'tmdb.episodeRatingSend': 'An TMDB senden',
+  'tmdb.episodeRatingSent': 'Folgenbewertung an TMDB gesendet.',
   ...tmdbSyncMessages.de,
   'tmdb.intro': 'Verbinde dein TMDB-Konto und gleiche Filme und Serien mit Filmary ab.',
   'tmdb.connect': 'Mit TMDB verbinden',
@@ -22,6 +30,14 @@ const de = {
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
+  'tmdb.autoEpisodeImport': 'Automatically import missing episode ratings',
+  'tmdb.autoEpisodeHint':
+    'Fills missing scores for watched episodes on scheduled runs when rating imports are allowed.',
+  'tmdb.episodeRatingSame': 'TMDB already has this episode rating.',
+  'tmdb.episodeRatingConfirm':
+    'Send the episode rating to TMDB? The rating there changes from {before} to {next} out of 10.',
+  'tmdb.episodeRatingSend': 'Send to TMDB',
+  'tmdb.episodeRatingSent': 'Episode rating sent to TMDB.',
   ...tmdbSyncMessages.en,
   'tmdb.intro': 'Connect your TMDB account and sync movies and shows with Filmary.',
   'tmdb.connect': 'Connect TMDB',
@@ -42,6 +58,14 @@ const en: Messages = {
   'footer.designed': 'Designed by',
 };
 const fr: Messages = {
+  'tmdb.autoEpisodeImport': 'Importer automatiquement les notes d’épisodes manquantes',
+  'tmdb.autoEpisodeHint':
+    'Complète les notes manquantes des épisodes vus lors des synchronisations planifiées si l’importation est autorisée.',
+  'tmdb.episodeRatingSame': 'Cette note figure déjà sur TMDB.',
+  'tmdb.episodeRatingConfirm':
+    'Envoyer la note de l’épisode à TMDB ? La note y passe de {before} à {next} sur 10.',
+  'tmdb.episodeRatingSend': 'Envoyer à TMDB',
+  'tmdb.episodeRatingSent': 'Note de l’épisode envoyée à TMDB.',
   ...tmdbSyncMessages.fr,
   'tmdb.intro': 'Connecte ton compte TMDB et synchronise tes films et séries avec Filmary.',
   'tmdb.connect': 'Connecter TMDB',
@@ -63,6 +87,14 @@ const fr: Messages = {
   'footer.designed': 'Design par',
 };
 const es: Messages = {
+  'tmdb.autoEpisodeImport': 'Importar automáticamente las valoraciones de episodios que falten',
+  'tmdb.autoEpisodeHint':
+    'Completa las valoraciones de episodios vistos en sincronizaciones programadas si se permite importar valoraciones.',
+  'tmdb.episodeRatingSame': 'TMDB ya tiene esta nota del episodio.',
+  'tmdb.episodeRatingConfirm':
+    '¿Enviar la nota del episodio a TMDB? La nota allí pasa de {before} a {next} sobre 10.',
+  'tmdb.episodeRatingSend': 'Enviar a TMDB',
+  'tmdb.episodeRatingSent': 'Nota del episodio enviada a TMDB.',
   ...tmdbSyncMessages.es,
   'tmdb.intro': 'Conecta tu cuenta TMDB y sincroniza películas y series con Filmary.',
   'tmdb.connect': 'Conectar TMDB',
@@ -84,6 +116,14 @@ const es: Messages = {
   'footer.designed': 'Diseñado por',
 };
 const it: Messages = {
+  'tmdb.autoEpisodeImport': 'Importa automaticamente i voti mancanti degli episodi',
+  'tmdb.autoEpisodeHint':
+    'Completa i voti mancanti degli episodi visti nelle sincronizzazioni pianificate se l’importazione è consentita.',
+  'tmdb.episodeRatingSame': 'Questa valutazione è già presente su TMDB.',
+  'tmdb.episodeRatingConfirm':
+    'Inviare la valutazione dell’episodio a TMDB? Il voto passa da {before} a {next} su 10.',
+  'tmdb.episodeRatingSend': 'Invia a TMDB',
+  'tmdb.episodeRatingSent': 'Valutazione dell’episodio inviata a TMDB.',
   ...tmdbSyncMessages.it,
   'tmdb.intro': 'Collega il tuo account TMDB e sincronizza film e serie con Filmary.',
   'tmdb.connect': 'Collega TMDB',

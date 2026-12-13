@@ -155,6 +155,7 @@ export const tonightInput = z
       .optional(),
     /** Only titles included in one of the own active streaming subscriptions. */
     mine: z.enum(['true', 'false']).optional(),
+    mode: z.enum(['double', 'discover']).optional(),
   })
   .strict();
 export interface TonightPick {
@@ -171,6 +172,13 @@ export interface TonightResult {
   incomplete: boolean;
   /** True when the subscription filter was applied (the user has active subscriptions). */
   mine?: boolean;
+  program?: {
+    minutes: number;
+    breakMinutes: number;
+    connection: 'director' | 'genres';
+    director?: string;
+  };
+  discovery?: { director: string; historyIncomplete: boolean };
 }
 export const capsuleInput = z
   .object({

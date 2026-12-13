@@ -29,6 +29,7 @@ import {
   progressInput,
   removeWatchesInput,
   watchDetailsInput,
+  watchContext,
   watchPlaces,
   type WatchPlace,
   type WatchPrecision,
@@ -96,14 +97,19 @@ const eventSelect = (language: string) =>
  */
 function withDetails<T extends WatchEntry>(
   groups: T[],
-  rows: { id: string; place: string | null; note: string }[],
+  rows: { id: string; place: string | null; note: string; viewingContext: string | null }[],
 ): T[] {
   const byId = new Map(rows.map((row) => [row.id, row]));
   return groups.map((group) => {
     const own = group.ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
     const places = new Set(own.map((row) => row.place));
     const place = places.size === 1 ? ([...places][0] as WatchPlace | null) : null;
-    return { ...group, place, note: own.find((row) => row.note)?.note ?? '' };
+    return {
+      ...group,
+      place,
+      note: own.find((row) => row.note)?.note ?? '',
+      viewingContext: byId.get(group.id)?.viewingContext ?? null,
+    };
   });
 }
 function validId(id: string) {
@@ -674,7 +680,12 @@ export class TrackingService {
     }
     const { count } = await this.db.watchEvent.updateMany({
       where: { userId, id: { in: input.ids } },
-      data: { place: input.place, note: input.note, ...dated },
+      data: {
+        place: input.place,
+        note: input.note,
+        ...(input.viewingContext !== undefined ? { viewingContext: input.viewingContext } : {}),
+        ...dated,
+      },
     });
     if (count === 0) throw new NotFoundException('Sichtung nicht gefunden.');
   }
@@ -725,7 +736,7 @@ export class TrackingService {
         where: { userId, mediaId },
         orderBy: [{ watchedAt: 'desc' }, { id: 'asc' }],
         take: 400,
-        select: { ...eventSelect(language), place: true, note: true },
+        select: { ...eventSelect(language), place: true, note: true, viewingContext: true },
       }),
       this.db.watchEvent.count({ where: { userId, mediaId } }),
       userTimezone(this.db, userId),
@@ -764,6 +775,7 @@ export class TrackingService {
         page: z.coerce.number().int().min(1).max(10000).default(1),
         mediaId: z.uuid().optional(),
         place: z.enum(watchPlaces).optional(),
+        context: watchContext.optional(),
       })
       .safeParse(query);
     if (!input.success) throw new BadRequestException('Ungültige Filter.');
@@ -773,6 +785,7 @@ export class TrackingService {
       userId,
       ...(input.data.mediaId ? { mediaId: input.data.mediaId } : {}),
       ...(input.data.place ? { place: input.data.place } : {}),
+      ...(input.data.context ? { viewingContext: input.data.context } : {}),
     };
     const [events, total, timezone] = await Promise.all([
       this.db.watchEvent.findMany({
@@ -784,6 +797,7 @@ export class TrackingService {
           ...eventSelect(language),
           place: true,
           note: true,
+          viewingContext: true,
           media: { include: mediaInclude(language) },
         },
       }),

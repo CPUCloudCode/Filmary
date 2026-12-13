@@ -1,5 +1,10 @@
 /** Private viewing details: where something was watched and a short note. */
 const de = {
+  'wd.context': 'Sichtungskontext',
+  'wd.contextPlaceholder': 'Zum Beispiel allein, zu zweit oder Filmabend',
+  'wd.contextFilter': 'Nach diesem Sichtungskontext filtern',
+  'wd.contextClear': 'Kontextfilter entfernen ({context})',
+  'wd.contextEmpty': 'Keine Sichtungen für diese Filter gefunden.',
   'wd.place.CINEMA': 'Kino',
   'wd.place.HOME': 'Zuhause',
   'wd.place.FRIENDS': 'Bei Freund:innen',
@@ -22,6 +27,11 @@ const de = {
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
+  'wd.context': 'Viewing context',
+  'wd.contextPlaceholder': 'For example, solo, with a partner or movie night',
+  'wd.contextFilter': 'Filter by this viewing context',
+  'wd.contextClear': 'Clear context filter ({context})',
+  'wd.contextEmpty': 'No viewings match these filters.',
   'wd.place.CINEMA': 'Cinema',
   'wd.place.HOME': 'At home',
   'wd.place.FRIENDS': 'At friends’',
@@ -43,6 +53,11 @@ const en: Messages = {
   'wd.yearHint': 'Only viewings you added a place to.',
 };
 const fr: Messages = {
+  'wd.context': 'Contexte de visionnage',
+  'wd.contextPlaceholder': 'Par exemple, en solo, à deux ou soirée cinéma',
+  'wd.contextFilter': 'Filtrer par ce contexte',
+  'wd.contextClear': 'Effacer le filtre de contexte ({context})',
+  'wd.contextEmpty': 'Aucun visionnage ne correspond à ces filtres.',
   'wd.place.CINEMA': 'Cinéma',
   'wd.place.HOME': 'À la maison',
   'wd.place.FRIENDS': 'Chez des ami·es',
@@ -64,6 +79,11 @@ const fr: Messages = {
   'wd.yearHint': 'Uniquement les visionnages avec un lieu indiqué.',
 };
 const es: Messages = {
+  'wd.context': 'Contexto del visionado',
+  'wd.contextPlaceholder': 'Por ejemplo, a solas, en pareja o noche de cine',
+  'wd.contextFilter': 'Filtrar por este contexto',
+  'wd.contextClear': 'Quitar el filtro de contexto ({context})',
+  'wd.contextEmpty': 'No hay visionados que coincidan con estos filtros.',
   'wd.place.CINEMA': 'Cine',
   'wd.place.HOME': 'En casa',
   'wd.place.FRIENDS': 'Con amistades',
@@ -85,6 +105,11 @@ const es: Messages = {
   'wd.yearHint': 'Solo visionados a los que añadiste un lugar.',
 };
 const it: Messages = {
+  'wd.context': 'Contesto di visione',
+  'wd.contextPlaceholder': 'Per esempio, da solo, in coppia o serata cinema',
+  'wd.contextFilter': 'Filtra per questo contesto',
+  'wd.contextClear': 'Rimuovi il filtro del contesto ({context})',
+  'wd.contextEmpty': 'Nessuna visione corrisponde a questi filtri.',
   'wd.place.CINEMA': 'Cinema',
   'wd.place.HOME': 'A casa',
   'wd.place.FRIENDS': 'Da amici',

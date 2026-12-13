@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export * from './viewing-routes.js';
 export * from './books.js';
 export * from './refs.js';
 export * from './book-sources.js';
@@ -451,6 +452,17 @@ export const seasonRatingInput = episodeRatingInput;
 export const watchPlaces = ['CINEMA', 'HOME', 'FRIENDS', 'TRAVEL', 'EVENT'] as const;
 export type WatchPlace = (typeof watchPlaces)[number];
 export const WATCH_NOTE_MAX = 500;
+export const WATCH_CONTEXT_MAX = 60;
+export const watchContext = z
+  .string()
+  .transform((value) => value.normalize('NFC').trim().replace(/\s+/gu, ' '))
+  .pipe(
+    z
+      .string()
+      .min(1)
+      .max(WATCH_CONTEXT_MAX)
+      .regex(/^[^\p{Cc}]+$/u),
+  );
 /** How exact a viewing date is: a day, or only the month or year ("seen in 2021"). */
 export const watchPrecisions = ['DAY', 'MONTH', 'YEAR'] as const;
 export type WatchPrecision = (typeof watchPrecisions)[number];
@@ -464,6 +476,7 @@ export const watchDetailsInput = z
     ids: z.array(z.uuid()).min(1).max(1000),
     place: z.enum(watchPlaces).nullable(),
     note: z.string().trim().max(WATCH_NOTE_MAX),
+    viewingContext: watchContext.nullable().optional(),
     /** Optional new date; null = unknown (catch-up entry without date). Omitted = unchanged. */
     date: viewingDate.nullable().optional(),
   })
@@ -1334,6 +1347,8 @@ export interface WatchEntry {
   place?: WatchPlace | null;
   /** Own diary only: private note on this viewing. */
   note?: string;
+  /** Own diary only: optional private label for this viewing. */
+  viewingContext?: string | null;
 }
 /** Aired regular episodes of one season, in the order progress counts them. */
 export interface SeasonProgress {
