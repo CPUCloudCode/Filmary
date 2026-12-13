@@ -194,9 +194,10 @@
 }
 /*
  * When the bar does not fit (narrow window, longer words in some languages, guest buttons), the
- * shell sets data-fit 1 to 4 until it does: the search field narrows first, then becomes an
+ * shell sets data-fit 1 to 5 until it does: the search field narrows first, then becomes an
  * icon, then the register button, the profile link (avatar menu) and finally the calendar link
- * and theme switch give way. Signed-in people find language and theme in Settings.
+ * and theme switch give way, last the wordmark next to the logo. Signed-in people find
+ * language and theme in Settings.
  */
 .topnav-links,
 .topnav-actions > * {
@@ -238,10 +239,10 @@
   padding: 0;
   justify-content: center;
 }
-.topnav:is([data-fit='2'], [data-fit='3'], [data-fit='4']) .register-link {
+.topnav:is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5']) .register-link {
   display: none;
 }
-.topnav:is([data-fit='3'], [data-fit='4']) {
+.topnav:is([data-fit='3'], [data-fit='4'], [data-fit='5']) {
   .topnav-inner {
     gap: 12px;
   }
@@ -253,7 +254,7 @@
     display: none;
   }
 }
-.topnav[data-fit='4'] {
+.topnav:is([data-fit='4'], [data-fit='5']) {
   .topnav-link {
     padding: 0 5px;
   }
@@ -261,6 +262,9 @@
   .theme-button {
     display: none;
   }
+}
+.topnav[data-fit='5'] .logo-word {
+  display: none;
 }
 
 /*

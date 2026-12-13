@@ -488,7 +488,7 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, []);
   // Window width, language and sign-in state decide how much fits: the bar steps down (CSS
-  // `data-fit` 1 to 4) until nothing is cut off, instead of guessing with fixed breakpoints.
+  // `data-fit` 1 to 5) until nothing is cut off, instead of guessing with fixed breakpoints.
   const signedIn = Boolean(session.user);
   useEffect(() => {
     const header = bar.current;
@@ -499,7 +499,7 @@ export function Shell({ children }: { children: ReactNode }) {
     const overflows = (box: HTMLElement) => box.scrollWidth > box.clientWidth;
     const fit = () => {
       delete header.dataset.fit;
-      for (let level = 1; level <= 4 && (overflows(inner) || overflows(actions)); level++)
+      for (let level = 1; level <= 5 && (overflows(inner) || overflows(actions)); level++)
         header.dataset.fit = String(level);
     };
     fit();
