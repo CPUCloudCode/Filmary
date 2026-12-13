@@ -550,8 +550,11 @@ function ListEditor({
   const [presetApplied, setPresetApplied] = useState(false);
   const [pendingRewatch, setPendingRewatch] = useState(false);
   const [rewatches, setRewatches] = useState(0);
-  // New titles are public; profile and library privacy still restrict who sees them.
-  const [visibility, setVisibility] = useState<Visibility>('PUBLIC');
+  const [visibility, setVisibility] = useState<Visibility>();
+  const visibleChoice =
+    visibility ??
+    entry.data?.visibility ??
+    (session.user?.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC');
   const [criteria, setCriteria] = useState<TitleCriteria>({});
   const resolveScore = useCriteriaScore();
   const [listIds, setListIds] = useState<string[]>([]);
@@ -563,7 +566,6 @@ function ListEditor({
     const value = entry.data;
     setListIds(membership.data?.listIds ?? []);
     if (value) {
-      setVisibility(value.visibility);
       setStatus(value.status ?? '');
       setRating(value.rating);
       setFavorite(value.favorite);
@@ -1155,7 +1157,7 @@ function ListEditor({
               <span className="field-label">{t('editor.privacy')}</span>
               <VisibilityPicker
                 label={t('editor.privacy')}
-                value={visibility}
+                value={visibleChoice}
                 onChange={setVisibility}
                 disabled={busy}
               />

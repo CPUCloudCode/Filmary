@@ -281,16 +281,33 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
     const title = catalog.items[0];
     const details = await (await page.request.get('/api/catalog/' + title.id)).json();
     const entry = '/api/library/' + title.id;
-    const save = (visibility?: 'PRIVATE') =>
+    const save = (visibility?: 'PRIVATE' | 'PUBLIC') =>
       page.request.put(entry, {
         headers: transferHeaders,
         data: { status: 'PLANNING', ...(visibility ? { visibility } : {}) },
       });
-    // New titles are public (profile and library privacy still restrict them); missing keeps it.
-    expect(await (await save()).json()).toMatchObject({ visibility: 'PUBLIC' });
-    expect(await (await save('PRIVATE')).json()).toMatchObject({ visibility: 'PRIVATE' });
     expect(await (await save()).json()).toMatchObject({ visibility: 'PRIVATE' });
+    expect(await (await save('PUBLIC')).json()).toMatchObject({ visibility: 'PUBLIC' });
+    expect(await (await save()).json()).toMatchObject({ visibility: 'PUBLIC' });
     expect((await page.request.delete(entry, { headers: transferHeaders })).status()).toBe(204);
+    const setProfile = (visibility: 'PRIVATE' | 'PUBLIC') =>
+      page.request.patch('/api/me/preferences', {
+        headers: transferHeaders,
+        data: { visibility },
+      });
+    expect((await setProfile('PUBLIC')).ok()).toBe(true);
+    try {
+      const quickAdd = await page.request.patch(entry, {
+        headers: transferHeaders,
+        data: { status: 'PLANNING' },
+      });
+      expect(await quickAdd.json()).toMatchObject({ visibility: 'PUBLIC' });
+      expect(await (await save('PRIVATE')).json()).toMatchObject({ visibility: 'PRIVATE' });
+      expect(await (await save()).json()).toMatchObject({ visibility: 'PRIVATE' });
+    } finally {
+      expect((await setProfile('PRIVATE')).ok()).toBe(true);
+      expect((await page.request.delete(entry, { headers: transferHeaders })).status()).toBe(204);
+    }
     const importCsv =
       'Title,TMDB ID,Rating,Watched Date,Favorite,Notes,List,Review\n' +
       [
@@ -788,6 +805,12 @@ test(
     await page.getByRole('button', { name: 'Auf die Liste', exact: true }).click();
     const editor = page.locator('.editor[role="dialog"]');
     await expect(editor.locator('#editor-status')).toHaveText(/Noch kein Status/);
+    await expect(
+      editor.getByRole('radio', {
+        name: session.user.visibility === 'PRIVATE' ? 'Nur ich' : 'Öffentlich',
+        exact: true,
+      }),
+    ).toBeChecked();
     expect(
       await page.request.get('/api/library/' + media.id).then((response) => response.json()),
     ).toBeNull();

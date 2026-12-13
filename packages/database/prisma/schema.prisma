@@ -1126,8 +1126,8 @@ model UserMediaEntry {
   notes String @default("")
   /// Private own ratings by criteria (story, acting, …), 1–100 each; only the owner sees them.
   criteria Json @default("{}")
-  /// Own visibility of the title; profile and library privacy still restrict it (default public, like books).
-  visibility Visibility @default(PUBLIC)
+  /// New entries inherit a private profile's default via a trigger. Profile and library privacy still limit access.
+  visibility Visibility @default(dbgenerated())
   startedAt DateTime? @db.Date
   completedAt DateTime? @db.Date
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -2104,6 +2104,8 @@ model SupportTicket {
   priority String @default("NORMAL") @db.VarChar(8)
   version Int @default(0)
   requesterId String? @db.Uuid
+  /// Starts the retention period for private support tickets after account deletion.
+  requesterDeletedAt DateTime? @db.Timestamptz(3)
   assigneeId String? @db.Uuid
   targetKind String? @db.VarChar(24)
   targetId String? @db.Uuid
@@ -2118,7 +2120,9 @@ model SupportTicket {
   events SupportEvent[]
   replyMail SupportReplyMail?
   @@index([kind, status, updatedAt])
+  @@index([status, updatedAt])
   @@index([requesterId, updatedAt])
+  @@index([requesterDeletedAt])
   @@index([assigneeId, status])
   @@index([targetKind, targetId])
 }

@@ -61,7 +61,7 @@ Vermeide austauschbare SaaS-Kartenlandschaften, einen Netflix-artigen Streaming-
 - Vorhandene API-Endpunkte, Datenmodelle, Sitzungen und gespeicherte Daten erhalten. Primär in apps/web und packages/ui arbeiten.
 - Browserzugriffe bleiben Same-Origin über /api. Keine Datenbankzugriffe im Frontend und keine Zugangsdaten in Browser-Bundles, Screenshots, Logs oder Git.
 - OIDC, HttpOnly-Cookies, CSRF-/Origin-Prüfung und Rollenprüfung beibehalten. Der Browser erhält keine IdP-Admin-Zugänge.
-- Persönliche Einträge bleiben standardmäßig privat. Private Notizen nicht in öffentliche Karten/Profile übernehmen.
+- Profile starten privat. Neue Film- und Serieneinträge folgen bei einem privaten Profil dem privaten Standard, sonst starten sie öffentlich innerhalb der Profil- und Bibliotheksfreigaben. Private Notizen bleiben auf die eigene Ansicht beschränkt.
 - Reale TMDB-Daten verwenden; bestehende Fehler-/Leerzustände nicht durch statische Filmlisten ersetzen. Attribution berücksichtigen.
 - Kein Datenbank-Reset, keine Volume-Löschung und keine unnötigen Keycloak-Neustarts. Der Nutzer kann bereits angemeldet sein.
 - Kleine Änderungen brauchen nur gezieltes Rebuild des betroffenen Dienstes. Ein Docker-Neustart allein lädt keine Quellcodeänderungen in ein bereits gebautes Image.

@@ -45,6 +45,8 @@ Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die 
 
 Wenn „Filmary checks“ für den Release-Commit auf `main` grün ist, den Workflow „Publish Filmary images“ für `main` mit der Version und dem vollständigen Commit-SHA starten. Der Workflow prüft den SHA und den CI-Lauf und nutzt das Repository-Token für GHCR. Nach erfolgreichem Image-Push den Git-Tag auf genau diesen SHA setzen.
 
+Wenn GHCR einzelne Pakete beim Push mit `denied` abweist, in den Einstellungen des betroffenen Pakets unter „Manage Actions access“ die Schreibberechtigung für `CPUCloudCode/Filmary` prüfen. `packages: write` im Workflow gilt im Rahmen des Paket-Zugriffs. Das ist besonders wichtig für Pakete, die vor der Verknüpfung mit dem aktuellen Repository entstanden sind. Ein abgebrochener Lauf kann bereits einzelne Images veröffentlicht haben. Den nächsten vollständigen Lauf mit einer neuen Versionsnummer starten. [GitHub-Paketberechtigungen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+
 ```sh
 git tag -a v0.20.0-alpha.1 <geprüfter-commit-sha> -m "Filmary 0.20.0-alpha.1"
 git push origin v0.20.0-alpha.1

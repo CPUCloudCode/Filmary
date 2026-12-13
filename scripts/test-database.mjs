@@ -69,8 +69,22 @@ try {
   assert.equal(user.privacy.library, 'PRIVATE');
   assert.equal(user.quickAdd, false);
   const entry = await db.userMediaEntry.create({ data: { userId: user.id, mediaId: media.id } });
-  // Entries start public like books; the private profile and library still hide them.
-  assert.equal(entry.visibility, 'PUBLIC');
+  assert.equal(entry.visibility, 'PRIVATE');
+  const tvEntryKey = { userId: user.id, mediaId: tv.id };
+  const chosen = await db.userMediaEntry.create({
+    data: { ...tvEntryKey, visibility: 'FOLLOWERS' },
+  });
+  assert.equal(chosen.visibility, 'FOLLOWERS');
+  await db.userMediaEntry.delete({ where: { id: chosen.id } });
+  await db.user.update({ where: { id: user.id }, data: { visibility: 'PUBLIC' } });
+  const publicEntry = await db.userMediaEntry.create({ data: tvEntryKey });
+  assert.equal(publicEntry.visibility, 'PUBLIC');
+  assert.equal(
+    (await db.userMediaEntry.findUniqueOrThrow({ where: { id: entry.id } })).visibility,
+    'PRIVATE',
+  );
+  await db.userMediaEntry.delete({ where: { id: publicEntry.id } });
+  await db.user.update({ where: { id: user.id }, data: { visibility: 'PRIVATE' } });
   await assert.rejects(db.userMediaEntry.create({ data: { userId: user.id, mediaId: media.id } }));
   await assert.rejects(
     db.userMediaEntry.updateMany({ where: { userId: user.id }, data: { rating: 101 } }),
@@ -387,7 +401,7 @@ try {
   );
   assert.equal(await db.userMediaEntry.count({ where: { userId: user.id } }), 0);
   console.log(
-    'Database integration checks passed: private profile, public entry defaults, uniqueness, rating constraints, limited roles and cascades.',
+    'Database integration checks passed: private profiles, profile-based entry defaults, uniqueness, rating constraints, limited roles and cascades.',
   );
 } finally {
   await db.user.deleteMany({ where: { subject: fixture } });
