@@ -94,17 +94,28 @@ function RunPanel({
       <dl className="tmdb-summary">
         {(
           [
-            ['hardcover.count.imported', run.summary.imported],
-            ['hardcover.count.updated', run.summary.updated],
-            ['hardcover.count.pushed', run.summary.pushed],
-            ['tmdb.conflicts', run.summary.conflicts],
-            ['tmdb.removals', run.summary.removals],
-            ['tmdb.reviews', run.summary.reviews],
+            ['tmdb.count.imported', run.summary.imported, 'imported'],
+            ['tmdb.count.updated', run.summary.updated, 'updated'],
+            ['tmdb.count.pushed', run.summary.pushed, 'pushed'],
+            ['tmdb.conflicts', run.summary.conflicts, null],
+            ['tmdb.removals', run.summary.removals, null],
+            ['tmdb.reviews', run.summary.reviews, null],
           ] as const
-        ).map(([key, value]) => (
+        ).map(([key, value, split]) => (
           <div key={key}>
             <dt>{t(key)}</dt>
             <dd>{f.number(value)}</dd>
+            {split && value > 0 && run.summary.byType && (
+              <dd className="tmdb-split">
+                <span>
+                  {t('tmdb.count.movies', { count: f.number(run.summary.byType.MOVIE[split]) })}
+                </span>{' '}
+                ·{' '}
+                <span>
+                  {t('tmdb.count.shows', { count: f.number(run.summary.byType.TV[split]) })}
+                </span>
+              </dd>
+            )}
           </div>
         ))}
       </dl>

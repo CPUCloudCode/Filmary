@@ -9,7 +9,7 @@ import {
   type AccountState,
 } from './merge.js';
 import { digest, reviewFingerprint, type Plan } from './plan.js';
-import { emptySummary, type SyncContext } from './sync-context.js';
+import { countByType, emptySummary, type SyncContext } from './sync-context.js';
 
 /** Reject unstable, duplicated or incomplete pagination before deriving any absent values. */
 export async function readRemote(context: SyncContext) {
@@ -228,9 +228,9 @@ export async function prepareRun(context: SyncContext, username: string) {
         !entry &&
         fields.some((field) => plan.next[field] !== null && plan.next[field] !== false)
       )
-        summary.imported++;
-      else if (changed) summary.updated++;
-      if (Object.keys(plan.push).length) summary.pushed++;
+        countByType(summary, item.type, 'imported');
+      else if (changed) countByType(summary, item.type, 'updated');
+      if (Object.keys(plan.push).length) countByType(summary, item.type, 'pushed');
       if (plan.review) summary.reviews++;
       if (
         fields.some(

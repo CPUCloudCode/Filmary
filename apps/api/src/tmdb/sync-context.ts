@@ -24,4 +24,18 @@ export const emptySummary = (): TmdbSyncSummary => ({
   reviews: 0,
   removals: 0,
   unchanged: 0,
+  byType: {
+    MOVIE: { imported: 0, updated: 0, pushed: 0 },
+    TV: { imported: 0, updated: 0, pushed: 0 },
+  },
 });
+/** Counts a plan in the total and in its media type's split. */
+export const countByType = (
+  summary: TmdbSyncSummary,
+  type: string,
+  key: 'imported' | 'updated' | 'pushed',
+) => {
+  summary[key]++;
+  const split = summary.byType?.[type === 'TV' ? 'TV' : 'MOVIE'];
+  if (split) split[key]++;
+};

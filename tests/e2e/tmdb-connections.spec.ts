@@ -111,6 +111,10 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
             removals: 0,
             skipped: 0,
             unchanged: 57,
+            byType: {
+              MOVIE: { imported: 15, updated: 10, pushed: 640 },
+              TV: { imported: 5, updated: 0, pushed: 260 },
+            },
           },
           samples: [
             {
@@ -193,6 +197,11 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await section.getByRole('button', { name: 'Vorschau erstellen' }).click();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeVisible();
     expect(syncRequests).toBe(0);
+    const pushed = section.locator('.tmdb-summary > div').filter({ hasText: 'Zu TMDB' });
+    await expect(pushed).toContainText('900');
+    await expect(pushed.locator('.tmdb-split')).toHaveText('Filme 640 · Serien 260');
+    await expect(section.locator('.tmdb-summary')).not.toContainText('Hardcover');
+    await section.locator('.tmdb-run').screenshot({ path: 'test-results/tmdb-preview-split.png' });
     await section
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
       .click();

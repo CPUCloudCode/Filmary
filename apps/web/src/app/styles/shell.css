@@ -507,6 +507,15 @@
   font-size: 21px;
   font-weight: 700;
 }
+.tmdb-summary dd.tmdb-split {
+  order: -1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tmdb-split > span {
+  white-space: nowrap;
+}
 .tmdb-samples {
   margin: 12px 0;
 }
