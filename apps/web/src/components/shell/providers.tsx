@@ -1,7 +1,7 @@
 'use client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Locale, Session } from '@filmary/contracts';
+import { parseAppShell, type Locale, type Session } from '@filmary/contracts';
 import { I18nProvider } from '../../i18n';
 import { api } from '@filmary/ui/api';
 import { applyAccent } from '../../lib/accent';
@@ -48,6 +48,21 @@ export function Providers({ children, locale }: { children: ReactNode; locale: L
   useEffect(() => {
     // Installable app with an offline page; the worker caches no personal data (public/sw.js).
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    if (parseAppShell(navigator.userAgent)) {
+      // Native shells bring their own offline page. Android's WebView also sends worker
+      // fetches without the app's user agent, so pages would render as the website.
+      void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+        if (!registrations.length) return;
+        await Promise.all(registrations.map((registration) => registration.unregister()));
+        const keys = await caches.keys().catch(() => [] as string[]);
+        await Promise.all(
+          keys.filter((key) => key.startsWith('filmary-static-')).map((key) => caches.delete(key)),
+        );
+        // This page came through the worker; load it once more as the app.
+        if (!document.documentElement.dataset.shell) window.location.reload();
+      });
+      return;
+    }
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
   }, []);
   return (

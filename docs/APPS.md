@@ -31,6 +31,7 @@ Beide Hüllen hängen `FilmaryApp/<version> (<android|ios|windows|macos|linux>; 
 - keine Text-Auswahl, kein Tap-Highlight und kein Gummiband-Scrollen an der App-Chrome. Sprache und Theme stehen auf Telefonen nur in den Einstellungen.
 - Android-Zurück-Taste: schließt zuerst Dialoge und Menüs, geht dann zurück, auf den Haupt-Tabs wird die App minimiert.
 - Fremde Websites öffnen im System-Browser. `/download` leitet in der App auf „Über Filmary“ um.
+- kein Service Worker: Die Hüllen bringen ihre eigene Offline-Seite mit, und die Android-WebView schickt Fetches eines Service Workers ohne den App-User-Agent. Seiten kämen dann als Website zurück. Ein früher registrierter Worker wird in der App abgemeldet und die Seite einmal neu geladen.
 
 Die Web-App lädt kein natives SDK. `lib/native/bridge.ts` nutzt nur das, was die Hüllen injizieren (`window.Capacitor.Plugins`, `window.__TAURI__`), und verträgt fehlende Plugins. So funktionieren neue Web-Stände auch mit älteren Hüllen.
 
