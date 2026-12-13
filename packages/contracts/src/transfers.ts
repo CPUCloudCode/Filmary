@@ -196,11 +196,19 @@ export interface ImportPreviewRow {
  * Trakt account connection: an adjustable sync (history, ratings, watchlist, favourites) plus a
  * full import on request through the reviewable transfer pipeline (lists, reviews, dropped shows).
  */
+/** Trakt membership tier: VIP Executive Producer, VIP or a regular account. */
+export const traktTiers = ['VIP_EP', 'VIP', 'MEMBER'] as const;
+export type TraktTier = (typeof traktTiers)[number];
+export const traktBadgeInput = z.object({ showBadge: z.boolean() }).strict();
 export interface TraktConnectionInfo {
   /** False when TRAKT_CLIENT_ID is missing on this instance. */
   available: boolean;
   connected: boolean;
   username: string | null;
+  /** Tier of the connected account (null when not connected). */
+  tier: TraktTier | null;
+  /** The tier badge shows on the public profile. */
+  showBadge: boolean;
   lastImportAt: string | null;
   lastTransferId: string | null;
   settings: TraktSettings | null;

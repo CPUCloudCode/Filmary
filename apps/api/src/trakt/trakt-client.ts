@@ -278,7 +278,9 @@ export class TraktUserClient {
           : '';
     const username = typeof user.username === 'string' ? user.username : '';
     if (!id || !username) throw new Error('Trakt-Profil konnte nicht gelesen werden.');
-    return { id: id.slice(0, 64), username: username.slice(0, 100) };
+    // VIP Executive Producers are VIPs too; anything unclear counts as a regular account.
+    const tier = user.vip_ep === true ? 'VIP_EP' : user.vip === true ? 'VIP' : 'MEMBER';
+    return { id: id.slice(0, 64), username: username.slice(0, 100), tier } as const;
   }
 
   /** Everything the file import understands, in the shapes of the official Trakt export. */

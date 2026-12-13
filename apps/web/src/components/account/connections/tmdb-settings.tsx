@@ -4,7 +4,7 @@ import { SyncConflicts, type ConflictChoice } from './sync-conflicts';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ExternalLink, Loader2, RefreshCw, ScanEye, Square } from 'lucide-react';
+import { ArrowDownToLine, ExternalLink, Loader2, RefreshCw, ScanEye, X } from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
 import {
   tmdbSettingsInput,
@@ -19,7 +19,7 @@ import { useI18n, type MessageKey } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 import { useToast } from '../../shared/feedback/toast';
 import { useConfirm } from '../../shared/feedback/confirm';
-import { TmdbBadge } from '../../shared/media/tmdb-badge';
+import { TmdbBadge } from '../../shared/media/service-badge';
 import { Avatar } from '../../shared/media/media';
 import {
   ConnectionActions,
@@ -187,8 +187,8 @@ function RunPanel({
           </Button>
         )}
         {(active || run.status === 'PREVIEW') && (
-          <Button variant="ghost" disabled={busy} onClick={() => action('cancel')}>
-            <Square size={13} />
+          <Button variant="danger" disabled={busy} onClick={() => action('cancel')}>
+            <X size={15} aria-hidden="true" />
             {t('tmdb.cancel')}
           </Button>
         )}
@@ -421,6 +421,8 @@ export function TmdbSettingsSection() {
     );
   if (!info) return <div className="skeleton skeleton-block" />;
   const disabled = busy || info.syncing;
+  // A stopped sync or an expired preview leaves the card; the last result stays in the account row.
+  const run = info.run?.status === 'CANCELLED' ? null : info.run;
   const state =
     !info.available || info.needsReauth
       ? 'unavailable'
@@ -544,7 +546,8 @@ export function TmdbSettingsSection() {
                 {t('tmdb.preview')}
               </Button>
             </div>
-            {(info.needsReauth || (info.lastError && !info.run)) && (
+            {dirty && <p className="field-hint">{t('connections.saveFirst')}</p>}
+            {(info.needsReauth || (info.lastError && !run)) && (
               <div>
                 <p className="form-error" role="alert">
                   {info.lastError}
@@ -558,10 +561,10 @@ export function TmdbSettingsSection() {
                 </Button>
               </div>
             )}
-            {info.run && (
+            {run && (
               <RunPanel
-                key={info.run.id}
-                run={info.run}
+                key={run.id}
+                run={run}
                 busy={busy}
                 dirty={dirty}
                 needsReauth={info.needsReauth}

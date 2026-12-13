@@ -152,6 +152,7 @@ export class TraktService {
       const data = {
         traktUserId: me.id,
         username: me.username,
+        tier: me.tier,
         needsReauth: false,
         lastError: null,
         ...this.sealed(tokens),

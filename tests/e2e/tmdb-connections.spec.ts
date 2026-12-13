@@ -175,7 +175,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await expect(section.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
     expect(settings.ratingsDirection).toBe('EXPORT');
     expect(settings.showBadge).toBe(true);
-    await expect(section.locator('.tmdb-profile-badge')).toBeVisible();
+    await expect(section.locator('.service-badge.is-tmdb')).toBeVisible();
     await section
       .getByRole('switch', { name: 'Eigene öffentliche TMDB-Rezensionen importieren', exact: true })
       .click();
@@ -197,11 +197,11 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
       .click();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeEnabled();
-    await expect(section.locator('.tmdb-profile-badge')).toHaveCount(0);
+    await expect(section.locator('.service-badge.is-tmdb')).toHaveCount(0);
     await section
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
       .click();
-    await expect(section.locator('.tmdb-profile-badge')).toBeVisible();
+    await expect(section.locator('.service-badge.is-tmdb')).toBeVisible();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeEnabled();
     await section.getByText('Beispiele und Konflikte', { exact: true }).click();
     await expect(
@@ -225,9 +225,8 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     expect(syncRequests).toBe(1);
     await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeDisabled();
     await section.getByRole('button', { name: 'Abgleich beenden' }).click();
-    await expect(
-      section.getByText('Beendet oder Vorschau abgelaufen', { exact: true }),
-    ).toBeVisible();
+    // A stopped sync leaves the card; the settings are usable again.
+    await expect(section.locator('.tmdb-run')).toHaveCount(0);
     await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeEnabled();
     await user.page.setViewportSize({ width: 1440, height: 1000 });
     await user.page.evaluate(() => window.scrollTo(0, 0));

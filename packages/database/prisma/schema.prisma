@@ -667,6 +667,10 @@ model TraktConnection {
   /// Trakt user uuid; one Filmary account per Trakt account.
   traktUserId String @unique @db.VarChar(64)
   username String @db.VarChar(100)
+  /// Trakt membership from /users/settings: MEMBER, VIP or VIP_EP (refreshed on connect and sync).
+  tier String @default("MEMBER") @db.VarChar(8)
+  /// Opt-in Trakt badge on the public profile.
+  showBadge Boolean @default(false)
   accessToken String
   refreshToken String
   expiresAt DateTime @db.Timestamptz(3)

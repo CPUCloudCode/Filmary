@@ -572,6 +572,8 @@ export interface PublicProfile extends UserRef {
   hardcoverBadge: 'TEAM' | 'LIBRARIAN' | 'SUPPORTER' | 'READER' | null;
   /** Verified connection, shown only when its owner explicitly enables the badge. */
   tmdbBadge: boolean;
+  /** Tier of a connected Trakt account, shown only when its owner enables the badge. */
+  traktBadge: 'VIP_EP' | 'VIP' | 'MEMBER' | null;
   /** Joined during the closed alpha test or the open beta; kept for good. */
   earlyAccess: 'ALPHA' | 'BETA' | null;
   followers: number;

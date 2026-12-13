@@ -427,13 +427,6 @@
 .tmdb-card .hc-group {
   min-width: 0;
 }
-.tmdb-profile-badge {
-  gap: 6px;
-  border-color: rgb(1 180 228 / 0.3);
-}
-.tmdb-profile-badge img {
-  flex: none;
-}
 .tmdb-select-row {
   display: grid;
   gap: 8px;
@@ -464,10 +457,19 @@
   min-width: 0;
 }
 .tmdb-run {
+  display: grid;
+  gap: 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   padding: 18px;
   min-width: 0;
+}
+.tmdb-run > * {
+  margin: 0;
+}
+/* Actions sit apart from the counts and notes above them. */
+.tmdb-run > .button-row {
+  margin-top: 6px;
 }
 .tmdb-run-head {
   display: flex;

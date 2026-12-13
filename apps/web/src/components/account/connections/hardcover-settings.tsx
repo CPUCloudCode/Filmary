@@ -60,13 +60,14 @@ export function HardcoverLogo({ size = 16 }: { size?: number }) {
  * Hardcover chip next to a name (profile, settings). Every connected account is at least a
  * "Hardcover reader"; librarians, supporters and the Hardcover team get their own label.
  */
-export function HardcoverBadge({ badge }: { badge: Badge | null }) {
+export function HardcoverBadge({ badge, plain }: { badge: Badge | null; plain?: boolean }) {
   const { t } = useI18n();
   if (!badge) return null;
+  const tip = t(('hardcover.tierHint.' + badge) as MessageKey);
   return (
     <span
       className={'chip hardcover-badge is-' + badge.toLowerCase()}
-      title={t(('hardcover.tierHint.' + badge) as MessageKey)}
+      {...(plain ? {} : { tabIndex: 0, 'data-tip': tip, 'aria-description': tip })}
     >
       <HardcoverLogo size={13} />
       {t(('hardcover.tier.' + badge) as MessageKey)}
@@ -427,7 +428,7 @@ export function HardcoverSettingsSection() {
                     <ul className="hc-tiers" aria-label={t('hardcover.tiersTitle')}>
                       {tiers.map((tier) => (
                         <li key={tier} className={tier === info.badge ? 'is-current' : undefined}>
-                          <HardcoverBadge badge={tier} />
+                          <HardcoverBadge badge={tier} plain />
                           <span className="muted small">
                             {t(('hardcover.tierHint.' + tier) as MessageKey)}
                           </span>

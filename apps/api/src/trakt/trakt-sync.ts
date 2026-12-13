@@ -165,6 +165,8 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       available: this.trakt.configured,
       connected: !!row,
       username: row?.username ?? null,
+      tier: row ? (row.tier as TraktConnectionInfo['tier']) : null,
+      showBadge: row?.showBadge ?? false,
       lastImportAt: row?.lastImportAt?.toISOString() ?? null,
       lastTransferId: row?.lastTransferId ?? null,
       settings,
@@ -201,6 +203,15 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
   }
   private async busy(userId: string) {
     return !!(await this.db.traktSyncRun.count({ where: { userId, status: { in: BUSY_RUNS } } }));
+  }
+  /** The profile badge is not a sync rule: it never touches a prepared preview. */
+  async badge(userId: string, showBadge: boolean) {
+    const { count } = await this.db.traktConnection.updateMany({
+      where: { userId },
+      data: { showBadge },
+    });
+    if (!count) throw new NotFoundException('Kein Trakt-Konto verbunden.');
+    return this.info(userId);
   }
   async settings(userId: string, input: TraktSettings) {
     const lock = await this.lock(userId);
@@ -502,6 +513,13 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         assertActive,
       };
       if (run.status === 'PREPARING') {
+        // VIP can run out or start; every prepared run refreshes the tier for the badge.
+        const me = await context.client.me().catch(() => null);
+        if (me)
+          await this.db.traktConnection.updateMany({
+            where: { userId: run.userId, traktUserId: me.id },
+            data: { tier: me.tier },
+          });
         if (
           run.automatic &&
           context.settings.importEpisodeRatings &&

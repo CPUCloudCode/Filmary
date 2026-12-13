@@ -427,7 +427,13 @@ describe('Trakt account connection', () => {
       });
     }) as typeof fetch;
     const client = new TraktUserClient('client', 'token', fetcher);
-    expect(await client.me()).toEqual({ id: 'u-1', username: 'Sam' });
+    expect(await client.me()).toEqual({ id: 'u-1', username: 'Sam', tier: 'MEMBER' });
+    // VIP Executive Producers are VIPs too; the higher tier wins.
+    const vip = new TraktUserClient('client', 'token', (async () =>
+      Response.json({
+        user: { username: 'Vee', vip: true, vip_ep: true, ids: { uuid: 'u-2' } },
+      })) as unknown as typeof fetch);
+    expect((await vip.me()).tier).toBe('VIP_EP');
     const snapshot = await client.snapshot();
     expect(calls).toContain('/sync/history?page=2&limit=1000');
     const history = snapshot.history as Record<string, unknown>[];

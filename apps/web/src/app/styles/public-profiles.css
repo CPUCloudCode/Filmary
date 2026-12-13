@@ -830,6 +830,65 @@
   transform: translate(var(--tip-x, 0px), 0);
   transition-delay: 0s;
 }
+/* Connected TMDB or Trakt account: the service logo, the explanation in the shared tip layer. */
+.service-badge {
+  --service: #01b4e4;
+  --service-text: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--service) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--service) 8%, var(--surface));
+  color: var(--service-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Trakt purple for the name; lighter in the dark theme so the small text stays readable. */
+.service-badge.is-trakt {
+  --service: #9f42c6;
+  --service-text: #7a2aa0;
+  padding-left: 4px;
+}
+:root[data-theme='dark'] .service-badge.is-trakt {
+  --service-text: #cf9bea;
+}
+.service-badge img {
+  flex: none;
+  display: block;
+}
+button.service-badge {
+  cursor: default;
+}
+:is(button.service-badge, .private-tag, .hardcover-badge, .sp-staff-badge)[data-tip]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The handle copies itself: a pointer and a quiet hover say so before the tip does. */
+.profile-handle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.profile-handle:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.profile-handle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
   .early-badge-tip {
     transition: none;
