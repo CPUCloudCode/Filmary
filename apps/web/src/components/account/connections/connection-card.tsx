@@ -1,8 +1,18 @@
 'use client';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronDown } from 'lucide-react';
-import { Select } from '@filmary/ui';
+import {
+  ArrowDownToLine,
+  ArrowLeftRight,
+  ArrowUpFromLine,
+  CalendarClock,
+  ChevronDown,
+  CirclePause,
+  Hand,
+  Unlink,
+  type LucideIcon,
+} from 'lucide-react';
+import { Button, Select } from '@filmary/ui';
 import { syncIntervals, type SyncInterval } from '@filmary/contracts';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';
@@ -143,37 +153,148 @@ export function Toggle({
   );
 }
 
+/** Radio group rendered as selectable cards with an icon and a short explanation. */
+export function OptionCards<T extends string>({
+  name,
+  legend,
+  value,
+  options,
+  onChange,
+  disabled,
+  children,
+}: {
+  name: string;
+  legend: string;
+  value: T;
+  options: { value: T; icon: LucideIcon; title: string; hint?: string }[];
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <fieldset className="hc-group" disabled={disabled}>
+      <legend>{legend}</legend>
+      <div className={'hc-options is-' + options.length}>
+        {options.map((option) => {
+          const Icon = option.icon;
+          return (
+            <label
+              key={option.value}
+              className={'hc-option' + (value === option.value ? ' is-active' : '')}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.value}
+                checked={value === option.value}
+                onChange={() => onChange(option.value)}
+              />
+              <span className="hc-option-icon" aria-hidden="true">
+                <Icon size={17} />
+              </span>
+              <span className="hc-option-text">
+                <strong>{option.title}</strong>
+                {option.hint && <small>{option.hint}</small>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {children}
+    </fieldset>
+  );
+}
+
+const syncModes = ['IMPORT', 'EXPORT', 'TWO_WAY', 'OFF'] as const;
+type SyncMode = (typeof syncModes)[number];
+const modeIcon = {
+  IMPORT: ArrowDownToLine,
+  EXPORT: ArrowUpFromLine,
+  TWO_WAY: ArrowLeftRight,
+  OFF: CirclePause,
+} as const;
+
+/** Sync direction of a connection as option cards (same layout for every provider). */
+export function ModeCards({
+  name,
+  value,
+  onChange,
+  title,
+  hint,
+  disabled,
+  children,
+}: {
+  name: string;
+  value: SyncMode;
+  onChange(value: SyncMode): void;
+  title(mode: SyncMode): string;
+  hint(mode: SyncMode): string;
+  disabled?: boolean;
+  children?: ReactNode;
+}) {
+  const { t } = useI18n();
+  return (
+    <OptionCards
+      name={name}
+      legend={t('hardcover.mode')}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+      options={syncModes.map((mode) => ({
+        value: mode,
+        icon: modeIcon[mode],
+        title: title(mode),
+        hint: hint(mode),
+      }))}
+    >
+      {children}
+    </OptionCards>
+  );
+}
+
 /** Schedule of a connection: by hand, or automatically every 1–24 hours. */
 export function ScheduleFields({
+  name,
   schedule,
   interval,
   onSchedule,
   onInterval,
+  manualHint,
   hint,
+  disabled,
 }: {
+  name: string;
   schedule: 'MANUAL' | 'AUTO';
   interval: SyncInterval;
   onSchedule(value: 'MANUAL' | 'AUTO'): void;
   onInterval(value: SyncInterval): void;
+  manualHint: string;
   hint?: string;
+  disabled?: boolean;
 }) {
   const { t } = useI18n();
   return (
-    <>
-      <div className="tmdb-select-row">
-        <span className="field-label">{t('hardcover.schedule')}</span>
-        <Select
-          label={t('hardcover.schedule')}
-          value={schedule}
-          onValueChange={(value) => onSchedule(value as 'MANUAL' | 'AUTO')}
-        >
-          {(['MANUAL', 'AUTO'] as const).map((value) => (
-            <option key={value} value={value}>
-              {t(('hardcover.schedule.' + value) as MessageKey)}
-            </option>
-          ))}
-        </Select>
-      </div>
+    <OptionCards
+      name={name}
+      legend={t('hardcover.schedule')}
+      value={schedule}
+      disabled={disabled}
+      onChange={onSchedule}
+      options={[
+        {
+          value: 'AUTO',
+          icon: CalendarClock,
+          title: t('hardcover.schedule.AUTO'),
+          hint: t('hardcover.scheduleHint.AUTO'),
+        },
+        {
+          value: 'MANUAL',
+          icon: Hand,
+          title: t('hardcover.schedule.MANUAL'),
+          hint: manualHint,
+        },
+      ]}
+    >
       {schedule === 'AUTO' && (
         <div className="tmdb-select-row">
           <span className="field-label">{t('connections.interval')}</span>
@@ -191,6 +312,80 @@ export function ScheduleFields({
         </div>
       )}
       {hint && <p className="field-hint">{hint}</p>}
-    </>
+    </OptionCards>
+  );
+}
+
+/**
+ * One kind of data in "What is synced": the switch, and while it is on, its own direction
+ * (indented inside the same card).
+ */
+export function SyncKind<T extends string>({
+  label,
+  hint,
+  checked,
+  onChange,
+  direction,
+  directions,
+  onDirection,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange(value: boolean): void;
+  direction: T;
+  directions: { value: T; label: string }[];
+  onDirection(value: T): void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className={'tmdb-field' + (checked ? ' is-on' : '')}>
+      <Toggle label={label} hint={hint} checked={checked} onChange={onChange} />
+      {checked && (
+        <div className="tmdb-direction">
+          <Select
+            label={t('tmdb.directionLabel', { field: label })}
+            value={direction}
+            onValueChange={(value) => onDirection(value as T)}
+          >
+            {directions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Save row of a connection form: disconnect (always red), unsaved note, save. */
+export function ConnectionActions({
+  disconnectLabel,
+  onDisconnect,
+  dirty,
+  disabled,
+  busy,
+}: {
+  disconnectLabel: string;
+  onDisconnect(): void;
+  dirty: boolean;
+  disabled: boolean;
+  busy?: ReactNode;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="hc-actions">
+      <Button variant="danger" disabled={disabled} onClick={onDisconnect}>
+        <Unlink size={15} aria-hidden="true" />
+        {disconnectLabel}
+      </Button>
+      <span className="muted small">{dirty ? t('hardcover.unsaved') : ''}</span>
+      <Button type="submit" disabled={disabled || !dirty}>
+        {busy}
+        {t('common.save')}
+      </Button>
+    </div>
   );
 }

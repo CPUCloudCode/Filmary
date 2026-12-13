@@ -5,15 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowDownToLine,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  ScanEye,
-  Square,
-  Unlink,
-} from 'lucide-react';
+import { ArrowDownToLine, ExternalLink, Loader2, RefreshCw, ScanEye, Square } from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
 import {
   traktSettingsInput,
@@ -28,9 +20,13 @@ import { useSession } from '../../shell/providers';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';
 import { useConfirm } from '../../shared/feedback/confirm';
+import { Avatar } from '../../shared/media/media';
 import {
+  ConnectionActions,
   ConnectionHead,
+  ModeCards,
   ScheduleFields,
+  SyncKind,
   Toggle,
   useCardCollapse,
   useConnectionResult,
@@ -58,6 +54,7 @@ const kinds = [
   ['syncWatchlist', 'watchlistDirection', 'traktsync.watchlist', null],
   ['syncFavorites', 'favoritesDirection', 'traktsync.favorites', null],
 ] as const;
+const directions = ['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'] as const;
 
 function RunPanel({
   run,
@@ -430,6 +427,7 @@ export function TraktSettingsSection() {
         ) : (
           <>
             <div className="hc-account">
+              <Avatar name={info.username ?? 'Trakt'} size="md" />
               <div className="hc-account-main">
                 <p className="hc-account-name">
                   <a
@@ -503,36 +501,45 @@ export function TraktSettingsSection() {
                   void action('save');
                 }}
               >
-                <fieldset className="hc-group" disabled={disabled}>
-                  <legend>{t('hardcover.mode')}</legend>
-                  {select(
-                    'mode',
-                    t('hardcover.mode'),
-                    ['IMPORT', 'EXPORT', 'TWO_WAY', 'OFF'],
-                    'traktsync.mode.',
-                  )}
+                <ModeCards
+                  name="trakt-mode"
+                  value={draft.mode}
+                  disabled={disabled}
+                  onChange={(mode) => set('mode', mode)}
+                  title={(mode) => t(('traktsync.mode.' + mode) as MessageKey)}
+                  hint={(mode) =>
+                    t(('connections.modeHint.' + mode) as MessageKey, { name: 'Trakt' })
+                  }
+                >
                   <p className="field-hint">{t('traktsync.modeHint')}</p>
-                </fieldset>
+                </ModeCards>
+                <ScheduleFields
+                  name="trakt-schedule"
+                  schedule={draft.schedule}
+                  interval={draft.intervalHours}
+                  disabled={disabled || off}
+                  onSchedule={(value) => set('schedule', value)}
+                  onInterval={(value) => set('intervalHours', value)}
+                  manualHint={t('connections.scheduleHint.MANUAL')}
+                  hint={t('traktsync.scheduleHint')}
+                />
                 <fieldset className="hc-group" disabled={disabled || off}>
                   <legend>{t('hardcover.what')}</legend>
                   <div className="tmdb-fields">
                     {kinds.map(([enabled, dir, label, hint]) => (
-                      <div className="tmdb-field" key={enabled}>
-                        <Toggle
-                          label={t(label)}
-                          hint={hint ? t(hint) : undefined}
-                          checked={draft[enabled]}
-                          onChange={(value) => set(enabled, value)}
-                        />
-                        <fieldset disabled={!draft[enabled]} className="tmdb-direction">
-                          {select(
-                            dir,
-                            t('tmdb.directionLabel', { field: t(label) }),
-                            ['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'],
-                            'traktsync.direction.',
-                          )}
-                        </fieldset>
-                      </div>
+                      <SyncKind
+                        key={enabled}
+                        label={t(label)}
+                        hint={hint ? t(hint) : undefined}
+                        checked={draft[enabled]}
+                        onChange={(value) => set(enabled, value)}
+                        direction={draft[dir]}
+                        onDirection={(value) => set(dir, value)}
+                        directions={directions.map((value) => ({
+                          value,
+                          label: t(('traktsync.direction.' + value) as MessageKey),
+                        }))}
+                      />
                     ))}
                   </div>
                 </fieldset>
@@ -566,30 +573,12 @@ export function TraktSettingsSection() {
                     />
                   </div>
                 </fieldset>
-                <fieldset className="hc-group" disabled={disabled || off}>
-                  <legend>{t('hardcover.schedule')}</legend>
-                  <ScheduleFields
-                    schedule={draft.schedule}
-                    interval={draft.intervalHours}
-                    onSchedule={(value) => set('schedule', value)}
-                    onInterval={(value) => set('intervalHours', value)}
-                    hint={t('traktsync.scheduleHint')}
-                  />
-                </fieldset>
-                <div className="hc-actions">
-                  <Button
-                    variant="ghost"
-                    disabled={disabled}
-                    onClick={() => void action('disconnect')}
-                  >
-                    <Unlink size={15} aria-hidden="true" />
-                    {t('traktc.disconnect')}
-                  </Button>
-                  <span className="muted small">{dirty ? t('hardcover.unsaved') : ''}</span>
-                  <Button type="submit" disabled={disabled || !dirty}>
-                    {t('common.save')}
-                  </Button>
-                </div>
+                <ConnectionActions
+                  disconnectLabel={t('traktc.disconnect')}
+                  onDisconnect={() => void action('disconnect')}
+                  dirty={dirty}
+                  disabled={disabled}
+                />
               </form>
             )}
             <section className="tmdb-overview" aria-labelledby="trakt-more-title">

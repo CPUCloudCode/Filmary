@@ -458,9 +458,9 @@
   border: 0;
   background: transparent;
 }
+/* The direction sits inside the card, aligned with the switch text above it. */
 .tmdb-direction {
-  border: 0;
-  padding: 0 16px 4px;
+  padding: 0 16px 14px;
   min-width: 0;
 }
 .tmdb-run {
@@ -549,9 +549,6 @@
   .hc-head.is-collapsible .hc-head-text {
     grid-column: 1 / -1;
     grid-row: 2;
-  }
-  .tmdb-card .hc-account-main {
-    flex-basis: 100%;
   }
   .tmdb-card .hc-actions {
     flex-wrap: wrap;

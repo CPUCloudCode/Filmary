@@ -4,15 +4,7 @@ import { SyncConflicts, type ConflictChoice } from './sync-conflicts';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowDownToLine,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  Unlink,
-  ScanEye,
-  Square,
-} from 'lucide-react';
+import { ArrowDownToLine, ExternalLink, Loader2, RefreshCw, ScanEye, Square } from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
 import {
   tmdbSettingsInput,
@@ -28,9 +20,13 @@ import { useSession } from '../../shell/providers';
 import { useToast } from '../../shared/feedback/toast';
 import { useConfirm } from '../../shared/feedback/confirm';
 import { TmdbBadge } from '../../shared/media/tmdb-badge';
+import { Avatar } from '../../shared/media/media';
 import {
+  ConnectionActions,
   ConnectionHead,
+  ModeCards,
   ScheduleFields,
+  SyncKind,
   Toggle,
   useCardCollapse,
   useConnectionResult,
@@ -508,6 +504,7 @@ export function TmdbSettingsSection() {
         ) : (
           <>
             <div className="hc-account">
+              <Avatar name={info.username ?? 'TMDB'} size="md" />
               <div className="hc-account-main">
                 <p className="hc-account-name">
                   <a
@@ -520,14 +517,19 @@ export function TmdbSettingsSection() {
                   <TmdbBadge visible={!!draft?.showBadge && !info.needsReauth} />
                 </p>
                 <p className="muted small">
-                  {info.lastSyncAt
-                    ? t('hardcover.lastSync', {
-                        date: f.relative(info.lastSyncAt),
-                        status: t(
-                          ('hardcover.status.' + (info.lastSyncStatus ?? 'OK')) as MessageKey,
-                        ),
-                      })
-                    : t('hardcover.neverSynced')}
+                  {info.syncing
+                    ? t('hardcover.syncing')
+                    : info.lastSyncAt
+                      ? t('hardcover.lastSync', {
+                          date: f.relative(info.lastSyncAt),
+                          status: t(
+                            ('hardcover.status.' + (info.lastSyncStatus ?? 'OK')) as MessageKey,
+                          ),
+                        })
+                      : t('hardcover.neverSynced')}
+                  {info.nextSyncAt && !info.syncing && draft?.mode !== 'OFF' && (
+                    <> · {t('hardcover.nextSync', { date: f.dateTime(info.nextSyncAt) ?? '' })}</>
+                  )}
                 </p>
               </div>
               <Button
@@ -575,25 +577,32 @@ export function TmdbSettingsSection() {
                   void action('save');
                 }}
               >
-                <fieldset className="hc-group" disabled={disabled}>
-                  <legend>{t('hardcover.mode')}</legend>
-                  <div className="tmdb-select-row">
-                    <Select
-                      label={t('hardcover.mode')}
-                      value={draft.mode}
-                      onValueChange={(value) => set('mode', value as TmdbSettings['mode'])}
-                    >
-                      {(['IMPORT', 'EXPORT', 'TWO_WAY', 'OFF'] as const).map((mode) => (
-                        <option key={mode} value={mode}>
-                          {mode === 'EXPORT'
-                            ? t('tmdb.export')
-                            : t(('hardcover.mode.' + mode) as MessageKey)}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
+                <ModeCards
+                  name="tmdb-mode"
+                  value={draft.mode}
+                  disabled={disabled}
+                  onChange={(mode) => set('mode', mode)}
+                  title={(mode) =>
+                    mode === 'EXPORT'
+                      ? t('tmdb.export')
+                      : t(('hardcover.mode.' + mode) as MessageKey)
+                  }
+                  hint={(mode) =>
+                    t(('connections.modeHint.' + mode) as MessageKey, { name: 'TMDB' })
+                  }
+                >
                   <p className="field-hint">{t('tmdb.twoWayHint')}</p>
-                </fieldset>
+                </ModeCards>
+                <ScheduleFields
+                  name="tmdb-schedule"
+                  schedule={draft.schedule}
+                  interval={draft.intervalHours}
+                  disabled={disabled || draft.mode === 'OFF'}
+                  onSchedule={(value) => set('schedule', value)}
+                  onInterval={(value) => set('intervalHours', value)}
+                  manualHint={t('connections.scheduleHint.MANUAL')}
+                  hint={t('tmdb.scheduleHint')}
+                />
                 <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
                   <legend>{t('hardcover.what')}</legend>
                   <div className="tmdb-fields">
@@ -604,26 +613,25 @@ export function TmdbSettingsSection() {
                         ['syncWatchlist', 'watchlistDirection', 'tmdb.watchlist'],
                       ] as const
                     ).map(([enabled, dir, label]) => (
-                      <div className="tmdb-field" key={enabled}>
-                        <Toggle
-                          label={t(label)}
-                          checked={draft[enabled]}
-                          onChange={(value) => set(enabled, value)}
-                        />
-                        <fieldset disabled={!draft[enabled]} className="tmdb-direction">
-                          {select(
-                            dir,
-                            t('tmdb.directionLabel', { field: t(label) }),
-                            ['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'],
-                            'tmdb.direction.',
-                          )}
-                        </fieldset>
-                      </div>
+                      <SyncKind
+                        key={enabled}
+                        label={t(label)}
+                        checked={draft[enabled]}
+                        onChange={(value) => set(enabled, value)}
+                        direction={draft[dir]}
+                        onDirection={(value) => set(dir, value)}
+                        directions={(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'] as const).map(
+                          (value) => ({
+                            value,
+                            label: t(('tmdb.direction.' + value) as MessageKey),
+                          }),
+                        )}
+                      />
                     ))}
                   </div>
                 </fieldset>
                 <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
-                  <legend>{t('tmdb.initial')}</legend>
+                  <legend>{t('traktsync.rules')}</legend>
                   {select(
                     'initialPolicy',
                     t('tmdb.initial'),
@@ -698,16 +706,6 @@ export function TmdbSettingsSection() {
                     </>
                   )}
                 </fieldset>
-                <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
-                  <legend>{t('hardcover.schedule')}</legend>
-                  <ScheduleFields
-                    schedule={draft.schedule}
-                    interval={draft.intervalHours}
-                    onSchedule={(value) => set('schedule', value)}
-                    onInterval={(value) => set('intervalHours', value)}
-                    hint={t('tmdb.scheduleHint')}
-                  />
-                </fieldset>
                 <fieldset className="hc-group" disabled={busy}>
                   <legend>{t('hardcover.badgeTitle')}</legend>
                   <div className="hc-switches">
@@ -721,20 +719,12 @@ export function TmdbSettingsSection() {
                 </fieldset>
                 <p className="field-hint">{t('tmdb.details')}</p>
                 <p className="field-hint">{t('tmdb.statusHint')}</p>
-                <div className="hc-actions">
-                  <Button
-                    variant="ghost"
-                    disabled={disabled}
-                    onClick={() => void action('disconnect')}
-                  >
-                    <Unlink size={15} />
-                    {t('tmdb.disconnect')}
-                  </Button>
-                  <span className="muted small">{dirty ? t('hardcover.unsaved') : ''}</span>
-                  <Button type="submit" disabled={disabled || !dirty}>
-                    {t('common.save')}
-                  </Button>
-                </div>
+                <ConnectionActions
+                  disconnectLabel={t('tmdb.disconnect')}
+                  onDisconnect={() => void action('disconnect')}
+                  dirty={dirty}
+                  disabled={disabled}
+                />
               </form>
             )}
           </>

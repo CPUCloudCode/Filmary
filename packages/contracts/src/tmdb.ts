@@ -44,6 +44,8 @@ export interface TmdbConnectionInfo {
   lastSyncStatus: string | null;
   lastSyncSummary: TmdbSyncSummary | null;
   lastError: string | null;
+  /** Earliest automatic sync (only with schedule AUTO after a completed first sync). */
+  nextSyncAt: string | null;
   needsReauth: boolean;
   run: TmdbRunInfo | null;
 }

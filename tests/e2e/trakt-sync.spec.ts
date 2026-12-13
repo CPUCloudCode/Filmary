@@ -142,8 +142,8 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
       .click();
     await expect(card.getByRole('button', { name: 'Vorschau erstellen' })).toBeDisabled();
     await card.getByRole('switch', { name: 'Favoriten', exact: true }).click();
-    await card.getByRole('button', { name: 'Zeitpunkt', exact: true }).click();
-    await user.page.getByRole('menuitemradio', { name: 'Automatisch', exact: true }).click();
+    await card.getByText('Automatisch', { exact: true }).click();
+    await expect(card.getByRole('radio', { name: /^Automatisch/ })).toBeChecked();
     await card.getByRole('button', { name: 'Abstand', exact: true }).click();
     await user.page.getByRole('menuitemradio', { name: 'Alle 12 Stunden', exact: true }).click();
     await card.getByRole('button', { name: 'Speichern', exact: true }).click();
