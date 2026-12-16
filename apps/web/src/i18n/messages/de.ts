@@ -48,6 +48,7 @@ import { transferMessages } from './transfers';
 import { watchDateMessages } from './watch-date';
 import { traktConnectionMessages } from './trakt-connection';
 import { traktSyncMessages } from './trakt-sync';
+import { serviceBadgeMessages } from './service-badges';
 import { dataResetMessages } from './data-reset';
 import { reviewMessages } from './reviews';
 import { timeZoneMessages } from './timezones';
@@ -152,6 +153,7 @@ export const de = {
   ...watchDateMessages.de,
   ...traktConnectionMessages.de,
   ...traktSyncMessages.de,
+  ...serviceBadgeMessages.de,
   ...dataResetMessages.de,
   ...timeZoneMessages.de,
   ...reviewMessages.de,

@@ -111,6 +111,10 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
             removals: 0,
             skipped: 0,
             unchanged: 57,
+            byType: {
+              MOVIE: { imported: 15, updated: 10, pushed: 640 },
+              TV: { imported: 5, updated: 0, pushed: 260 },
+            },
           },
           samples: [
             {
@@ -175,7 +179,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await expect(section.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
     expect(settings.ratingsDirection).toBe('EXPORT');
     expect(settings.showBadge).toBe(true);
-    await expect(section.locator('.tmdb-profile-badge')).toBeVisible();
+    await expect(section.locator('.service-badge.is-tmdb')).toBeVisible();
     await section
       .getByRole('switch', { name: 'Eigene öffentliche TMDB-Rezensionen importieren', exact: true })
       .click();
@@ -193,15 +197,23 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await section.getByRole('button', { name: 'Vorschau erstellen' }).click();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeVisible();
     expect(syncRequests).toBe(0);
+    const pushed = section.locator('.tmdb-summary > div').filter({ hasText: 'Zu TMDB' });
+    await expect(pushed).toContainText('900');
+    await expect(pushed.locator('.tmdb-split')).toHaveText('Filme 640 · Serien 260');
+    await expect(section.locator('.tmdb-summary')).not.toContainText('Hardcover');
+    await expect(
+      section.getByText(/^57 Titel ohne Änderung\. Unverändert bleiben Titel.*Gesehen-Status/),
+    ).toBeVisible();
+    await section.locator('.tmdb-run').screenshot({ path: 'test-results/tmdb-preview-split.png' });
     await section
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
       .click();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeEnabled();
-    await expect(section.locator('.tmdb-profile-badge')).toHaveCount(0);
+    await expect(section.locator('.service-badge.is-tmdb')).toHaveCount(0);
     await section
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
       .click();
-    await expect(section.locator('.tmdb-profile-badge')).toBeVisible();
+    await expect(section.locator('.service-badge.is-tmdb')).toBeVisible();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeEnabled();
     await section.getByText('Beispiele und Konflikte', { exact: true }).click();
     await expect(
@@ -225,9 +237,8 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     expect(syncRequests).toBe(1);
     await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeDisabled();
     await section.getByRole('button', { name: 'Abgleich beenden' }).click();
-    await expect(
-      section.getByText('Beendet oder Vorschau abgelaufen', { exact: true }),
-    ).toBeVisible();
+    // A stopped sync leaves the card; the settings are usable again.
+    await expect(section.locator('.tmdb-run')).toHaveCount(0);
     await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeEnabled();
     await user.page.setViewportSize({ width: 1440, height: 1000 });
     await user.page.evaluate(() => window.scrollTo(0, 0));

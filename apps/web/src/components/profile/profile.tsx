@@ -74,7 +74,7 @@ import { CompareTab } from './compare';
 import { PlaceBadge, PlaceFilter, WatchDetailsButton } from '../library/editor/watch-details';
 import { HardcoverBadge } from '../account/connections/hardcover-settings';
 import { EarlyAccessBadge } from '../account/early-access-badge';
-import { TmdbBadge } from '../shared/media/tmdb-badge';
+import { TmdbBadge, TraktBadge } from '../shared/media/service-badge';
 import { BookCardView, BookCover } from '../books/books';
 import {
   Heatmap,
@@ -237,9 +237,19 @@ function BlockMenu({ profile }: { profile: PublicProfile }) {
 function VisibilityTag({ value }: { value: PublicProfile['visibility'] }) {
   const { t } = useI18n();
   const Icon = value === 'PUBLIC' ? Globe2 : value === 'FOLLOWERS' ? Users : Lock;
+  const tip =
+    t(
+      value === 'PUBLIC'
+        ? 'settings.visPublicHint'
+        : value === 'FOLLOWERS'
+          ? 'settings.visFollowersHint'
+          : 'settings.visPrivateHint',
+    ) +
+    ' ' +
+    t('profile.onlyYou');
   return (
-    <span className="private-tag">
-      <Icon size={12} />{' '}
+    <span className="private-tag" tabIndex={0} data-tip={tip} aria-description={tip}>
+      <Icon size={12} aria-hidden="true" />{' '}
       {t(
         value === 'PUBLIC'
           ? 'settings.visPublic'
@@ -248,6 +258,30 @@ function VisibilityTag({ value }: { value: PublicProfile['visibility'] }) {
             : 'profile.private',
       )}
     </span>
+  );
+}
+/** The handle copies itself on click; the tip says so before and confirms after. */
+function CopyHandle({ username }: { username: string }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(username);
+      toast(t('profile.handleCopied'));
+    } catch {
+      toast(t('profile.copyFailed'), 'error');
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="profile-handle"
+      data-tip={t('profile.copyHandle')}
+      aria-description={t('profile.copyHandle')}
+      onClick={() => void copy()}
+    >
+      @{username}
+    </button>
   );
 }
 /**
@@ -375,11 +409,12 @@ export function ProfileShell({
             <ProfileBadges profile={profile} />
           </div>
           <div className="profile-identity-meta">
-            <span>@{profile.username}</span>
+            <CopyHandle username={profile.username} />
             {profile.isSelf && <VisibilityTag value={profile.visibility} />}
             <Recognition username={profile.username} isSelf={profile.isSelf} />
             <HardcoverBadge badge={profile.hardcoverBadge} />
             <TmdbBadge visible={profile.tmdbBadge} />
+            <TraktBadge tier={profile.traktBadge} />
             {profile.relation.followedBy && (
               <span className="chip chip-soft">{t('social.followsYou')}</span>
             )}

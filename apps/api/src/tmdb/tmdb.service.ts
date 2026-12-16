@@ -110,6 +110,13 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
       lastSyncStatus: row?.lastSyncStatus ?? null,
       lastSyncSummary: summary.success ? summary.data : null,
       lastError: row?.lastError ?? null,
+      // Same rule as the scheduler below: automatic runs follow a completed first sync.
+      nextSyncAt:
+        row?.schedule === 'AUTO' && row.mode !== 'OFF' && row.lastCompletedAt
+          ? new Date(
+              (row.lastSyncAt ?? row.lastCompletedAt).getTime() + row.intervalHours * HOUR,
+            ).toISOString()
+          : null,
       needsReauth: row?.needsReauth ?? false,
       run,
     };

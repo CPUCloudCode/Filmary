@@ -427,13 +427,6 @@
 .tmdb-card .hc-group {
   min-width: 0;
 }
-.tmdb-profile-badge {
-  gap: 6px;
-  border-color: rgb(1 180 228 / 0.3);
-}
-.tmdb-profile-badge img {
-  flex: none;
-}
 .tmdb-select-row {
   display: grid;
   gap: 8px;
@@ -458,16 +451,25 @@
   border: 0;
   background: transparent;
 }
+/* The direction sits inside the card, aligned with the switch text above it. */
 .tmdb-direction {
-  border: 0;
-  padding: 0 16px 4px;
+  padding: 0 16px 14px;
   min-width: 0;
 }
 .tmdb-run {
+  display: grid;
+  gap: 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   padding: 18px;
   min-width: 0;
+}
+.tmdb-run > * {
+  margin: 0;
+}
+/* Actions sit apart from the counts and notes above them. */
+.tmdb-run > .button-row {
+  margin-top: 6px;
 }
 .tmdb-run-head {
   display: flex;
@@ -504,6 +506,15 @@
   margin: 0;
   font-size: 21px;
   font-weight: 700;
+}
+.tmdb-summary dd.tmdb-split {
+  order: -1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tmdb-split > span {
+  white-space: nowrap;
 }
 .tmdb-samples {
   margin: 12px 0;
@@ -549,9 +560,6 @@
   .hc-head.is-collapsible .hc-head-text {
     grid-column: 1 / -1;
     grid-row: 2;
-  }
-  .tmdb-card .hc-account-main {
-    flex-basis: 100%;
   }
   .tmdb-card .hc-actions {
     flex-wrap: wrap;

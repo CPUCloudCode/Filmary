@@ -1681,7 +1681,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
-.hc-options.is-2 {
+.hc-options.is-2,
+.hc-options.is-4 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .hc-option {
@@ -1813,14 +1814,21 @@
 @media (max-width: 760px) {
   .hc-features,
   .hc-options,
-  .hc-options.is-2 {
+  .hc-options.is-2,
+  .hc-options.is-4 {
     grid-template-columns: 1fr;
   }
   .hc-summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  /* Avatar and text side by side, the sync button on its own line below. */
   .hc-account {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .hc-account > .button {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
   .hc-tiers li {
     grid-template-columns: 1fr auto;

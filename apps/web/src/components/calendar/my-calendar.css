@@ -371,23 +371,20 @@
   gap: 12px;
 }
 .mycal-pick .search-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r);
-  background: var(--surface-2);
-  color: var(--text-3);
+  position: relative;
+  display: block;
 }
-.mycal-pick .search-field input {
-  flex: 1;
-  min-width: 0;
-  padding: 9px 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text);
+/* The input keeps the shared field style; the icon sits inside its left padding. */
+.mycal-pick .search-field > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  pointer-events: none;
+}
+.mycal-pick .search-field .mycal-pick-search[type='search'] {
+  padding-left: 34px;
 }
 .mycal-pick-list {
   display: grid;

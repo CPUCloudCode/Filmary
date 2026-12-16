@@ -23,6 +23,11 @@ export const tmdbSettingsInput = z
   })
   .strict();
 export type TmdbSettings = z.infer<typeof tmdbSettingsInput>;
+const tmdbTypeCounts = z.object({
+  imported: z.number().default(0),
+  updated: z.number().default(0),
+  pushed: z.number().default(0),
+});
 export const tmdbSyncSummarySchema = z.object({
   imported: z.number(),
   updated: z.number(),
@@ -32,6 +37,7 @@ export const tmdbSyncSummarySchema = z.object({
   reviews: z.number().default(0),
   removals: z.number().default(0),
   unchanged: z.number().default(0),
+  byType: z.object({ MOVIE: tmdbTypeCounts, TV: tmdbTypeCounts }).optional(),
 });
 export type TmdbSyncSummary = z.infer<typeof tmdbSyncSummarySchema>;
 export interface TmdbConnectionInfo {
@@ -44,6 +50,8 @@ export interface TmdbConnectionInfo {
   lastSyncStatus: string | null;
   lastSyncSummary: TmdbSyncSummary | null;
   lastError: string | null;
+  /** Earliest automatic sync (only with schedule AUTO after a completed first sync). */
+  nextSyncAt: string | null;
   needsReauth: boolean;
   run: TmdbRunInfo | null;
 }

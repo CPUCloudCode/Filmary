@@ -1,25 +1,18 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
   ArrowLeftRight,
   BadgeCheck,
-  CalendarClock,
-  CirclePause,
   ExternalLink,
-  Hand,
   Library,
   ListChecks,
   Loader2,
   RefreshCw,
-  Unlink,
 } from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
 import {
   hardcoverSettingsInput,
-  syncIntervals,
   type HardcoverBadge as Badge,
   type HardcoverConnectionInfo,
   type HardcoverSettings,
@@ -30,7 +23,16 @@ import { useI18n, type MessageKey } from '../../../i18n';
 import { Avatar } from '../../shared/media/media';
 import { useToast } from '../../shared/feedback/toast';
 import { useConfirm } from '../../shared/feedback/confirm';
-import { ConnectionHead, useCardCollapse, useConnectionResult } from './connection-card';
+import {
+  ConnectionActions,
+  ConnectionHead,
+  ModeCards,
+  ScheduleFields,
+  SyncKind,
+  Toggle,
+  useCardCollapse,
+  useConnectionResult,
+} from './connection-card';
 
 const results: Record<string, { key: MessageKey; tone: 'ok' | 'error' }> = {
   connected: { key: 'hardcover.result.connected', tone: 'ok' },
@@ -40,13 +42,7 @@ const results: Record<string, { key: MessageKey; tone: 'ok' | 'error' }> = {
   taken: { key: 'hardcover.result.taken', tone: 'error' },
 };
 const tiers: Badge[] = ['TEAM', 'LIBRARIAN', 'SUPPORTER', 'READER'];
-const modeIcon = {
-  OFF: CirclePause,
-  IMPORT: ArrowDownToLine,
-  EXPORT: ArrowUpFromLine,
-  TWO_WAY: ArrowLeftRight,
-} as const;
-const scheduleIcon = { AUTO: CalendarClock, MANUAL: Hand } as const;
+const directions = ['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'] as const;
 
 export function HardcoverLogo({ size = 16 }: { size?: number }) {
   return (
@@ -64,101 +60,18 @@ export function HardcoverLogo({ size = 16 }: { size?: number }) {
  * Hardcover chip next to a name (profile, settings). Every connected account is at least a
  * "Hardcover reader"; librarians, supporters and the Hardcover team get their own label.
  */
-export function HardcoverBadge({ badge }: { badge: Badge | null }) {
+export function HardcoverBadge({ badge, plain }: { badge: Badge | null; plain?: boolean }) {
   const { t } = useI18n();
   if (!badge) return null;
+  const tip = t(('hardcover.tierHint.' + badge) as MessageKey);
   return (
     <span
       className={'chip hardcover-badge is-' + badge.toLowerCase()}
-      title={t(('hardcover.tierHint.' + badge) as MessageKey)}
+      {...(plain ? {} : { tabIndex: 0, 'data-tip': tip, 'aria-description': tip })}
     >
       <HardcoverLogo size={13} />
       {t(('hardcover.tier.' + badge) as MessageKey)}
     </span>
-  );
-}
-function Switch({
-  id,
-  label,
-  hint,
-  checked,
-  onChange,
-  disabled,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <label className={'switch-row hc-switch' + (disabled ? ' is-disabled' : '')} htmlFor={id}>
-      <span>
-        <strong>{label}</strong>
-        {hint && <span className="muted small">{hint}</span>}
-      </span>
-      <input
-        id={id}
-        role="switch"
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span className="switch-track" aria-hidden="true" />
-    </label>
-  );
-}
-/** Radio group rendered as selectable cards. */
-function OptionCards<T extends string>({
-  name,
-  legend,
-  value,
-  options,
-  onChange,
-  disabled,
-  children,
-}: {
-  name: string;
-  legend: string;
-  value: T;
-  options: { value: T; icon: typeof Library; title: string; hint?: string }[];
-  onChange: (value: T) => void;
-  disabled?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <fieldset className="hc-group" disabled={disabled}>
-      <legend>{legend}</legend>
-      <div className={'hc-options is-' + options.length}>
-        {options.map((option) => {
-          const Icon = option.icon;
-          return (
-            <label
-              key={option.value}
-              className={'hc-option' + (value === option.value ? ' is-active' : '')}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={value === option.value}
-                onChange={() => onChange(option.value)}
-              />
-              <span className="hc-option-icon" aria-hidden="true">
-                <Icon size={17} />
-              </span>
-              <span className="hc-option-text">
-                <strong>{option.title}</strong>
-                {option.hint && <small>{option.hint}</small>}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      {children}
-    </fieldset>
   );
 }
 /**
@@ -410,54 +323,25 @@ export function HardcoverSettingsSection() {
                   void save();
                 }}
               >
-                <OptionCards
+                <ModeCards
                   name="hc-mode"
-                  legend={t('hardcover.mode')}
                   value={draft.mode}
                   onChange={(mode) => set('mode', mode)}
-                  options={(['IMPORT', 'EXPORT', 'TWO_WAY', 'OFF'] as const).map((mode) => ({
-                    value: mode,
-                    icon: modeIcon[mode],
-                    title: t(('hardcover.mode.' + mode) as MessageKey),
-                    hint: t(('hardcover.modeHint.' + mode) as MessageKey),
-                  }))}
+                  title={(mode) => t(('hardcover.mode.' + mode) as MessageKey)}
+                  hint={(mode) => t(('hardcover.modeHint.' + mode) as MessageKey)}
                 />
-                <OptionCards
+                <ScheduleFields
                   name="hc-schedule"
-                  legend={t('hardcover.schedule')}
-                  value={draft.schedule}
+                  schedule={draft.schedule}
+                  interval={draft.intervalHours}
                   disabled={off}
-                  onChange={(schedule) => set('schedule', schedule)}
-                  options={(['AUTO', 'MANUAL'] as const).map((schedule) => ({
-                    value: schedule,
-                    icon: scheduleIcon[schedule],
-                    title: t(('hardcover.schedule.' + schedule) as MessageKey),
-                    hint: t(('hardcover.scheduleHint.' + schedule) as MessageKey),
-                  }))}
+                  onSchedule={(schedule) => set('schedule', schedule)}
+                  onInterval={(hours) => set('intervalHours', hours)}
+                  manualHint={t('hardcover.scheduleHint.MANUAL')}
                 />
-                {draft.schedule === 'AUTO' && !off && (
-                  <div className="tmdb-select-row">
-                    <span className="field-label">{t('connections.interval')}</span>
-                    <Select
-                      label={t('connections.interval')}
-                      value={String(draft.intervalHours)}
-                      onValueChange={(value) =>
-                        set('intervalHours', Number(value) as HardcoverSettings['intervalHours'])
-                      }
-                    >
-                      {syncIntervals.map((hours) => (
-                        <option key={hours} value={String(hours)}>
-                          {t(hours === 1 ? 'connections.everyHour' : 'connections.everyHours', {
-                            hours,
-                          })}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                )}
                 <fieldset className="hc-group" disabled={off}>
                   <legend>{t('hardcover.what')}</legend>
-                  <div className="hc-switches">
+                  <div className="tmdb-fields">
                     {(
                       [
                         ['syncLibrary', 'libraryDirection', 'hardcover.reading', undefined],
@@ -488,36 +372,28 @@ export function HardcoverSettingsSection() {
                         ],
                       ] as const
                     ).map(([enabled, direction, label, hint]) => (
-                      <div key={enabled}>
-                        <Switch
-                          id={'hc-' + enabled}
-                          label={t(label)}
-                          hint={hint ? t(hint) : undefined}
-                          checked={draft[enabled]}
-                          onChange={(value) => set(enabled, value)}
-                        />
-                        {draft[enabled] && (
-                          <Select
-                            label={t('tmdb.directionLabel', { field: t(label) })}
-                            value={draft[direction]}
-                            onValueChange={(value) =>
-                              set(direction, value as HardcoverSettings[typeof direction])
-                            }
-                          >
-                            {(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'] as const).map((value) => (
-                              <option key={value} value={value}>
-                                {t(
-                                  value === 'IMPORT' || value === 'EXPORT'
-                                    ? (('hardcover.direction.' + value) as MessageKey)
-                                    : (('tmdb.direction.' + value) as MessageKey),
-                                )}
-                              </option>
-                            ))}
-                          </Select>
-                        )}
-                      </div>
+                      <SyncKind
+                        key={enabled}
+                        label={t(label)}
+                        hint={hint ? t(hint) : undefined}
+                        checked={draft[enabled]}
+                        onChange={(value) => set(enabled, value)}
+                        direction={draft[direction]}
+                        onDirection={(value) => set(direction, value)}
+                        directions={directions.map((value) => ({
+                          value,
+                          label: t(
+                            value === 'IMPORT' || value === 'EXPORT'
+                              ? (('hardcover.direction.' + value) as MessageKey)
+                              : (('tmdb.direction.' + value) as MessageKey),
+                          ),
+                        }))}
+                      />
                     ))}
                   </div>
+                </fieldset>
+                <fieldset className="hc-group" disabled={off}>
+                  <legend>{t('connections.rules')}</legend>
                   <div className="tmdb-select-row">
                     <span className="field-label">{t('tmdb.conflict')}</span>
                     <Select
@@ -532,18 +408,18 @@ export function HardcoverSettingsSection() {
                       <option value="HARDCOVER">{t('hardcover.conflict.remote')}</option>
                     </Select>
                   </div>
-                  <Switch
-                    id="hc-removals"
-                    label={t('hardcover.removals')}
-                    checked={draft.syncRemovals}
-                    onChange={(value) => set('syncRemovals', value)}
-                  />
+                  <div className="hc-switches">
+                    <Toggle
+                      label={t('hardcover.removals')}
+                      checked={draft.syncRemovals}
+                      onChange={(value) => set('syncRemovals', value)}
+                    />
+                  </div>
                 </fieldset>
                 <fieldset className="hc-group">
                   <legend>{t('hardcover.badgeTitle')}</legend>
                   <div className="hc-badge-box">
-                    <Switch
-                      id="hc-badge"
+                    <Toggle
                       label={t('hardcover.showBadge')}
                       hint={t('hardcover.showBadgeHint')}
                       checked={draft.showBadge}
@@ -552,7 +428,7 @@ export function HardcoverSettingsSection() {
                     <ul className="hc-tiers" aria-label={t('hardcover.tiersTitle')}>
                       {tiers.map((tier) => (
                         <li key={tier} className={tier === info.badge ? 'is-current' : undefined}>
-                          <HardcoverBadge badge={tier} />
+                          <HardcoverBadge badge={tier} plain />
                           <span className="muted small">
                             {t(('hardcover.tierHint.' + tier) as MessageKey)}
                           </span>
@@ -569,16 +445,13 @@ export function HardcoverSettingsSection() {
                   </div>
                 </fieldset>
                 <p className="field-hint">{t('hardcover.privacyNote')}</p>
-                <div className="hc-actions">
-                  <Button variant="ghost" onClick={() => void disconnect()} disabled={busy}>
-                    <Unlink size={15} /> {t('hardcover.disconnect')}
-                  </Button>
-                  <span className="muted small">{dirty ? t('hardcover.unsaved') : ''}</span>
-                  <Button type="submit" disabled={busy || !dirty}>
-                    {busy && <Loader2 size={15} className="spin" />}
-                    {t('common.save')}
-                  </Button>
-                </div>
+                <ConnectionActions
+                  disconnectLabel={t('hardcover.disconnect')}
+                  onDisconnect={() => void disconnect()}
+                  dirty={dirty}
+                  disabled={busy}
+                  busy={busy && <Loader2 size={15} className="spin" />}
+                />
               </form>
             )}
           </>

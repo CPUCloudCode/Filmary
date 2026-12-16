@@ -18,7 +18,12 @@ import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { syncApplyRequest, syncConflictsQuery, traktReviewRequest } from '@filmary/contracts';
 import { z } from 'zod';
-import { traktImportInput, traktRunRequest, traktSettingsInput } from '@filmary/contracts';
+import {
+  traktBadgeInput,
+  traktImportInput,
+  traktRunRequest,
+  traktSettingsInput,
+} from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { TraktSyncEngine } from './trakt-sync.js';
@@ -72,6 +77,14 @@ class TraktController {
     const input = traktSettingsInput.safeParse(body);
     if (!input.success) throw new BadRequestException('Ungültige Trakt-Einstellungen.');
     return this.sync.settings(session.userId, input.data);
+  }
+  @Put('badge')
+  @ApiOperation({ summary: 'Shows or hides the Trakt badge on the public profile' })
+  async badge(@Req() req: Request, @Body() body: unknown) {
+    const session = await this.auth.require(req);
+    const input = traktBadgeInput.safeParse(body);
+    if (!input.success) throw new BadRequestException('Ungültige Abzeichen-Einstellung.');
+    return this.sync.badge(session.userId, input.data.showBadge);
   }
   @Post('preview')
   @HttpCode(202)

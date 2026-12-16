@@ -23,11 +23,14 @@ export function Recognition({ username }: { username: string; isSelf?: boolean }
     <span className="sp-recognition">
       {roles.map((role) => {
         const label = staffRoleLabels[role as keyof typeof staffRoleLabels] ?? role;
+        const tip = 'Gehört zum Filmary-Team (' + label + ').';
         return (
           <span
             className={'sp-staff-badge sp-role-' + role.toLowerCase()}
             key={role}
-            title={'Filmary-Team · ' + label}
+            tabIndex={0}
+            data-tip={tip}
+            aria-description={tip}
           >
             <ShieldCheck size={13} aria-hidden="true" />
             {label}

@@ -23,7 +23,7 @@ import { prepareRun } from './prepare.js';
 import { planSchema } from './plan.js';
 import { direction, fields, remoteRating, sameState } from './merge.js';
 import { fillEpisodeRatings, tmdbEpisodeRatings } from '../sync/episode-ratings.js';
-import { emptySummary, type SyncContext } from './sync-context.js';
+import { countByType, emptySummary, type SyncContext } from './sync-context.js';
 
 class Interrupted extends Error {}
 export const ACTIVE_RUNS = ['PREPARING', 'PREVIEW', 'RUNNING'];
@@ -291,7 +291,7 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
   private async finish(runId: string, userId: string) {
     const tasks = await this.db.tmdbSyncTask.findMany({
       where: { runId },
-      select: { status: true, plan: true, error: true },
+      select: { status: true, plan: true, error: true, type: true },
     });
     const summary: TmdbSyncSummary = emptySummary();
     const run = await this.db.tmdbSyncRun.findUniqueOrThrow({ where: { id: runId } });
@@ -307,10 +307,9 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
         continue;
       }
       if (!sameState(plan.local, plan.next)) {
-        if (!plan.entryId) summary.imported++;
-        else summary.updated++;
+        countByType(summary, task.type, plan.entryId ? 'updated' : 'imported');
       }
-      if (Object.keys(plan.push).length) summary.pushed++;
+      if (Object.keys(plan.push).length) countByType(summary, task.type, 'pushed');
       if (plan.review) summary.reviews++;
       if (task.error && task.error !== 'UNCHANGED') summary.skipped++;
       if (

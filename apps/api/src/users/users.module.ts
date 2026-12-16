@@ -245,6 +245,10 @@ class UsersController {
       where: { userId: owner.id },
       select: { showBadge: true, needsReauth: true },
     });
+    const trakt = await this.db.traktConnection.findUnique({
+      where: { userId: owner.id },
+      select: { showBadge: true, needsReauth: true, tier: true },
+    });
     return {
       ...toRef(owner),
       access,
@@ -253,6 +257,10 @@ class UsersController {
         : null,
       tmdbBadge:
         !!tmdb?.showBadge && !tmdb.needsReauth && (await canView(this.db, viewerId, owner)),
+      traktBadge:
+        trakt?.showBadge && !trakt.needsReauth && (await canView(this.db, viewerId, owner))
+          ? (trakt.tier as PublicProfile['traktBadge'])
+          : null,
       earlyAccess: (await canView(this.db, viewerId, owner)) ? owner.earlyAccess : null,
       accent: accentOf(owner.accent),
       bio: (await canView(this.db, viewerId, owner)) ? owner.bio : '',

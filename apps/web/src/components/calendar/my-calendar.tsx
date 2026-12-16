@@ -237,6 +237,7 @@ function PickTitleDialog({
         <label className="search-field">
           <Search size={15} aria-hidden="true" />
           <input
+            className="mycal-pick-search"
             type="search"
             value={q}
             autoFocus
