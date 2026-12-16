@@ -128,13 +128,36 @@ function Feed() {
   );
 }
 function Airing() {
-  const { t, f } = useI18n();
+  const { t, tp, f, error } = useI18n();
   const { session } = useSession();
+  const actions = useActions();
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ['airing', session.user?.id],
     staleTime: 600000,
     queryFn: () => api<AiringItem[]>('/tracking/airing'),
   });
+  // Marks the own next aired episode; the list reloads and offers "+1" again while one is out.
+  async function next(item: AiringItem) {
+    setBusy(item.media.id);
+    try {
+      const state = await actions.next(item.media.id);
+      const last = state.events[0]?.episode;
+      toast(
+        last
+          ? t('toast.episodeSeen', {
+              title: item.media.title,
+              code: episodeCode(last.season, last.number),
+            })
+          : t('toast.updated', { title: item.media.title }),
+      );
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setBusy(null);
+    }
+  }
   return (
     <section className="panel" aria-labelledby="airing-title">
       <div className="panel-head">
@@ -155,15 +178,23 @@ function Airing() {
         <p className="muted small">{t('home.airingEmpty')}</p>
       ) : (
         <ul className="poster-tiles">
-          {query.data.slice(0, 8).map((item) => {
-            const behind =
-              item.progress.total !== null && item.progress.watched < item.progress.total;
+          {query.data.slice(0, 8).map((item, index) => {
+            const behind = item.behind ?? 0;
+            const { watched, total } = item.progress;
+            const percent = total ? Math.min(100, (watched / total) * 100) : 0;
+            const upcoming = t('home.nextAiring', {
+              code: episodeCode(item.episode.season, item.episode.number),
+              when: f.relativeDay(item.episode.airDate!),
+            });
             return (
-              <li key={item.media.id}>
+              <li
+                key={item.media.id}
+                // Tiles on the right open their info card to the left.
+                className={'progress-tile airing-tile' + (index % 4 >= 2 ? ' opens-left' : '')}
+              >
                 <Link
                   href={mediaHref(item.media)}
                   className={'poster-tile' + (behind ? ' is-behind' : '')}
-                  title={item.media.title}
                 >
                   <PosterImage
                     path={item.media.posterPath}
@@ -171,19 +202,54 @@ function Airing() {
                     type="TV"
                     size="w185"
                   />
+                  {behind > 0 && (
+                    <span className="airing-behind" aria-hidden="true">
+                      {t('home.behindShort', { count: behind })}
+                    </span>
+                  )}
                   <span className="poster-tile-info">
                     <strong>{'E' + item.episode.number}</strong>
                     <span>{f.relativeDay(item.episode.airDate!)}</span>
                   </span>
+                  {total !== null && (
+                    <span className="poster-tile-bar" aria-hidden="true">
+                      <span style={{ width: percent + '%' }} />
+                    </span>
+                  )}
                   <span className="sr-only">
-                    {item.media.title}:{' '}
-                    {t('home.airingNext', {
-                      code: episodeCode(item.episode.season, item.episode.number),
-                      when: f.relativeDay(item.episode.airDate!),
-                    })}
-                    {behind ? ' · ' + t('home.behind') : ''}
+                    {item.media.title}: {upcoming}
+                    {' · '}
+                    {behind ? tp('home.behindCount', behind) : t('home.caughtUp')}
                   </span>
                 </Link>
+                {/* Pointer devices: details next to the tile; the link text says the same. */}
+                <div className="airing-card" aria-hidden="true">
+                  <strong>{item.media.title}</strong>
+                  <span className={behind ? 'is-behind' : 'is-current'}>
+                    {behind ? tp('home.behindCount', behind) : t('home.caughtUp')}
+                  </span>
+                  {total !== null && (
+                    <span className="airing-card-progress">
+                      {t('home.progressOf', { watched, total })}
+                      <span>
+                        <span style={{ width: percent + '%' }} />
+                      </span>
+                    </span>
+                  )}
+                  <span className="muted">{upcoming}</span>
+                </div>
+                {item.nextUp && (
+                  <button
+                    type="button"
+                    className="tile-plus"
+                    onClick={() => void next(item)}
+                    disabled={busy === item.media.id}
+                    aria-label={t('home.plusOneAria', { title: item.media.title })}
+                    title={episodeCode(item.nextUp.season, item.nextUp.number)}
+                  >
+                    <Plus size={14} strokeWidth={2.8} />1
+                  </button>
+                )}
               </li>
             );
           })}

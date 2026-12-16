@@ -28,6 +28,17 @@ const tmdbTypeCounts = z.object({
   updated: z.number().default(0),
   pushed: z.number().default(0),
 });
+const tmdbFieldCounts = z.object({
+  /** Titles where this field changes in Filmary (from TMDB). */
+  pull: z.number().default(0),
+  /** Titles where this field is sent to TMDB. */
+  push: z.number().default(0),
+});
+const tmdbAccountCounts = z.object({
+  rating: z.number().default(0),
+  favorite: z.number().default(0),
+  watchlist: z.number().default(0),
+});
 export const tmdbSyncSummarySchema = z.object({
   imported: z.number(),
   updated: z.number(),
@@ -38,6 +49,12 @@ export const tmdbSyncSummarySchema = z.object({
   removals: z.number().default(0),
   unchanged: z.number().default(0),
   byType: z.object({ MOVIE: tmdbTypeCounts, TV: tmdbTypeCounts }).optional(),
+  /** Per data kind: what the preview takes over from TMDB and what it sends there. */
+  byField: z
+    .object({ rating: tmdbFieldCounts, favorite: tmdbFieldCounts, watchlist: tmdbFieldCounts })
+    .optional(),
+  /** What the TMDB account itself holds (read for the preview), so an empty account is visible. */
+  remote: tmdbAccountCounts.optional(),
 });
 export type TmdbSyncSummary = z.infer<typeof tmdbSyncSummarySchema>;
 export interface TmdbConnectionInfo {

@@ -1,4 +1,10 @@
-import { publishFixtureProfile, test, expect, type APIRequestContext } from './fixtures';
+import {
+  publishFixtureProfile,
+  test,
+  expect,
+  type APIRequestContext,
+  importReviewed,
+} from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { publicPrivacy } from '../../packages/contracts/src/index.js';
@@ -323,25 +329,33 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
         .map((value) => '"' + String(value).replaceAll('"', '""') + '"')
         .join(',');
     await page.goto('/settings?section=data');
-    await expect(page.getByRole('heading', { name: 'Import & Export', exact: true })).toBeVisible({
-      timeout: 15000,
-    });
+    await expect(
+      page.getByRole('heading', { name: 'Bibliothek importieren', exact: true }),
+    ).toBeVisible({ timeout: 15000 });
+    // Import and export are separate cards.
+    await expect(
+      page
+        .locator('.transfer-export-section')
+        .getByRole('heading', { name: 'Daten exportieren', exact: true }),
+    ).toBeVisible();
     await page.screenshot({ path: 'test-results/import-form-desktop.png', fullPage: true });
     await expect(page.getByText(/komplette Letterboxd-ZIP hochladen/)).toBeVisible();
-    const sourcePicker = page.getByRole('button', { name: 'Datenquelle', exact: true });
-    await sourcePicker.click();
-    await expect(
-      page.getByRole('menuitemradio', { name: 'Letterboxd', exact: true }),
-    ).toBeChecked();
+    const sources = page.getByRole('group', { name: 'Datenquelle', exact: true });
+    await expect(sources.getByRole('radio', { name: 'Letterboxd', exact: true })).toBeChecked();
+    await sources.getByRole('radio', { name: 'Netflix', exact: true }).check();
+    await expect(page.getByRole('link', { name: /netflix\.com\/settings\/viewed/ })).toBeVisible();
+    await expect(page.getByText(/werden nicht doppelt angelegt/)).toBeVisible();
     await page.screenshot({
       path: 'test-results/import-source-menu.png',
       fullPage: true,
       animations: 'disabled',
     });
-    await page
-      .getByRole('menuitemradio', { name: 'Eigene Tabelle (CSV / Excel)', exact: true })
-      .click();
-    await expect(sourcePicker).toContainText('Eigene Tabelle (CSV / Excel)');
+    const spreadsheet = sources.getByRole('radio', {
+      name: 'Eigene Tabelle',
+      exact: true,
+    });
+    await spreadsheet.check();
+    await expect(spreadsheet).toBeChecked();
     await page.getByRole('button', { name: 'Bewertungsskala', exact: true }).click();
     await page.getByRole('menuitemradio', { name: '0–10', exact: true }).click();
     await page.getByRole('button', { name: 'Status ohne Statusspalte', exact: true }).click();
@@ -384,11 +398,10 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
       timeout: 45000,
     });
     expect(await (await page.request.get('/api/library/' + title.id)).json()).toBeNull();
-    await expect(sourcePicker).toBeDisabled();
+    // The job replaces the form while it is reviewed; its choices stay editable there.
+    await expect(spreadsheet).toHaveCount(0);
     await visibility.getByRole('radio', { name: 'Öffentlich', exact: true }).check();
-    await expect(
-      page.getByText('Neue Einträge und Listen: Öffentlich.', { exact: true }),
-    ).toBeVisible();
+    await expect(visibility.getByRole('radio', { name: 'Öffentlich', exact: true })).toBeChecked();
     await page.getByLabel('Nur offene Zuordnungen zeigen').uncheck();
     await expect(page.locator('.transfer-row')).toContainText('E2E import');
     await page.evaluate(() => {
@@ -406,7 +419,7 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByRole('button', { name: '1 Titel importieren', exact: true }).click();
+    await importReviewed(page, 1);
     await expect(page.getByText('Abgeschlossen', { exact: true })).toBeVisible({ timeout: 45000 });
     const imported = await (await page.request.get('/api/library/' + title.id)).json();
     expect(imported.rating).toBe(80);
@@ -503,7 +516,7 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
     await page
       .getByRole('menuitemradio', { name: 'Importierte Werte übernehmen', exact: true })
       .click();
-    await page.getByRole('button', { name: '1 Titel importieren', exact: true }).click();
+    await importReviewed(page, 1);
     await waitTransfer(overwriteJob.id, 'COMPLETED');
     const overwrittenEntry = await (await page.request.get('/api/library/' + title.id)).json();
     expect(overwrittenEntry.id).toBe(imported.id);
@@ -1321,7 +1334,7 @@ test(
         (await page.request.put('/api/favorites/order', { data: { items: [] } })).status(),
       ).toBe(403);
       await page.goto('/u/' + session.user.username + '/favorites');
-      await page.getByRole('button', { name: 'Reihenfolge bearbeiten' }).click();
+      await page.getByRole('button', { name: 'Favoriten bearbeiten' }).click();
       const [first, second, third] = await order();
       const byId = (id: string) => titles.find((title) => title.id === id)!.title;
       const handle = (id: string) => page.getByRole('button', { name: byId(id) + ' verschieben' });

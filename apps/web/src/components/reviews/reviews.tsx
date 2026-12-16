@@ -34,6 +34,7 @@ import { useScore } from '../../lib/score';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { Avatar } from '../shared/media/media';
+import { VisibilityBadge } from '../shared/media/visibility-badge';
 import { ProfileShell } from '../profile/profile';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
@@ -117,7 +118,7 @@ function ConfirmDelete({
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <button type="button" className="text-button" onClick={() => setOpen(true)}>
+      <button type="button" className="text-button is-danger" onClick={() => setOpen(true)}>
         {label}
       </button>
       <Dialog
@@ -133,6 +134,7 @@ function ConfirmDelete({
             {t('common.cancel')}
           </Button>
           <Button
+            variant="danger"
             disabled={busy}
             onClick={() => {
               setBusy(true);
@@ -584,17 +586,7 @@ export function ReviewCard({
         {review.spoilerUntil && <SpoilerMarkChip mark={review.spoilerUntil} />}
         {!review.published && <span className="chip">{t('review.draft')}</span>}
         {review.hidden && <span className="chip">{t('review.hidden')}</span>}
-        {review.isAuthor && (
-          <span className="private-tag">
-            {t(
-              review.visibility === 'PRIVATE'
-                ? 'common.private'
-                : review.visibility === 'FOLLOWERS'
-                  ? 'settings.visFollowers'
-                  : 'settings.visPublic',
-            )}
-          </span>
-        )}
+        {review.isAuthor && <VisibilityBadge value={review.visibility} />}
       </div>
       {gated ? (
         <>
@@ -645,7 +637,11 @@ export function ReviewCard({
       <footer className="review-card-foot">
         <button
           type="button"
-          className={'review-like' + (review.liked ? ' is-liked' : '')}
+          className={
+            'review-like' +
+            (review.liked ? ' is-liked' : '') +
+            (review.likes > 0 ? ' has-likes' : '')
+          }
           aria-pressed={review.liked}
           disabled={busy || !session.user || review.isAuthor || !review.published || review.hidden}
           onClick={() => {

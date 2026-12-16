@@ -3,17 +3,21 @@ import { transferMergeMessages } from './transfer-merge';
 import { transferExportMessages } from './transfer-export';
 import { transferTraktMessages } from './transfer-trakt';
 import { transferArchiveMessages } from './transfer-archive';
+import { transferSourceMessages } from './transfer-sources';
+import { transferReviewMessages } from './transfer-review';
 const de = {
   ...transferExportMessages.de,
   ...transferUploadMessages.de,
   ...transferMergeMessages.de,
   ...transferTraktMessages.de,
   ...transferArchiveMessages.de,
+  ...transferSourceMessages.de,
+  ...transferReviewMessages.de,
   'transfer.title': 'Import & Export',
   'transfer.lead':
-    'Nimm deine Filmgeschichte mit. Prüfe die Zuordnung, bevor deine Bibliothek ergänzt wird.',
+    'Bring deine Film- und Seriengeschichte mit. Nichts wird übernommen, bevor du die Vorschau geprüft und bestätigt hast; jeder Import lässt sich 7 Tage lang zurücknehmen.',
   'transfer.source': 'Datenquelle',
-  'transfer.spreadsheet': 'Eigene Tabelle (CSV / Excel)',
+  'transfer.spreadsheet': 'Eigene Tabelle',
   'transfer.file': 'Datei (bis 10 MB)',
   'transfer.scale': 'Bewertungsskala',
   'transfer.defaultStatus': 'Status ohne Statusspalte',
@@ -29,10 +33,8 @@ const de = {
   'transfer.export': 'Datenexport anfordern',
   'transfer.history': 'Übertragungen der letzten 7 Tage',
   'transfer.expiry': 'Dateien und Rücknahme verfügbar bis {date}.',
-  'transfer.counts':
-    '{total} Titel · {ready} zugeordnet · {review} zu prüfen · {applied} übernommen · {skipped} übersprungen',
   'transfer.progress': 'Fortschritt',
-  'transfer.warnings': '{count} Hinweise prüfen',
+  'transfer.warnings': '{count} Hinweis zum Import|{count} Hinweise zum Import',
   'transfer.onlyReview': 'Nur offene Zuordnungen zeigen',
   'transfer.skipUnresolved': '{count} ungeklärte Titel überspringen',
   'transfer.confirmHint':
@@ -68,10 +70,13 @@ const en: Messages = {
   ...transferMergeMessages.en,
   ...transferTraktMessages.en,
   ...transferArchiveMessages.en,
+  ...transferSourceMessages.en,
+  ...transferReviewMessages.en,
   'transfer.title': 'Import & export',
-  'transfer.lead': 'Bring your film history. Check the matches before adding to your library.',
+  'transfer.lead':
+    'Bring your film and series history. Nothing is added before you have checked and confirmed the preview; every import can be undone for 7 days.',
   'transfer.source': 'Source',
-  'transfer.spreadsheet': 'Your spreadsheet (CSV / Excel)',
+  'transfer.spreadsheet': 'Your spreadsheet',
   'transfer.file': 'File (up to 10 MB)',
   'transfer.scale': 'Rating scale',
   'transfer.defaultStatus': 'Status when no status column is provided',
@@ -87,10 +92,8 @@ const en: Messages = {
   'transfer.export': 'Request data export',
   'transfer.history': 'Transfers from the last 7 days',
   'transfer.expiry': 'Files and undo available until {date}.',
-  'transfer.counts':
-    '{total} titles · {ready} matched · {review} to review · {applied} imported · {skipped} skipped',
   'transfer.progress': 'Progress',
-  'transfer.warnings': 'Review {count} notices',
+  'transfer.warnings': '{count} note about this import|{count} notes about this import',
   'transfer.onlyReview': 'Show unresolved matches only',
   'transfer.skipUnresolved': 'Skip {count} unresolved titles',
   'transfer.confirmHint':
@@ -125,11 +128,13 @@ const fr: Messages = {
   ...transferMergeMessages.fr,
   ...transferTraktMessages.fr,
   ...transferArchiveMessages.fr,
+  ...transferSourceMessages.fr,
+  ...transferReviewMessages.fr,
   'transfer.title': 'Importation et exportation',
   'transfer.lead':
-    'Retrouvez votre histoire cinéphile. Vérifiez les correspondances avant de compléter votre bibliothèque.',
+    'Apporte ton historique de films et séries. Rien n’est ajouté avant que tu aies vérifié et confirmé l’aperçu ; chaque import peut être annulé pendant 7 jours.',
   'transfer.source': 'Source',
-  'transfer.spreadsheet': 'Votre tableau (CSV / Excel)',
+  'transfer.spreadsheet': 'Votre tableau',
   'transfer.file': 'Fichier (10 Mo maximum)',
   'transfer.scale': 'Échelle de notation',
   'transfer.defaultStatus': 'Statut sans colonne de statut',
@@ -145,10 +150,8 @@ const fr: Messages = {
   'transfer.export': 'Demander une exportation',
   'transfer.history': 'Transferts des 7 derniers jours',
   'transfer.expiry': 'Fichiers et annulation disponibles jusqu’au {date}.',
-  'transfer.counts':
-    '{total} titres · {ready} associés · {review} à vérifier · {applied} importés · {skipped} ignorés',
   'transfer.progress': 'Progression',
-  'transfer.warnings': 'Vérifier {count} remarques',
+  'transfer.warnings': '{count} remarque sur cet import|{count} remarques sur cet import',
   'transfer.onlyReview': 'Afficher les correspondances à vérifier',
   'transfer.skipUnresolved': 'Ignorer {count} titres non résolus',
   'transfer.confirmHint':
@@ -183,11 +186,13 @@ const es: Messages = {
   ...transferMergeMessages.es,
   ...transferTraktMessages.es,
   ...transferArchiveMessages.es,
+  ...transferSourceMessages.es,
+  ...transferReviewMessages.es,
   'transfer.title': 'Importar y exportar',
   'transfer.lead':
-    'Trae tu historia de cine. Revisa las coincidencias antes de ampliar tu biblioteca.',
+    'Trae tu historial de películas y series. No se añade nada antes de que revises y confirmes la vista previa; cada importación se puede deshacer durante 7 días.',
   'transfer.source': 'Origen',
-  'transfer.spreadsheet': 'Tu tabla (CSV / Excel)',
+  'transfer.spreadsheet': 'Tu tabla',
   'transfer.file': 'Archivo (hasta 10 MB)',
   'transfer.scale': 'Escala de puntuación',
   'transfer.defaultStatus': 'Estado sin columna de estado',
@@ -202,10 +207,8 @@ const es: Messages = {
   'transfer.export': 'Solicitar exportación',
   'transfer.history': 'Transferencias de los últimos 7 días',
   'transfer.expiry': 'Archivos y deshacer disponibles hasta {date}.',
-  'transfer.counts':
-    '{total} títulos · {ready} asignados · {review} por revisar · {applied} importados · {skipped} omitidos',
   'transfer.progress': 'Progreso',
-  'transfer.warnings': 'Revisar {count} avisos',
+  'transfer.warnings': '{count} aviso sobre esta importación|{count} avisos sobre esta importación',
   'transfer.onlyReview': 'Mostrar solo coincidencias sin resolver',
   'transfer.skipUnresolved': 'Omitir {count} títulos sin resolver',
   'transfer.confirmHint':
@@ -240,11 +243,13 @@ const it: Messages = {
   ...transferMergeMessages.it,
   ...transferTraktMessages.it,
   ...transferArchiveMessages.it,
+  ...transferSourceMessages.it,
+  ...transferReviewMessages.it,
   'transfer.title': 'Importa ed esporta',
   'transfer.lead':
-    'Porta la tua storia di cinema. Controlla gli abbinamenti prima di ampliare la biblioteca.',
+    'Porta con te la tua storia di film e serie. Nulla viene aggiunto prima che tu abbia controllato e confermato l’anteprima; ogni importazione si può annullare per 7 giorni.',
   'transfer.source': 'Origine',
-  'transfer.spreadsheet': 'La tua tabella (CSV / Excel)',
+  'transfer.spreadsheet': 'La tua tabella',
   'transfer.file': 'File (fino a 10 MB)',
   'transfer.scale': 'Scala di valutazione',
   'transfer.defaultStatus': 'Stato senza colonna dedicata',
@@ -259,10 +264,9 @@ const it: Messages = {
   'transfer.export': 'Richiedi esportazione',
   'transfer.history': 'Trasferimenti degli ultimi 7 giorni',
   'transfer.expiry': 'File e annullamento disponibili fino al {date}.',
-  'transfer.counts':
-    '{total} titoli · {ready} abbinati · {review} da verificare · {applied} importati · {skipped} ignorati',
   'transfer.progress': 'Avanzamento',
-  'transfer.warnings': 'Controlla {count} avvisi',
+  'transfer.warnings':
+    '{count} avviso su questa importazione|{count} avvisi su questa importazione',
   'transfer.onlyReview': 'Mostra solo abbinamenti da verificare',
   'transfer.skipUnresolved': 'Ignora {count} titoli non risolti',
   'transfer.confirmHint':

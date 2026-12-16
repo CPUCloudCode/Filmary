@@ -17,6 +17,8 @@ const keys = [
   'fav.panelCharacters',
   'fav.characterAdd',
   'fav.characterRemove',
+  'fav.remove',
+  'fav.removed',
 ] as const;
 type Key = (typeof keys)[number];
 function messages(values: string[]): Record<Key, string> {
@@ -25,9 +27,9 @@ function messages(values: string[]): Record<Key, string> {
 }
 export const favoritesMessages = {
   de: messages([
-    'Reihenfolge bearbeiten',
+    'Favoriten bearbeiten',
     'Fertig',
-    'Ziehe Karten an ihre neue Position – Änderungen werden sofort gespeichert.',
+    'Ziehe Karten an ihre neue Position oder entferne sie mit ×. Änderungen werden sofort gespeichert.',
     'Deine Reihenfolge gilt auch für die Favoriten in deiner Profilübersicht.',
     'Griff fokussieren und mit den Pfeiltasten verschieben; Pos1 und Ende springen an den Anfang oder das Ende.',
     '{title} verschieben, Position {position} von {total}',
@@ -43,11 +45,13 @@ export const favoritesMessages = {
     'Lieblingscharaktere',
     '{name} als Lieblingscharakter merken',
     '{name} aus deinen Lieblingscharakteren entfernen',
+    '{title} aus den Favoriten entfernen',
+    '{title} ist kein Favorit mehr.',
   ]),
   en: messages([
-    'Edit order',
+    'Edit favourites',
     'Done',
-    'Drag cards to their new position – changes are saved right away.',
+    'Drag cards to a new position or remove them with ×. Changes are saved right away.',
     'Your order is also used for the favourites on your profile overview.',
     'Focus the grip and move it with the arrow keys; Home and End jump to the start or end.',
     'Move {title}, position {position} of {total}',
@@ -63,11 +67,13 @@ export const favoritesMessages = {
     'Favourite characters',
     'Save {name} as a favourite character',
     'Remove {name} from your favourite characters',
+    'Remove {title} from favourites',
+    '{title} is no longer a favourite.',
   ]),
   fr: messages([
-    'Modifier l’ordre',
+    'Modifier les favoris',
     'Terminé',
-    'Fais glisser les cartes à leur nouvelle place – les changements sont enregistrés aussitôt.',
+    'Fais glisser les cartes à une nouvelle place ou retire-les avec ×. Les changements sont enregistrés aussitôt.',
     'Ton ordre s’applique aussi aux favoris de ton aperçu de profil.',
     'Place le focus sur la poignée et déplace-la avec les flèches ; Début et Fin vont au début ou à la fin.',
     'Déplacer {title}, position {position} sur {total}',
@@ -83,11 +89,13 @@ export const favoritesMessages = {
     'Personnages préférés',
     'Ajouter {name} à tes personnages préférés',
     'Retirer {name} de tes personnages préférés',
+    'Retirer {title} des favoris',
+    '{title} n’est plus un favori.',
   ]),
   es: messages([
-    'Editar orden',
+    'Editar favoritos',
     'Listo',
-    'Arrastra las tarjetas a su nueva posición: los cambios se guardan al instante.',
+    'Arrastra las tarjetas a una nueva posición o quítalas con ×. Los cambios se guardan al instante.',
     'Tu orden también se usa para los favoritos de tu resumen de perfil.',
     'Enfoca el asa y muévela con las flechas; Inicio y Fin saltan al principio o al final.',
     'Mover {title}, posición {position} de {total}',
@@ -103,11 +111,13 @@ export const favoritesMessages = {
     'Personajes favoritos',
     'Guardar a {name} como personaje favorito',
     'Quitar a {name} de tus personajes favoritos',
+    'Quitar {title} de favoritos',
+    '{title} ya no es favorito.',
   ]),
   it: messages([
-    'Modifica ordine',
+    'Modifica preferiti',
     'Fatto',
-    'Trascina le schede nella nuova posizione: le modifiche vengono salvate subito.',
+    'Trascina le schede in una nuova posizione o rimuovile con ×. Le modifiche vengono salvate subito.',
     'Il tuo ordine vale anche per i preferiti nella panoramica del profilo.',
     'Metti il focus sulla maniglia e spostala con le frecce; Home e Fine vanno all’inizio o alla fine.',
     'Sposta {title}, posizione {position} di {total}',
@@ -123,5 +133,7 @@ export const favoritesMessages = {
     'Personaggi preferiti',
     'Salva {name} tra i personaggi preferiti',
     'Rimuovi {name} dai personaggi preferiti',
+    'Rimuovi {title} dai preferiti',
+    '{title} non è più tra i preferiti.',
   ]),
 };

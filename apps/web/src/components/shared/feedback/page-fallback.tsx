@@ -5,3 +5,7 @@
 export function PageFallback() {
   return <div className="container page" aria-busy="true" />;
 }
+/** Placeholder for a profile tab that still loads; the profile header above stays in place. */
+export function ProfileTabFallback() {
+  return <div className="skeleton skeleton-block" aria-busy="true" />;
+}

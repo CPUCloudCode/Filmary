@@ -50,7 +50,7 @@ import { CatalogService } from '../catalog/catalog.module.js';
 import { ListsService } from '../lists/lists.module.js';
 import { recordStatus } from '../activity/record.js';
 import { dayDate, entryOut, localDay, userTimezone } from '../tracking/progress.js';
-import { friendshipKey } from '../users/access.js';
+import { companionIds } from '../users/access.js';
 import { LibraryService } from './library.service.js';
 import { sorts } from './library-sort.js';
 
@@ -449,29 +449,9 @@ export class LibraryController {
     // Only accepted friends can be added; everyone else is a free name.
     let friendIds: string[] | undefined;
     if (companions) {
-      const users = companions.friends.length
-        ? await this.db.user.findMany({
-            where: { username: { in: companions.friends } },
-            select: { id: true, username: true },
-          })
-        : [];
-      const accepted = users.length
-        ? await this.db.friendship.findMany({
-            where: {
-              pairKey: { in: users.map((user) => friendshipKey(session.userId, user.id)) },
-              acceptedAt: { not: null },
-            },
-            select: { pairKey: true },
-          })
-        : [];
-      const keys = new Set(accepted.map((row) => row.pairKey));
-      const byName = new Map(users.map((user) => [user.username, user.id]));
-      friendIds = companions.friends.map((username) => {
-        const id = byName.get(username);
-        if (!id || !keys.has(friendshipKey(session.userId, id)))
-          throw new BadRequestException('Nur Freundinnen und Freunde lassen sich auswählen.');
-        return id;
-      });
+      friendIds = (await companionIds(this.db, session.userId, companions.friends)) ?? undefined;
+      if (!friendIds)
+        throw new BadRequestException('Nur Freundinnen und Freunde lassen sich auswählen.');
     }
     if (bingeWait) {
       const media = await this.db.media.findUnique({

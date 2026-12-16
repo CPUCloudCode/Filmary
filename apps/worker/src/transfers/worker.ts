@@ -11,6 +11,7 @@ import {
 } from '@filmary/contracts';
 import { parseUpload } from './parse.js';
 import { ImportMatcher } from './match.js';
+import { matchNetflix } from './netflix-match.js';
 import { exportArchive, type ExportSnapshot } from './export.js';
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -55,9 +56,16 @@ export async function updateSummary(db: PrismaClient, transferId: string, warnin
   };
   await db.dataTransfer.update({ where: { id: transferId }, data: { summary: json(summary) } });
 }
-export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, id: string) {
+export async function processTransfer(
+  db: PrismaClient,
+  instanceMatcher: ImportMatcher,
+  id: string,
+) {
   let job = await db.dataTransfer.findUnique({ where: { id } });
   if (!job || job.expiresAt <= new Date()) return;
+  const matcher = instanceMatcher.forLanguage(
+    job.kind === 'IMPORT' ? transferOptions.parse(job.options).language : undefined,
+  );
   if (job.kind === 'EXPORT' && job.status === 'QUEUED') {
     const options = exportOptions.parse(job.options);
     const result = await db.$transaction(
@@ -122,6 +130,23 @@ export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, 
       });
       if (!row) break;
       try {
+        const source = row.payload as unknown as ImportPayload;
+        if (source.skipLogged || source.episodeTitles || source.alternative) {
+          // Netflix: episodes by title, no years, nothing already logged twice.
+          const outcome = await matchNetflix(db, matcher, row.id, source);
+          await db.importRow.update({
+            where: { id: row.id },
+            data: {
+              status: outcome.status,
+              payload: json(outcome.payload),
+              mediaId: outcome.mediaId,
+              candidates: json(outcome.candidates),
+              message: outcome.message,
+            },
+          });
+          await updateSummary(db, id);
+          continue;
+        }
         const result = await matcher.match(row.payload as unknown as ImportPayload);
         const matched = result.mediaId
           ? await db.media.findUniqueOrThrow({
@@ -146,7 +171,8 @@ export async function processTransfer(db: PrismaClient, matcher: ImportMatcher, 
                 ? [
                     {
                       tmdbId: matchId,
-                      title: matched.title,
+                      title:
+                        result.candidates.find((c) => c.tmdbId === matchId)?.title || matched.title,
                       year: matched.releaseDate?.getUTCFullYear() ?? null,
                     },
                     ...result.candidates.filter((c) => c.tmdbId !== matchId),
@@ -307,7 +333,17 @@ export async function startTransfers(
     { connection, concurrency: 1 },
   );
   worker.on('failed', (job, error) =>
-    log.warn({ jobId: job?.id, errorType: error.name }, 'Data transfer attempt failed'),
+    log.warn(
+      {
+        jobId: job?.id,
+        errorType: error.name,
+        // Prisma error code and model (e.g. P2025 on Media), never row data.
+        errorCode: (error as { code?: unknown }).code,
+        model: (error as { meta?: { modelName?: unknown } }).meta?.modelName,
+        errorMessage: error.message.split('\n').filter(Boolean).at(-1)?.slice(0, 300),
+      },
+      'Data transfer attempt failed',
+    ),
   );
   worker.on('error', (error) => log.error({ errorType: error.name }, 'Data transfer worker error'));
   // Durable outbox: Redis loss or a crash between API commit and queue.add loses no job.

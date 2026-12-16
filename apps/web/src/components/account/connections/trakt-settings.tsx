@@ -21,6 +21,7 @@ import { useSession } from '../../shell/providers';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';
 import { useConfirm } from '../../shared/feedback/confirm';
+import { ProgressBar } from '../../shared/feedback/progress-bar';
 import { Avatar } from '../../shared/media/media';
 import { TraktBadge } from '../../shared/media/service-badge';
 import {
@@ -110,11 +111,9 @@ function RunPanel({
         )
       )}
       {active && (
-        <progress
-          aria-label={t('traktsync.running')}
-          {...(run.status === 'RUNNING'
-            ? { value: run.processed, max: Math.max(1, run.total) }
-            : {})}
+        <ProgressBar
+          label={t('traktsync.running')}
+          {...(run.status === 'RUNNING' ? { value: run.processed, max: run.total } : {})}
         />
       )}
       {run.status !== 'PREPARING' && (

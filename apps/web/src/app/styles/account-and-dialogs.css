@@ -275,7 +275,32 @@
   cursor: grab;
   touch-action: none;
 }
-.sort-handle:focus-visible {
+.sort-remove {
+  position: absolute;
+  top: 48px;
+  right: 14px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.sort-remove:hover {
+  background: var(--danger);
+  color: #fff;
+}
+.sort-item:has(.sort-entity) .sort-remove {
+  top: 42px;
+  right: 8px;
+}
+.sort-handle:focus-visible,
+.sort-remove:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -496,9 +521,247 @@
   display: grid;
   justify-items: start;
   gap: 0.9rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 1.5rem;
+}
+/* Import and export as separate blocks; the running job sits above them. */
+.transfer-block {
+  display: grid;
+  gap: 1.1rem;
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.settings-intro + .transfer-block {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.transfer-sources {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.transfer-sources > legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+}
+.transfer-source-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.6rem;
+}
+.transfer-source-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.transfer-source-card:hover {
+  border-color: var(--line-strong);
+}
+.transfer-source-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.transfer-source-card:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.transfer-sources:disabled .transfer-source-card {
+  cursor: default;
+  opacity: 0.6;
+}
+.transfer-source-card > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.transfer-source-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.transfer-source-card.is-selected .transfer-source-mark:not(.has-logo) {
+  background: var(--accent);
+  color: #fff;
+}
+.transfer-source-mark.has-logo {
+  overflow: hidden;
+  background: transparent;
+}
+.transfer-source-mark.has-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.transfer-source-mark.is-trakt img {
+  padding: 3px;
+}
+.transfer-source-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.transfer-source-text strong {
+  font-size: 0.9rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.transfer-source-text span {
+  font-size: 0.78rem;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.transfer-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem 1.5rem;
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.transfer-guide h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+}
+.transfer-guide ol {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.transfer-guide p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.transfer-guide li a {
+  display: inline;
+}
+.transfer-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem 1.5rem;
+  align-items: start;
+}
+.transfer-options > .transfer-visibility,
+.transfer-options > .transfer-merge {
+  margin-top: 0;
+}
+.transfer-safety {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.transfer-safety > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.transfer-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  color: var(--text-3);
+}
+.transfer-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.transfer-steps li > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-size: 11px;
+  font-weight: 700;
+}
+.transfer-steps li.is-done {
+  color: var(--text-2);
+}
+.transfer-steps li.is-done > span {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.transfer-steps li.is-current {
+  color: var(--text);
+  font-weight: 600;
+}
+.transfer-steps li.is-current > span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.transfer-steps.is-complete li.is-done > span {
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+}
+.transfer-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.transfer-counts li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+.transfer-counts strong {
+  font-size: 0.95rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.transfer-counts li.is-review {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .transfer-export > h3,
 .transfer-export > p,
@@ -655,16 +918,9 @@
   font-size: 0.85rem;
   color: var(--accent);
 }
-.transfer-format-help {
-  margin: 1rem 0;
-}
-.transfer-format-help summary {
-  cursor: pointer;
-  font-size: 0.85rem;
-}
 .transfer-format-help p {
   line-height: 1.6;
-  margin-top: 0.6rem;
+  margin: 0;
 }
 .transfer-form label,
 .transfer-merge label,
@@ -698,28 +954,13 @@
 .transfer-mapping {
   grid-column: 1 / -1;
 }
-.transfer-mapping summary,
-.transfer-warnings summary,
 .transfer-undo {
   flex-basis: 100%;
 }
-.transfer-undo summary {
-  cursor: pointer;
-}
-.transfer-undo[open] {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-}
-.transfer-undo[open] > p {
+.transfer-undo p,
+.transfer-mapping p {
   margin: 0;
   max-width: 72ch;
-}
-.transfer-mapping textarea {
-  margin-top: 0.75rem;
 }
 .transfer-job {
   border-top: 1px solid var(--line);
@@ -742,15 +983,34 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.transfer-job-heading [role='status'] {
-  display: flex;
+/* Job state pill: accent while working, amber when it waits for you, green when done. */
+.transfer-state {
+  --tone: var(--text-2);
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 99px;
   font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent);
 }
-.transfer-job progress {
-  width: 100%;
-  accent-color: var(--accent);
+.transfer-state.is-running {
+  --tone: var(--accent);
+}
+.transfer-state.is-review {
+  --tone: #d97706;
+}
+.transfer-state.is-done {
+  --tone: var(--success);
+}
+.transfer-state.is-failed {
+  --tone: var(--danger);
+}
+.transfer-state.is-neutral {
+  --tone: var(--text-2);
 }
 .transfer-checkbox {
   display: flex;
@@ -763,8 +1023,164 @@
   overflow-y: auto;
 }
 .transfer-row {
-  padding: 1rem 0;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 0;
   border-bottom: 1px solid var(--line);
+}
+.transfer-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+.transfer-row-head strong {
+  overflow-wrap: anywhere;
+}
+.transfer-row-state {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.transfer-row-state.is-ready,
+.transfer-row-state.is-applied {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+/* Needs a decision: amber, so open rows stand out from matched and skipped ones. */
+.transfer-row-state.is-review,
+.transfer-counts .is-review.has-items {
+  --amber: #d97706;
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 45%, transparent);
+  color: color-mix(in srgb, var(--amber) 78%, var(--text));
+}
+.transfer-row-state.is-decided {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  color: var(--accent);
+}
+.transfer-row-state.is-skipped {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.transfer-row.has-decision {
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+}
+.transfer-row-auto {
+  padding: 1px 7px;
+  border: 1px dashed var(--accent-line);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+/* Pending decisions: one bar that stays in view while scrolling through the rows. */
+.transfer-decisions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 0.75rem;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.transfer-decisions > span {
+  margin-right: auto;
+}
+.transfer-overview {
+  display: grid;
+  gap: 14px;
+}
+.transfer-overview-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+.transfer-overview-tools > span {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-overview-tools .transfer-checkbox {
+  margin: 0;
+}
+.transfer-overview-list {
+  display: grid;
+  max-height: min(55vh, 520px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  list-style: none;
+}
+.transfer-overview-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.transfer-overview-list label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.transfer-overview-list label:hover {
+  background: var(--surface-2);
+}
+.transfer-overview-list input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+.transfer-overview-list li.is-excluded .transfer-overview-text {
+  opacity: 0.5;
+}
+.transfer-overview-list li.is-excluded strong {
+  text-decoration: line-through;
+}
+.transfer-overview-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.transfer-overview-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.transfer-overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.transfer-row-facts {
+  color: var(--text-2);
+}
+.transfer-row-missing summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
+.transfer-row-missing ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-3);
 }
 .transfer-row p {
   margin: 0.3rem 0;
@@ -794,16 +1210,12 @@
 .transfer-archive-area .small {
   padding-left: 1.65rem;
 }
-.transfer-archive summary {
-  cursor: pointer;
-  font-size: 0.85rem;
-}
 .transfer-archive-items {
   display: grid;
   gap: 0.3rem;
   max-height: 14rem;
   overflow: auto;
-  margin: 0.5rem 0 0;
+  margin: 0;
   padding-left: 1.2rem;
   font-size: 0.85rem;
 }
@@ -811,10 +1223,15 @@
   margin-left: 0.5rem;
 }
 .transfer-warnings ul {
+  display: grid;
+  gap: 0.4rem;
   max-height: 12rem;
   overflow: auto;
-  font-size: 0.8rem;
-  padding-left: 1.2rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-2);
 }
 @media (max-width: 700px) {
   .transfer-form,

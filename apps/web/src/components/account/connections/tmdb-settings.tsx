@@ -18,6 +18,7 @@ import { api } from '@filmary/ui/api';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 import { useToast } from '../../shared/feedback/toast';
+import { ProgressBar } from '../../shared/feedback/progress-bar';
 import { useConfirm } from '../../shared/feedback/confirm';
 import { TmdbBadge } from '../../shared/media/service-badge';
 import { Avatar } from '../../shared/media/media';
@@ -64,6 +65,14 @@ function RunPanel({
   );
   const { t, f } = useI18n();
   const active = run.status === 'PREPARING' || run.status === 'RUNNING';
+  // Which data kinds move in which direction, and what TMDB itself holds (older runs lack both).
+  const { byField, remote } = run.summary;
+  const flowFields = byField
+    ? (['rating', 'favorite', 'watchlist'] as const).filter(
+        (field) => byField[field].push + byField[field].pull > 0,
+      )
+    : [];
+  const remoteEmpty = !!remote && remote.rating + remote.favorite + remote.watchlist === 0;
   const stateText = (value: TmdbRunInfo['samples'][number]['local']) =>
     [
       `${t('tmdb.ratings')}: ${value.rating === null ? t('tmdb.none') : f.number(value.rating)}`,
@@ -84,11 +93,9 @@ function RunPanel({
         </p>
       )}
       {active && (
-        <progress
-          aria-label={t('tmdb.progress', { done: run.processed, total: run.total })}
-          {...(run.status === 'RUNNING'
-            ? { value: run.processed, max: Math.max(1, run.total) }
-            : {})}
+        <ProgressBar
+          label={t('tmdb.progress', { done: run.processed, total: run.total })}
+          {...(run.status === 'RUNNING' ? { value: run.processed, max: run.total } : {})}
         />
       )}
       <dl className="tmdb-summary">
@@ -119,6 +126,37 @@ function RunPanel({
           </div>
         ))}
       </dl>
+      {(byField || remote) && (
+        <div className="tmdb-flow">
+          {remote && (
+            <p className="small">
+              {t('tmdb.remoteFound', {
+                ratings: f.number(remote.rating),
+                favorites: f.number(remote.favorite),
+                watchlist: f.number(remote.watchlist),
+              })}
+            </p>
+          )}
+          {byField && flowFields.length > 0 && (
+            <dl aria-label={t('tmdb.flowTitle')}>
+              {flowFields.map((field) => (
+                <div key={field}>
+                  <dt>{t(`tmdb.flow.${field}`)}</dt>
+                  <dd>
+                    {t('tmdb.flowCounts', {
+                      push: f.number(byField[field].push),
+                      pull: f.number(byField[field].pull),
+                    })}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {remoteEmpty && run.status === 'PREVIEW' && run.summary.pushed > 0 && (
+            <p className="field-hint">{t('tmdb.remoteEmpty')}</p>
+          )}
+        </div>
+      )}
       <p className="muted small">
         {t('tmdb.unchanged', { count: run.summary.unchanged })}
         {run.summary.skipped > 0 && (

@@ -285,6 +285,39 @@ export class NotificationsService implements OnModuleDestroy {
       );
     }
   }
+  /**
+   * A friend noted the recipient as watching along on one of their viewings. One notice per
+   * viewing: noting someone again does not repeat it.
+   */
+  async watchTagNotice(userId: string, actorId: string, watchEventId: string, mediaId: string) {
+    if (userId === actorId) return;
+    try {
+      const recipient = await this.db.user.findUnique({
+        where: { id: userId },
+        select: { notificationSettings: true },
+      });
+      if (!recipient || !settingsOf(recipient.notificationSettings).WATCH_TAG.app) return;
+      const existing = await this.db.notification.findFirst({
+        where: { userId, type: 'WATCH_TAG', watchEventId },
+        select: { id: true },
+      });
+      if (existing) return;
+      await this.db.notification.create({
+        data: { userId, actorId, type: 'WATCH_TAG', watchEventId, mediaId },
+      });
+    } catch (error) {
+      this.log.warn(
+        { type: 'WATCH_TAG', errorType: (error as Error).name },
+        'Notification not delivered',
+      );
+    }
+  }
+  /** A friend took the recipient off a viewing: an unread notice about it goes. */
+  async dropWatchTag(userId: string, watchEventId: string) {
+    await this.db.notification.deleteMany({
+      where: { userId, type: 'WATCH_TAG', watchEventId, readAt: null },
+    });
+  }
   /** Removes an unread reaction notice once nobody reacts to that item any more. */
   async dropReactionNotice(userId: string, activityId: string) {
     await this.db.notification.deleteMany({
@@ -475,6 +508,16 @@ class NotificationsController {
         community: { select: { slug: true, name: true } },
         sharedUser: { select: { username: true, displayName: true } },
         circle: { select: { id: true, name: true } },
+        watchEvent: {
+          select: {
+            id: true,
+            watchedAt: true,
+            datePrecision: true,
+            backfill: true,
+            episodeId: true,
+            withFriends: true,
+          },
+        },
         party: {
           select: {
             id: true,
@@ -511,6 +554,21 @@ class NotificationsController {
         })
       : [];
     const byPair = new Map(friendships.map((row) => [row.pairKey, row]));
+    // Viewings taken over already: "Auch eintragen" turns into "In deinem Tagebuch".
+    const tagRows = page.filter((row) => row.type === 'WATCH_TAG' && row.watchEventId);
+    const joined = new Set(
+      tagRows.length
+        ? (
+            await this.db.watchEvent.findMany({
+              where: {
+                userId,
+                joinedFromId: { in: tagRows.map((row) => row.watchEventId!) },
+              },
+              select: { joinedFromId: true },
+            })
+          ).map((row) => row.joinedFromId)
+        : [],
+    );
     return {
       items: page.map((row): NotificationItem => {
         let request: NotificationItem['request'] = null;
@@ -573,6 +631,19 @@ class NotificationsController {
           community:
             row.type !== 'SHARED' && row.community
               ? { slug: row.community.slug, name: row.community.name }
+              : null,
+          watch:
+            row.type === 'WATCH_TAG' && row.watchEvent
+              ? {
+                  id: row.watchEvent.id,
+                  watchedAt: row.watchEvent.watchedAt.toISOString(),
+                  datePrecision: row.watchEvent.datePrecision as 'DAY',
+                  backfill: row.watchEvent.backfill,
+                  // Still noted on it, and a film viewing (episodes follow their own progress).
+                  joinable:
+                    !row.watchEvent.episodeId && row.watchEvent.withFriends.includes(userId),
+                  joined: joined.has(row.watchEvent.id),
+                }
               : null,
           circle:
             row.type === 'WATCH_CIRCLE' && row.circle

@@ -45,7 +45,7 @@ export const viewingRoutes: Route[] = [
   },
 ];
 
-export type ViewingRouteMedia = Pick<MediaCard, 'id' | 'title' | 'type'>;
+export type ViewingRouteMedia = Pick<MediaCard, 'id' | 'title' | 'type' | 'posterPath'>;
 
 export interface ViewingRouteProgress {
   steps: {

@@ -869,24 +869,12 @@
   margin-left: 4px;
   white-space: nowrap;
 }
-.editor-grid > .editor-score-wide {
-  grid-column: span 2;
-}
 .editor-progress {
   grid-column: 1 / -1;
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
-}
-.rewatch-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.rewatch-controls .stepper input {
-  width: 56px !important;
 }
 .editor-progress > legend {
   margin-bottom: 6px;

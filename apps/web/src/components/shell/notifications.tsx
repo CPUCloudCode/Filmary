@@ -30,6 +30,7 @@ import {
   Users,
   UsersRound,
   X,
+  Clapperboard,
 } from 'lucide-react';
 import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
 import {
@@ -55,6 +56,7 @@ import { isOfficialSlug } from '../../lib/community';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';
 import { useConfirm } from '../shared/feedback/confirm';
 import { mediaHref } from '../../lib/links';
+import { viewingDateText } from '../library/editor/watch-label';
 
 /* ---------- data ---------- */
 
@@ -129,6 +131,7 @@ const typeIcon: Record<NotificationType, typeof Bell> = {
   BOOK_PROPOSAL: GitPullRequestArrow,
   COMMUNITY_BAN: Ban,
   WATCH_CIRCLE: UsersRound,
+  WATCH_TAG: Clapperboard,
 };
 
 /* ---------- one notification ---------- */
@@ -151,6 +154,48 @@ function useFriendAnswer() {
       .finally(() => setBusy(null));
   };
   return { busy, answer };
+}
+
+/**
+ * A friend noted the person on a film viewing: take it over into the own diary with the same
+ * date. Nothing is written into the person's diary before they choose to.
+ */
+function JoinWatch({ item }: { item: NotificationItem }) {
+  const { t, error } = useI18n();
+  const actions = useActions();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const watch = item.watch;
+  if (!watch) return null;
+  if (watch.joined)
+    return (
+      <span className="notif-state is-done">
+        <Check size={13} aria-hidden="true" /> {t('notif.watchJoined')}
+      </span>
+    );
+  if (!watch.joinable) return null;
+  return (
+    <div className="notif-actions">
+      <Button
+        size="sm"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void actions
+            .joinWatch(watch.id)
+            .then(async () => {
+              toast(t('notif.watchJoinedToast', { title: item.media?.title ?? '' }));
+              await client.invalidateQueries({ queryKey: ['notifications'] });
+            })
+            .catch((failure: unknown) => toast(error(failure), 'error'))
+            .finally(() => setBusy(false));
+        }}
+      >
+        <Check size={15} /> {t('notif.watchJoin')}
+      </Button>
+    </div>
+  );
 }
 
 /** Removes one notification from every loaded page right away; the server call follows. */
@@ -275,6 +320,29 @@ function NotificationRow({
             </span>
           </Link>
         )}
+        {item.watch && item.media && (
+          <Link
+            href={mediaHref(item.media)}
+            className="notif-target notif-shared"
+            onClick={onNavigate}
+          >
+            <span className="notif-shared-poster" aria-hidden="true">
+              <PosterImage
+                path={item.media.posterPath}
+                title={item.media.title}
+                type={item.media.type}
+                size="w92"
+              />
+            </span>
+            <span>
+              <strong>{item.media.title}</strong>
+              <small>
+                {item.watch.backfill ? t('wdate.unknown') : viewingDateText(item.watch, f)}
+              </small>
+            </span>
+          </Link>
+        )}
+        {item.watch && <JoinWatch item={item} />}
         {item.circle && (
           <Link
             href={item.circle.event === 'INVITE' ? '/circles' : '/circles/' + item.circle.id}

@@ -23,7 +23,7 @@ export * from './person-ratings.js';
 export * from './criteria.js';
 export * from './native.js';
 import { episodeMark, type EpisodeMark, type SpoilerGate } from './spoilers.js';
-import { libraryTag, type PlanPriority } from './watch-tools.js';
+import { companionsInput, libraryTag, type PlanPriority } from './watch-tools.js';
 import type { TitleCriteria } from './criteria.js';
 /** Supported interface and metadata languages. */
 export const locales = ['de', 'en', 'fr', 'es', 'it'] as const;
@@ -479,6 +479,11 @@ export const watchDetailsInput = z
     viewingContext: watchContext.nullable().optional(),
     /** Optional new date; null = unknown (catch-up entry without date). Omitted = unchanged. */
     date: viewingDate.nullable().optional(),
+    /**
+     * Who watched along (private); omitted = unchanged. Newly added friends get a notice and can
+     * take the viewing over into their own diary.
+     */
+    companions: companionsInput.optional(),
   })
   .strict();
 export const removeWatchesInput = z.object({ ids: z.array(z.uuid()).min(1).max(1000) }).strict();
@@ -615,6 +620,7 @@ export const notificationTypes = [
   'BOOK_PROPOSAL',
   'COMMUNITY_BAN',
   'WATCH_CIRCLE',
+  'WATCH_TAG',
 ] as const;
 /** Types delivered in the app only (no e-mail). */
 export const appOnlyNotificationTypes: readonly NotificationType[] = [
@@ -628,6 +634,7 @@ export const appOnlyNotificationTypes: readonly NotificationType[] = [
   'WATCH_PARTY',
   'COMMUNITY_BAN',
   'WATCH_CIRCLE',
+  'WATCH_TAG',
 ];
 export type NotificationType = (typeof notificationTypes)[number];
 const notificationChannels = z.object({ app: z.boolean(), email: z.boolean() }).strict();
@@ -650,6 +657,7 @@ export const notificationSettings = z
     BOOK_PROPOSAL: notificationChannels,
     COMMUNITY_BAN: notificationChannels,
     WATCH_CIRCLE: notificationChannels,
+    WATCH_TAG: notificationChannels,
   })
   .strict();
 export const notificationChannelSettings = notificationChannels;
@@ -674,6 +682,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   BOOK_PROPOSAL: { app: true, email: false },
   COMMUNITY_BAN: { app: true, email: false },
   WATCH_CIRCLE: { app: true, email: false },
+  WATCH_TAG: { app: true, email: false },
 };
 /** Sharing a title, a community or a profile with friends inside Filmary. */
 export const shareKinds = ['media', 'community', 'user'] as const;
@@ -788,6 +797,18 @@ export interface NotificationItem {
   } | null;
   /** WATCH_CIRCLE: an invitation to a circle, or someone accepted one. */
   circle: { id: string; name: string; event: 'INVITE' | 'JOINED' } | null;
+  /**
+   * WATCH_TAG: the friend's viewing the recipient was noted on (`media` is its title). `joined`
+   * once it is in the recipient's own diary; only film viewings can be taken over.
+   */
+  watch: {
+    id: string;
+    watchedAt: string;
+    datePrecision: WatchPrecision;
+    backfill: boolean;
+    joinable: boolean;
+    joined: boolean;
+  } | null;
 }
 export interface NotificationPage {
   items: NotificationItem[];
@@ -884,8 +905,13 @@ export interface ActivityPage {
 }
 export interface AiringItem {
   media: MediaCard;
+  /** Next episode to air (TMDB). */
   episode: EpisodeRef;
   progress: Progress;
+  /** The own next unseen episode that has already aired; null when caught up. */
+  nextUp?: Pick<EpisodeRef, 'season' | 'number' | 'title'> | null;
+  /** Aired regular episodes not seen yet ("3 episodes behind"). */
+  behind?: number;
 }
 export interface Session {
   user: Profile | null;
@@ -1351,6 +1377,10 @@ export interface WatchEntry {
   note?: string;
   /** Own diary only: optional private label for this viewing. */
   viewingContext?: string | null;
+  /** Own diary only: who watched along (friends with profile, free names). */
+  companions?: { friends: UserRef[]; names: string[] };
+  /** Own diary only: taken over from this friend's viewing (they noted the person on it). */
+  joinedFrom?: UserRef | null;
 }
 /** Aired regular episodes of one season, in the order progress counts them. */
 export interface SeasonProgress {
@@ -1477,12 +1507,20 @@ export interface LibraryStats {
   peopleCoverage: { withData: number; total: number };
 }
 
+/** TMDB production states of a series that gets no new episodes. */
+export const endedSeriesStatuses: string[] = ['Ended', 'Canceled', 'Released'];
+/** Prisma media filter: a series that may still get episodes (unknown state included). */
+export const runningSeriesWhere = {
+  type: 'TV' as const,
+  OR: [{ productionStatus: null }, { productionStatus: { notIn: endedSeriesStatuses } }],
+};
 /**
  * Milestones: every category has seven tiers. The tier number (1–7) decides the badge material,
  * from bronze to prismatic. Values are derived from real data only; planned categories stay locked.
  */
 export const milestoneCategories = [
   'movies',
+  'cinema',
   'shows',
   'episodes',
   'days',
@@ -1498,6 +1536,8 @@ export const milestoneCategories = [
 export type MilestoneCategory = (typeof milestoneCategories)[number];
 export const milestoneThresholds: Record<MilestoneCategory, readonly number[]> = {
   movies: [1, 10, 50, 100, 250, 500, 1000],
+  /** Film viewings with the place CINEMA; others see only the count, never the viewings. */
+  cinema: [1, 5, 10, 25, 50, 100, 250],
   shows: [1, 5, 10, 25, 50, 100, 250],
   episodes: [10, 100, 500, 1000, 2500, 5000, 10000],
   days: [1, 7, 30, 60, 100, 200, 365],

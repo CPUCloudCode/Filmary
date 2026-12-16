@@ -1,4 +1,10 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import {
+  test,
+  expect,
+  publishFixtureProfile,
+  type APIRequestContext,
+  type Browser,
+} from './fixtures';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -217,6 +223,32 @@ test(
             })
           ).ok(),
         ).toBeTruthy();
+      // The editor saves "planned" for a moment to log a viewing: the viewing replaces that
+      // status in the feed instead of leaving "plans …" next to a watched film.
+      const planned = await api.get('/api/catalog/resolve/MOVIE/155').then((r) => r.json());
+      expect(
+        (
+          await api.put('/api/library/' + planned.id, {
+            headers: me.headers,
+            data: { status: 'PLANNING' },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      expect(
+        (
+          await api.post('/api/tracking/' + planned.id + '/watches', {
+            headers: me.headers,
+            data: { watchedAt: null, idempotencyKey: randomUUID() },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      type FeedItem = { kind: string; status: string | null; media: { id: string } };
+      const statusFeed: FeedItem[] = (
+        await api.get('/api/activity?scope=mine').then((r) => r.json())
+      ).items;
+      const plannedItems = statusFeed.filter((item) => item.media.id === planned.id);
+      expect(plannedItems.map((item) => item.kind)).toEqual(['WATCH']);
+
       const diary = await api.get('/api/tracking/diary').then((r) => r.json());
       type Row = { ids: string[]; media: { id: string; title: string } };
       const entry = diary.items.find((item: Row) => item.media.id === movie.id);
@@ -410,14 +442,161 @@ test(
       await hover();
       await card.getByRole('button', { name: title + ' bearbeiten' }).click();
       await dialog.getByRole('button', { name: 'Sichtung hinzufügen' }).click();
+      await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+      // The added viewing is the first one: "finished" follows it instead of a second viewing.
+      await expect(dialog.locator('.editor-watches .is-new')).toHaveCount(1);
       await dialog.locator('.editor-place label', { hasText: 'Kino' }).click();
+      await dialog.screenshot({ path: 'test-results/editor-watches.png' });
       await dialog.getByRole('button', { name: 'Speichern' }).last().click();
       await expect(dialog).toHaveCount(0);
       await expect.poll(async () => (await tracking()).events[0]?.place).toBe('CINEMA');
       expect((await entry()).status).toBe('COMPLETED');
+      const logged = await tracking();
+      expect(logged.watchCount).toBe(1);
+      expect(logged.events[0].backfill).toBe(false);
       expect(errors).toEqual([]);
     } finally {
       await me.context.close();
+    }
+  },
+);
+
+test(
+  'watched together: note a friend on a viewing, the friend takes it over by choice',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(240000);
+    const me = await member(browser, request);
+    const friend = await member(browser, request);
+    const stranger = await member(browser, request);
+    // New accounts are private; friend requests need a findable profile.
+    for (const person of [me, friend, stranger]) await publishFixtureProfile(person);
+    const errors: string[] = [];
+    me.page.on('pageerror', (error) => errors.push(error.message));
+    friend.page.on('pageerror', (error) => errors.push(error.message));
+    try {
+      expect(
+        (
+          await me.page.request.put('/api/users/' + friend.username + '/friendship', {
+            headers: me.headers,
+          })
+        ).ok(),
+      ).toBeTruthy();
+      expect(
+        (
+          await friend.page.request.patch('/api/users/' + me.username + '/friendship', {
+            headers: friend.headers,
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const api = me.page.request;
+      const movie = (await api.get('/api/catalog/resolve/MOVIE/550').then((r) => r.json())) as {
+        id: string;
+      };
+      expect(
+        (
+          await api.post('/api/tracking/' + movie.id + '/watches', {
+            headers: me.headers,
+            data: {
+              watchedAt: '2026-01-10',
+              precision: 'DAY',
+              idempotencyKey: randomUUID(),
+              place: 'CINEMA',
+            },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const mine = await api.get('/api/tracking/' + movie.id).then((r) => r.json());
+      const viewing = mine.events[0] as { id: string; ids: string[] };
+
+      // Only friends can be noted; a stranger's username is refused.
+      expect(
+        (
+          await api.post('/api/tracking/watches/details', {
+            headers: me.headers,
+            data: {
+              ids: viewing.ids,
+              place: 'CINEMA',
+              note: '',
+              companions: { friends: [stranger.username], names: [] },
+            },
+          })
+        ).status(),
+      ).toBe(400);
+
+      // In the viewing details: the friend from the suggestions plus a free name.
+      await me.page.goto('/media/' + movie.id);
+      const title = (await me.page.locator('h1').first().innerText()).trim();
+      await me.page.locator('.detail-primary').click();
+      const editor = me.page.getByRole('dialog');
+      await editor
+        .locator('.editor-watch-section')
+        .getByRole('button', { name: 'Datum, Ort und Notiz zu „' + title + '“' })
+        .click();
+      const details = me.page.getByRole('dialog', { name: 'Sichtungsdetails' });
+      const input = details.getByRole('combobox', { name: 'Person hinzufügen' });
+      await input.fill(friend.username.slice(0, 6));
+      await details.getByRole('option').filter({ hasText: friend.username }).click();
+      await input.fill('Cobe');
+      await input.press('Enter');
+      await details.screenshot({ path: 'test-results/watch-with.png' });
+      await details.getByRole('button', { name: 'Speichern' }).click();
+      await expect(details).toHaveCount(0);
+      await expect
+        .poll(async () => {
+          const state = await api.get('/api/tracking/' + movie.id).then((r) => r.json());
+          return state.events[0].companions;
+        })
+        .toMatchObject({ friends: [{ username: friend.username }], names: ['Cobe'] });
+      // The place stayed as it was.
+      expect(
+        (await api.get('/api/tracking/' + movie.id).then((r) => r.json())).events[0].place,
+      ).toBe('CINEMA');
+
+      // Nothing lands in the friend's diary on its own.
+      const theirs = () =>
+        friend.page.request.get('/api/tracking/' + movie.id).then((r) => r.json());
+      expect((await theirs()).watchCount).toBe(0);
+      const notices = await friend.page.request.get('/api/me/notifications').then((r) => r.json());
+      const notice = notices.items.find((item: { type: string }) => item.type === 'WATCH_TAG');
+      expect(notice.actor.username).toBe(me.username);
+      expect(notice.watch).toMatchObject({ id: viewing.id, joinable: true, joined: false });
+      // Private details of the viewing stay with its owner.
+      expect(JSON.stringify(notice)).not.toContain('Cobe');
+      expect(JSON.stringify(notice)).not.toContain('CINEMA');
+      // Someone who was not noted cannot take it over.
+      expect(
+        (
+          await stranger.page.request.post('/api/tracking/watches/' + viewing.id + '/join', {
+            headers: stranger.headers,
+          })
+        ).status(),
+      ).toBe(404);
+
+      await friend.page.goto('/notifications');
+      const row = friend.page.locator('.notif').filter({ hasText: title }).first();
+      await row.getByRole('button', { name: 'Auch eintragen' }).click();
+      await expect(row).toContainText('In deinem Tagebuch');
+      await row.screenshot({ path: 'test-results/watch-tag-notice.png' });
+      const joined = await theirs();
+      expect(joined.watchCount).toBe(1);
+      expect(joined.events[0].watchedAt.slice(0, 10)).toBe('2026-01-10');
+      expect(joined.events[0].joinedFrom.username).toBe(me.username);
+      expect(joined.events[0].companions.friends[0].username).toBe(me.username);
+      expect(joined.events[0].place).toBeNull();
+      const entry = await friend.page.request.get('/api/library/' + movie.id).then((r) => r.json());
+      expect(entry.status).toBe('COMPLETED');
+      expect(entry.completedAt).toBe('2026-01-10');
+      // Taking it over twice keeps one viewing.
+      await friend.page.request.post('/api/tracking/watches/' + viewing.id + '/join', {
+        headers: friend.headers,
+      });
+      expect((await theirs()).watchCount).toBe(1);
+      expect(errors).toEqual([]);
+    } finally {
+      await me.context.close();
+      await friend.context.close();
+      await stranger.context.close();
     }
   },
 );

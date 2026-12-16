@@ -365,9 +365,19 @@
   cursor: pointer;
 }
 .visibility-switch label.is-on {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent-line);
+  --tone: var(--accent);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: color-mix(in srgb, var(--tone) 88%, var(--text));
+  border-color: color-mix(in srgb, var(--tone) 40%, transparent);
+}
+.visibility-switch label.is-on.is-public {
+  --tone: var(--vis-public);
+}
+.visibility-switch label.is-on.is-friends {
+  --tone: var(--vis-friends);
+}
+.visibility-switch label.is-on.is-private {
+  --tone: var(--vis-private);
 }
 .visibility-switch label:hover {
   color: var(--text);
@@ -386,9 +396,19 @@
   z-index: 1;
   cursor: pointer;
 }
-.visibility-switch label:has(input:disabled) {
-  opacity: 0.5;
-  cursor: wait;
+/* Disabled: the whole switch dims once, the choice stays readable, no busy cursor. */
+.visibility-switch:has(input:disabled) {
+  opacity: 0.6;
+}
+.visibility-switch label:has(input:disabled),
+.visibility-switch input:disabled {
+  cursor: default;
+}
+.visibility-switch label:has(input:disabled):hover {
+  color: var(--text-3);
+}
+.visibility-switch label.is-on:has(input:disabled):hover {
+  color: var(--accent);
 }
 .privacy-row {
   display: grid;
@@ -579,9 +599,6 @@
     gap: 16px 12px;
   }
   .editor-grid > .field:first-child {
-    grid-column: 1 / -1;
-  }
-  .editor .editor-grid > .editor-score-wide {
     grid-column: 1 / -1;
   }
   .editor .editor-body {

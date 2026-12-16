@@ -17,6 +17,7 @@ import {
   MessagesSquare,
   PenLine,
   Pin,
+  Popcorn,
   Sparkles,
   Star,
   Trophy,
@@ -62,6 +63,12 @@ const categoryMeta: Record<
     name: 'ms.catMovies',
     desc: 'ms.descMovies',
     about: 'ms.aboutMovies',
+  },
+  cinema: {
+    icon: Popcorn,
+    name: 'ms.catCinema',
+    desc: 'ms.descCinema',
+    about: 'ms.aboutCinema',
   },
   shows: { icon: Tv, name: 'ms.catShows', desc: 'ms.descShows', about: 'ms.aboutShows' },
   episodes: {

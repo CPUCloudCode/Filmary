@@ -9,7 +9,7 @@ import {
   type AccountState,
 } from './merge.js';
 import { digest, reviewFingerprint, type Plan } from './plan.js';
-import { countByType, emptySummary, type SyncContext } from './sync-context.js';
+import { countByField, countByType, emptySummary, type SyncContext } from './sync-context.js';
 
 /** Reject unstable, duplicated or incomplete pagination before deriving any absent values. */
 export async function readRemote(context: SyncContext) {
@@ -127,6 +127,12 @@ export async function prepareRun(context: SyncContext, username: string) {
       });
   }
   const summary = emptySummary();
+  // What the account holds on TMDB; titles known only in Filmary carry an empty state.
+  for (const item of items.values()) {
+    if (item.state.rating !== null) summary.remote!.rating++;
+    if (item.state.favorite) summary.remote!.favorite++;
+    if (item.state.watchlist) summary.remote!.watchlist++;
+  }
   let count = 0;
   let unavailableCount = 0;
   for (const item of items.values()) {
@@ -231,6 +237,7 @@ export async function prepareRun(context: SyncContext, username: string) {
         countByType(summary, item.type, 'imported');
       else if (changed) countByType(summary, item.type, 'updated');
       if (Object.keys(plan.push).length) countByType(summary, item.type, 'pushed');
+      countByField(summary, plan);
       if (plan.review) summary.reviews++;
       if (
         fields.some(

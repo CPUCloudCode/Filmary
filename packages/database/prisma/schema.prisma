@@ -1197,6 +1197,12 @@ model WatchEvent {
   note String @default("") @db.VarChar(500)
   /// Optional private label for who was there or the context of this viewing.
   viewingContext String? @db.VarChar(60)
+  /// Private: accepted friends (user ids) and free names who watched along; never in feeds.
+  /// Tagged friends get a WATCH_TAG notice and may add the viewing to their own diary.
+  withFriends String[] @default([]) @db.Uuid
+  withNames String[] @default([])
+  /// Set when this viewing was taken over from a friend's tagged viewing (one per source).
+  joinedFromId String? @db.Uuid
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
   episode Episode? @relation(fields: [episodeId, mediaId], references: [id, mediaId], onDelete: Restrict)
@@ -1206,6 +1212,7 @@ model WatchEvent {
   @@index([userId, batchId])
   reactions ActivityReaction[]
   traktExport TraktHistoryExport?
+  tagNotices Notification[]
 }
 model SavedLibraryView {
   id String @id @default(uuid()) @db.Uuid
@@ -1584,6 +1591,8 @@ enum NotificationType {
   COMMUNITY_BAN
   /// Watch circle: an invitation, or someone accepted one (see circleEvent).
   WATCH_CIRCLE
+  /// A friend noted the recipient as watching along on one of their viewings (see watchEventId).
+  WATCH_TAG
 }
 /// In-app notification. Created by the API only when the recipient keeps that type switched on.
 model Notification {
@@ -1625,6 +1634,9 @@ model Notification {
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, readAt])
   @@index([actorId])
+  /// WATCH_TAG: the friend's viewing the recipient was noted on.
+  watchEventId String? @db.Uuid
+  watchEvent WatchEvent? @relation(fields: [watchEventId], references: [id], onDelete: Cascade)
   /// WATCH_CIRCLE: the circle and what happened (INVITE, JOINED).
   circleId String? @db.Uuid
   circleEvent String? @db.VarChar(8)

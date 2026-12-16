@@ -69,7 +69,17 @@ export function VisibilityPicker({
           { value: 'PRIVATE', label: t('privacy.private'), Icon: Lock },
         ] as const
       ).map((option) => (
-        <label key={option.value} className={value === option.value ? 'is-on' : ''}>
+        <label
+          key={option.value}
+          className={
+            (value === option.value ? 'is-on ' : '') +
+            (option.value === 'PUBLIC'
+              ? 'is-public'
+              : option.value === 'FOLLOWERS'
+                ? 'is-friends'
+                : 'is-private')
+          }
+        >
           <input
             type="radio"
             name={name}

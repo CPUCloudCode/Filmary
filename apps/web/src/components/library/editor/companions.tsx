@@ -29,6 +29,10 @@ function useFriends() {
   });
 }
 
+/** Whether an own viewing or entry names anyone who watched along. */
+export const hasCompanions = (item: { companions?: Companions }) =>
+  !!item.companions && (item.companions.friends.length > 0 || item.companions.names.length > 0);
+
 /** Short private marker on own rows: "with Lisa, Tom +2". */
 export function CompanionBadge({ companions }: { companions: Companions }) {
   const { t } = useI18n();
@@ -50,13 +54,17 @@ export function CompanionBadge({ companions }: { companions: Companions }) {
  */
 export function CompanionEditor({
   value,
-  onChange,
+  onChange: change,
   hint,
+  id = 'companion-suggestions',
 }: {
   value: Companions;
-  onChange: (next: { friends: string[]; names: string[] }) => void;
+  /** `profiles` resolves the chosen usernames, for callers that keep a local draft. */
+  onChange: (next: { friends: string[]; names: string[] }, profiles: UserRef[]) => void;
   /** Replaces the default "only visible to you" hint (e.g. for invitations). */
   hint?: string;
+  /** Id of the suggestion list; unique when several editors can be open at once. */
+  id?: string;
 }) {
   const { t } = useI18n();
   const friends = useFriends();
@@ -79,6 +87,14 @@ export function CompanionEditor({
   );
   const total = value.friends.length + value.names.length;
   const full = value.friends.length >= COMPANIONS_MAX && value.names.length >= COMPANIONS_MAX;
+  const known = new Map(
+    [...value.friends, ...(friends.data ?? [])].map((friend) => [friend.username, friend]),
+  );
+  const onChange = (next: { friends: string[]; names: string[] }) =>
+    change(
+      next,
+      next.friends.flatMap((username) => known.get(username) ?? []),
+    );
   const current = {
     friends: value.friends.map((friend) => friend.username),
     names: value.names,
@@ -147,7 +163,7 @@ export function CompanionEditor({
               type="text"
               role="combobox"
               aria-expanded={open && matches.length > 0}
-              aria-controls="companion-suggestions"
+              aria-controls={id}
               aria-autocomplete="list"
               value={draft}
               maxLength={40}
@@ -174,7 +190,7 @@ export function CompanionEditor({
               }}
             />
             {open && matches.length > 0 && (
-              <ul id="companion-suggestions" className="companion-suggestions" role="listbox">
+              <ul id={id} className="companion-suggestions" role="listbox">
                 {matches.map((friend) => (
                   <li key={friend.username} role="option" aria-selected={false}>
                     <button

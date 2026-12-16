@@ -437,7 +437,12 @@ a.own-streaming.is-setup {
   gap: 4px;
 }
 .tonight-mine {
-  grid-column: 1 / -1;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 4px 0 8px;
+  white-space: nowrap;
+}
+.tonight-mine > span:first-child {
   font-size: 13px;
 }
 

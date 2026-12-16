@@ -230,7 +230,7 @@ export function SettingsPage() {
           {section === 'data' && (
             <>
               <StatsSection />
-              <DataTransfersSection />
+              <DataTransfersSection profileVisibility={user.visibility} />
               <DataResetSection />
             </>
           )}

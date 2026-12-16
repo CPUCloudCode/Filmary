@@ -651,10 +651,13 @@ export class TmdbProvider implements MetadataProvider {
         await this.request((type === 'MOVIE' ? 'movie/' : 'tv/') + externalId + '/watch/providers'),
       ).results;
   }
-  async season(externalId: string, number: number) {
+  /** One season with its episodes; `language` overrides the instance language (episode names). */
+  async season(externalId: string, number: number, language?: string) {
     if (!/^[1-9][0-9]*$/.test(externalId)) throw new Error('Invalid TMDB ID');
     if (!Number.isInteger(number) || number < 0 || number > 999) throw new Error('Invalid season');
-    return seasonDetailSchema.parse(await this.request('tv/' + externalId + '/season/' + number));
+    return seasonDetailSchema.parse(
+      await this.request('tv/' + externalId + '/season/' + number, language ? { language } : {}),
+    );
   }
 }
 function parseDate(raw: string | null | undefined) {

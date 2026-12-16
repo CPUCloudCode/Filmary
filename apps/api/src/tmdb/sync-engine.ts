@@ -23,7 +23,7 @@ import { prepareRun } from './prepare.js';
 import { planSchema } from './plan.js';
 import { direction, fields, remoteRating, sameState } from './merge.js';
 import { fillEpisodeRatings, tmdbEpisodeRatings } from '../sync/episode-ratings.js';
-import { countByType, emptySummary, type SyncContext } from './sync-context.js';
+import { countByField, countByType, emptySummary, type SyncContext } from './sync-context.js';
 
 class Interrupted extends Error {}
 export const ACTIVE_RUNS = ['PREPARING', 'PREVIEW', 'RUNNING'];
@@ -296,6 +296,9 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
     const summary: TmdbSyncSummary = emptySummary();
     const run = await this.db.tmdbSyncRun.findUniqueOrThrow({ where: { id: runId } });
     summary.skipped = run.unavailableCount;
+    // The account totals were read for the preview; the result keeps them.
+    const prepared = tmdbSyncSummarySchema.safeParse(run.summary);
+    if (prepared.success && prepared.data.remote) summary.remote = prepared.data.remote;
     for (const task of tasks) {
       const plan = planSchema.parse(task.plan);
       if (task.status === 'CONFLICT') {
@@ -310,6 +313,7 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
         countByType(summary, task.type, plan.entryId ? 'updated' : 'imported');
       }
       if (Object.keys(plan.push).length) countByType(summary, task.type, 'pushed');
+      countByField(summary, plan);
       if (plan.review) summary.reviews++;
       if (task.error && task.error !== 'UNCHANGED') summary.skipped++;
       if (

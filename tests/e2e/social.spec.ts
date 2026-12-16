@@ -236,6 +236,8 @@ test(
       // Browser: chips in the editor, suggestion from the friend list, sidebar filter.
       await me.page.goto('/library?status=PLANNING&sort=title');
       await me.page.getByRole('button', { name: /Pulp Fiction bearbeiten/ }).click();
+      // Planning (tags, companions) starts collapsed in the editor.
+      await me.page.getByRole('button', { name: 'Planung', exact: true }).click();
       const input = me.page.getByRole('combobox', { name: 'Person hinzufügen' });
       await input.click();
       await me.page.locator('.companion-suggestions button').first().click();

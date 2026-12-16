@@ -77,7 +77,13 @@ try {
     lists: ['Private imported list'],
     listMetadata: { 'Private imported list': { description: 'Imported description', position: 7 } },
   };
-  const matcher = { match: async () => ({ mediaId: mediaIds[0], candidates: [] }) };
+  const matcher = {
+    match: async () => ({ mediaId: mediaIds[0], candidates: [] }),
+    // Imports search in the owner's interface language; the fake ignores it.
+    forLanguage() {
+      return this;
+    },
+  };
   const job = await makeJob(owner.id);
   const row = await db.importRow.create({
     data: { transferId: job.id, position: 0, payload, status: 'READY', mediaId: mediaIds[0] },

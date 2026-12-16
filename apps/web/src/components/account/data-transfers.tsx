@@ -1,9 +1,21 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Upload, LoaderCircle } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
+import {
+  Check,
+  CircleHelp,
+  Columns3,
+  Download,
+  FileSpreadsheet,
+  ListChecks,
+  LoaderCircle,
+  ShieldCheck,
+  TriangleAlert,
+  Undo2,
+  Upload,
+} from 'lucide-react';
+import { Button, Dialog, Select } from '@filmary/ui';
 import {
   archiveAreas,
   exportFormat,
@@ -23,10 +35,21 @@ import { api, ApiError } from '@filmary/ui/api';
 import { useSession } from '../shell/providers';
 import { useI18n, type MessageKey } from '../../i18n';
 import { ImportFileInput } from '../shared/forms/import-file-input';
+import { ProgressBar } from '../shared/feedback/progress-bar';
+import { Disclosure } from '../shared/feedback/disclosure';
 import { VisibilityPicker } from '../shared/forms/fields';
 import { useScore } from '../../lib/score';
+import { LogoMark } from '../shell/brand';
 
 const running = ['QUEUED', 'MATCHING', 'IMPORTING', 'UNDOING'];
+/** Colour of the job state: accent while working, amber when waiting for you, green when done. */
+function stateTone(status: TransferState) {
+  if (running.includes(status)) return 'running';
+  if (status === 'PREVIEW') return 'review';
+  if (status === 'COMPLETED') return 'done';
+  if (status === 'FAILED') return 'failed';
+  return 'neutral';
+}
 const fields = [
   'ignore',
   'title',
@@ -64,7 +87,6 @@ function ExportForm({
 
   return (
     <div className="transfer-export">
-      <h3>{t('transfer.exportTitle')}</h3>
       <label className="transfer-export-format">
         {t('transfer.exportFormat')}
         <Select
@@ -139,20 +161,256 @@ function ExportForm({
 
 const fileHints = {
   letterboxd: 'transfer.fileHintLetterboxd',
+  netflix: 'transfer.fileHintNetflix',
   spreadsheet: 'transfer.fileHintSpreadsheet',
   trakt: 'transfer.fileHintTrakt',
   filmary: 'transfer.fileHintFilmary',
 } as const satisfies Record<TransferOptions['source'], MessageKey>;
+type Source = TransferOptions['source'];
+const sourceOrder: Source[] = ['letterboxd', 'netflix', 'trakt', 'spreadsheet', 'filmary'];
+const guideSteps: Record<Source, MessageKey[]> = {
+  netflix: ['transfer.guide.netflix.1', 'transfer.guide.netflix.2', 'transfer.guide.netflix.3'],
+  letterboxd: ['transfer.guide.letterboxd.1', 'transfer.guide.letterboxd.2'],
+  trakt: ['transfer.guide.trakt.1', 'transfer.guide.trakt.2'],
+  spreadsheet: ['transfer.guide.spreadsheet.1', 'transfer.guide.spreadsheet.2'],
+  filmary: ['transfer.guide.filmary.1', 'transfer.guide.filmary.2'],
+};
+const NETFLIX_HISTORY = 'https://www.netflix.com/settings/viewed';
 
-export function DataTransfersSection() {
+function useSourceName() {
+  const { t } = useI18n();
+  return (source: Source) =>
+    source === 'spreadsheet'
+      ? t('transfer.spreadsheet')
+      : source === 'filmary'
+        ? t('transfer.filmaryArchive')
+        : { letterboxd: 'Letterboxd', netflix: 'Netflix', trakt: 'Trakt' }[source];
+}
+/**
+ * Unmodified service logos where Filmary has them: Trakt from the brand folder, Netflix as the
+ * provider logo TMDB serves for streaming. Letterboxd has no local asset, so it stays a neutral
+ * monogram instead of a redrawn mark; own formats use icons.
+ */
+const sourceLogos: Partial<Record<Source, string>> = {
+  trakt: '/brand/trakt-mark.svg',
+  netflix: 'https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png',
+};
+function SourceMark({ source }: { source: Source }) {
+  const [failed, setFailed] = useState(false);
+  const logo = failed ? undefined : sourceLogos[source];
+  return (
+    <span
+      className={
+        'transfer-source-mark is-' + source + (logo || source === 'filmary' ? ' has-logo' : '')
+      }
+      aria-hidden="true"
+    >
+      {logo ? (
+        <img src={logo} alt="" width={36} height={36} onError={() => setFailed(true)} />
+      ) : source === 'spreadsheet' ? (
+        <FileSpreadsheet size={18} />
+      ) : source === 'filmary' ? (
+        <LogoMark size={36} />
+      ) : (
+        { letterboxd: 'Lb', netflix: 'N', trakt: 'Tr' }[source]
+      )}
+    </span>
+  );
+}
+/** Sources as cards: native radios, so arrow keys and screen readers work as usual. */
+function SourcePicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: Source;
+  onChange: (source: Source) => void;
+  disabled: boolean;
+}) {
+  const { t } = useI18n();
+  const name = useId();
+  const sourceName = useSourceName();
+  return (
+    <fieldset className="transfer-sources" disabled={disabled}>
+      <legend className="field-label">{t('transfer.source')}</legend>
+      <div className="transfer-source-grid">
+        {sourceOrder.map((source) => (
+          <label
+            key={source}
+            className={'transfer-source-card' + (value === source ? ' is-selected' : '')}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={source}
+              checked={value === source}
+              aria-label={sourceName(source)}
+              aria-describedby={name + '-' + source}
+              onChange={() => onChange(source)}
+            />
+            <SourceMark source={source} />
+            <span className="transfer-source-text">
+              <strong>{sourceName(source)}</strong>
+              <span id={name + '-' + source}>{t(`transfer.sourceFormat.${source}`)}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+/** How to get the file from the source, and what comes over. */
+function SourceGuide({ source }: { source: Source }) {
+  const { t } = useI18n();
+  const marker = '\uE000';
+  return (
+    <div className="transfer-guide">
+      <div>
+        <h4>{t('transfer.howTo')}</h4>
+        <ol>
+          {guideSteps[source].map((key) => {
+            const [before, after] = t(key, { link: marker }).split(marker);
+            return (
+              <li key={key}>
+                {before}
+                {after !== undefined && (
+                  <>
+                    <a
+                      href={NETFLIX_HISTORY}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link"
+                    >
+                      netflix.com/settings/viewed
+                    </a>
+                    {after}
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {source === 'trakt' && (
+          <Link href="/settings?section=connections" className="text-link small">
+            {t('traktc.orConnect')}
+          </Link>
+        )}
+      </div>
+      <div>
+        <h4>{t('transfer.takes')}</h4>
+        <p>{t(fileHints[source])}</p>
+      </div>
+    </div>
+  );
+}
+const steps = ['upload', 'match', 'review', 'apply'] as const;
+/** Where an import stands: upload, match, review, import. */
+function TransferSteps({ status }: { status: TransferState }) {
+  const { t } = useI18n();
+  const current =
+    { QUEUED: 0, MATCHING: 1, PREVIEW: 2, IMPORTING: 3, COMPLETED: 4 }[status as string] ?? -1;
+  if (current < 0) return null;
+  return (
+    <ol className={'transfer-steps' + (status === 'COMPLETED' ? ' is-complete' : '')}>
+      {steps.map((step, index) => (
+        <li
+          key={step}
+          className={index < current ? 'is-done' : index === current ? 'is-current' : undefined}
+          aria-current={index === current ? 'step' : undefined}
+        >
+          <span aria-hidden="true">{index < current ? <Check size={13} /> : index + 1}</span>
+          {t(`transfer.step.${step}`)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+type Visibility = TransferOptions['visibility'];
+type MergePolicy = TransferOptions['mergePolicy'];
+/** A preview decision, kept in the browser until "apply" sends them all at once. */
+type Decision = { skip: true } | { tmdbId: string; type?: 'MOVIE' | 'TV' };
+
+/** Visibility of new entries and what wins for titles already in the library. */
+function TransferChoices({
+  netflix,
+  visibility,
+  onVisibility,
+  mergePolicy,
+  onMergePolicy,
+  disabled,
+}: {
+  netflix: boolean;
+  visibility: Visibility;
+  onVisibility: (value: Visibility) => void;
+  mergePolicy: MergePolicy;
+  onMergePolicy: (value: MergePolicy) => void;
+  disabled: boolean;
+}) {
+  const { t } = useI18n();
+  const keep = mergePolicy === 'KEEP';
+  return (
+    <div className="transfer-options">
+      <div className="transfer-visibility">
+        <span className="field-label">{t('transfer.visibility')}</span>
+        <VisibilityPicker
+          label={t('transfer.visibility')}
+          value={visibility}
+          onChange={onVisibility}
+          disabled={disabled}
+        />
+        <p className="small muted">{t('transfer.visibilityHint')}</p>
+      </div>
+      <div className="transfer-merge">
+        <label>
+          {t('transfer.mergePolicy')}
+          <Select
+            label={t('transfer.mergePolicy')}
+            value={mergePolicy}
+            onValueChange={(value) => onMergePolicy(value as MergePolicy)}
+            disabled={disabled}
+          >
+            <option value="KEEP">{t('transfer.merge.KEEP')}</option>
+            <option value="OVERWRITE">
+              {t(netflix ? 'transfer.merge.netflixOVERWRITE' : 'transfer.merge.OVERWRITE')}
+            </option>
+          </Select>
+        </label>
+        <p className="small muted">
+          {t(
+            netflix
+              ? keep
+                ? 'transfer.netflixKeepHint'
+                : 'transfer.netflixOverwriteHint'
+              : keep
+                ? 'transfer.mergeKeepHint'
+                : 'transfer.mergeOverwriteHint',
+          )}
+        </p>
+        {netflix ? (
+          <p className="transfer-safety">
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>{t('transfer.netflixSafety')}</span>
+          </p>
+        ) : (
+          <p className="small muted">{t('transfer.mergeSafety')}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function DataTransfersSection({ profileVisibility }: { profileVisibility: Visibility }) {
   const { session } = useSession();
-  const { t, error: describe, f } = useI18n();
+  const { t, tp, error: describe, f } = useI18n();
   const client = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState<TransferOptions['source']>('letterboxd');
   const [scale, setScale] = useState<TransferOptions['ratingScale']>('10');
   const [defaultStatus, setDefaultStatus] = useState<TransferOptions['defaultStatus']>('COMPLETED');
-  const [visibility, setVisibility] = useState<TransferOptions['visibility']>('PRIVATE');
+  // Like a new library entry: private for a private profile, otherwise public.
+  const defaultVisibility: Visibility = profileVisibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC';
+  const [visibility, setVisibility] = useState<Visibility>(defaultVisibility);
   const [mergePolicy, setMergePolicy] = useState<TransferOptions['mergePolicy']>('KEEP');
   const [mapping, setMapping] = useState('');
   const [busy, setBusy] = useState(false);
@@ -162,6 +420,8 @@ export function DataTransfersSection() {
   const [reviewOnly, setReviewOnly] = useState(true);
   const [skipUnresolved, setSkipUnresolved] = useState(false);
   const [areas, setAreas] = useState<ArchiveArea[]>([...archiveAreas]);
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [overview, setOverview] = useState(false);
   const requestedExport = useRef<string | null>(null);
   const jobHeading = useRef<HTMLHeadingElement>(null);
   const transfers = useQuery({
@@ -181,13 +441,19 @@ export function DataTransfersSection() {
         `/me/transfers/${job!.id}/rows?page=${page}&filter=${reviewOnly ? 'review' : 'all'}`,
       ),
   });
+  const reviewing = job?.kind === 'IMPORT' && job.status === 'PREVIEW';
   useEffect(() => {
     setPage(1);
     setSkipUnresolved(false);
     setAreas([...archiveAreas]);
-    setVisibility(job?.visibility ?? 'PRIVATE');
-    setMergePolicy(job?.mergePolicy ?? 'KEEP');
+    setDecisions({});
+    setOverview(false);
   }, [job?.id]);
+  // The preview edits the job's choices; otherwise the form starts from the profile again.
+  useEffect(() => {
+    setVisibility(reviewing ? job.visibility : defaultVisibility);
+    setMergePolicy(reviewing ? job.mergePolicy : 'KEEP');
+  }, [job?.id, reviewing, defaultVisibility]);
   useEffect(() => {
     if (job?.id && requestedExport.current === job.id) {
       requestedExport.current = null;
@@ -269,13 +535,303 @@ export function DataTransfersSection() {
           ? 'privacy.friends'
           : 'privacy.public',
     );
-  const visibilityLocked =
-    busy || (!!active && (active.status !== 'PREVIEW' || active.id !== job?.id));
-  return (
-    <section className="panel settings-section transfer-section" aria-labelledby="data-title">
-      <div className="settings-intro">
-        <h2 id="data-title">{t('transfer.title')}</h2>
+  const pending = Object.entries(decisions);
+  const decide = (rowId: string, value: Decision | null) =>
+    setDecisions((previous) => {
+      const next = { ...previous };
+      if (value) next[rowId] = value;
+      else delete next[rowId];
+      return next;
+    });
+  const confirm = (exclude: string[]) =>
+    run(async () => {
+      await send(job!.id + '/confirm', 'POST', {
+        skipUnresolved,
+        visibility,
+        mergePolicy,
+        ...(job!.summary.extras ? { areas } : {}),
+        ...(exclude.length ? { exclude } : {}),
+      });
+      setOverview(false);
+    });
+  const jobView = job ? (
+    <div className="transfer-job">
+      <div className="transfer-job-heading">
+        <h3 ref={jobHeading} tabIndex={-1}>
+          {title(job.filename)}
+        </h3>
+        <span role="status" className={'transfer-state is-' + stateTone(job.status)}>
+          {running.includes(job.status) ? (
+            <LoaderCircle size={14} className="spin" aria-hidden="true" />
+          ) : job.status === 'COMPLETED' ? (
+            <Check size={14} aria-hidden="true" />
+          ) : null}
+          {state(job.status)}
+        </span>
       </div>
+      {job.kind === 'IMPORT' && <TransferSteps status={job.status} />}
+      <p className="muted small">{t('transfer.expiry', { date: f.date(job.expiresAt) ?? '' })}</p>
+      {job.kind === 'IMPORT' && (
+        <>
+          {job.status === 'PREVIEW' ? (
+            <TransferChoices
+              netflix={job.source === 'netflix'}
+              visibility={visibility}
+              onVisibility={setVisibility}
+              mergePolicy={mergePolicy}
+              onMergePolicy={setMergePolicy}
+              disabled={busy}
+            />
+          ) : (
+            <>
+              <p className="transfer-visibility-summary">
+                {t('transfer.visibilitySummary', { visibility: visibilityLabel(job.visibility) })}
+              </p>
+              <p className="small">
+                {t('transfer.mergeSummary', {
+                  policy: t(
+                    job.mergePolicy === 'OVERWRITE'
+                      ? job.source === 'netflix'
+                        ? 'transfer.merge.netflixOVERWRITE'
+                        : 'transfer.merge.OVERWRITE'
+                      : 'transfer.merge.KEEP',
+                  ),
+                })}
+              </p>
+            </>
+          )}
+          <ul className="transfer-counts" aria-live="polite">
+            {(['total', 'ready', 'review', 'skipped', 'applied'] as const).map((key) => (
+              <li
+                key={key}
+                className={
+                  'is-' + key + (key === 'review' && job.summary.review > 0 ? ' has-items' : '')
+                }
+              >
+                <strong>{f.number(job.summary[key] ?? 0)}</strong>
+                {t(`transfer.count.${key}`)}
+              </li>
+            ))}
+          </ul>
+          {running.includes(job.status) && (
+            <ProgressBar
+              label={t('transfer.progress')}
+              max={job.summary.total ?? 0}
+              value={
+                job.status === 'MATCHING'
+                  ? (job.summary.processed ?? 0)
+                  : job.status === 'IMPORTING'
+                    ? (job.summary.applied ?? 0)
+                    : null
+              }
+              detail={
+                job.summary.total && (job.status === 'MATCHING' || job.status === 'IMPORTING')
+                  ? t(
+                      job.status === 'MATCHING'
+                        ? 'transfer.progressMatching'
+                        : 'transfer.progressImporting',
+                      {
+                        done: f.number(
+                          (job.status === 'MATCHING'
+                            ? job.summary.processed
+                            : job.summary.applied) ?? 0,
+                        ),
+                        total: f.number(job.summary.total),
+                      },
+                    )
+                  : undefined
+              }
+            />
+          )}
+          {job.summary.extras && (
+            <ArchiveExtras
+              job={job}
+              areas={areas}
+              onChange={setAreas}
+              disabled={busy || job.status !== 'PREVIEW'}
+            />
+          )}
+          {!!job.summary.warnings?.length && (
+            <Disclosure
+              className="transfer-warnings"
+              tone="warning"
+              icon={TriangleAlert}
+              title={tp('transfer.warnings', job.summary.warnings.length)}
+            >
+              <ul>
+                {job.summary.warnings.map((warning, i) => (
+                  <li key={i}>{warning}</li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+        </>
+      )}
+      {job.error && (
+        <p className="form-error" role="alert">
+          {job.error}
+        </p>
+      )}
+      {job.status === 'PREVIEW' && (
+        <>
+          <label className="transfer-checkbox">
+            <input
+              type="checkbox"
+              checked={reviewOnly}
+              onChange={(e) => {
+                setReviewOnly(e.target.checked);
+                setPage(1);
+              }}
+            />
+            {t('transfer.onlyReview')}
+          </label>
+          {rows.isError && (
+            <p className="form-error" role="alert">
+              {describe(rows.error)}
+            </p>
+          )}
+          <div className="transfer-preview">
+            {rows.data?.items.map((row) => (
+              <PreviewRow
+                key={row.id}
+                row={row}
+                disabled={busy}
+                decision={decisions[row.id]}
+                onDecide={(value) => decide(row.id, value)}
+              />
+            ))}
+          </div>
+          {pending.length > 0 && (
+            <div className="transfer-decisions" role="region" aria-label={t('transfer.decisions')}>
+              <span>{tp('transfer.decisionsPending', pending.length)}</span>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDecisions({})}>
+                {t('transfer.decisionsDiscard')}
+              </Button>
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await send(job.id + '/rows', 'PATCH', {
+                      decisions: pending.map(([rowId, value]) => ({ rowId, ...value })),
+                    });
+                    setDecisions({});
+                  })
+                }
+              >
+                {t('transfer.decisionsApply')}
+              </Button>
+            </div>
+          )}
+          {rows.data && rows.data.total > 50 && (
+            <div className="settings-actions">
+              <Button
+                variant="secondary"
+                disabled={page === 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                {t('common.back')}
+              </Button>
+              <span>
+                {page} / {Math.ceil(rows.data.total / 50)}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={page * 50 >= rows.data.total}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                {t('common.next')}
+              </Button>
+            </div>
+          )}
+          {job.summary.review > 0 && (
+            <label className="transfer-checkbox">
+              <input
+                type="checkbox"
+                checked={skipUnresolved}
+                onChange={(e) => setSkipUnresolved(e.target.checked)}
+              />
+              {t('transfer.skipUnresolved', { count: job.summary.review })}
+            </label>
+          )}
+          <p className="small muted">
+            {t(pending.length ? 'transfer.decisionsFirst' : 'transfer.confirmHint')}
+          </p>
+          <Button
+            disabled={
+              busy ||
+              pending.length > 0 ||
+              (!job.summary.ready && !extrasSelected) ||
+              (job.summary.review > 0 && !skipUnresolved)
+            }
+            onClick={() => (job.summary.ready ? setOverview(true) : void confirm([]))}
+          >
+            {job.summary.ready
+              ? t('transfer.overview.open', { count: job.summary.ready })
+              : t('transfer.archive.confirmOnly')}
+          </Button>
+          {overview && (
+            <ImportOverview
+              job={job}
+              busy={busy}
+              onClose={() => setOverview(false)}
+              onConfirm={(exclude) => void confirm(exclude)}
+            />
+          )}
+        </>
+      )}
+      <div className="settings-actions">
+        {job.kind === 'EXPORT' && job.status === 'COMPLETED' && (
+          <Button asChild variant="secondary">
+            <a href={'/api/me/transfers/' + job.id + '/download'}>
+              <Download size={16} />
+              {t('transfer.download')}
+            </a>
+          </Button>
+        )}
+        {['QUEUED', 'MATCHING', 'PREVIEW', 'IMPORTING', 'FAILED'].includes(job.status) && (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void run(() => send(job.id, 'DELETE'))}
+          >
+            {t('transfer.cancel')}
+          </Button>
+        )}
+        {job.status === 'FAILED' && (
+          <Button
+            variant="secondary"
+            disabled={busy || (!!active && active.id !== job.id)}
+            onClick={() => void run(() => send(job.id + '/retry'))}
+          >
+            {t('transfer.retry')}
+          </Button>
+        )}
+        {job.kind === 'IMPORT' &&
+          ['COMPLETED', 'FAILED', 'CANCELLED'].includes(job.status) &&
+          (job.summary.applied > 0 ||
+            Object.values(job.summary.extras ?? {}).some((area) => area.applied > 0)) && (
+            <Disclosure className="transfer-undo" icon={Undo2} title={t('transfer.undo')}>
+              <p className="small muted">{t('transfer.undoHint')}</p>
+              <Button
+                variant="secondary"
+                disabled={busy || !!active}
+                onClick={() => void run(() => send(job.id + '/undo'))}
+              >
+                {t('transfer.undoConfirm')}
+              </Button>
+            </Disclosure>
+          )}
+      </div>
+    </div>
+  ) : null;
+  const isNetflix = source === 'netflix';
+  const isExport = job?.kind === 'EXPORT';
+  const activeView = active && active.id === job?.id;
+  // While an import runs or waits for review, its job replaces the form.
+  const importActive = active?.kind === 'IMPORT';
+  const exportForm = (
+    <div className="transfer-block">
       <ExportForm
         disabled={busy || !!active}
         onExport={(options) =>
@@ -290,358 +846,149 @@ export function DataTransfersSection() {
           })
         }
       />
-      <h3 className="transfer-import-title">{t('transfer.importTitle')}</h3>
-      <div className="transfer-form">
-        <label className="transfer-source">
-          {t('transfer.source')}
-          <Select
-            label={t('transfer.source')}
-            disabled={busy || !!active}
-            value={source}
-            onValueChange={(value) => setSource(value as TransferOptions['source'])}
-          >
-            <option value="letterboxd">Letterboxd</option>
-            <option value="trakt">Trakt</option>
-            <option value="spreadsheet">{t('transfer.spreadsheet')}</option>
-            <option value="filmary">{t('transfer.filmaryArchive')}</option>
-          </Select>
-        </label>
-        {source === 'spreadsheet' && (
-          <>
-            <label>
-              {t('transfer.scale')}
-              <Select
-                label={t('transfer.scale')}
-                disabled={busy || !!active}
-                value={scale}
-                onValueChange={(value) => setScale(value as TransferOptions['ratingScale'])}
-              >
-                <option value="5">0–5</option>
-                <option value="10">0–10</option>
-                <option value="100">0–100</option>
-              </Select>
-            </label>
-            <label>
-              {t('transfer.defaultStatus')}
-              <Select
-                label={t('transfer.defaultStatus')}
-                disabled={busy || !!active}
-                value={defaultStatus}
-                onValueChange={(value) =>
-                  setDefaultStatus(value as TransferOptions['defaultStatus'])
-                }
-              >
-                <option value="COMPLETED">{t('status.movieCOMPLETED')}</option>
-                <option value="PLANNING">{t('status.PLANNING')}</option>
-              </Select>
-            </label>
-            <details className="transfer-mapping">
-              <summary>{t('transfer.mapping')}</summary>
-              <p className="muted small">{t('transfer.mappingHint')}</p>
-              <textarea
-                aria-label={t('transfer.mapping')}
-                disabled={busy || !!active}
-                value={mapping}
-                onChange={(e) => setMapping(e.target.value)}
-                placeholder={'Filmtitel=title\nMein Score=rating'}
-                rows={4}
-              />
-              <p className="small muted">{fields.join(', ')}</p>
-            </details>
-          </>
-        )}
-      </div>
-      {source === 'trakt' && (
-        <p className="small muted">
-          <Link href="/settings?section=connections" className="text-link">
-            {t('traktc.orConnect')}
-          </Link>
-        </p>
-      )}
-      <ImportFileInput
-        file={file}
-        disabled={busy || !!active}
-        hint={t(fileHints[source])}
-        onChange={(chosen) => {
-          setFile(chosen);
-          setError('');
-          if (chosen && /\.xlsx$/i.test(chosen.name)) setSource('spreadsheet');
-          else if (chosen && /^filmary(-export)?\.(zip|json)$/i.test(chosen.name))
-            setSource('filmary');
-        }}
-      />
-      <div className="transfer-visibility">
-        <span className="field-label">{t('transfer.visibility')}</span>
-        <VisibilityPicker
-          label={t('transfer.visibility')}
-          value={visibility}
-          onChange={setVisibility}
-          disabled={visibilityLocked}
-        />
-        <p className="small muted">{t('transfer.visibilityHint')}</p>
-      </div>
-      <div className="transfer-merge">
-        <label>
-          {t('transfer.mergePolicy')}
-          <Select
-            label={t('transfer.mergePolicy')}
-            value={mergePolicy}
-            onValueChange={(value) => setMergePolicy(value as TransferOptions['mergePolicy'])}
-            disabled={visibilityLocked}
-          >
-            <option value="KEEP">{t('transfer.merge.KEEP')}</option>
-            <option value="OVERWRITE">{t('transfer.merge.OVERWRITE')}</option>
-          </Select>
-        </label>
-        <p className="small muted">
-          {t(mergePolicy === 'KEEP' ? 'transfer.mergeKeepHint' : 'transfer.mergeOverwriteHint')}
-        </p>
-        <p className="small muted">{t('transfer.mergeSafety')}</p>
-      </div>
-      <p className="muted small">{t('transfer.rules')}</p>
-      <details className="transfer-format-help">
-        <summary>{t('transfer.formatHelp')}</summary>
-        <p className="muted small">{t('transfer.formats')}</p>
-        <p className="muted small">{t('transfer.formatsMore')}</p>
-      </details>
-      <div className="settings-actions">
-        <Button
-          variant="primary"
-          disabled={busy || !!active || !file}
-          onClick={() => void run(upload)}
-        >
-          <Upload size={16} />
-          {t('transfer.preview')}
-        </Button>
-      </div>
-      {(error || transfers.isError) && (
-        <p className="form-error" role="alert">
-          {error || describe(transfers.error)}
-        </p>
-      )}
-      {!!items.length && (
-        <label className="transfer-history">
-          {t('transfer.history')}
-          <Select label={t('transfer.history')} value={job?.id ?? ''} onValueChange={setSelected}>
-            {items.map((item) => (
-              <option key={item.id} value={item.id}>
-                {title(item.filename)} · {state(item.status)}
-              </option>
-            ))}
-          </Select>
-        </label>
-      )}
-      {job && (
-        <div className="transfer-job">
-          <div className="transfer-job-heading">
-            <h3 ref={jobHeading} tabIndex={-1}>
-              {title(job.filename)}
-            </h3>
-            <span role="status">
-              {running.includes(job.status) && <LoaderCircle size={15} className="spin" />}
-              {state(job.status)}
-            </span>
-          </div>
-          <p className="muted small">
-            {t('transfer.expiry', { date: f.date(job.expiresAt) ?? '' })}
-          </p>
-          {job.kind === 'IMPORT' && (
-            <>
-              <p className="transfer-visibility-summary">
-                {t('transfer.visibilitySummary', {
-                  visibility: visibilityLabel(
-                    job.status === 'PREVIEW' ? visibility : job.visibility,
-                  ),
-                })}
-              </p>
-              <p className="small">
-                {t('transfer.mergeSummary', {
-                  policy: t(
-                    (job.status === 'PREVIEW' ? mergePolicy : job.mergePolicy) === 'OVERWRITE'
-                      ? 'transfer.merge.OVERWRITE'
-                      : 'transfer.merge.KEEP',
-                  ),
-                })}
-              </p>
-              <p aria-live="polite">
-                {t('transfer.counts', {
-                  total: job.summary.total ?? 0,
-                  ready: job.summary.ready ?? 0,
-                  review: job.summary.review ?? 0,
-                  applied: job.summary.applied ?? 0,
-                  skipped: job.summary.skipped ?? 0,
-                })}
-              </p>
-              {running.includes(job.status) && (
-                <progress
-                  max={Math.max(1, job.summary.total ?? 0)}
-                  value={
-                    job.status === 'MATCHING'
-                      ? (job.summary.processed ?? 0)
-                      : (job.summary.applied ?? 0)
-                  }
-                  aria-label={t('transfer.progress')}
-                />
-              )}
-              {job.summary.extras && (
-                <ArchiveExtras
-                  job={job}
-                  areas={areas}
-                  onChange={setAreas}
-                  disabled={busy || job.status !== 'PREVIEW'}
-                />
-              )}
-              {!!job.summary.warnings?.length && (
-                <details className="transfer-warnings">
-                  <summary>
-                    {t('transfer.warnings', { count: job.summary.warnings.length })}
-                  </summary>
-                  <ul>
-                    {job.summary.warnings.map((warning, i) => (
-                      <li key={i}>{warning}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </>
-          )}
-          {job.error && (
-            <p className="form-error" role="alert">
-              {job.error}
-            </p>
-          )}
-          {job.status === 'PREVIEW' && (
-            <>
-              <label className="transfer-checkbox">
-                <input
-                  type="checkbox"
-                  checked={reviewOnly}
-                  onChange={(e) => {
-                    setReviewOnly(e.target.checked);
-                    setPage(1);
-                  }}
-                />
-                {t('transfer.onlyReview')}
-              </label>
-              {rows.isError && (
-                <p className="form-error" role="alert">
-                  {describe(rows.error)}
-                </p>
-              )}
-              <div className="transfer-preview">
-                {rows.data?.items.map((row) => (
-                  <PreviewRow
-                    key={row.id}
-                    row={row}
-                    disabled={busy}
-                    resolve={(body) =>
-                      void run(() => send(job.id + '/rows/' + row.id, 'PATCH', body))
-                    }
-                  />
-                ))}
-              </div>
-              {rows.data && rows.data.total > 50 && (
-                <div className="settings-actions">
-                  <Button
-                    variant="secondary"
-                    disabled={page === 1}
-                    onClick={() => setPage((p) => p - 1)}
-                  >
-                    {t('common.back')}
-                  </Button>
-                  <span>
-                    {page} / {Math.ceil(rows.data.total / 50)}
-                  </span>
-                  <Button
-                    variant="secondary"
-                    disabled={page * 50 >= rows.data.total}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    {t('common.next')}
-                  </Button>
-                </div>
-              )}
-              {job.summary.review > 0 && (
-                <label className="transfer-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={skipUnresolved}
-                    onChange={(e) => setSkipUnresolved(e.target.checked)}
-                  />
-                  {t('transfer.skipUnresolved', { count: job.summary.review })}
-                </label>
-              )}
-              <p className="small muted">{t('transfer.confirmHint')}</p>
-              <Button
-                disabled={
-                  busy ||
-                  (!job.summary.ready && !extrasSelected) ||
-                  (job.summary.review > 0 && !skipUnresolved)
-                }
-                onClick={() =>
-                  void run(() =>
-                    send(job.id + '/confirm', 'POST', {
-                      skipUnresolved,
-                      visibility,
-                      mergePolicy,
-                      ...(job.summary.extras ? { areas } : {}),
-                    }),
-                  )
-                }
-              >
-                {job.summary.ready
-                  ? t('transfer.confirm', { count: job.summary.ready })
-                  : t('transfer.archive.confirmOnly')}
-              </Button>
-            </>
-          )}
-          <div className="settings-actions">
-            {job.kind === 'EXPORT' && job.status === 'COMPLETED' && (
-              <Button asChild variant="secondary">
-                <a href={'/api/me/transfers/' + job.id + '/download'}>
-                  <Download size={16} />
-                  {t('transfer.download')}
-                </a>
-              </Button>
-            )}
-            {['QUEUED', 'MATCHING', 'PREVIEW', 'IMPORTING', 'FAILED'].includes(job.status) && (
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void run(() => send(job.id, 'DELETE'))}
-              >
-                {t('transfer.cancel')}
-              </Button>
-            )}
-            {job.status === 'FAILED' && (
-              <Button
-                variant="secondary"
-                disabled={busy || (!!active && active.id !== job.id)}
-                onClick={() => void run(() => send(job.id + '/retry'))}
-              >
-                {t('transfer.retry')}
-              </Button>
-            )}
-            {job.kind === 'IMPORT' &&
-              ['COMPLETED', 'FAILED', 'CANCELLED'].includes(job.status) &&
-              (job.summary.applied > 0 ||
-                Object.values(job.summary.extras ?? {}).some((area) => area.applied > 0)) && (
-                <details className="transfer-undo">
-                  <summary>{t('transfer.undo')}</summary>
-                  <p className="small muted">{t('transfer.undoHint')}</p>
-                  <Button
-                    variant="secondary"
-                    disabled={busy || !!active}
-                    onClick={() => void run(() => send(job.id + '/undo'))}
-                  >
-                    {t('transfer.undoConfirm')}
-                  </Button>
-                </details>
-              )}
-          </div>
+    </div>
+  );
+  return (
+    <>
+      <section className="panel settings-section transfer-section" aria-labelledby="data-title">
+        <div className="settings-intro">
+          <h2 id="data-title">{t('transfer.importTitle')}</h2>
+          <p className="muted">{t('transfer.lead')}</p>
         </div>
-      )}
-    </section>
+        {activeView && !isExport && jobView}
+        {!importActive && (
+          <div className="transfer-block transfer-import">
+            <SourcePicker
+              value={source}
+              disabled={busy || !!active}
+              onChange={(value) => {
+                setSource(value);
+                if (value === 'netflix') setMergePolicy('KEEP');
+              }}
+            />
+            <SourceGuide source={source} />
+            {source === 'spreadsheet' && (
+              <div className="transfer-form">
+                <label>
+                  {t('transfer.scale')}
+                  <Select
+                    label={t('transfer.scale')}
+                    disabled={busy || !!active}
+                    value={scale}
+                    onValueChange={(value) => setScale(value as TransferOptions['ratingScale'])}
+                  >
+                    <option value="5">0–5</option>
+                    <option value="10">0–10</option>
+                    <option value="100">0–100</option>
+                  </Select>
+                </label>
+                <label>
+                  {t('transfer.defaultStatus')}
+                  <Select
+                    label={t('transfer.defaultStatus')}
+                    disabled={busy || !!active}
+                    value={defaultStatus}
+                    onValueChange={(value) =>
+                      setDefaultStatus(value as TransferOptions['defaultStatus'])
+                    }
+                  >
+                    <option value="COMPLETED">{t('status.movieCOMPLETED')}</option>
+                    <option value="PLANNING">{t('status.PLANNING')}</option>
+                  </Select>
+                </label>
+                <Disclosure
+                  className="transfer-mapping"
+                  icon={Columns3}
+                  title={t('transfer.mapping')}
+                >
+                  <p className="muted small">{t('transfer.mappingHint')}</p>
+                  <textarea
+                    aria-label={t('transfer.mapping')}
+                    disabled={busy || !!active}
+                    value={mapping}
+                    onChange={(e) => setMapping(e.target.value)}
+                    placeholder={'Filmtitel=title\nMein Score=rating'}
+                    rows={4}
+                  />
+                  <p className="small muted">{fields.join(', ')}</p>
+                </Disclosure>
+              </div>
+            )}
+            <ImportFileInput
+              file={file}
+              disabled={busy || !!active}
+              onChange={(chosen) => {
+                setFile(chosen);
+                setError('');
+                if (chosen && /\.xlsx$/i.test(chosen.name)) setSource('spreadsheet');
+                else if (chosen && /^filmary(-export)?\.(zip|json)$/i.test(chosen.name))
+                  setSource('filmary');
+                else if (chosen && /^NetflixViewingHistory.*\.csv$/i.test(chosen.name)) {
+                  setSource('netflix');
+                  setMergePolicy('KEEP');
+                }
+              }}
+            />
+            <TransferChoices
+              netflix={isNetflix}
+              visibility={visibility}
+              onVisibility={setVisibility}
+              mergePolicy={mergePolicy}
+              onMergePolicy={setMergePolicy}
+              disabled={busy || !!active}
+            />
+            <Disclosure
+              className="transfer-format-help"
+              icon={CircleHelp}
+              title={t('transfer.formatHelp')}
+            >
+              <p className="muted small">{t('transfer.rules')}</p>
+              <p className="muted small">{t('transfer.formats')}</p>
+              <p className="muted small">{t('transfer.formatsMore')}</p>
+            </Disclosure>
+            <div className="settings-actions">
+              <Button
+                variant="primary"
+                disabled={busy || !!active || !file}
+                onClick={() => void run(upload)}
+              >
+                <Upload size={16} />
+                {t('transfer.preview')}
+              </Button>
+            </div>
+          </div>
+        )}
+        {(error || transfers.isError) && (
+          <p className="form-error" role="alert">
+            {error || describe(transfers.error)}
+          </p>
+        )}
+        {!!items.length && (
+          <label className="transfer-history">
+            {t('transfer.history')}
+            <Select label={t('transfer.history')} value={job?.id ?? ''} onValueChange={setSelected}>
+              {items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {title(item.filename)} · {state(item.status)}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
+        {!activeView && !isExport && jobView}
+      </section>
+      <section
+        className="panel settings-section transfer-section transfer-export-section"
+        aria-labelledby="data-export-title"
+      >
+        <div className="settings-intro">
+          <h2 id="data-export-title">{t('transfer.exportTitle')}</h2>
+          <p className="muted">{t('transfer.exportLead')}</p>
+        </div>
+        {isExport && jobView}
+        {exportForm}
+      </section>
+    </>
   );
 }
 /** Archive areas beyond titles: choose before the import, outcome afterwards. */
@@ -703,8 +1050,7 @@ function ArchiveExtras({
           </div>
         );
       })}
-      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>{t('transfer.archive.details')}</summary>
+      <Disclosure icon={ListChecks} title={t('transfer.archive.details')} onToggle={setOpen}>
         <ul className="transfer-archive-items">
           {items.data?.items.map((item) => (
             <li key={item.id}>
@@ -718,66 +1064,132 @@ function ArchiveExtras({
             </li>
           ))}
         </ul>
-      </details>
+      </Disclosure>
     </fieldset>
   );
+}
+
+/** What a matched row brings: new viewings or episodes, and what the diary already has. */
+function useRowFacts() {
+  const { t, tp } = useI18n();
+  return (row: ImportPreviewRow) => {
+    const { payload } = row;
+    if (!payload.skipLogged || row.status === 'REVIEW') return [];
+    return [
+      payload.type === 'MOVIE'
+        ? payload.watches.length
+          ? tp('transfer.newViewings', payload.watches.length)
+          : null
+        : payload.episodes?.length
+          ? tp('transfer.newEpisodes', payload.episodes.length)
+          : null,
+      payload.alreadyLogged ? t('transfer.alreadyLogged', { count: payload.alreadyLogged }) : null,
+      row.existingEntry?.status === 'PLANNING' && payload.providedFields?.includes('status')
+        ? t('transfer.plannedMoves')
+        : null,
+    ].filter((fact): fact is string => !!fact);
+  };
 }
 
 function PreviewRow({
   row,
   disabled,
-  resolve,
+  decision,
+  onDecide,
 }: {
   row: ImportPreviewRow;
   disabled: boolean;
-  resolve: (body: { skip: true } | { tmdbId: string }) => void;
+  decision: Decision | undefined;
+  onDecide: (value: Decision | null) => void;
 }) {
-  const { t } = useI18n();
+  const { t, tp } = useI18n();
   const score = useScore();
-  const [tmdbId, setTmdbId] = useState('');
+  const factsOf = useRowFacts();
+  const chosen = decision && 'tmdbId' in decision ? decision.tmdbId : '';
+  const [typed, setTyped] = useState(chosen);
+  const { payload } = row;
+  const matched = row.status === 'READY' || row.status === 'APPLIED';
+  const candidate = row.candidates[0];
+  const skipping = !!decision && 'skip' in decision;
+  const stateKey = (
+    decision
+      ? skipping
+        ? 'transfer.row.willSkip'
+        : 'transfer.row.willMatch'
+      : ['READY', 'REVIEW', 'SKIPPED', 'APPLIED', 'PENDING', 'UNDONE'].includes(row.status)
+        ? 'transfer.row.' + row.status
+        : 'transfer.row.PENDING'
+  ) as MessageKey;
+  const stateClass = decision
+    ? skipping
+      ? 'is-skipped'
+      : 'is-decided'
+    : 'is-' + row.status.toLowerCase();
+  const facts = factsOf(row);
+  const choose = (tmdbId: string) => {
+    if (!/^[1-9]\d*$/.test(tmdbId)) return onDecide(null);
+    const type = row.candidates.find((c) => c.tmdbId === tmdbId)?.type;
+    onDecide(type && type !== payload.type ? { tmdbId, type } : { tmdbId });
+  };
   return (
-    <article className="transfer-row">
-      <div>
-        <strong>{row.payload.title}</strong>{' '}
-        <span className="muted">
-          {row.payload.year} · {row.payload.type}
-        </span>
+    <article
+      className={'transfer-row is-' + row.status.toLowerCase() + (decision ? ' has-decision' : '')}
+    >
+      <div className="transfer-row-main">
+        <div className="transfer-row-head">
+          <strong>{payload.title}</strong>
+          <span className="chip">{t(payload.type === 'TV' ? 'common.show' : 'common.movie')}</span>
+          {payload.year && <span className="muted small">{payload.year}</span>}
+          {payload.autoPicked && matched && (
+            <span className="transfer-row-auto">{t('transfer.row.auto')}</span>
+          )}
+          <span className={'transfer-row-state ' + stateClass}>{t(stateKey)}</span>
+        </div>
         <p className="small muted">
-          {row.message || t('transfer.matched')}
-          {row.status === 'READY' && row.payload.tmdbId && (
+          {payload.autoPicked && matched
+            ? t(`transfer.autoPicked.${payload.autoPicked}`)
+            : row.message || (matched ? t('transfer.matched') : null)}
+          {matched && payload.tmdbId && candidate && (
             <>
-              {' '}
-              ·{' '}
+              {' · '}
               <a
                 href={
                   'https://www.themoviedb.org/' +
-                  (row.payload.type === 'MOVIE' ? 'movie/' : 'tv/') +
-                  row.payload.tmdbId
+                  (payload.type === 'MOVIE' ? 'movie/' : 'tv/') +
+                  payload.tmdbId
                 }
                 target="_blank"
                 rel="noreferrer"
               >
-                {row.candidates[0]?.title} ({row.candidates[0]?.year ?? '?'}) · TMDB{' '}
-                {row.payload.tmdbId}
+                {candidate.title} ({candidate.year ?? '?'}) · TMDB {payload.tmdbId}
               </a>
             </>
           )}
         </p>
-        {!!(row.payload.episodes?.length || row.payload.episodeRatings?.length) && (
+        {facts.length > 0 && <p className="transfer-row-facts small">{facts.join(' · ')}</p>}
+        {!payload.skipLogged && !!(payload.episodes?.length || payload.episodeRatings?.length) && (
           <p className="small muted">
             {t('transfer.episodeSummary', {
-              episodes: new Set(row.payload.episodes?.map((e) => e.season + 'x' + e.number)).size,
-              ratings:
-                (row.payload.episodeRatings?.length ?? 0) +
-                (row.payload.seasonRatings?.length ?? 0),
+              episodes: new Set(payload.episodes?.map((e) => e.season + 'x' + e.number)).size,
+              ratings: (payload.episodeRatings?.length ?? 0) + (payload.seasonRatings?.length ?? 0),
             })}
           </p>
         )}
-        {row.existingEntry && (
+        {!!payload.unmatchedEpisodes?.length && (
+          <details className="transfer-row-missing small">
+            <summary>{tp('transfer.unmatchedEpisodes', payload.unmatchedEpisodes.length)}</summary>
+            <ul>
+              {payload.unmatchedEpisodes.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {row.existingEntry && !payload.skipLogged && (
           <p className="transfer-existing small">
             {t('transfer.existingEntry', {
               existing: score.show(row.existingEntry.rating),
-              incoming: score.show(row.payload.rating),
+              incoming: score.show(payload.rating),
             })}
           </p>
         )}
@@ -788,15 +1200,20 @@ function PreviewRow({
             {t('transfer.candidate')}
             <Select
               label={t('transfer.candidate')}
-              value={tmdbId}
-              onValueChange={setTmdbId}
+              value={skipping ? '' : chosen}
+              onValueChange={(value) => {
+                setTyped(value);
+                choose(value);
+              }}
               disabled={disabled}
               placeholder={t('transfer.select')}
             >
               <option value="">{t('transfer.select')}</option>
               {row.candidates.map((c) => (
-                <option key={c.tmdbId} value={c.tmdbId}>
-                  {c.title} ({c.year ?? '?'}) · {c.tmdbId}
+                <option key={(c.type ?? '') + c.tmdbId} value={c.tmdbId}>
+                  {c.title} ({c.year ?? '?'}) ·{' '}
+                  {c.type === 'TV' ? t('transfer.candidateShow') + ' · ' : ''}
+                  {c.tmdbId}
                 </option>
               ))}
             </Select>
@@ -805,28 +1222,168 @@ function PreviewRow({
             {t('transfer.tmdbId')}
             <input
               inputMode="numeric"
-              value={tmdbId}
-              onChange={(e) => setTmdbId(e.target.value)}
+              value={skipping ? '' : typed}
+              disabled={disabled}
+              onChange={(e) => {
+                setTyped(e.target.value);
+                choose(e.target.value.trim());
+              }}
               placeholder="550"
             />
           </label>
           <Button
             size="sm"
-            disabled={disabled || !/^[1-9]\d*$/.test(tmdbId)}
-            onClick={() => resolve({ tmdbId })}
-          >
-            {t('transfer.assign')}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
+            variant={skipping ? 'primary' : 'secondary'}
+            aria-pressed={skipping}
             disabled={disabled}
-            onClick={() => resolve({ skip: true })}
+            onClick={() => onDecide(skipping ? null : { skip: true })}
           >
             {t('transfer.skip')}
           </Button>
         </div>
       )}
     </article>
+  );
+}
+
+/**
+ * Last look before importing: every matched title with what it brings; unticked titles stay
+ * out of the import (skipped in the same confirmation).
+ */
+function ImportOverview({
+  job,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  job: DataTransfer;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (exclude: string[]) => void;
+}) {
+  const { t, f } = useI18n();
+  const factsOf = useRowFacts();
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const [onlyAuto, setOnlyAuto] = useState(false);
+  const ready = useQuery({
+    queryKey: ['transfer-rows', job.id, 'ready-all', job.summary.ready],
+    queryFn: async () => {
+      const items: ImportPreviewRow[] = [];
+      for (let page = 1; page <= 100; page++) {
+        const result = await api<{ items: ImportPreviewRow[]; total: number }>(
+          `/me/transfers/${job.id}/rows?page=${page}&filter=ready`,
+        );
+        items.push(...result.items);
+        if (items.length >= result.total || !result.items.length) break;
+      }
+      return items;
+    },
+  });
+  const items = ready.data ?? [];
+  const autoCount = items.filter((row) => row.payload.autoPicked).length;
+  const shown = onlyAuto ? items.filter((row) => row.payload.autoPicked) : items;
+  const included = items.length - excluded.size;
+  const toggle = (id: string, on: boolean) =>
+    setExcluded((previous) => {
+      const next = new Set(previous);
+      if (on) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="lg"
+      title={t('transfer.overview.title')}
+      description={t('transfer.overview.lead')}
+      closeLabel={t('common.close')}
+    >
+      <div className="transfer-overview">
+        {ready.isPending ? (
+          <div className="skeleton skeleton-block" />
+        ) : ready.isError ? (
+          <p className="form-error" role="alert">
+            {t('transfer.overview.error')}
+          </p>
+        ) : (
+          <>
+            <div className="transfer-overview-tools">
+              <span>
+                {t('transfer.overview.selected', {
+                  count: f.number(included),
+                  total: f.number(items.length),
+                })}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setExcluded(excluded.size ? new Set() : new Set(items.map((row) => row.id)))
+                }
+              >
+                {t(excluded.size ? 'transfer.exportAll' : 'transfer.exportNone')}
+              </Button>
+              {autoCount > 0 && (
+                <label className="transfer-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={onlyAuto}
+                    onChange={(event) => setOnlyAuto(event.target.checked)}
+                  />
+                  {t('transfer.overview.onlyAuto', { count: autoCount })}
+                </label>
+              )}
+            </div>
+            <ul className="transfer-overview-list">
+              {shown.map((row) => {
+                const match = row.candidates[0];
+                const facts = factsOf(row);
+                return (
+                  <li key={row.id} className={excluded.has(row.id) ? 'is-excluded' : undefined}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!excluded.has(row.id)}
+                        onChange={(event) => toggle(row.id, event.target.checked)}
+                      />
+                      <span className="transfer-overview-text">
+                        <span className="transfer-overview-title">
+                          <strong>{row.payload.title}</strong>
+                          <span className="chip">
+                            {t(row.payload.type === 'TV' ? 'common.show' : 'common.movie')}
+                          </span>
+                          {row.payload.autoPicked && (
+                            <span className="transfer-row-auto">{t('transfer.row.auto')}</span>
+                          )}
+                        </span>
+                        <span className="small muted">
+                          {[match ? match.title + ' (' + (match.year ?? '?') + ')' : null, ...facts]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        <div className="transfer-overview-actions">
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            {t('common.back')}
+          </Button>
+          <Button
+            disabled={busy || ready.isPending || included === 0}
+            onClick={() => onConfirm([...excluded])}
+          >
+            {t('transfer.confirm', { count: included })}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }

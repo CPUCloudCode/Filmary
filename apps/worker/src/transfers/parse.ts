@@ -6,6 +6,7 @@ import type { ImportPayload, TransferOptions } from '@filmary/contracts';
 import { finalizeEpisodes, hash, normalizeTitle } from './collect.js';
 import { parseTrakt } from './trakt.js';
 import { parseFilmaryArchive, type ArchiveExtra } from './archive.js';
+import { parseNetflix } from './netflix.js';
 
 export { normalizeTitle };
 
@@ -212,6 +213,13 @@ export async function parseUpload(
         .filter(([name]) => /\.json$/i.test(name) && !/^__MACOSX\//.test(name))
         .map(([name, data]) => ({ name, data })),
     );
+  }
+  if (options.source === 'netflix') {
+    if (!/\.csv$/i.test(filename))
+      throw new Error(
+        'Bitte den Netflix-Titelverlauf als CSV hochladen (NetflixViewingHistory.csv).',
+      );
+    return parseNetflix(bytes);
   }
   if (options.source === 'filmary') {
     if (/\.json$/i.test(filename)) return parseFilmaryArchive(bytes);

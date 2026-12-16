@@ -157,6 +157,25 @@ export async function visibleTo<T extends { id: string; visibility: RefRecord['v
   );
 }
 export const friendshipKey = (a: string, b: string) => [a, b].sort().join(':');
+/**
+ * Companions by username, as user ids in the given order. Only accepted, unblocked friends
+ * qualify; null when anyone else is among them, so a username cannot reach strangers.
+ */
+export async function companionIds(
+  db: PrismaClient,
+  userId: string,
+  usernames: string[],
+): Promise<string[] | null> {
+  if (!usernames.length) return [];
+  const users = await db.user.findMany({
+    where: { username: { in: usernames } },
+    select: { id: true, username: true },
+  });
+  const allowed = new Set(await friendIdsAmong(db, userId, usernames));
+  const byName = new Map(users.map((user) => [user.username, user.id]));
+  const ids = usernames.map((username) => byName.get(username));
+  return ids.every((id) => id && allowed.has(id)) ? (ids as string[]) : null;
+}
 /** Ids of accepted, unblocked friends of `userId` among the usernames. */
 export async function friendIdsAmong(db: PrismaClient, userId: string, usernames: string[]) {
   if (!usernames.length) return [];

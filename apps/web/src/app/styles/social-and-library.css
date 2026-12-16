@@ -46,8 +46,96 @@
 .poster-tile-info strong {
   font-size: 12px;
 }
-.poster-tile.is-behind {
-  box-shadow: inset 0 -3px 0 var(--st-dropped);
+/* "Läuft gerade": episodes to catch up in amber, the bar shows the own progress. */
+.poster-tile.is-behind .poster-tile-bar span {
+  background: #d97706;
+}
+.airing-behind {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.airing-card {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 8px);
+  z-index: 6;
+  display: grid;
+  gap: 6px;
+  width: 220px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.airing-tile.opens-left .airing-card {
+  right: calc(100% + 8px);
+  left: auto;
+  transform: translateX(4px);
+}
+.airing-card strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.airing-card .is-behind {
+  color: #d97706;
+  font-weight: 700;
+}
+.airing-card .is-current {
+  color: var(--success);
+  font-weight: 700;
+}
+.airing-card-progress {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+}
+.airing-card-progress > span {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.airing-card-progress > span > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+@media (hover: hover) {
+  .airing-tile:hover .airing-card,
+  .airing-tile:focus-within .airing-card {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .airing-card {
+    transition: none;
+  }
 }
 .poster-tile-bar {
   position: absolute;

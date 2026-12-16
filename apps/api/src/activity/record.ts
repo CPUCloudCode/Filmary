@@ -37,3 +37,14 @@ export async function recordStatus(
     });
   else await db.listActivity.create({ data: { userId, mediaId, status } });
 }
+
+/**
+ * A viewing that moves a title to "completed" is its own feed item. A status change of the same
+ * title just before it (e.g. the editor briefly saving "planning" to log the viewing) is
+ * superseded and leaves the feed, so it does not keep saying "plans" for a watched film.
+ */
+export async function supersedeStatus(db: PrismaClient, userId: string, mediaId: string) {
+  await db.listActivity.deleteMany({
+    where: { userId, mediaId, createdAt: { gte: new Date(Date.now() - MERGE_MS) } },
+  });
+}

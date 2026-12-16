@@ -91,6 +91,26 @@ export type PlanPriority = (typeof planPriorities)[number];
 /** Statuses that can be snoozed: everything still to be watched. */
 export const snoozableStatuses = ['PLANNING', 'WATCHING', 'REWATCHING', 'ON_HOLD'] as const;
 export const SNOOZE_MAX_DAYS = 730;
+/** Friends (usernames) and free names who watch along; replaces the previous ones. */
+export const companionsInput = z
+  .object({
+    friends: z
+      .array(z.string().regex(/^[a-z][a-z0-9_]{2,23}$/))
+      .max(COMPANIONS_MAX)
+      .transform((list) => [...new Set(list)]),
+    names: z
+      .array(companionName)
+      .max(COMPANIONS_MAX)
+      // The first spelling of a name wins.
+      .transform((list) =>
+        list.filter(
+          (name, index) =>
+            list.findIndex((other) => other.toLocaleLowerCase() === name.toLocaleLowerCase()) ===
+            index,
+        ),
+      ),
+  })
+  .strict();
 export const planInput = z
   .object({
     priority: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]).optional(),
@@ -108,27 +128,7 @@ export const planInput = z
       .pipe(z.array(z.string()).max(TAGS_PER_ENTRY, 'Höchstens 10 Tags pro Titel.'))
       .optional(),
     /** People to watch with; replaces the previous ones. Friends by username. */
-    companions: z
-      .object({
-        friends: z
-          .array(z.string().regex(/^[a-z][a-z0-9_]{2,23}$/))
-          .max(COMPANIONS_MAX)
-          .transform((list) => [...new Set(list)]),
-        names: z
-          .array(companionName)
-          .max(COMPANIONS_MAX)
-          // The first spelling of a name wins.
-          .transform((list) =>
-            list.filter(
-              (name, index) =>
-                list.findIndex(
-                  (other) => other.toLocaleLowerCase() === name.toLocaleLowerCase(),
-                ) === index,
-            ),
-          ),
-      })
-      .strict()
-      .optional(),
+    companions: companionsInput.optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Keine Änderung angegeben.');

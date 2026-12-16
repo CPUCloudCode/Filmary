@@ -270,6 +270,7 @@ function TagManager({
                 className="tag-rename"
                 onSubmit={(event) => {
                   event.preventDefault();
+                  event.stopPropagation();
                   void rename(tag.name);
                 }}
               >
@@ -372,7 +373,9 @@ export function NewTagDialog({
       <form
         className="tag-new-form"
         onSubmit={(event) => {
+          // Rendered inside the title editor's form; keep the submit from reaching it.
           event.preventDefault();
+          event.stopPropagation();
           const tag = parseTag(name);
           if (!tag) return setProblem(t('tags.invalid'));
           onSubmit(tag);
