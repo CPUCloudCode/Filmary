@@ -101,6 +101,9 @@ model User {
   supportTickets SupportTicket[] @relation("supportRequester")
   assignedTickets SupportTicket[] @relation("supportAssignee")
   supportMessages SupportMessage[]
+  supportAttachments SupportAttachment[] @relation("supportAttachmentUploader")
+  syncEpisodeRatings SyncEpisodeRating[]
+  syncListLinks SyncListLink[]
   supportWatching SupportWatcher[]
   supportEvents SupportEvent[]
   staffEvents StaffAudit[]
@@ -587,12 +590,19 @@ model TmdbConnection {
   /// Hours between automatic syncs (1, 3, 6, 12 or 24).
   intervalHours Int @default(6) @db.SmallInt
   syncRatings Boolean @default(true)
-  importEpisodeRatings Boolean @default(false)
   syncFavorites Boolean @default(true)
   syncWatchlist Boolean @default(true)
+  syncEpisodeRatings Boolean @default(false)
+  syncLists Boolean @default(false)
   ratingsDirection String @default("INHERIT") @db.VarChar(16)
   favoritesDirection String @default("INHERIT") @db.VarChar(16)
   watchlistDirection String @default("INHERIT") @db.VarChar(16)
+  episodeRatingsDirection String @default("INHERIT") @db.VarChar(16)
+  listsDirection String @default("INHERIT") @db.VarChar(16)
+  /// TMDB v4 user access token (encrypted) for own lists; null without the extra approval.
+  listToken String?
+  /// TMDB v4 account object id of that approval.
+  listAccountId String? @db.VarChar(40)
   initialPolicy String @default("MERGE") @db.VarChar(16)
   conflictPolicy String @default("SKIP") @db.VarChar(16)
   syncRemovals Boolean @default(false)
@@ -635,6 +645,8 @@ model TmdbSyncRun {
   error String? @db.VarChar(500)
   preparedAt DateTime? @db.Timestamptz(3)
   unavailableCount Int @default(0)
+  /// Result of the list and episode rating step once it ran (null: still to do).
+  extras Json?
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
   connection TmdbConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
@@ -683,13 +695,16 @@ model TraktConnection {
   intervalHours Int @default(6) @db.SmallInt
   syncHistory Boolean @default(true)
   syncRatings Boolean @default(true)
-  importEpisodeRatings Boolean @default(false)
   syncWatchlist Boolean @default(true)
   syncFavorites Boolean @default(true)
+  syncEpisodeRatings Boolean @default(false)
+  syncLists Boolean @default(false)
   historyDirection String @default("INHERIT") @db.VarChar(16)
   ratingsDirection String @default("INHERIT") @db.VarChar(16)
   watchlistDirection String @default("INHERIT") @db.VarChar(16)
   favoritesDirection String @default("INHERIT") @db.VarChar(16)
+  episodeRatingsDirection String @default("INHERIT") @db.VarChar(16)
+  listsDirection String @default("INHERIT") @db.VarChar(16)
   initialPolicy String @default("MERGE") @db.VarChar(16)
   conflictPolicy String @default("SKIP") @db.VarChar(16)
   syncRemovals Boolean @default(false)
@@ -761,6 +776,46 @@ model TraktSyncTask {
   run TraktSyncRun @relation(fields: [runId], references: [id], onDelete: Cascade)
   @@unique([runId, type, externalId])
   @@index([runId, status, id])
+}
+/// Both sides of an episode rating after the last Trakt/TMDB sync (local 1–100, remote in the
+/// provider's precision as tenths). Removed with the connection or an account switch (trigger).
+model SyncEpisodeRating {
+  userId String @db.Uuid
+  provider String @db.VarChar(8)
+  episodeId String @db.Uuid
+  local Int? @db.SmallInt
+  remote Int? @db.SmallInt
+  /// Rule the baseline was written with; another rule rebuilds it conservatively.
+  direction String @db.VarChar(16)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  @@id([userId, provider, episodeId])
+  @@index([episodeId])
+}
+/// A Filmary list paired with an own Trakt/TMDB list. Lists are never deleted by the sync:
+/// deleting one side only ends the pairing (listId null, remoteGone).
+model SyncListLink {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  provider String @db.VarChar(8)
+  remoteId String @db.VarChar(64)
+  listId String? @db.Uuid
+  remoteGone Boolean @default(false)
+  direction String @db.VarChar(16)
+  localName String @default("") @db.VarChar(100)
+  remoteName String @default("") @db.VarChar(100)
+  localDescription String @default("") @db.VarChar(500)
+  remoteDescription String @default("") @db.VarChar(500)
+  /// Per title ("MOVIE:603"): [in the Filmary list, in the remote list] after the last sync.
+  base Json @default("{}")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  list CustomList? @relation(fields: [listId], references: [id], onDelete: SetNull)
+  @@unique([userId, provider, remoteId])
+  @@unique([provider, listId])
+  @@index([listId])
 }
 /// Filmary viewings Trakt knows (sent, already there or unknown to Trakt): never sent twice.
 model TraktHistoryExport {
@@ -1033,6 +1088,7 @@ model Episode {
   season Season @relation(fields: [seasonId, mediaId], references: [id, mediaId], onDelete: Cascade)
   media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   progress EpisodeProgress[]
+  syncRatings SyncEpisodeRating[]
   watches WatchEvent[]
   translations EpisodeTranslation[]
   @@unique([seasonId, number])
@@ -1438,6 +1494,7 @@ model CustomList {
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   items CustomListItem[]
+  syncLinks SyncListLink[]
   @@index([userId])
 }
 model CustomListItem {
@@ -2200,6 +2257,7 @@ model SupportTicket {
   watchers SupportWatcher[]
   events SupportEvent[]
   replyMail SupportReplyMail?
+  attachments SupportAttachment[]
   @@index([kind, status, updatedAt])
   @@index([status, updatedAt])
   @@index([requesterId, updatedAt])
@@ -2223,7 +2281,29 @@ model SupportMessage {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  attachments SupportAttachment[]
   @@index([ticketId, createdAt])
+}
+/// File on a support request or reply. Uploads start unattached and expire after a day unless
+/// a request or reply links them; afterwards they follow the ticket's retention.
+model SupportAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String? @db.Uuid
+  messageId String? @db.Uuid
+  uploaderId String? @db.Uuid
+  /// Attached to an internal note: only staff with access to the ticket can open it.
+  internal Boolean @default(false)
+  name String @db.VarChar(120)
+  mime String @db.VarChar(32)
+  size Int
+  data Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  ticket SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message SupportMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploader User? @relation("supportAttachmentUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  @@index([ticketId])
+  @@index([messageId])
+  @@index([uploaderId, createdAt])
 }
 model SupportWatcher {
   ticketId String @db.Uuid

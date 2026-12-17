@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import type { PrismaClient } from '../platform.js';
 import type { TmdbAccountClient } from '@filmary/metadata';
 
+/** Episode ratings as the providers list them (show TMDB id, Filmary scale 1–100). */
 type Rating = { title: string; season: number; episode: number; rating: number };
-const key = (title: string, season: number, episode: number) => [title, season, episode].join(':');
 
 export async function tmdbEpisodeRatings(
   client: TmdbAccountClient,
@@ -47,62 +46,4 @@ export function traktEpisodeRatings(rows: unknown[]): Rating[] {
       },
     ];
   });
-}
-
-/** Add scores only to existing own episode progress entries with no local rating. */
-export async function fillEpisodeRatings(
-  db: PrismaClient,
-  userId: string,
-  rows: Rating[],
-  active: () => Promise<void>,
-) {
-  if (!rows.length) return;
-  const ratings = new Map<string, number>();
-  const conflicts = new Set<string>();
-  for (const row of rows) {
-    const id = key(row.title, row.season, row.episode);
-    const old = ratings.get(id);
-    if (old !== undefined && old !== row.rating) conflicts.add(id);
-    ratings.set(id, row.rating);
-  }
-  const titles = [...new Set(rows.map(({ title }) => title))];
-  for (let start = 0; start < titles.length; start += 100) {
-    await active();
-    const titlesPage = titles.slice(start, start + 100);
-    const filter = { provider: 'tmdb', type: 'TV' as const, externalId: { in: titlesPage } };
-    const candidates = await db.episodeProgress.findMany({
-      where: { userId, rating: null, episode: { media: { references: { some: filter } } } },
-      select: {
-        episodeId: true,
-        episode: {
-          select: {
-            number: true,
-            season: { select: { number: true } },
-            media: { select: { references: { where: filter, select: { externalId: true } } } },
-          },
-        },
-      },
-    });
-    const byRating = new Map<number, string[]>();
-    for (const { episodeId, episode } of candidates) {
-      const refs = episode.media.references;
-      if (refs.length !== 1) continue;
-      const id = key(refs[0]!.externalId, episode.season.number, episode.number);
-      const rating = ratings.get(id);
-      if (rating === undefined || conflicts.has(id)) continue;
-      const ids = byRating.get(rating) ?? [];
-      ids.push(episodeId);
-      byRating.set(rating, ids);
-    }
-    if (!byRating.size) continue;
-    await active();
-    await db.$transaction(
-      [...byRating].map(([rating, ids]) =>
-        db.episodeProgress.updateMany({
-          where: { userId, episodeId: { in: ids }, rating: null },
-          data: { rating },
-        }),
-      ),
-    );
-  }
 }

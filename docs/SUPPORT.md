@@ -58,7 +58,24 @@ Tickets und Meldungen lassen sich zusätzlich als Board ansehen (Umschalter List
 
 Tickets zu Buchvorschlägen spiegeln den Stand der Prüfung in Filmary, ihr Status ist im Panel nicht änderbar; „Übernehmen“ setzt dort nur den Bearbeiter. Wird der Vorschlag gelöscht (zurückgezogen oder mit dem Konto entfernt), schließt ein Datenbanktrigger das Ticket mit Verlaufseintrag (Migration `202612170002_support_orphan_proposals`, bestehende Fälle werden nachgezogen); danach ist der Status wieder frei. Hat die anfragende Person ihr Konto gelöscht, zeigt das Ticket „Gelöschtes Konto“, Antworten sind deaktiviert und interne Notizen bleiben möglich.
 
-Beobachter lassen sich für sich selbst und für andere Teammitglieder mit Ticketzugriff festlegen. Jede Änderung erscheint im Verlauf. Wer zugewiesen wird, beobachtet das Ticket automatisch. Anfragende können pro Ticket eine E-Mail bei öffentlichen Antworten einschalten. Die Nachricht enthält einen allgemeinen Hinweis und den Link zu den eigenen Anfragen. Der Versand prüft die bestätigte Adresse und die Einstellung erneut. Anhänge sind geplant.
+Beobachter lassen sich für sich selbst und für andere Teammitglieder mit Ticketzugriff festlegen. Jede Änderung erscheint im Verlauf. Wer zugewiesen wird, beobachtet das Ticket automatisch. Anfragende können pro Ticket eine E-Mail bei öffentlichen Antworten einschalten. Die Nachricht enthält einen allgemeinen Hinweis und den Link zu den eigenen Anfragen. Der Versand prüft die bestätigte Adresse und die Einstellung erneut.
+
+**Anhänge** (seit 17. Dezember 2026, Migration `202612240001_support_attachments`): Neue Anfragen,
+Antworten und interne Notizen nehmen bis zu fünf Dateien auf, per Auswahl, Drag & Drop oder
+eingefügtem Screenshot. Erlaubt sind PNG, JPEG, WebP, PDF und reiner UTF-8-Text (etwa Logs) bis
+je 5 MB, höchstens 30 je Ticket. Die API prüft den Typ am Inhalt, nicht an der Endung, und
+bereinigt Dateinamen; die Endung folgt immer dem erkannten Typ (CSV wird `.txt`, damit
+Tabellenprogramme keine Formeln ausführen). SVG, HTML und andere aktive Formate sind nicht
+erlaubt. PDFs mit aktiven Inhalten werden abgelehnt: Die API durchsucht Objektstruktur und alle
+Flate-komprimierten Streams (auch Objekt-Streams, mit aufgelösten `#xx`-Escapes) nach
+JavaScript, Launch-Aktionen, eingebetteten Dateien, XFA-/Absende-Formularen und
+Fremddokument-Sprüngen; verschlüsselte PDFs und Streams mit anderen Filtern gelten als nicht
+prüfbar. Das ist eine Strukturprüfung wie `pdfid`, kein Virenscanner. Dateien liegen in der Support-Datenbank (`SupportAttachment`, nur für die
+Rolle `filmary_support`) und werden sofort beim Auswählen hochgeladen; nicht abgeschickte
+Uploads verschwinden nach 24 Stunden. Abrufen dürfen nur Personen mit Zugriff auf das Ticket,
+Dateien interner Notizen nur das Team. Die Auslieferung erfolgt mit `nosniff`, Sandbox-CSP und
+ohne Cache; Bilder erscheinen als Vorschau, andere Dateien als Download. Anhänge folgen der
+Aufbewahrungsfrist ihres Tickets, der Datenexport nennt die eigenen Anhänge ohne Inhalt.
 
 ### Melden
 

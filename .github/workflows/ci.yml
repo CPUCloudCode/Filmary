@@ -72,6 +72,7 @@ jobs:
         run: |
           docker compose run --rm --no-deps dbtools scripts/test-database.mjs
           docker compose run --rm --no-deps dbtools scripts/test-transfers.mjs
+          docker compose run --rm --no-deps dbtools scripts/test-sync-extras.mjs
           docker compose exec -T -e BOOKS_TEST_API_RUNTIME=true api node --input-type=module < scripts/test-books.mjs
           for file in tests/database/*.sql; do
             docker compose exec -T postgres psql -X -q -v ON_ERROR_STOP=1 -U postgres -d filmary < "$file"

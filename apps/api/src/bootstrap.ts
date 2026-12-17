@@ -123,6 +123,14 @@ export async function startApi(module: Type<unknown>) {
     /^\/api\/community\/channels\/[a-z0-9_]+\/banner$/,
     express.raw({ type: ['image/webp', 'image/jpeg', 'image/png'], limit: '3mb' }),
   );
+  // Support attachments (screenshots, PDFs, text logs); type and size are checked on upload.
+  app.use(
+    /^\/api\/support\/attachments$/,
+    express.raw({
+      type: ['image/webp', 'image/jpeg', 'image/png', 'application/pdf', 'text/plain'],
+      limit: '5mb',
+    }),
+  );
   // Book covers uploaded for proposals (cropped and scaled in the browser).
   app.use(
     /^\/api\/books\/covers$/,

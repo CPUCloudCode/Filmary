@@ -31,8 +31,8 @@ Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nich
 | Favoriten                                                    | Ja                                               | Ja                                          |
 | Watchlist                                                    | Als „Geplant“, ohne aktive Sehstatus zu ersetzen | Ausschließlich der Status „Geplant“         |
 | Eigene öffentliche Rezensionen                               | Optional als private Entwürfe mit Spoilerschutz  | Kein dokumentierter TMDB-API-Schreibzugriff |
-| Eigene TMDB-Listen                                           | Auf Abruf als prüfbarer Import (private Listen)  | Nein (Schreiben bräuchte die v4-API)        |
-| Folgenbewertungen                                            | Auf Abruf als prüfbarer Import, nur gesehene     | Einzeln im Folgenmenü nach Vorschau         |
+| Eigene TMDB-Listen                                           | Ja, mit v4-Listenfreigabe (neue Listen privat)   | Ja, mit v4-Listenfreigabe (neue privat)     |
+| Folgenbewertungen                                            | Ja, nur für gesehene Folgen                      | Ja, auf halbe TMDB-Punkte gerundet          |
 | Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen | Keine Übernahme                                  | Keine Übernahme                             |
 
 TMDB-Gast-Sessions erlauben ausschließlich numerische Wertungen. Sie geben keinen Zugriff auf
@@ -52,9 +52,37 @@ Listen werden private Filmary-Listen mit Reihenfolge und Beschreibung, Folgenbew
 halbe Punkte und gelten nur für bereits gesehene Folgen. Im Wertungsmenü einer bewerteten Folge
 kannst du die Wertung einzeln an TMDB senden. Filmary zeigt die bisherige und die gerundete neue
 TMDB-Wertung zur Bestätigung und prüft Konto und Werte beim Schreiben erneut. Bei automatischen
-Läufen kann Filmary fehlende Wertungen bereits gesehener Folgen ergänzen, wenn du die zusätzliche
-Option aktivierst und deine Bewertungsrichtung den Import erlaubt. Für Schreibzugriffe auf
-private gemischte Listen ist eine zusätzliche [v4-Benutzerfreigabe](https://developer.themoviedb.org/v4/docs/authentication-user) nötig.
+Läufen übernimmt der laufende Abgleich beide Datenarten (siehe unten).
+
+**Laufender Abgleich von Listen und Folgenbewertungen (seit 17. Dezember 2026, Migration
+`202612240002_sync_lists_episode_ratings`):** „Folgenbewertungen“ und „Eigene Listen“ sind eigene
+Datenarten mit Schalter und Richtung wie Bewertungen oder Watchlist; sie folgen derselben Erst- und
+Konfliktregel und dem Schalter **Entfernungen übernehmen**. Filmary merkt sich je Folge und je
+Listeneintrag den Stand beider Seiten nach dem letzten Abgleich (`SyncEpisodeRating`,
+`SyncListLink`): Eine einseitige Änderung wandert in die erlaubte Richtung, gleichzeitige Änderungen
+entscheidet die Konfliktregel, sonst bleibt beides stehen. Nach einem Richtungswechsel wandern nur
+Ergänzungen, nie Entfernungen. Folgenbewertungen gehen auf halbe TMDB-Punkte gerundet an TMDB
+(`tv/{id}/season/{n}/episode/{n}/rating`); TMDB-Wertungen werden nur für Folgen übernommen, die in
+Filmary als gesehen markiert sind. Die frühere Option „Fehlende Folgenbewertungen automatisch
+importieren“ wird dabei zu einem Folgenbewertungs-Abgleich in Richtung Import.
+
+Listen schreibt TMDB nur über die v4-API mit eigener Benutzerfreigabe. **Listen bei TMDB freigeben**
+(`POST /api/tmdb/lists/connect`) erzeugt mit dem Anwendungstoken ein Request-Token und führt zur
+TMDB-Freigabeseite; der Rückweg (`GET /api/tmdb/lists/callback`) ist wie die Kontoverbindung an
+die Filmary-Sitzung gebunden, tauscht das Token gegen ein v4-Zugriffstoken und prüft über eine
+kurzlebige, sofort widerrufene v3-Sitzung, dass die Freigabe zum verbundenen TMDB-Konto gehört.
+Das Zugriffstoken liegt verschlüsselt in `TmdbConnection.listToken`. **Freigabe widerrufen**
+(`DELETE /api/tmdb/lists`), Trennen und Kontolöschung melden es bei TMDB ab und entfernen die
+Listen-Zuordnungen. Ohne Freigabe bleibt der Listen-Abgleich aus, die einmalige Übernahme über
+„Listen und Folgenbewertungen abrufen“ funktioniert weiterhin.
+
+Listen werden zuerst über eine bestehende Zuordnung, dann über den Namen (ohne Groß-/Kleinschreibung)
+gepaart; was auf der anderen Seite fehlt, wird dort privat angelegt (Filmary höchstens 50 Listen
+mit je 2000 Titeln). Namen und Beschreibungen folgen einseitigen Änderungen. Ganze Listen werden nie
+gelöscht: Wird eine Liste auf einer Seite gelöscht, endet nur die Zuordnung, die andere Liste bleibt
+und wird nicht neu angelegt. TMDB-Titel, die Filmary noch nicht kennt, werden mit echten
+TMDB-Metadaten angelegt; unbekannte oder abgelehnte Einträge zählt die Vorschau als „nicht
+übertragbar“.
 
 Eine Bewertung erfindet weder Sichtungen noch einen Abgeschlossen-Status. Ein abgeschlossener
 Film ohne ausgewählte Bewertung, Favorit oder Watchlist-Zuordnung hat bei TMDB keinen entsprechenden
@@ -172,6 +200,11 @@ Lesen, feste Absichten und lokale Transaktionen begrenzen dieses verbleibende Ze
   DB-Client während der Verarbeitung, verlorene Schreibantwort, parallele Änderungen,
   Rezensionen, Lösch-Tombstones, unveränderte Sichtungen/Episoden und Profil-Badge über die echte API.
   Provider-Antworten sind isoliert; alle Fixture-Daten werden anschließend entfernt.
+- `docker compose run --rm --no-deps dbtools scripts/test-sync-extras.mjs`: Listen und
+  Folgenbewertungen gegen die echte lokale DB mit einem Anbieter im Speicher (Vorschau ohne
+  Schreiben, Rundung, nur gesehene Folgen, Paarung per Name, Entfernungen, Konflikte, gelöschte
+  Listen, Richtungswechsel). `tests/database/sync-baselines.sql` prüft Constraints und das
+  Vergessen der Abgleichstände beim Trennen, Kontowechsel und Widerruf der Listenfreigabe.
 
 Ein vollständiger Live-Abgleich eines persönlichen TMDB-Kontos benötigt weiterhin dessen persönliche
 Freigabe. Offizielle Referenzen: [Sitzungsfluss](https://developer.themoviedb.org/reference/authentication-how-do-i-generate-a-session-id),

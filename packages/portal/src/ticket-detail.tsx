@@ -37,6 +37,7 @@ import { PortalLink, useAppAsset } from './links';
 import { ReportReasonText } from './report-fields';
 import { CoworkerBanner, useOptionalPresence } from './presence';
 import { useOptionalStaff, useSupport } from './session';
+import { AttachmentList, AttachmentPicker, useAttachmentDraft } from './attachments';
 import { useT } from './i18n';
 import {
   Avatar,
@@ -119,6 +120,7 @@ function Message({
           <Time date={m.createdAt} relative />
         </header>
         <div className="sp-prose">{m.body}</div>
+        <AttachmentList items={m.attachments} />
       </div>
     </article>
   );
@@ -132,6 +134,7 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
   const [mode, setMode] = useState<'reply' | 'note'>(orphan ? 'note' : 'reply');
   const [body, setBody] = useState('');
   const [waiting, setWaiting] = useState(true);
+  const attachments = useAttachmentDraft();
   const presence = useOptionalPresence();
   const typing = staff && body.trim().length > 0;
   useEffect(() => {
@@ -166,13 +169,15 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
       className={cx('sp-composer', internal && 'is-internal')}
       onSubmit={async (event) => {
         event.preventDefault();
+        if (attachments.uploading) return;
         const ok = await run(
           '/support/tickets/' + ticket.id + '/messages',
-          { body, internal },
+          { body, internal, attachmentIds: attachments.ids },
           { success: internal ? t('Notiz gespeichert') : t('Nachricht gesendet') },
         );
         if (!ok) return;
         setBody('');
+        attachments.clear();
         if (
           staff &&
           !internal &&
@@ -227,6 +232,7 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
         id={'composer-' + ticket.id}
         value={body}
         onChange={(e) => setBody(e.target.value)}
+        onPaste={attachments.onPaste}
         required
         maxLength={10000}
         rows={4}
@@ -240,6 +246,7 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
               : t('Antwort oder Ergänzung schreiben …')
         }
       />
+      <AttachmentPicker draft={attachments} disabled={busy} />
       <div className="sp-composer-foot">
         {staff &&
         !internal &&
@@ -262,7 +269,11 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
             ) : null}
           </span>
         )}
-        <button className="sp-btn sp-btn-primary" type="submit" disabled={busy || !body.trim()}>
+        <button
+          className="sp-btn sp-btn-primary"
+          type="submit"
+          disabled={busy || !body.trim() || attachments.uploading}
+        >
           <Send size={15} /> {internal ? t('Notiz speichern') : t('Senden')}
         </button>
       </div>
@@ -921,6 +932,7 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
             ) : (
               <div className="sp-prose">{d.body}</div>
             )}
+            <AttachmentList items={d.attachments} />
             {!staff && d.notifyOnReply !== null && (
               <label>
                 <input

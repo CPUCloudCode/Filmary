@@ -178,12 +178,42 @@ export function splitReportReason(text: string): { label: string | null; details
   }
   return { label: null, details: text };
 }
+/** Files on support requests and replies: screenshots, PDFs and plain-text logs. */
+export const supportAttachmentTypes = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'application/pdf',
+  'text/plain',
+] as const;
+export type SupportAttachmentType = (typeof supportAttachmentTypes)[number];
+export const SUPPORT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
+export const SUPPORT_ATTACHMENTS_PER_MESSAGE = 5;
+/** All attachments of one ticket together (request and replies). */
+export const SUPPORT_ATTACHMENTS_PER_TICKET = 30;
+/** Unsent uploads per person; older than a day they expire. */
+export const SUPPORT_PENDING_ATTACHMENTS = 10;
+export const supportAttachmentQuery = z
+  .object({ name: z.string().trim().min(1).max(255) })
+  .strict();
+export interface SupportAttachment {
+  id: string;
+  name: string;
+  mime: SupportAttachmentType;
+  size: number;
+}
+const attachmentIds = z
+  .array(z.uuid())
+  .max(SUPPORT_ATTACHMENTS_PER_MESSAGE)
+  .refine((ids) => new Set(ids).size === ids.length, 'Jeder Anhang nur einmal.')
+  .default([]);
 export const supportTicketInput = z
   .object({
     title: z.string().trim().min(4).max(160),
     body: z.string().trim().min(10).max(10000),
     category: z.enum(['ACCOUNT', 'BUG', 'QUESTION', 'OTHER']).default('QUESTION'),
     notifyOnReply: z.boolean().default(false),
+    attachmentIds,
   })
   .strict();
 export const supportReportInput = z
@@ -202,7 +232,11 @@ export const ticketUpdateInput = z
   })
   .strict();
 export const supportMessageInput = z
-  .object({ body: z.string().trim().min(1).max(10000), internal: z.boolean().default(false) })
+  .object({
+    body: z.string().trim().min(1).max(10000),
+    internal: z.boolean().default(false),
+    attachmentIds,
+  })
   .strict();
 export const supportReplyMailInput = z.object({ enabled: z.boolean() }).strict();
 export const ideaInput = z
@@ -543,12 +577,15 @@ export interface SupportTicketDetail extends SupportTicket {
   targetId: string | null;
   /** `images`: pictures the content brings along (uploads of a book proposal), app paths. */
   target: { text: string; href: string; images?: string[] } | null;
+  /** Files sent with the request itself. */
+  attachments: SupportAttachment[];
   messages: {
     id: string;
     body: string;
     internal: boolean;
     author: SupportPerson | null;
     createdAt: string;
+    attachments: SupportAttachment[];
   }[];
   history: { id: string; action: string; actor: SupportPerson | null; createdAt: string }[];
   /** Staff only; empty for requesters. */

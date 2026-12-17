@@ -235,6 +235,24 @@ export class TmdbAccountClient {
     );
     return data.rated ? data.rated.value : null;
   }
+  async deleteEpisodeRating(session: string, series: number, season: number, episode: number) {
+    success.parse(
+      await this.request(
+        `tv/${series}/season/${season}/episode/${episode}/rating`,
+        'DELETE',
+        undefined,
+        { session_id: session },
+      ),
+    );
+  }
+  /** v3 session for a v4 user access token (used once to confirm which account approved). */
+  async sessionFromV4(accessToken: string) {
+    return z.object({ success: z.literal(true), session_id: token }).parse(
+      await this.request('authentication/session/convert/4', 'POST', {
+        access_token: accessToken,
+      }),
+    ).session_id;
+  }
   async writeEpisodeRating(
     session: string,
     series: number,
@@ -279,5 +297,159 @@ export class TmdbAccountClient {
         ),
       );
     }
+  }
+}
+
+const v4ListPage = z.object({
+  page: z.number().int().positive(),
+  total_pages: z.number().int().nonnegative(),
+  total_results: z.number().int().nonnegative(),
+  results: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      name: z.string().max(500),
+      description: z.string().max(5000).nullable().optional(),
+    }),
+  ),
+});
+const v4ListDetails = z.object({
+  page: z.number().int().positive(),
+  total_pages: z.number().int().nonnegative(),
+  results: z.array(
+    z.object({ id: z.number().int().positive(), media_type: z.string().optional() }),
+  ),
+});
+const v4ItemResults = z.object({
+  results: z
+    .array(z.object({ media_type: z.string(), media_id: z.number().int(), success: z.boolean() }))
+    .default([]),
+});
+export type TmdbListItem = { media_type: 'movie' | 'tv'; media_id: number };
+
+/**
+ * TMDB v4: user approval for writing own lists, and the lists themselves. Approval requests use
+ * the application token; list calls use the approved user access token.
+ */
+export class TmdbListClient {
+  constructor(
+    private readonly applicationToken: string,
+    private readonly gate: ProviderGate,
+  ) {}
+
+  private async request(
+    path: string,
+    token: string,
+    method = 'GET',
+    body?: object,
+    params: Record<string, string> = {},
+  ): Promise<unknown> {
+    const url = new URL('https://api.themoviedb.org/4/' + path);
+    url.search = new URLSearchParams(params).toString();
+    const attempts = method === 'GET' ? 3 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const release = await this.gate.beforeRequest();
+      let failure: TmdbError;
+      try {
+        const response = await fetch(url, {
+          method,
+          headers: {
+            Authorization: 'Bearer ' + token,
+            accept: 'application/json',
+            ...(body ? { 'content-type': 'application/json;charset=utf-8' } : {}),
+          },
+          body: body ? JSON.stringify(body) : undefined,
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) {
+          await response.body?.cancel();
+          if (response.status === 429)
+            await this.gate.cooldown(
+              Math.max(1000, retryAfter(response.headers.get('retry-after'))),
+            );
+          throw new TmdbError(response.status);
+        }
+        const data: unknown = await response.json();
+        if (data && typeof data === 'object' && 'success' in data && data.success === false)
+          throw new TmdbError(400);
+        return data;
+      } catch (error) {
+        failure = error instanceof TmdbError ? error : new TmdbError(503);
+      } finally {
+        await release?.();
+      }
+      if (attempt === attempts - 1 || (failure.status !== 429 && failure.status < 500))
+        throw failure;
+      if (failure.status !== 429)
+        await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+    }
+    throw new TmdbError(503);
+  }
+  /** Request token whose approval page sends the person back to `redirectTo`. */
+  async requestToken(redirectTo: string) {
+    return z.object({ request_token: token }).parse(
+      await this.request('auth/request_token', this.applicationToken, 'POST', {
+        redirect_to: redirectTo,
+      }),
+    ).request_token;
+  }
+  async accessToken(requestToken: string) {
+    return z.object({ access_token: token, account_id: z.string().min(1).max(40) }).parse(
+      await this.request('auth/access_token', this.applicationToken, 'POST', {
+        request_token: requestToken,
+      }),
+    );
+  }
+  async logout(accessToken: string) {
+    await this.request('auth/access_token', this.applicationToken, 'DELETE', {
+      access_token: accessToken,
+    });
+  }
+  lists(accountId: string, userToken: string, page: number) {
+    return this.request(
+      `account/${encodeURIComponent(accountId)}/lists`,
+      userToken,
+      'GET',
+      undefined,
+      {
+        page: String(page),
+      },
+    ).then((data) => v4ListPage.parse(data));
+  }
+  items(listId: string, userToken: string, page: number) {
+    return this.request(`list/${encodeURIComponent(listId)}`, userToken, 'GET', undefined, {
+      page: String(page),
+    }).then((data) => v4ListDetails.parse(data));
+  }
+  async create(userToken: string, name: string, description: string, language: string) {
+    return String(
+      z.object({ id: z.number().int().positive() }).parse(
+        await this.request('list', userToken, 'POST', {
+          name,
+          description,
+          iso_639_1: language,
+          public: false,
+        }),
+      ).id,
+    );
+  }
+  async update(userToken: string, listId: string, name: string, description: string) {
+    await this.request(`list/${encodeURIComponent(listId)}`, userToken, 'PUT', {
+      name,
+      description,
+    });
+  }
+  /** Returns the items TMDB did not accept. */
+  async addItems(userToken: string, listId: string, items: TmdbListItem[]) {
+    const data = v4ItemResults.parse(
+      await this.request(`list/${encodeURIComponent(listId)}/items`, userToken, 'POST', { items }),
+    );
+    return data.results.filter((row) => !row.success);
+  }
+  async removeItems(userToken: string, listId: string, items: TmdbListItem[]) {
+    v4ItemResults.parse(
+      await this.request(`list/${encodeURIComponent(listId)}/items`, userToken, 'DELETE', {
+        items,
+      }),
+    );
   }
 }

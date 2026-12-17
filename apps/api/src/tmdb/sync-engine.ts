@@ -1,13 +1,24 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import { acquireLease } from '../sync/redis-lease.js';
+import { z } from 'zod';
 import {
+  currentSyncSettings,
+  syncExtrasSummarySchema,
   tmdbSettingsInput,
   tmdbSyncSummarySchema,
   type TmdbRunInfo,
+  type TmdbSettings,
   type TmdbSyncSummary,
 } from '@filmary/contracts';
-import { TmdbAccountClient, TmdbError, TmdbProvider, tmdbGate } from '@filmary/metadata';
+import {
+  persistTitle,
+  TmdbAccountClient,
+  TmdbError,
+  TmdbListClient,
+  TmdbProvider,
+  tmdbGate,
+} from '@filmary/metadata';
 import { decrypt } from '../auth/auth.service.js';
 import {
   CACHE,
@@ -21,14 +32,56 @@ import {
 import { applyTask, StalePlan } from './apply.js';
 import { prepareRun } from './prepare.js';
 import { planSchema } from './plan.js';
-import { direction, fields, remoteRating, sameState } from './merge.js';
-import { fillEpisodeRatings, tmdbEpisodeRatings } from '../sync/episode-ratings.js';
+import { fields, remoteRating, sameState } from './merge.js';
+import {
+  effectiveDirection,
+  hasExtras,
+  syncExtras,
+  type ExtrasAdapter,
+  type ExtrasRules,
+} from '../sync/extras.js';
+import { tmdbExtras } from './tmdb-extras.js';
 import { countByField, countByType, emptySummary, type SyncContext } from './sync-context.js';
 
 class Interrupted extends Error {}
 export const ACTIVE_RUNS = ['PREPARING', 'PREVIEW', 'RUNNING'];
 export const BUSY_RUNS = ['PREPARING', 'RUNNING'];
 export const previewLifetime = 60 * 60000;
+const extrasResult = z.object({
+  summary: syncExtrasSummarySchema,
+  notes: z.array(z.string()).default([]),
+});
+
+/** Lists (only with the v4 approval) and episode ratings with the connection's merge rules. */
+export function tmdbExtrasRules(settings: TmdbSettings, listAccess: boolean): ExtrasRules {
+  // Runs prepared before 0.24 carry the former "fill missing episode ratings" switch.
+  const current = currentSyncSettings(settings);
+  return {
+    episodeRatings: effectiveDirection(
+      settings.mode,
+      current.syncEpisodeRatings,
+      current.episodeRatingsDirection,
+    ),
+    lists: effectiveDirection(
+      settings.mode,
+      settings.syncLists && listAccess,
+      settings.listsDirection,
+    ),
+    initial:
+      settings.initialPolicy === 'TMDB'
+        ? 'REMOTE'
+        : settings.initialPolicy === 'FILMARY'
+          ? 'FILMARY'
+          : 'MERGE',
+    conflict:
+      settings.conflictPolicy === 'TMDB'
+        ? 'REMOTE'
+        : settings.conflictPolicy === 'FILMARY'
+          ? 'FILMARY'
+          : 'SKIP',
+    removals: settings.syncRemovals,
+  };
+}
 
 @Injectable()
 export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
@@ -205,16 +258,34 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
         region: this.env.TMDB_REGION,
         assertActive,
       };
-      if (run.status === 'PREPARING') {
-        if (
-          run.automatic &&
-          settings.importEpisodeRatings &&
-          ['IMPORT', 'TWO_WAY'].includes(direction(settings, 'rating'))
-        ) {
-          const ratings = await tmdbEpisodeRatings(client, me.id, session, assertActive);
-          await fillEpisodeRatings(this.db, run.userId, ratings, assertActive);
+      let listToken: string | null = null;
+      if (run.connection.listToken && run.connection.listAccountId)
+        try {
+          listToken = decrypt(run.connection.listToken, this.env.SESSION_ENCRYPTION_KEY);
+        } catch {
+          listToken = null;
         }
-        await prepareRun(context, me.username);
+      const extrasRules = tmdbExtrasRules(settings, !!listToken);
+      const adapter = tmdbExtras({
+        client,
+        accountId: me.id,
+        session,
+        lists:
+          listToken && run.connection.listAccountId
+            ? {
+                client: new TmdbListClient(this.env.TMDB_ACCESS_TOKEN, guardedGate),
+                token: listToken,
+                account: run.connection.listAccountId,
+                language: this.env.TMDB_LANGUAGE.slice(0, 2),
+              }
+            : null,
+        active: assertActive,
+      });
+      if (run.status === 'PREPARING') {
+        const extras = hasExtras(extrasRules)
+          ? (await this.extras(context, extrasRules, adapter, false)).summary
+          : undefined;
+        await prepareRun(context, me.username, extras);
       } else {
         const tasks = await this.db.tmdbSyncTask.findMany({
           where: { runId, status: 'PENDING' },
@@ -253,9 +324,16 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
             });
           }
         }
-        if (!(await this.db.tmdbSyncTask.count({ where: { runId, status: 'PENDING' } })))
+        if (!(await this.db.tmdbSyncTask.count({ where: { runId, status: 'PENDING' } }))) {
+          if (hasExtras(extrasRules) && run.extras === null) {
+            const result = await this.extras(context, extrasRules, adapter, true);
+            await this.db.tmdbSyncRun.updateMany({
+              where: { id: runId, status: 'RUNNING' },
+              data: { extras: { summary: result.summary, notes: result.notes } },
+            });
+          }
           await this.finish(runId, run.userId);
-        else
+        } else
           await this.db.tmdbSyncRun.updateMany({
             where: { id: runId, status: 'RUNNING' },
             data: { updatedAt: new Date() },
@@ -287,6 +365,37 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
     } finally {
       await lock.release();
     }
+  }
+  /** Own lists and episode ratings: counted for the preview, written when `apply` is set. */
+  private extras(context: SyncContext, rules: ExtrasRules, adapter: ExtrasAdapter, apply: boolean) {
+    return syncExtras({
+      db: this.db,
+      userId: context.run.userId,
+      rules,
+      adapter,
+      apply,
+      active: () => context.assertActive(),
+      media: async (type, tmdb) => {
+        const reference = await this.db.externalReference.findUnique({
+          where: { provider_type_externalId: { provider: 'tmdb', type, externalId: tmdb } },
+          select: { mediaId: true },
+        });
+        if (reference) return reference.mediaId;
+        try {
+          const media = await persistTitle(
+            this.db,
+            type,
+            await context.provider.detail(type, tmdb),
+            context.language,
+            context.region,
+          );
+          return media.id;
+        } catch (error) {
+          if (error instanceof TmdbError && error.status === 404) return null;
+          throw error;
+        }
+      },
+    });
   }
   private async finish(runId: string, userId: string) {
     const tasks = await this.db.tmdbSyncTask.findMany({
@@ -329,8 +438,23 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
       if (sameState(plan.local, plan.next) && !Object.keys(plan.push).length && !plan.review)
         summary.unchanged++;
     }
+    const extras = extrasResult.safeParse(run.extras);
+    if (extras.success) summary.extras = extras.data.summary;
+    const notes = extras.success ? extras.data.notes : [];
+    const extrasConflicts = extras.success
+      ? extras.data.summary.episodeRatingConflicts + extras.data.summary.listConflicts
+      : 0;
     const failed = tasks.some((task) => task.status === 'FAILED');
-    const partial = failed || summary.conflicts > 0 || summary.skipped > 0;
+    const partial =
+      failed ||
+      summary.conflicts > 0 ||
+      summary.skipped > 0 ||
+      extrasConflicts > 0 ||
+      notes.length > 0;
+    const message =
+      [failed ? 'Einige Titel benötigen einen erneuten Versuch.' : null, ...notes]
+        .filter(Boolean)
+        .join(' ') || null;
     const status = partial ? 'PARTIAL' : 'COMPLETED';
     await this.db.$transaction(async (tx) => {
       const completed = await tx.tmdbSyncRun.updateMany({
@@ -338,7 +462,7 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
         data: {
           status,
           summary: { ...summary },
-          error: failed ? 'Einige Titel benötigen einen erneuten Versuch.' : null,
+          error: message,
         },
       });
       if (completed.count)
@@ -349,7 +473,7 @@ export class TmdbSyncEngine implements OnModuleInit, OnModuleDestroy {
             lastCompletedAt: new Date(),
             lastSyncStatus: partial ? 'PARTIAL' : 'OK',
             lastSyncSummary: { ...summary },
-            lastError: failed ? 'Einige Titel benötigen einen erneuten Versuch.' : null,
+            lastError: message,
           },
         });
     });

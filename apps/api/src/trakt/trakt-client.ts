@@ -202,6 +202,62 @@ export class TraktUserClient {
     return this.all('/sync/ratings/episodes', ['rating'], true);
   }
 
+  /** Own lists (at most 100) with their Trakt id, name and description. */
+  async ownLists() {
+    const { data } = await this.request('/users/me/lists', undefined, true);
+    if (!Array.isArray(data)) throw new Error('Trakt-Listen konnten nicht gelesen werden.');
+    return data
+      .filter(isObject)
+      .slice(0, MAX_LISTS)
+      .flatMap((list) => {
+        const id = isObject(list.ids) ? list.ids.trakt : null;
+        if (typeof id !== 'number' || !Number.isSafeInteger(id)) return [];
+        return [
+          {
+            id: String(id),
+            name: typeof list.name === 'string' ? list.name : '',
+            description: typeof list.description === 'string' ? list.description : '',
+          },
+        ];
+      });
+  }
+  /** Movies and shows of an own list (other entry types are left out). */
+  listItems(id: string) {
+    return this.all(
+      '/users/me/lists/' + encodeURIComponent(id) + '/items/movie,show',
+      ['rank'],
+      true,
+    );
+  }
+  async createList(name: string, description: string) {
+    const { data } = await this.request(
+      '/users/me/lists',
+      { name, description, privacy: 'private', display_numbers: false, allow_comments: false },
+      true,
+    );
+    const id = isObject(data) && isObject(data.ids) ? data.ids.trakt : null;
+    if (typeof id !== 'number') throw new Error('Trakt hat die neue Liste nicht bestätigt.');
+    return String(id);
+  }
+  async updateList(id: string, name: string, description: string) {
+    await this.request(
+      '/users/me/lists/' + encodeURIComponent(id),
+      { name, description },
+      true,
+      'PUT',
+    );
+  }
+  /** Adds or removes movies and shows of an own list; answers with the sync counts. */
+  listWrite(id: string, action: 'add' | 'remove', body: unknown) {
+    return this.write(
+      '/users/me/lists/' +
+        encodeURIComponent(id) +
+        '/items' +
+        (action === 'remove' ? '/remove' : ''),
+      body,
+    );
+  }
+
   ownReviews() {
     return this.all('/users/me/comments/reviews/all', ['comment'], true);
   }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { syncInterval } from './sync.js';
+import { syncExtrasSummarySchema, syncInterval } from './sync.js';
 
 export const tmdbSettingsInput = z
   .object({
@@ -7,12 +7,18 @@ export const tmdbSettingsInput = z
     schedule: z.enum(['MANUAL', 'AUTO']),
     intervalHours: syncInterval.default(6),
     syncRatings: z.boolean(),
-    importEpisodeRatings: z.boolean().default(false),
     syncFavorites: z.boolean(),
     syncWatchlist: z.boolean(),
+    syncEpisodeRatings: z.boolean().default(false),
+    /** Needs the extra v4 list approval (`TmdbConnectionInfo.listAccess`). */
+    syncLists: z.boolean().default(false),
     ratingsDirection: z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']).default('INHERIT'),
     favoritesDirection: z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']).default('INHERIT'),
     watchlistDirection: z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']).default('INHERIT'),
+    episodeRatingsDirection: z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']).default('INHERIT'),
+    listsDirection: z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']).default('INHERIT'),
+    /** Former option (fill missing episode ratings); runs prepared before 0.24 still carry it. */
+    importEpisodeRatings: z.boolean().optional(),
     initialPolicy: z.enum(['MERGE', 'FILMARY', 'TMDB']).default('MERGE'),
     conflictPolicy: z.enum(['FILMARY', 'TMDB', 'SKIP']).default('SKIP'),
     syncRemovals: z.boolean().default(false),
@@ -55,6 +61,7 @@ export const tmdbSyncSummarySchema = z.object({
     .optional(),
   /** What the TMDB account itself holds (read for the preview), so an empty account is visible. */
   remote: tmdbAccountCounts.optional(),
+  extras: syncExtrasSummarySchema.optional(),
 });
 export type TmdbSyncSummary = z.infer<typeof tmdbSyncSummarySchema>;
 export interface TmdbConnectionInfo {
@@ -70,6 +77,8 @@ export interface TmdbConnectionInfo {
   /** Earliest automatic sync (only with schedule AUTO after a completed first sync). */
   nextSyncAt: string | null;
   needsReauth: boolean;
+  /** The extra v4 approval for writing own lists is present. */
+  listAccess: boolean;
   run: TmdbRunInfo | null;
 }
 export const tmdbRunRequest = z.object({ runId: z.uuid() }).strict();

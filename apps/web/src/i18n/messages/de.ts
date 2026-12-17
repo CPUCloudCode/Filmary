@@ -7,6 +7,7 @@ import { tmdbMessages } from './tmdb';
 import { reportingMessages } from './reporting';
 import { watchToolMessages } from './watch-tools';
 import { comebackMessages } from './comeback';
+import { syncExtrasMessages } from './sync-extras';
 import { calendarFeedMessages } from './calendar-feed';
 import { yearReviewMessages } from './year-review';
 import { yearStoryMessages } from './year-story';
@@ -111,6 +112,7 @@ export const de = {
   ...earlyAccessMessages.de,
   ...watchToolMessages.de,
   ...comebackMessages.de,
+  ...syncExtrasMessages.de,
   ...calendarFeedMessages.de,
   ...yearReviewMessages.de,
   ...yearStoryMessages.de,
