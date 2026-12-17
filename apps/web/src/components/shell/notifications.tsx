@@ -20,6 +20,7 @@ import {
   Tv,
   GitPullRequestArrow,
   Layers,
+  ListPlus,
   CalendarClock,
   DoorOpen,
   PartyPopper,
@@ -132,6 +133,7 @@ const typeIcon: Record<NotificationType, typeof Bell> = {
   COMMUNITY_BAN: Ban,
   WATCH_CIRCLE: UsersRound,
   WATCH_TAG: Clapperboard,
+  SHARED_LIST: ListPlus,
 };
 
 /* ---------- one notification ---------- */
@@ -271,28 +273,30 @@ function NotificationRow({
           </Link>{' '}
           {item.circle
             ? t(('notif.circle.' + item.circle.event) as MessageKey)
-            : item.proposal
-              ? t(('notif.proposal.' + item.proposal.event) as MessageKey)
-              : item.party
-                ? t(
-                    ('notif.party.' +
-                      (item.party.event === 'RESPONSE'
-                        ? 'RESPONSE_' + (item.party.response ?? 'YES')
-                        : item.party.event)) as MessageKey,
-                  )
-                : item.shared
-                  ? t(('notif.shared.' + item.shared.kind) as MessageKey)
-                  : item.type === 'ACTIVITY_REACTION'
-                    ? item.reactions && item.reactions > 1
-                      ? tp('notif.reactedMany', item.reactions - 1, {
-                          title: item.media?.title ?? '',
-                        })
-                      : t('notif.reacted', { title: item.media?.title ?? '' })
-                    : item.community
-                      ? t(('notif.' + item.type) as MessageKey, {
-                          community: 'c/' + item.community.slug,
-                        })
-                      : t(('notif.' + item.type) as MessageKey)}
+            : item.list
+              ? t(('notif.list.' + item.list.event) as MessageKey)
+              : item.proposal
+                ? t(('notif.proposal.' + item.proposal.event) as MessageKey)
+                : item.party
+                  ? t(
+                      ('notif.party.' +
+                        (item.party.event === 'RESPONSE'
+                          ? 'RESPONSE_' + (item.party.response ?? 'YES')
+                          : item.party.event)) as MessageKey,
+                    )
+                  : item.shared
+                    ? t(('notif.shared.' + item.shared.kind) as MessageKey)
+                    : item.type === 'ACTIVITY_REACTION'
+                      ? item.reactions && item.reactions > 1
+                        ? tp('notif.reactedMany', item.reactions - 1, {
+                            title: item.media?.title ?? '',
+                          })
+                        : t('notif.reacted', { title: item.media?.title ?? '' })
+                      : item.community
+                        ? t(('notif.' + item.type) as MessageKey, {
+                            community: 'c/' + item.community.slug,
+                          })
+                        : t(('notif.' + item.type) as MessageKey)}
         </p>
         {item.party && item.media && (
           <Link
@@ -350,6 +354,15 @@ function NotificationRow({
             onClick={onNavigate}
           >
             {item.circle.name}
+          </Link>
+        )}
+        {item.list && (
+          <Link
+            href={'/library?list=' + item.list.id}
+            className="notif-target"
+            onClick={onNavigate}
+          >
+            {item.list.name}
           </Link>
         )}
         {item.proposal && (

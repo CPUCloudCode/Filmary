@@ -24,6 +24,8 @@ export function PrivacySettings({ user }: { user: Profile }) {
   const toast = useToast();
   const [privacy, setPrivacy] = useState(user.privacy);
   const [visibility, setVisibility] = useState(user.visibility);
+  const [criteriaVisibility, setCriteriaVisibility] = useState(user.criteriaVisibility);
+  const [notesVisibility, setNotesVisibility] = useState(user.notesVisibility);
   const [busy, setBusy] = useState(false);
   return (
     <section className="panel settings-section" aria-labelledby="privacy-title">
@@ -37,7 +39,7 @@ export function PrivacySettings({ user }: { user: Profile }) {
           event.preventDefault();
           setBusy(true);
           void actions
-            .preferences({ privacy, visibility })
+            .preferences({ privacy, visibility, criteriaVisibility, notesVisibility })
             .then(() => toast(t('privacy.saved')))
             .catch((failure: unknown) => toast(error(failure), 'error'))
             .finally(() => setBusy(false));
@@ -63,6 +65,28 @@ export function PrivacySettings({ user }: { user: Profile }) {
             />
           </div>
         ))}
+        <div className="privacy-subhead">
+          <h3>{t('extras.settingsTitle')}</h3>
+          <p className="field-hint">{t('extras.settingsHint')}</p>
+        </div>
+        <div className="privacy-row">
+          <span className="field-label">{t('extras.criteria')}</span>
+          <VisibilityPicker
+            label={t('extras.criteria')}
+            value={criteriaVisibility}
+            onChange={setCriteriaVisibility}
+            disabled={busy}
+          />
+        </div>
+        <div className="privacy-row">
+          <span className="field-label">{t('extras.notes')}</span>
+          <VisibilityPicker
+            label={t('extras.notes')}
+            value={notesVisibility}
+            onChange={setNotesVisibility}
+            disabled={busy}
+          />
+        </div>
         <div>
           <Button type="submit" disabled={busy}>
             {busy ? t('common.saving') : t('settings.save')}
@@ -136,6 +160,7 @@ export function FriendButton({ profile }: { profile: PublicProfile }) {
         </MenuTrigger>
         <MenuContent>
           <MenuItem
+            className="menu-item-danger"
             onSelect={() =>
               run('remove', state === 'OUTGOING' ? t('notif.withdrawnToast') : undefined)
             }

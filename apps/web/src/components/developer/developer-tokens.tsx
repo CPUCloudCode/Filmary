@@ -207,12 +207,7 @@ export function DeveloperTokens() {
                   ))}
                 </ul>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={() => setRevoking(token)}
-              >
+              <Button variant="danger" size="sm" disabled={busy} onClick={() => setRevoking(token)}>
                 <Trash2 size={14} aria-hidden="true" /> {t('dt.revoke')}
               </Button>
             </li>

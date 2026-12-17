@@ -343,6 +343,67 @@
   color: var(--text-2);
   white-space: pre-wrap;
 }
+/* Shared lists: owner and members, invitations, who added a title. */
+.custom-list-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.custom-list-by {
+  display: block;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.list-invites {
+  margin: 10px 0 4px;
+}
+.list-invites .side-label {
+  padding: 0 10px 6px;
+}
+.list-invites ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list-invites li {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font-size: 13px;
+}
+.list-invites li p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+.list-members h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.list-members ul {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.list-members li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.list-member-name {
+  flex: 1;
+  min-width: 0;
+}
 .dialog-form {
   display: grid;
   gap: 14px;

@@ -3,17 +3,20 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@filmary/ui';
-import type { BookMergePreview } from '@filmary/contracts';
+import type { BookDuplicateCandidate, BookMergePreview } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useI18n, type MessageKey } from '../../i18n';
 import { bookHref } from '../../lib/links';
 import { useSession } from '../shell/providers';
 import { useConfirm } from '../shared/feedback/confirm';
+import { useToast } from '../shared/feedback/toast';
 
 export function BookDuplicateMergeForm() {
-  const { t, error } = useI18n();
+  const { t, tp, error } = useI18n();
   const { session } = useSession();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
   const cache = useQueryClient();
   const confirm = useConfirm();
   const [source, setSource] = useState('');
@@ -24,6 +27,47 @@ export function BookDuplicateMergeForm() {
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
   const path = '/moderation/books/duplicates';
+  const candidates = useQuery({
+    queryKey: ['book-duplicate-candidates'],
+    enabled: open,
+    queryFn: () => api<{ items: BookDuplicateCandidate[] }>(path + '/candidates'),
+  });
+  async function scan() {
+    setBusy(true);
+    try {
+      const { merged } = await api<{ merged: number }>(
+        path + '/scan',
+        { method: 'POST' },
+        session.csrfToken,
+      );
+      toast(tp('source.dedupeMerged', merged));
+      await cache.invalidateQueries();
+    } catch (problem) {
+      toast(error(problem), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function check(item: BookDuplicateCandidate) {
+    setBusy(true);
+    setFailure('');
+    setMerged(undefined);
+    setSource(item.source.id);
+    setTarget(item.target.id);
+    try {
+      setPreview(
+        await api<BookMergePreview>(
+          path + '?' + new URLSearchParams({ sourceId: item.source.id, targetId: item.target.id }),
+        ),
+      );
+    } catch (problem) {
+      setFailure(error(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const describe = (work: BookDuplicateCandidate['source']) =>
+    [work.authors.join(', '), work.year].filter(Boolean).join(' · ');
   async function resolve(value: string) {
     const ref =
       value
@@ -86,8 +130,40 @@ export function BookDuplicateMergeForm() {
     }
   }
   return (
-    <details className="panel">
+    <details className="panel" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{t('source.mergeTitle')}</summary>
+      <section className="book-dedupe" aria-labelledby="book-dedupe-title">
+        <div className="book-dedupe-head">
+          <h3 id="book-dedupe-title">{t('source.dedupeTitle')}</h3>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void scan()}>
+            {t('source.dedupeScan')}
+          </Button>
+        </div>
+        <p className="field-hint">{t('source.dedupeHint')}</p>
+        {candidates.data && !candidates.data.items.length && (
+          <p className="muted small">{t('source.dedupeNone')}</p>
+        )}
+        {!!candidates.data?.items.length && (
+          <ul>
+            {candidates.data.items.map((item) => (
+              <li key={item.source.id + item.target.id}>
+                <p>
+                  <Link href={bookHref(item.source)}>{item.source.title}</Link>{' '}
+                  <small className="muted">{describe(item.source)}</small> →{' '}
+                  <Link href={bookHref(item.target)}>{item.target.title}</Link>{' '}
+                  <small className="muted">{describe(item.target)}</small>
+                </p>
+                <p className="muted small">
+                  {item.conflicts.length ? item.conflicts.join(' ') : t('source.dedupeNext')}
+                </p>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void check(item)}>
+                  {t('source.mergePreview')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <form className="field" onSubmit={(event) => void run(event)}>
         <label htmlFor="book-merge-source">{t('source.mergeSource')}</label>
         <input

@@ -24,11 +24,16 @@ import { partyMessages } from './party';
 import { myCalendarMessages } from './my-calendar';
 import { partyInviteMessages } from './party-invites';
 import { ratingCriteriaMessages } from './rating-criteria';
+import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
+import { circleExtraMessages } from './circle-extras';
+import { sharedListMessages } from './shared-lists';
+import { entryExtrasMessages } from './entry-extras';
+import { bookDedupeMessages } from './book-dedupe';
 import { libraryFilterMessages } from './library-filters';
 import { listSearchMessages } from './list-search';
 import { forYouMessages } from './for-you';
@@ -130,11 +135,16 @@ export const en: Messages = {
   ...myCalendarMessages.en,
   ...partyInviteMessages.en,
   ...ratingCriteriaMessages.en,
+  ...criteriaCustomMessages.en,
   ...profileStatsMessages.en,
   ...copyrightMessages.en,
   ...modlogMessages.en,
   ...communityBanMessages.en,
   ...circleMessages.en,
+  ...circleExtraMessages.en,
+  ...sharedListMessages.en,
+  ...entryExtrasMessages.en,
+  ...bookDedupeMessages.en,
   ...libraryFilterMessages.en,
   ...listSearchMessages.en,
   ...forYouMessages.en,

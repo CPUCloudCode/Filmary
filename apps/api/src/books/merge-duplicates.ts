@@ -92,7 +92,8 @@ export class BookDuplicateMerge {
     return (await this.inspect(this.db, pair)).preview;
   }
 
-  async apply(userId: string, input: z.infer<typeof bookMergeInput>) {
+  /** Merges after the same checks as the preview; without a user for the automatic scan. */
+  async apply(userId: string | null, input: z.infer<typeof bookMergeInput>) {
     const { sourceId, targetId } = input;
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "BookWork" WHERE id IN (${sourceId}::uuid, ${targetId}::uuid)
@@ -140,7 +141,10 @@ export class BookDuplicateMerge {
       });
       await this.ingest.rematerialize(tx, targetId);
       await tx.auditEvent.create({
-        data: { userId, action: 'books.merge:' + sourceId + ':' + targetId },
+        data: {
+          userId,
+          action: (userId ? 'books.merge:' : 'books.merge.auto:') + sourceId + ':' + targetId,
+        },
       });
       return { id: targetId };
     });

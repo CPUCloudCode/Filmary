@@ -608,7 +608,7 @@ export function BookProposalPage({ id }: { id: string }) {
                       <FilePen size={14} /> {t('books.pr.editAgain')}
                     </Button>
                   )}
-                <Button variant="ghost" size="sm" onClick={withdraw} disabled={busy}>
+                <Button variant="danger" size="sm" onClick={withdraw} disabled={busy}>
                   <X size={14} /> {t('books.contrib.withdraw')}
                 </Button>
               </div>

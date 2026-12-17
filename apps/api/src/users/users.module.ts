@@ -513,6 +513,7 @@ class UsersController {
         ...(!access.favorites ? { favorite: false } : {}),
         ...(!access.library
           ? {
+              shared: undefined,
               status: null,
               rating: null,
               startedAt: null,

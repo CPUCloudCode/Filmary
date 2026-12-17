@@ -418,6 +418,19 @@
   padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
+.privacy-subhead {
+  display: grid;
+  gap: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.privacy-subhead h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.privacy-subhead .field-hint {
+  margin: 0;
+}
 .privacy-locked {
   position: relative;
   overflow: hidden;
@@ -465,6 +478,15 @@
 .switch-row > span:first-child {
   flex: 1;
   font-size: 14px;
+}
+/* Explanation under a switch label: always on its own line, never run into the label. */
+.switch-row .switch-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-3);
 }
 .switch-row input[role='switch'] {
   position: absolute;

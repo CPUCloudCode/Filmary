@@ -750,7 +750,7 @@ export function TmdbSettingsSection() {
                       <>
                         <span className="chip">{t('tmdblists.granted')}</span>
                         <Button
-                          variant="secondary"
+                          variant="danger"
                           size="sm"
                           disabled={disabled}
                           onClick={() => void lists('revoke')}

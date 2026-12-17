@@ -109,7 +109,14 @@ export function entryCard(row: EntryRow, own: boolean): BookLibraryEntry {
     startedAt: row.startedAt?.toISOString().slice(0, 10) ?? null,
     completedAt: row.completedAt?.toISOString().slice(0, 10) ?? null,
     updatedAt: row.updatedAt.toISOString(),
-    ...(own ? { notes: row.notes, criteria: criteriaOf(row.criteria) } : {}),
+    ...(own
+      ? {
+          notes: row.notes,
+          criteria: criteriaOf(row.criteria),
+          criteriaVisibility: row.criteriaVisibility,
+          notesVisibility: row.notesVisibility,
+        }
+      : {}),
   };
 }
 export function workColumns(fields: BookWorkFields) {

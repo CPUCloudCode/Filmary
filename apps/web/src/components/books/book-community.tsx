@@ -1,4 +1,6 @@
 'use client';
+import { useOwnEntry } from './books';
+import { ReviewCriteriaList } from '../library/editor/rating-criteria';
 import Link from 'next/link';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
@@ -121,6 +123,7 @@ export function BookReviewCard({
             {t(expanded ? 'review.readLess' : 'review.readMore')}
           </button>
         )}
+        <ReviewCriteriaList items={review.criteria} />
       </Spoiler>
       {session.user && !own && review.published && (
         <footer className="review-card-foot">
@@ -169,6 +172,9 @@ function BookReviewEditor({
   const [spoiler, setSpoiler] = useState(value?.spoiler ?? false);
   const [published, setPublished] = useState(value?.published ?? false);
   const [visibility, setVisibility] = useState<Visibility>(value?.visibility ?? 'PRIVATE');
+  const [showCriteria, setShowCriteria] = useState(value?.showCriteria ?? false);
+  const ownEntry = useOwnEntry(bookId);
+  const hasCriteria = Object.keys(ownEntry.data?.criteria ?? {}).length > 0;
   const [hardcoverSync, setHardcoverSync] = useState(value?.hardcoverSync ?? 'INHERIT');
   const [replaceHardcover, setReplaceHardcover] = useState(false);
   const hardcover = useQuery({
@@ -201,6 +207,7 @@ function BookReviewEditor({
         spoiler,
         published,
         visibility,
+        showCriteria,
         ...(hardcover.data?.connected
           ? {
               hardcoverSync,
@@ -287,6 +294,20 @@ function BookReviewEditor({
             }}
           />
           {t('books.review.publish')}
+        </label>
+        <label className="check-row has-hint">
+          <input
+            type="checkbox"
+            checked={showCriteria}
+            disabled={!showCriteria && !hasCriteria}
+            onChange={(event) => setShowCriteria(event.target.checked)}
+          />
+          <span className="check-text">
+            {t('review.showCriteria')}
+            <small className="field-hint">
+              {hasCriteria ? t('review.showCriteriaHint') : t('review.showCriteriaEmpty')}
+            </small>
+          </span>
         </label>
       </div>
       <div className="field">

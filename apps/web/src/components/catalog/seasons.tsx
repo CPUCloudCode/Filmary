@@ -447,7 +447,9 @@ function RateMenu({
         {value !== null && (
           <>
             <MenuSeparator />
-            <MenuItem onSelect={() => onRate(null)}>{remove}</MenuItem>
+            <MenuItem className="menu-item-danger" onSelect={() => onRate(null)}>
+              {remove}
+            </MenuItem>
             {onTmdb && <MenuItem onSelect={onTmdb}>{t('tmdb.episodeRatingSend')}</MenuItem>}
           </>
         )}

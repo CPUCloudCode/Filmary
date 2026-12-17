@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedb
 import { useToast } from '../shared/feedback/toast';
 import { useFriendUsers } from '../parties/party-actions';
 import { useCircleActions, useCircles } from './circle-actions';
+import { CircleBadge, circleTone } from './circle-tone';
 
 /** Friends to pick for an invitation; people already in the circle are left out. */
 export function FriendChecklist({
@@ -179,7 +180,7 @@ function CircleCard({ circle }: { circle: WatchCircleSummary }) {
   };
   if (!circle.joined)
     return (
-      <li className="circle-card is-invite">
+      <li className="circle-card is-invite" style={circleTone(circle.id)}>
         <div className="circle-card-body">
           <p className="circle-invite-line">
             {circle.invitedBy && (
@@ -191,7 +192,10 @@ function CircleCard({ circle }: { circle: WatchCircleSummary }) {
             )}
             {t('circle.invitedBy', { name: circle.invitedBy?.displayName ?? '' })}
           </p>
-          <h2>{circle.name}</h2>
+          <span className="circle-card-head">
+            <CircleBadge name={circle.name} />
+            <h2>{circle.name}</h2>
+          </span>
           {circle.description && <p className="muted">{circle.description}</p>}
           <span className="muted small">{tp('circle.memberCount', circle.memberCount)}</span>
         </div>
@@ -215,15 +219,18 @@ function CircleCard({ circle }: { circle: WatchCircleSummary }) {
       </li>
     );
   return (
-    <li className="circle-card">
+    <li className="circle-card" style={circleTone(circle.id)}>
       <Link href={'/circles/' + circle.id} className="circle-card-body">
-        <h2>{circle.name}</h2>
+        <span className="circle-card-head">
+          <CircleBadge name={circle.name} />
+          <h2>{circle.name}</h2>
+        </span>
         {circle.description && <p className="muted">{circle.description}</p>}
         <Faces people={circle.members} count={circle.memberCount} />
         <span className="circle-card-stats">
           {tp('circle.openCount', circle.openCandidates)}
           {circle.unvoted > 0 && (
-            <span className="chip chip-soft">{tp('circle.unvoted', circle.unvoted)}</span>
+            <span className="chip circle-unvoted">{tp('circle.unvoted', circle.unvoted)}</span>
           )}
         </span>
         {circle.nextSession && (

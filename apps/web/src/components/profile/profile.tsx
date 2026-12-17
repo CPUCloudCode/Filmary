@@ -1438,7 +1438,7 @@ function DiaryList({
                   {removable && (
                     <button
                       type="button"
-                      className="icon-button small"
+                      className="icon-button small is-danger"
                       aria-label={t('diary.delete', { title: item.media!.title })}
                       onClick={() =>
                         void actions

@@ -981,7 +981,7 @@ function ProposalCard({
           )}
         {item.kind === 'EDIT_BOOK' && item.status === 'DRAFT' && (
           <Button
-            variant="ghost"
+            variant="danger"
             size="sm"
             disabled={busy}
             onClick={() => act(() => actions.withdraw(item.id), 'books.contrib.draftDeleted')}
@@ -992,7 +992,7 @@ function ProposalCard({
         {item.status === 'DRAFT' && item.kind !== 'EDIT_BOOK' && (
           <>
             <Button
-              variant="ghost"
+              variant="danger"
               size="sm"
               disabled={busy}
               onClick={() => act(() => actions.withdraw(item.id), 'books.contrib.draftDeleted')}
@@ -1015,7 +1015,7 @@ function ProposalCard({
         )}
         {(item.status === 'PENDING' || item.status === 'CHANGES_REQUESTED') && (
           <Button
-            variant="ghost"
+            variant="danger"
             size="sm"
             disabled={busy}
             onClick={() => act(() => actions.withdraw(item.id), 'books.contrib.withdrawn')}

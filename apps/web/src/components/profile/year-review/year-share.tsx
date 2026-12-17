@@ -421,7 +421,7 @@ function LinkShare({ year }: { year: number }) {
                 </Button>
               </>
             ) : (
-              <Button variant="secondary" size="sm" onClick={() => setConfirm(true)}>
+              <Button variant="danger" size="sm" onClick={() => setConfirm(true)}>
                 <Trash2 size={14} /> {t('share.revoke')}
               </Button>
             )}

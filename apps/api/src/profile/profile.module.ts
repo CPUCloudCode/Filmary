@@ -22,11 +22,14 @@ import {
   BIO_MAX,
   imageKind,
   preferencesInput,
+  criteriaSettingsInput,
+  criteriaSettingsOf,
   profileInput,
   type FriendItem,
 } from '@filmary/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
+import type { Prisma } from '@filmary/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { imageSelect, refSelect, toProfile, toRef } from '../users/access.js';
 import { imageInfo } from './image.js';
@@ -126,6 +129,44 @@ class ProfileController {
     const parsed = preferencesInput.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Ungültige Einstellung.');
     await this.db.user.update({ where: { id: session.userId }, data: parsed.data });
+    return this.profile(session.userId);
+  }
+  /**
+   * Own criteria, weights and hidden criteria per set, replaced as a whole. Removing an own
+   * criterion also removes its values from every entry of that set, so a deleted criterion
+   * never comes back with old values (its random key is never reused).
+   */
+  @Put('criteria')
+  async criteria(@Req() req: Request, @Body() body: unknown) {
+    const session = await this.auth.require(req);
+    const parsed = criteriaSettingsInput.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException(parsed.error.issues[0]?.message ?? 'Ungültige Kriterien.');
+    await this.db.$transaction(async (tx) => {
+      const [user] = await tx.$queryRaw<{ criteriaSettings: unknown }[]>`
+        SELECT "criteriaSettings" FROM "User" WHERE id = ${session.userId}::uuid FOR UPDATE`;
+      const before = criteriaSettingsOf(user?.criteriaSettings);
+      const next = criteriaSettingsOf(parsed.data);
+      for (const kind of ['MOVIE', 'TV', 'BOOK'] as const) {
+        const kept = new Set(next[kind].custom.map((item) => item.key));
+        const removed = before[kind].custom.map((item) => item.key).filter((key) => !kept.has(key));
+        if (!removed.length) continue;
+        if (kind === 'BOOK')
+          await tx.$executeRaw`
+            UPDATE "BookEntry" SET criteria = criteria - ${removed}::text[]
+            WHERE "userId" = ${session.userId}::uuid AND criteria ?| ${removed}::text[]`;
+        else
+          await tx.$executeRaw`
+            UPDATE "UserMediaEntry" e SET criteria = e.criteria - ${removed}::text[]
+            FROM "Media" m
+            WHERE e."userId" = ${session.userId}::uuid AND m.id = e."mediaId"
+              AND m.type = ${kind}::"MediaType" AND e.criteria ?| ${removed}::text[]`;
+      }
+      await tx.user.update({
+        where: { id: session.userId },
+        data: { criteriaSettings: next as unknown as Prisma.InputJsonValue },
+      });
+    });
     return this.profile(session.userId);
   }
   /** Raw image body (WebP, JPEG or PNG), cropped and scaled in the browser beforehand. */

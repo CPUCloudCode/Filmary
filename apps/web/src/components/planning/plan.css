@@ -1685,6 +1685,15 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+.criteria-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.criteria-head > .criteria-toggle {
+  flex: 1;
+  min-width: 0;
+}
 .criteria-toggle {
   display: flex;
   align-items: center;
@@ -1814,15 +1823,148 @@
 .criteria-bar-note {
   grid-area: note;
 }
-/* Automatic overall score from criteria: switch with a short explanation. */
-.setting-switch .switch-hint {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.45;
-  color: var(--text-3);
-}
+/* Automatic overall score from criteria: switch with a short explanation (.switch-hint in fields.css). */
 .criteria-auto {
   margin-top: 2px;
+}
+/* Own criteria: weight badge in the editor, settings list, title page comparison, reviews. */
+.criteria-weight {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.criteria-customize {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.criteria-customize:hover {
+  text-decoration: underline;
+}
+.criteria-settings .segmented {
+  align-self: start;
+}
+.criteria-settings-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.criteria-settings-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 12rem) 3rem;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.criteria-settings-list li.is-hidden .criteria-name {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.criteria-settings-list .criteria-name {
+  min-width: 0;
+  font-weight: 600;
+}
+.criteria-settings-list input.criteria-name {
+  width: 100%;
+}
+.criteria-settings-list .criteria-show,
+.criteria-settings-list .button-sm {
+  justify-self: end;
+}
+.criteria-add {
+  display: flex;
+  gap: 8px;
+}
+.criteria-add input {
+  flex: 1;
+  min-width: 0;
+}
+.criteria-share svg {
+  vertical-align: -2px;
+}
+@media (max-width: 560px) {
+  .criteria-settings-list li {
+    grid-template-columns: minmax(0, 1fr) 3rem;
+  }
+  .criteria-settings-list li > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+.criteria-compare {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.criteria-compare h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+}
+.criteria-compare .criteria-bar-track {
+  position: relative;
+  overflow: visible;
+}
+.criteria-compare .criteria-bar-track > span {
+  background: var(--accent);
+}
+.criteria-mean {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+}
+.criteria-compare-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+}
+.criteria-compare-legend > span:first-child:not(:last-child) {
+  flex: none;
+}
+.criteria-compare-legend svg {
+  vertical-align: -1px;
+}
+.book-facts .criteria-compare .criteria-bars li {
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 2.5rem;
+}
+.review-criteria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.review-criteria li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.review-criteria strong {
+  font-variant-numeric: tabular-nums;
 }

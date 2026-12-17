@@ -57,8 +57,9 @@ function unique(records: BookSourceRecord[]) {
 
 /**
  * Turns source answers into catalog rows. Identity is resolved conservatively: an existing source
- * link, the source's work identity, the Open Library work or a known ISBN. Nothing is merged
- * automatically across works; conflicting ISBNs stay with their current edition.
+ * link, the source's work identity, the Open Library work or a known ISBN. Ingest never merges
+ * across works (clear duplicates are merged later by BookDuplicateScan); conflicting ISBNs stay
+ * with their current edition.
  */
 @Injectable()
 export class BookIngestService implements OnModuleInit, OnModuleDestroy {

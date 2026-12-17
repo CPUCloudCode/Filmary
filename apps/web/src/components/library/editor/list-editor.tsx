@@ -10,20 +10,21 @@ import {
   Lock,
   Minus,
   Plus,
+  Settings2,
   SlidersHorizontal,
   Star,
   Trash2,
+  UsersRound,
 } from 'lucide-react';
 import { Button, Dialog, Select } from '@filmary/ui';
 import {
   criteriaSuggestion,
-  titleCriteriaSets,
   criteriaFocus,
   type LibraryEntry,
   type MediaCard,
   type CriteriaKind,
   type TitleCriteria,
-  type TitleCriterion,
+  type CriterionKey,
   type TrackingState,
   type TrackingStatus,
   type Visibility,
@@ -33,18 +34,25 @@ import {
 import { api } from '@filmary/ui/api';
 import { countFromPosition, positionFromCount } from '../../../lib/episodes';
 import { idempotencyKey, statusOrder, tmdbImage, todayIso, year } from '../../../lib/format';
-import { useI18n, type MessageKey } from '../../../i18n';
+import { useI18n } from '../../../i18n';
 import { loginHref, useActions, useLists } from '../../../lib/hooks';
 import { useScore } from '../../../lib/score';
 import { useSession } from '../../shell/providers';
 import { useToast } from '../../shared/feedback/toast';
 import { useConfirm } from '../../shared/feedback/confirm';
 import { CalendarField, VisibilityPicker } from '../../shared/forms/fields';
+import { AudienceMenu } from '../../shared/forms/audience-menu';
 import { PlanSection } from '../../planning/plan';
 import { PlacePicker } from './watch-details';
 import { MovieWatches, ShowWatches, viewingDay, type WatchPlanState } from './movie-watches';
 import { InfoTip } from '../../shared/feedback/info-tip';
 import { mediaHref } from '../../../lib/links';
+import {
+  knownCriteria,
+  useCriteriaFields,
+  useCriterionLabel,
+  useKnownCriteria,
+} from './criteria-fields';
 
 /** `status` preselects a status once the entry is loaded (e.g. "planned" from a quick action). */
 type EditorOptions = { status?: TrackingStatus };
@@ -199,14 +207,19 @@ export function ScoreInput({
   );
 }
 export const sameCriteria = (a: TitleCriteria, b: TitleCriteria) => {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as TitleCriterion[]);
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as CriterionKey[]);
   return [...keys].every((key) => a[key] === b[key]);
 };
-/** The criteria mean snapped to the personal scale, like any score typed in by hand. */
-function useSuggestion() {
+/**
+ * The weighted criteria mean snapped to the personal scale, like any score typed in by hand.
+ * Only criteria the account still has count, with their own weights.
+ */
+function useSuggestion(type: CriteriaKind) {
   const score = useScore();
-  return (criteria: TitleCriteria, focus?: readonly TitleCriterion[]) => {
-    const mean = criteriaSuggestion(criteria, focus);
+  const fields = useCriteriaFields(type);
+  const weights = Object.fromEntries(fields.map((field) => [field.key, field.weight]));
+  return (criteria: TitleCriteria, focus?: readonly CriterionKey[]) => {
+    const mean = criteriaSuggestion(knownCriteria(criteria, fields), focus, weights);
     return mean === null ? null : score.toStored(score.value(mean));
   };
 }
@@ -219,7 +232,7 @@ export function useCriteriaScore(type: CriteriaKind) {
   const { session } = useSession();
   const confirm = useConfirm();
   const score = useScore();
-  const suggest = useSuggestion();
+  const suggest = useSuggestion(type);
   return async (criteria: TitleCriteria, before: TitleCriteria, rating: number | null) => {
     if (!session.user?.criteriaAutoScore || sameCriteria(criteria, before)) return rating;
     const suggestion = suggest(criteria);
@@ -284,21 +297,27 @@ export function CriteriaEditor({
   onChange,
   rating,
   onRating,
+  audience,
 }: {
   type: CriteriaKind;
   value: TitleCriteria;
   onChange: (value: TitleCriteria) => void;
   rating: number | null;
   onRating: (rating: number | null) => void;
+  /** Who sees the criteria (see `AudienceMenu`); without it they are shown as private. */
+  audience?: ReactNode;
 }) {
   const { t, tp } = useI18n();
   const { session } = useSession();
   const score = useScore();
-  const suggest = useSuggestion();
+  const suggest = useSuggestion(type);
+  const label = useCriterionLabel();
   const id = useId();
-  const set = titleCriteriaSets[type];
+  // Hidden built-in criteria stay visible where they already carry a value.
+  const fields = useCriteriaFields(type);
+  const set = fields.filter((field) => !field.hidden || value[field.key] !== undefined);
   const auto = !!session.user?.criteriaAutoScore;
-  const filled = set.filter((key) => value[key] !== undefined).length;
+  const filled = set.filter((field) => value[field.key] !== undefined).length;
   const [open, setOpen] = useState(filled > 0);
   // Show the opened state as soon as stored criteria arrive.
   const [seen, setSeen] = useState(filled > 0);
@@ -320,46 +339,67 @@ export function CriteriaEditor({
   }
   return (
     <section className={'criteria-editor' + (open ? ' is-open' : '')}>
-      <button
-        type="button"
-        className="criteria-toggle"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
-        <SlidersHorizontal size={15} aria-hidden="true" />
-        <span>{t('criteria.title')}</span>
-        {filled > 0 && (
-          <span className="criteria-count">
-            {filled}/{set.length}
+      <div className="criteria-head">
+        <button
+          type="button"
+          className="criteria-toggle"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+        >
+          <SlidersHorizontal size={15} aria-hidden="true" />
+          <span>{t('criteria.title')}</span>
+          {filled > 0 && (
+            <span className="criteria-count">
+              {filled}/{set.length}
+            </span>
+          )}
+          <ChevronDown size={16} className="criteria-chevron" aria-hidden="true" />
+        </button>
+        {audience ?? (
+          <span className="private-tag">
+            <Lock size={12} /> {t('common.onlyYou')}
           </span>
         )}
-        <span className="private-tag">
-          <Lock size={12} /> {t('common.onlyYou')}
-        </span>
-        <ChevronDown size={16} className="criteria-chevron" aria-hidden="true" />
-      </button>
+      </div>
       {open && (
         <div className="criteria-body" id={id}>
           <p className="field-hint">{t(auto ? 'criteria.hintAuto' : 'criteria.hint')}</p>
           <div className="criteria-grid">
-            {set.map((key) => (
-              <div className="criteria-row" key={key}>
-                <label htmlFor={id + key}>{t(('criteria.' + key) as MessageKey)}</label>
+            {set.map((field) => (
+              <div className="criteria-row" key={field.key}>
+                <label htmlFor={id + field.key}>
+                  {label(field)}
+                  {field.weight > 1 && (
+                    <span
+                      className="criteria-weight"
+                      aria-hidden="true"
+                      title={t('criteria.weightHint', { weight: field.weight })}
+                    >
+                      ×{field.weight}
+                    </span>
+                  )}
+                </label>
                 <ScoreInput
-                  id={id + key}
-                  label={t(('criteria.' + key) as MessageKey)}
-                  value={value[key] ?? null}
+                  id={id + field.key}
+                  label={label(field)}
+                  value={value[field.key] ?? null}
                   onChange={(next) => {
                     const copy = { ...value };
-                    if (next === null) delete copy[key];
-                    else copy[key] = next;
+                    if (next === null) delete copy[field.key];
+                    else copy[field.key] = next;
                     change(copy);
                   }}
                 />
               </div>
             ))}
           </div>
+          <a
+            className="criteria-customize small"
+            href={'/settings?section=lists&criteria=' + type + '#criteria'}
+          >
+            <Settings2 size={14} aria-hidden="true" /> {t('criteria.customize')}
+          </a>
           {suggestion !== null && (
             <>
               <label className="switch-row">
@@ -461,6 +501,7 @@ function ListPicker({
                   }
                 />
                 {list.name}
+                {list.shared && <UsersRound size={12} aria-label={t('sharedLists.shared')} />}
                 {list.private && <Lock size={12} aria-label={t('lists.private')} />}
               </label>
             </li>
@@ -580,7 +621,15 @@ function ListEditor({
     entry.data?.visibility ??
     (session.user?.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC');
   const [criteria, setCriteria] = useState<TitleCriteria>({});
+  // Who sees criteria and notes: undefined = unchanged, null = account default.
+  const [criteriaAudience, setCriteriaAudience] = useState<Visibility | null>();
+  const [notesAudience, setNotesAudience] = useState<Visibility | null>();
+  const criteriaChoice =
+    criteriaAudience !== undefined ? criteriaAudience : (entry.data?.criteriaVisibility ?? null);
+  const notesChoice =
+    notesAudience !== undefined ? notesAudience : (entry.data?.notesVisibility ?? null);
   const resolveScore = useCriteriaScore(media.type);
+  const known = useKnownCriteria(media.type);
   const [listIds, setListIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -723,7 +772,9 @@ function ListEditor({
     setBusy(true);
     setError('');
     try {
-      const finalRating = await resolveScore(criteria, entry.data?.criteria ?? {}, rating);
+      const ownCriteria = known(criteria);
+      const storedCriteria = known(entry.data?.criteria ?? {});
+      const finalRating = await resolveScore(ownCriteria, storedCriteria, rating);
       setRating(finalRating);
       const value = {
         status: status || null,
@@ -732,6 +783,8 @@ function ListEditor({
         notes,
         // PRIVATE hides the title from others even when the profile is visible.
         visibility,
+        ...(criteriaAudience !== undefined ? { criteriaVisibility: criteriaAudience } : {}),
+        ...(notesAudience !== undefined ? { notesVisibility: notesAudience } : {}),
         startedAt: startedAt || null,
         completedAt: completedAt || null,
       };
@@ -771,8 +824,7 @@ function ListEditor({
       if (isTv && rewatches !== (entry.data?.rewatchCount ?? 0))
         await actions.rewatches(media.id, rewatches);
       // Criteria have their own endpoint, so no other way of saving the title drops them.
-      if (!sameCriteria(criteria, entry.data?.criteria ?? {}))
-        await actions.criteria(media.id, criteria);
+      if (!sameCriteria(ownCriteria, storedCriteria)) await actions.criteria(media.id, ownCriteria);
       const before = [...(membership.data?.listIds ?? [])].sort().join();
       if ([...listIds].sort().join() !== before) await actions.setMembership(media.id, listIds);
       toast(t('toast.saved', { title: media.title }));
@@ -1144,6 +1196,16 @@ function ListEditor({
             onChange={setCriteria}
             rating={rating}
             onRating={setRating}
+            audience={
+              <AudienceMenu
+                label={t('extras.criteriaAudience')}
+                value={criteriaChoice}
+                fallback={session.user?.criteriaVisibility ?? 'PRIVATE'}
+                cap={visibleChoice}
+                onChange={setCriteriaAudience}
+                disabled={busy}
+              />
+            }
           />
           <div className="editor-extras">
             <ListPicker selected={listIds} onChange={setListIds} />
@@ -1164,12 +1226,17 @@ function ListEditor({
           </div>
           {entry.data?.status && <PlanSection entry={entry.data} type={media.type} />}
           <div className="field">
-            <label htmlFor="editor-notes">
-              {t('editor.notes')}{' '}
-              <span className="private-tag">
-                <Lock size={12} /> {t('common.onlyYou')}
-              </span>
-            </label>
+            <span className="notes-head">
+              <label htmlFor="editor-notes">{t('editor.notes')}</label>
+              <AudienceMenu
+                label={t('extras.notesAudience')}
+                value={notesChoice}
+                fallback={session.user?.notesVisibility ?? 'PRIVATE'}
+                cap={visibleChoice}
+                onChange={setNotesAudience}
+                disabled={busy}
+              />
+            </span>
             <textarea
               id="editor-notes"
               rows={3}

@@ -91,7 +91,7 @@ export function MediaWarnings({
                 />
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="danger"
                   onClick={() => setDraft(draft.filter((_, i) => i !== index))}
                 >
                   {t('source.warningRemove')}

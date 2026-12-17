@@ -25,18 +25,26 @@ import { z } from 'zod';
 import {
   CIRCLE_CANDIDATES_MAX,
   CIRCLE_MEMBERS_MAX,
+  CIRCLE_PROVIDERS_MAX,
+  CIRCLE_SERIES_MAX,
+  CIRCLE_SUGGESTIONS_MAX,
   CIRCLES_PER_USER_MAX,
   circleCandidateInput,
   circleCandidateUpdateInput,
   circleInput,
   circleInviteInput,
+  circleLinkInput,
+  circleMembershipInput,
   circleRoleInput,
+  circleSeriesInput,
+  circleSeriesPositionInput,
   circleUpdateInput,
   circleVoteInput,
   type CircleCandidateItem,
   type CircleProvider,
   type CircleRole,
   type CircleSession,
+  type CircleSuggestionPage,
   type CircleVote,
   type WatchCircleDetail,
   type WatchCirclePage,
@@ -54,7 +62,10 @@ import {
 import { StreamingModule, StreamingService } from '../streaming/streaming.module.js';
 import { friendIdsAmong, refSelect, toRef } from '../users/access.js';
 import { assertCanPublish } from '../users/sanctions.js';
+import { TrackingModule, TrackingService } from '../tracking/tracking.module.js';
 import { rankCandidates, voteReasons, type Tally } from './rank.js';
+import { circleSeries } from './series.js';
+import { CircleLinksController, CircleLinksService, newLinkToken } from './links.js';
 
 const CIRCLES_PER_DAY = 10;
 /** A watch night counts as upcoming for a few hours after it started (as on /parties). */
@@ -78,6 +89,7 @@ export class CirclesService {
     @Inject(CatalogService) private readonly catalog: CatalogService,
     @Inject(StreamingService) private readonly streaming: StreamingService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
+    @Inject(TrackingService) private readonly tracking: TrackingService,
   ) {}
 
   private async bump(key: string, seconds: number) {
@@ -90,7 +102,13 @@ export class CirclesService {
     if (!z.uuid().safeParse(circleId).success) throw notFound();
     const row = await this.db.watchCircleMember.findUnique({
       where: { circleId_userId: { circleId, userId } },
-      select: { role: true, joinedAt: true, invitedById: true },
+      select: {
+        role: true,
+        joinedAt: true,
+        invitedById: true,
+        shareWatchlist: true,
+        shareServices: true,
+      },
     });
     if (!row || (!row.joinedAt && !pending)) throw notFound();
     return { ...row, role: isRole(row.role) ? row.role : 'MEMBER' };
@@ -238,8 +256,10 @@ export class CirclesService {
             media: { include: mediaInclude(language) },
             addedBy: { select: refSelect },
             votes: { include: { user: { select: refSelect } } },
+            guestVotes: { include: { guest: { select: { name: true } } } },
           },
         },
+        _count: { select: { guests: true } },
       },
     });
     if (!circle) throw notFound();
@@ -249,6 +269,15 @@ export class CirclesService {
       this.providerList(circle.region, circle.providerIds, language),
       this.sessions(circleId, userId, 10),
     ]);
+    const series = await circleSeries(
+      this.db,
+      circleId,
+      userId,
+      member.role !== 'MEMBER',
+      blocked,
+      names,
+      language,
+    );
     const joined = circle.members.filter((row) => row.joinedAt);
     const joinedIds = new Set(joined.map((row) => row.userId));
     const canManage = member.role !== 'MEMBER';
@@ -258,10 +287,17 @@ export class CirclesService {
       const votes = row.votes.filter(
         (vote) => joinedIds.has(vote.userId) && isVote(vote.vote),
       ) as (Row['votes'][number] & { vote: CircleVote })[];
+      // Guests who voted through the link count like members; only members can be missing.
+      const guestVotes = row.guestVotes.filter((vote) =>
+        isVote(vote.vote),
+      ) as (Row['guestVotes'][number] & {
+        vote: CircleVote;
+      })[];
+      const all = [...votes.map((vote) => vote.vote), ...guestVotes.map((vote) => vote.vote)];
       const tally: Tally = {
-        yes: votes.filter((vote) => vote.vote === 'YES').length,
-        maybe: votes.filter((vote) => vote.vote === 'MAYBE').length,
-        no: votes.filter((vote) => vote.vote === 'NO').length,
+        yes: all.filter((vote) => vote === 'YES').length,
+        maybe: all.filter((vote) => vote === 'MAYBE').length,
+        no: all.filter((vote) => vote === 'NO').length,
         missing: joined.length - votes.length,
       };
       const runtime = row.media.runtimeMinutes ?? null;
@@ -269,6 +305,7 @@ export class CirclesService {
       return {
         row,
         votes,
+        guestVotes,
         id: row.id,
         createdAt: row.createdAt,
         tally,
@@ -279,7 +316,7 @@ export class CirclesService {
       };
     });
     const open = prepared.filter((item) => !item.row.doneAt);
-    const ranked = rankCandidates(open, joined.length);
+    const ranked = rankCandidates(open, joined.length + circle._count.guests);
     const toItem = (item: (typeof prepared)[number]): CircleCandidateItem => {
       const mine = item.votes.find((vote) => vote.userId === userId)?.vote ?? null;
       const reasons = item.row.doneAt
@@ -304,6 +341,7 @@ export class CirclesService {
                 voters: item.votes
                   .filter((vote) => !blocked.has(vote.userId))
                   .map((vote) => ({ user: toRef(vote.user), vote: vote.vote })),
+                guests: item.guestVotes.map((vote) => ({ name: vote.guest.name, vote: vote.vote })),
               },
         runtimeMinutes: item.runtime,
         overBudget: item.overBudget,
@@ -335,6 +373,16 @@ export class CirclesService {
         .slice(0, 20)
         .map(toItem),
       sessions,
+      series,
+      sharing: { watchlist: member.shareWatchlist, services: member.shareServices },
+      link:
+        canManage && circle.linkToken && circle.linkExpiresAt && circle.linkExpiresAt > new Date()
+          ? {
+              token: circle.linkToken,
+              expiresAt: circle.linkExpiresAt.toISOString(),
+              guests: circle._count.guests,
+            }
+          : null,
       canManage,
     };
   }
@@ -585,6 +633,261 @@ export class CirclesService {
       });
     return this.detail(userId, circleId, language);
   }
+
+  /* ---------- series together ---------- */
+
+  private async seriesRow(circleId: string, seriesId: string) {
+    if (!z.uuid().safeParse(seriesId).success) throw new NotFoundException('Serie nicht gefunden.');
+    const row = await this.db.watchCircleSeries.findFirst({
+      where: { id: seriesId, circleId },
+      select: { id: true, mediaId: true, addedById: true, season: true, episode: true },
+    });
+    if (!row) throw new NotFoundException('Serie nicht gefunden.');
+    return row;
+  }
+  /** Follow a series together; its episodes are loaded so the circle can pick a position. */
+  async addSeries(userId: string, circleId: string, body: unknown, language: string) {
+    await this.membership(circleId, userId);
+    const parsed = circleSeriesInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Wähle eine Serie.');
+    const media = await this.db.media.findUnique({
+      where: { id: parsed.data.mediaId },
+      select: { id: true, type: true },
+    });
+    if (!media) throw new NotFoundException('Titel nicht gefunden.');
+    if (media.type !== 'TV')
+      throw new BadRequestException('Gemeinsam verfolgen lassen sich Serien.');
+    if ((await this.db.watchCircleSeries.count({ where: { circleId } })) >= CIRCLE_SERIES_MAX)
+      throw new BadRequestException('Der Kreis verfolgt schon sehr viele Serien.');
+    await this.tracking.loadEpisodes(media.id).catch(() => undefined);
+    await this.db.watchCircleSeries
+      .create({ data: { circleId, mediaId: media.id, addedById: userId } })
+      .catch((error: unknown) => {
+        if ((error as { code?: string }).code === 'P2002')
+          throw new ConflictException('Diese Serie verfolgt der Kreis schon.');
+        throw error;
+      });
+    return this.detail(userId, circleId, language);
+  }
+  /** Moves the shared position; other members hear about it, nobody's own progress changes. */
+  async setSeriesPosition(
+    userId: string,
+    circleId: string,
+    seriesId: string,
+    body: unknown,
+    language: string,
+  ) {
+    await this.membership(circleId, userId);
+    const row = await this.seriesRow(circleId, seriesId);
+    const parsed = circleSeriesPositionInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Ungültige Folge.');
+    const { season, episode } = parsed.data;
+    if (season) {
+      await this.tracking.loadEpisodes(row.mediaId).catch(() => undefined);
+      const exists = await this.db.episode.count({
+        where: { mediaId: row.mediaId, number: episode, season: { number: season } },
+      });
+      if (!exists) throw new BadRequestException('Diese Folge gibt es bei der Serie nicht.');
+    }
+    await this.db.watchCircleSeries.update({
+      where: { id: row.id },
+      data: { season, episode, updatedById: userId },
+    });
+    const moved = season > row.season || (season === row.season && episode > row.episode);
+    if (moved) {
+      const members = await this.db.watchCircleMember.findMany({
+        where: { circleId, joinedAt: { not: null }, userId: { not: userId } },
+        select: { userId: true },
+      });
+      for (const member of members)
+        await this.notifications.circleNotice(
+          member.userId,
+          userId,
+          circleId,
+          'PROGRESS',
+          row.mediaId,
+        );
+    }
+    return this.detail(userId, circleId, language);
+  }
+  async removeSeries(userId: string, circleId: string, seriesId: string) {
+    const member = await this.membership(circleId, userId);
+    const row = await this.seriesRow(circleId, seriesId);
+    if (member.role === 'MEMBER' && row.addedById !== userId)
+      throw new ForbiddenException('Das darf nur, wer die Serie hinzugefügt hat.');
+    await this.db.watchCircleSeries.delete({ where: { id: row.id } });
+  }
+  /** Takes the circle's position over into the own progress (only adds, never removes). */
+  async adoptSeries(userId: string, circleId: string, seriesId: string, language: string) {
+    await this.membership(circleId, userId);
+    const row = await this.seriesRow(circleId, seriesId);
+    if (!row.season) throw new BadRequestException('Der Kreis hat noch keine Folge geschaut.');
+    await this.tracking.catchUpTo(
+      userId,
+      row.mediaId,
+      row.season,
+      row.episode,
+      'circle:' + row.id + ':' + row.season + ':' + row.episode,
+    );
+    return this.detail(userId, circleId, language);
+  }
+
+  /* ---------- opt-ins, suggestions and services ---------- */
+
+  async setSharing(userId: string, circleId: string, body: unknown, language: string) {
+    await this.membership(circleId, userId);
+    const parsed = circleMembershipInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Ungültige Einstellung.');
+    await this.db.watchCircleMember.update({
+      where: { circleId_userId: { circleId, userId } },
+      data: parsed.data,
+    });
+    return this.detail(userId, circleId, language);
+  }
+  /**
+   * Titles planned by members who share their watchlist: not private entries, nothing a sharing
+   * member already finished, nothing proposed before. Who planned what is never returned.
+   */
+  async suggestions(
+    userId: string,
+    circleId: string,
+    language: string,
+  ): Promise<CircleSuggestionPage> {
+    await this.membership(circleId, userId);
+    const circle = await this.db.watchCircle.findUnique({
+      where: { id: circleId },
+      select: {
+        region: true,
+        providerIds: true,
+        members: {
+          where: { joinedAt: { not: null }, shareWatchlist: true },
+          select: { userId: true },
+        },
+        candidates: { select: { mediaId: true } },
+      },
+    });
+    if (!circle) throw notFound();
+    const sharing = circle.members.map((row) => row.userId);
+    if (!sharing.length) return { sharing: 0, items: [] };
+    const taken = circle.candidates.map((row) => row.mediaId);
+    const [planned, finished] = await Promise.all([
+      this.db.userMediaEntry.groupBy({
+        by: ['mediaId'],
+        where: {
+          userId: { in: sharing },
+          status: 'PLANNING',
+          visibility: { not: 'PRIVATE' },
+          mediaId: { notIn: taken },
+        },
+        _count: { _all: true },
+        orderBy: [{ _count: { mediaId: 'desc' } }, { mediaId: 'asc' }],
+        take: 200,
+      }),
+      this.db.userMediaEntry.findMany({
+        where: { userId: { in: sharing }, status: { in: ['COMPLETED', 'DROPPED'] } },
+        select: { mediaId: true },
+      }),
+    ]);
+    const done = new Set(finished.map((row) => row.mediaId));
+    const counts = new Map(
+      planned.filter((row) => !done.has(row.mediaId)).map((row) => [row.mediaId, row._count._all]),
+    );
+    if (!counts.size) return { sharing: sharing.length, items: [] };
+    const [media, names, providers] = await Promise.all([
+      this.db.media.findMany({
+        where: { id: { in: [...counts.keys()] } },
+        include: mediaInclude(language),
+      }),
+      this.catalog.genreLookup(language),
+      this.providerList(circle.region, circle.providerIds, language),
+    ]);
+    const items = media
+      .map((row) => {
+        const streams = this.streamsOn(row.watchProviders, circle.region, providers);
+        return {
+          media: mediaCard(row, names),
+          lists: counts.get(row.id) ?? 0,
+          providers: streams ?? [],
+          popularity: row.popularity ?? 0,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.lists - a.lists ||
+          b.providers.length - a.providers.length ||
+          b.popularity - a.popularity,
+      )
+      .slice(0, CIRCLE_SUGGESTIONS_MAX)
+      .map(({ popularity: _popularity, ...item }) => item);
+    return { sharing: sharing.length, items };
+  }
+  /** Admins: take over the streaming services of members who share them (up to twelve). */
+  async servicesFromMembers(userId: string, circleId: string, language: string) {
+    await this.manager(circleId, userId);
+    const rows = await this.db.streamingSubscription.findMany({
+      where: {
+        user: {
+          watchCircleMembers: {
+            some: { circleId, joinedAt: { not: null }, shareServices: true },
+          },
+        },
+      },
+      select: { providerId: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const ids = [...new Set(rows.map((row) => row.providerId))].slice(0, CIRCLE_PROVIDERS_MAX);
+    if (!ids.length)
+      throw new BadRequestException('Noch teilt niemand im Kreis seine Streamingdienste.');
+    const circle = await this.db.watchCircle.findUnique({
+      where: { id: circleId },
+      select: { region: true },
+    });
+    const region = circle?.region ?? null;
+    await this.db.watchCircle.update({
+      where: { id: circleId },
+      data: { providerIds: ids, ...(region ? {} : { region: 'DE' }) },
+    });
+    return this.detail(userId, circleId, language);
+  }
+
+  /* ---------- vote link ---------- */
+
+  /** Admins: open the vote link, or extend the running one (token and guests stay). */
+  async setLink(userId: string, circleId: string, body: unknown, language: string) {
+    await this.manager(circleId, userId);
+    await assertCanPublish(this.db, userId);
+    const parsed = circleLinkInput.safeParse(body ?? {});
+    if (!parsed.success) throw new BadRequestException('Ungültige Laufzeit.');
+    const circle = await this.db.watchCircle.findUnique({
+      where: { id: circleId },
+      select: { linkToken: true, linkExpiresAt: true },
+    });
+    const active =
+      !!circle?.linkToken && !!circle.linkExpiresAt && circle.linkExpiresAt > new Date();
+    await this.db.watchCircle.update({
+      where: { id: circleId },
+      data: {
+        linkToken: active ? circle.linkToken : newLinkToken(),
+        linkExpiresAt: new Date(Date.now() + parsed.data.days * 86_400_000),
+        linkById: userId,
+      },
+    });
+    // A fresh link starts without the guests of an expired one.
+    if (!active) await this.db.watchCircleGuest.deleteMany({ where: { circleId } });
+    return this.detail(userId, circleId, language);
+  }
+  /** Admins: close the link; guests and their votes are removed with it. */
+  async removeLink(userId: string, circleId: string, language: string) {
+    await this.manager(circleId, userId);
+    await this.db.$transaction([
+      this.db.watchCircleGuest.deleteMany({ where: { circleId } }),
+      this.db.watchCircle.update({
+        where: { id: circleId },
+        data: { linkToken: null, linkExpiresAt: null, linkById: null },
+      }),
+    ]);
+    return this.detail(userId, circleId, language);
+  }
 }
 
 @ApiTags('Watch circles')
@@ -749,11 +1052,103 @@ class CirclesController {
     const { userId } = await this.auth.require(req);
     return this.circles.vote(userId, id, candidateId, body, requestLanguage(req));
   }
+
+  /** Own opt-ins: watchlist for suggestions, services for the circle. */
+  @Patch(':id/membership')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { shareWatchlist: { type: 'boolean' }, shareServices: { type: 'boolean' } },
+    },
+  })
+  async sharing(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.setSharing(userId, id, body, requestLanguage(req));
+  }
+  /** Titles from the watchlists members share; who planned them stays hidden. */
+  @Get(':id/suggestions') async suggestions(@Req() req: Request, @Param('id') id: string) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.suggestions(userId, id, requestLanguage(req));
+  }
+  /** Admins: take over the services of members who share them. */
+  @Post(':id/providers/members')
+  @HttpCode(200)
+  async servicesFromMembers(@Req() req: Request, @Param('id') id: string) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.servicesFromMembers(userId, id, requestLanguage(req));
+  }
+  @Post(':id/series')
+  @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['mediaId'],
+      properties: { mediaId: { type: 'string', format: 'uuid' } },
+    },
+  })
+  async addSeries(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.addSeries(userId, id, body, requestLanguage(req));
+  }
+  /** The episode the circle watched together last (0/0: not started). */
+  @Put(':id/series/:seriesId')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['season', 'episode'],
+      properties: { season: { type: 'integer' }, episode: { type: 'integer' } },
+    },
+  })
+  async seriesPosition(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Param('seriesId') seriesId: string,
+    @Body() body: unknown,
+  ) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.setSeriesPosition(userId, id, seriesId, body, requestLanguage(req));
+  }
+  @Delete(':id/series/:seriesId')
+  @HttpCode(204)
+  async removeSeries(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Param('seriesId') seriesId: string,
+  ) {
+    const { userId } = await this.auth.require(req);
+    await this.circles.removeSeries(userId, id, seriesId);
+  }
+  /** Mark the circle's episodes as watched in the own progress (adds only). */
+  @Post(':id/series/:seriesId/adopt')
+  @HttpCode(200)
+  async adoptSeries(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Param('seriesId') seriesId: string,
+  ) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.adoptSeries(userId, id, seriesId, requestLanguage(req));
+  }
+  /** Admins: open or extend the vote link (1–30 days). */
+  @Put(':id/link')
+  @ApiBody({
+    schema: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 30 } } },
+  })
+  async setLink(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.setLink(userId, id, body, requestLanguage(req));
+  }
+  /** Admins: close the vote link and remove its guests. */
+  @Delete(':id/link')
+  async removeLink(@Req() req: Request, @Param('id') id: string) {
+    const { userId } = await this.auth.require(req);
+    return this.circles.removeLink(userId, id, requestLanguage(req));
+  }
 }
 
 @Module({
-  imports: [AuthModule, CatalogModule, NotificationsModule, StreamingModule],
-  controllers: [CirclesController],
-  providers: [CirclesService],
+  imports: [AuthModule, CatalogModule, NotificationsModule, StreamingModule, TrackingModule],
+  controllers: [CirclesController, CircleLinksController],
+  providers: [CirclesService, CircleLinksService],
 })
 export class CirclesModule {}

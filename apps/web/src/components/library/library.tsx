@@ -14,10 +14,12 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  UsersRound,
   X,
 } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import type {
+  CustomListInvite,
   CustomListSummary,
   LibraryFacets,
   LibraryPage,
@@ -47,6 +49,7 @@ import { BulkBar } from './library-bulk';
 import { type Selection, EntryTable, EntryGrid, SelectCheck } from './entry-views';
 import { FilterControls } from './library-filters';
 import { type View, ListDialog, CustomListView } from './custom-list';
+import { ListInvites } from './shared-lists';
 
 function readView(): View {
   try {
@@ -143,7 +146,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
   const lists = useQuery({
     queryKey: ['lists', listSource, viewer],
     enabled: enabled && listsAllowed,
-    queryFn: () => api<{ items: CustomListSummary[] }>(listSource),
+    queryFn: () => api<{ items: CustomListSummary[]; invites?: CustomListInvite[] }>(listSource),
   });
   // Endless scrolling, AniList-like: pages walk the status groups in display order.
   const pageSize = 100;
@@ -415,7 +418,9 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                   onClick={() => update({ list: list.id, status: '' })}
                 >
                   <span>
-                    {list.private ? (
+                    {list.shared ? (
+                      <UsersRound size={13} aria-label={t('sharedLists.shared')} />
+                    ) : list.private ? (
                       <Lock size={13} aria-label={t('lists.private')} />
                     ) : (
                       <ListIcon size={13} aria-hidden="true" />
@@ -429,6 +434,12 @@ export function Library({ owner }: { owner?: PublicProfile }) {
                 <p className="muted small side-note">
                   {readOnly ? t('lists.noneOther') : t('lists.none')}
                 </p>
+              )}
+              {!readOnly && (
+                <ListInvites
+                  invites={lists.data?.invites ?? []}
+                  onJoined={(id) => update({ list: id, status: '' })}
+                />
               )}
               {!readOnly && (
                 <button type="button" className="side-add" onClick={() => setCreating(true)}>

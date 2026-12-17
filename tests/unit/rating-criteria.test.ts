@@ -63,8 +63,8 @@ describe('ratings by criteria', () => {
     ]);
     expect(few).toMatchObject({ titles: 2, strongest: null, enough: false });
     expect(few.items).toEqual([
-      { criterion: 'story', titles: 2, average: 70, correlation: null },
-      { criterion: 'sound', titles: 1, average: 40, correlation: null },
+      { criterion: 'story', name: null, titles: 2, average: 70, correlation: null },
+      { criterion: 'sound', name: null, titles: 1, average: 40, correlation: null },
     ]);
     // Story moves with the overall rating, sound does not.
     const rows = [90, 80, 70, 60, 50, 40].map((rating, index) => ({

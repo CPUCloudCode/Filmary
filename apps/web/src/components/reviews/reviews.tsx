@@ -1,4 +1,5 @@
 'use client';
+import { ReviewCriteriaList } from '../library/editor/rating-criteria';
 import Link from 'next/link';
 import {
   keepPreviousData,
@@ -171,6 +172,7 @@ export function ReviewEditor({
   const [visibility, setVisibility] = useState<ReviewInput['visibility']>(
     value?.visibility ?? 'PUBLIC',
   );
+  const [showCriteria, setShowCriteria] = useState(value?.showCriteria ?? false);
   const { session } = useSession();
   const [base, setBase] = useState(value ? { id: value.id, updatedAt: value.updatedAt } : null);
   const [traktOpen, setTraktOpen] = useState(false);
@@ -221,6 +223,7 @@ export function ReviewEditor({
       spoilerUntil,
       visibility,
       published,
+      showCriteria,
       previous: base,
       ...(ratingDraft ? { rating: ratingDraft.value } : {}),
     });
@@ -369,6 +372,22 @@ export function ReviewEditor({
           )}
           <p className="caption">{t('review.ratingNote')}</p>
         </div>
+        <label className="review-check has-hint">
+          <input
+            type="checkbox"
+            checked={showCriteria}
+            disabled={!showCriteria && !Object.keys(entry.data?.criteria ?? {}).length}
+            onChange={(event) => setShowCriteria(event.target.checked)}
+          />
+          <span className="check-text">
+            {t('review.showCriteria')}
+            <small className="caption">
+              {Object.keys(entry.data?.criteria ?? {}).length
+                ? t('review.showCriteriaHint')
+                : t('review.showCriteriaEmpty')}
+            </small>
+          </span>
+        </label>
         <div>
           <span className="review-field-label">{t('review.visibility')}</span>
           <VisibilityPicker
@@ -618,6 +637,7 @@ export function ReviewCard({
               {!full && expanded ? (detail.data?.body ?? shown.body) : shown.body}
             </p>
           )}
+          <ReviewCriteriaList items={shown.criteria} />
           {!full && (
             <button
               type="button"

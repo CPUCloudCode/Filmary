@@ -414,6 +414,50 @@ export class TrackingService {
     }
     return ordered;
   }
+  /** Imports missing seasons of a series so its aired episodes are known (for watch circles). */
+  async loadEpisodes(mediaId: string) {
+    const media = await this.media(mediaId);
+    if (media.type !== 'TV') throw new BadRequestException('Nur Serien haben Episoden.');
+    await this.airedRegularEpisodes(mediaId);
+  }
+  /**
+   * Marks every aired regular episode up to and including the given one as watched, without
+   * touching later ones: taking over a watch circle's position never removes own progress.
+   */
+  async catchUpTo(userId: string, mediaId: string, season: number, episode: number, key: string) {
+    const media = await this.media(mediaId);
+    if (media.type !== 'TV') throw new BadRequestException('Nur Serien haben Episoden.');
+    await this.airedRegularEpisodes(mediaId);
+    const episodes = await this.db.episode.findMany({
+      where: {
+        mediaId,
+        airDate: { lte: new Date() },
+        season: { number: { gte: 1, lte: season } },
+      },
+      select: { id: true, number: true, season: { select: { number: true } } },
+    });
+    const target = episodes
+      .filter((row) => row.season.number < season || row.number <= episode)
+      .map((row) => row.id);
+    const have = new Set(
+      (
+        await this.db.episodeProgress.findMany({
+          where: { userId, episodeId: { in: target } },
+          select: { episodeId: true },
+        })
+      ).map((row) => row.episodeId),
+    );
+    const missing = target.filter((id) => !have.has(id));
+    for (let index = 0; index < missing.length; index += 500)
+      await this.applyEpisodes(
+        userId,
+        media,
+        missing.slice(index, index + 500),
+        true,
+        key + ':' + index,
+      );
+    return missing.length;
+  }
   async setProgress(userId: string, mediaId: string, body: unknown) {
     const input = parse(progressInput, body);
     const media = await this.media(mediaId);

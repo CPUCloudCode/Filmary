@@ -15,17 +15,23 @@ import {
   HttpCode,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiTags, ApiCookieAuth } from '@nestjs/swagger';
+import { ApiBody, ApiTags, ApiCookieAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
 import {
   customListInput,
   customListPatch,
+  LIST_MEMBERS_MAX,
+  listInviteInput,
   listMembershipInput,
   PUBLIC_LIST_RESULTS,
+  SHARED_LISTS_PER_USER_MAX,
   type CustomListDetail,
+  type CustomListPage,
+  type CustomListShare,
   type CustomListSummary,
   type PublicListHit,
   type Visibility,
@@ -35,8 +41,13 @@ import { DB, type PrismaClient } from '../platform.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
+import {
+  NotificationsModule,
+  NotificationsService,
+} from '../notifications/notifications.module.js';
 import { requestLanguage } from '../i18n.js';
-import { entryAudience, refSelect, sectionAccess, toRef } from '../users/access.js';
+import { entryAudience, friendIdsAmong, refSelect, sectionAccess, toRef } from '../users/access.js';
+import { assertCanPublish } from '../users/sanctions.js';
 
 const MAX_LISTS = 50;
 const MAX_ITEMS = 2000;
@@ -52,13 +63,69 @@ function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
 function isUnique(error: unknown) {
   return typeof error === 'object' && !!error && 'code' in error && error.code === 'P2002';
 }
-/** Custom lists: any title can be on any number of lists, independent of the list status. */
+const joined = { joinedAt: { not: null } };
+/** Lists the user owns or has joined as a member. */
+const editableBy = (userId: string) => ({
+  OR: [{ userId }, { members: { some: { userId, ...joined } } }],
+});
+const summaryInclude = (itemWhere: object) => ({
+  user: { select: refSelect },
+  _count: {
+    select: { items: { where: itemWhere }, members: { where: joined } },
+  },
+  members: { select: { userId: true }, take: 1 },
+  items: {
+    where: itemWhere,
+    orderBy: { position: 'asc' as const },
+    take: 4,
+    select: { media: { select: { posterPath: true } } },
+  },
+});
+
+/**
+ * Custom lists: any title can be on any number of lists, independent of the list status. The
+ * owner can share a list with friends; once they accept, they add and remove titles too. Only
+ * the owner renames it, changes its visibility, deletes it or manages who is on it.
+ */
 @Injectable()
 export class ListsService {
   constructor(
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(NotificationsService) private readonly notifications: NotificationsService,
   ) {}
+  private summary(
+    list: {
+      id: string;
+      name: string;
+      description: string;
+      visibility: Visibility;
+      updatedAt: Date;
+      user: Parameters<typeof toRef>[0];
+      _count: { items: number; members: number };
+      members: { userId: string }[];
+      items: { media: { posterPath: string | null } }[];
+    },
+    viewerId: string | null,
+    withShare: boolean,
+  ): CustomListSummary {
+    const mine = list.user.id === viewerId;
+    const shared: CustomListShare | null =
+      withShare && (!mine || list.members.length > 0)
+        ? { owner: toRef(list.user), mine, members: list._count.members }
+        : null;
+    return {
+      id: list.id,
+      name: list.name,
+      description: list.description,
+      private: list.visibility === 'PRIVATE',
+      count: list._count.items,
+      covers: list.items.map((item) => item.media.posterPath),
+      updatedAt: list.updatedAt.toISOString(),
+      shared,
+    };
+  }
+  /** Lists of one owner; public views leave out titles the owner keeps private. */
   async summaries(
     ownerId: string,
     publicOnly = false,
@@ -70,25 +137,43 @@ export class ListsService {
     const lists = await this.db.customList.findMany({
       where: { userId: ownerId, ...(publicOnly ? { visibility: { in: audience } } : {}) },
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-      include: {
-        _count: { select: { items: { where: itemWhere } } },
-        items: {
-          where: itemWhere,
-          orderBy: { position: 'asc' },
-          take: 4,
-          select: { media: { select: { posterPath: true } } },
-        },
-      },
+      include: summaryInclude(itemWhere),
     });
-    return lists.map((list) => ({
-      id: list.id,
-      name: list.name,
-      description: list.description,
-      private: list.visibility === 'PRIVATE',
-      count: list._count.items,
-      covers: list.items.map((item) => item.media.posterPath),
-      updatedAt: list.updatedAt.toISOString(),
-    }));
+    return lists.map((list) => this.summary(list, ownerId, !publicOnly));
+  }
+  /** The own lists, then lists of others the user joined, and open invitations. */
+  async page(userId: string): Promise<CustomListPage> {
+    const [own, others, invites] = await Promise.all([
+      this.summaries(userId),
+      this.db.customList.findMany({
+        where: { members: { some: { userId, ...joined } } },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+        include: summaryInclude({}),
+      }),
+      this.db.customListMember.findMany({
+        where: { userId, joinedAt: null },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          createdAt: true,
+          list: {
+            select: {
+              id: true,
+              name: true,
+              user: { select: refSelect },
+              _count: { select: { items: true } },
+            },
+          },
+        },
+      }),
+    ]);
+    return {
+      items: [...own, ...others.map((list) => this.summary(list, userId, true))],
+      invites: invites.map((row) => ({
+        list: { id: row.list.id, name: row.list.name, count: row.list._count.items },
+        owner: toRef(row.list.user),
+        invitedAt: row.createdAt.toISOString(),
+      })),
+    };
   }
   /**
    * Lists of other people the viewer may see: list, profile and the profile's list section must
@@ -132,6 +217,7 @@ export class ListsService {
         .map((row) => ({ list: visible.get(row.id)!, owner: toRef(row.user) })),
     };
   }
+  /** A list on a profile (the owner's view of it there, or a public one). */
   async detail(
     ownerId: string,
     listId: string,
@@ -141,6 +227,9 @@ export class ListsService {
     revealEntries = true,
   ): Promise<CustomListDetail> {
     validId(listId, 'Listen-ID');
+    const itemWhere = publicOnly
+      ? { media: { entries: { none: { userId: ownerId, visibility: { notIn: audience } } } } }
+      : {};
     const list = await this.db.customList.findFirst({
       where: {
         id: listId,
@@ -148,16 +237,9 @@ export class ListsService {
         ...(publicOnly ? { visibility: { in: audience } } : {}),
       },
       include: {
+        ...summaryInclude(itemWhere),
         items: {
-          ...(publicOnly
-            ? {
-                where: {
-                  media: {
-                    entries: { none: { userId: ownerId, visibility: { notIn: audience } } },
-                  },
-                },
-              }
-            : {}),
+          where: itemWhere,
           orderBy: { position: 'asc' },
           include: { media: { include: mediaInclude(language) } },
         },
@@ -177,18 +259,66 @@ export class ListsService {
     ]);
     const byMedia = new Map(entries.map((entry) => [entry.mediaId, entry]));
     return {
-      id: list.id,
-      name: list.name,
-      description: list.description,
-      private: list.visibility === 'PRIVATE',
+      ...this.summary({ ...list, items: list.items.slice(0, 4) }, ownerId, false),
       count: list.items.length,
-      covers: list.items.slice(0, 4).map((item) => item.media.posterPath),
-      updatedAt: list.updatedAt.toISOString(),
       items: list.items.map((item) => ({
         media: mediaCard(item.media, names),
         addedAt: item.addedAt.toISOString(),
         entry: revealEntries ? (byMedia.get(item.mediaId) ?? null) : null,
+        addedBy: null,
       })),
+      members: [],
+      canManage: false,
+      canEdit: false,
+    };
+  }
+  /** The viewer's own list or a shared one they joined, with members and own entries. */
+  async view(viewerId: string, listId: string, language: string): Promise<CustomListDetail> {
+    validId(listId, 'Listen-ID');
+    const list = await this.db.customList.findFirst({
+      where: { id: listId, ...editableBy(viewerId) },
+      include: {
+        ...summaryInclude({}),
+        items: {
+          orderBy: { position: 'asc' },
+          include: {
+            media: { include: mediaInclude(language) },
+            addedBy: { select: refSelect },
+          },
+        },
+      },
+    });
+    if (!list) throw new NotFoundException('Liste nicht gefunden.');
+    const [entries, names, members] = await Promise.all([
+      this.db.userMediaEntry.findMany({
+        where: { userId: viewerId, mediaId: { in: list.items.map((item) => item.mediaId) } },
+        select: { mediaId: true, status: true, rating: true, favorite: true },
+      }),
+      this.catalog.genreLookup(language),
+      this.db.customListMember.findMany({
+        where: { listId },
+        orderBy: { createdAt: 'asc' },
+        select: { joinedAt: true, user: { select: refSelect } },
+      }),
+    ]);
+    const byMedia = new Map(entries.map((entry) => [entry.mediaId, entry]));
+    const summary = this.summary({ ...list, items: list.items.slice(0, 4) }, viewerId, true);
+    const mine = list.userId === viewerId;
+    return {
+      ...summary,
+      count: list.items.length,
+      items: list.items.map((item) => ({
+        media: mediaCard(item.media, names),
+        addedAt: item.addedAt.toISOString(),
+        entry: byMedia.get(item.mediaId) ?? null,
+        addedBy: summary.shared && item.addedBy ? toRef(item.addedBy) : null,
+      })),
+      // Members see who else joined; open invitations only the owner.
+      members: members
+        .filter((row) => mine || row.joinedAt)
+        .map((row) => ({ user: toRef(row.user), joined: !!row.joinedAt })),
+      canManage: mine,
+      canEdit: true,
     };
   }
   private async own(userId: string, listId: string) {
@@ -197,7 +327,21 @@ export class ListsService {
       where: { id: listId, userId },
       select: { id: true },
     });
-    if (!list) throw new NotFoundException('Liste nicht gefunden.');
+    if (!list) {
+      if (await this.editable(userId, listId, false))
+        throw new ForbiddenException('Das kann nur die Person, der die Liste gehört.');
+      throw new NotFoundException('Liste nicht gefunden.');
+    }
+    return list;
+  }
+  /** The owner and joined members change the titles on a list. */
+  private async editable(userId: string, listId: string, required = true) {
+    validId(listId, 'Listen-ID');
+    const list = await this.db.customList.findFirst({
+      where: { id: listId, ...editableBy(userId) },
+      select: { id: true },
+    });
+    if (!list && required) throw new NotFoundException('Liste nicht gefunden.');
     return list;
   }
   async create(userId: string, body: unknown) {
@@ -235,7 +379,7 @@ export class ListsService {
     await this.own(userId, listId);
     await this.db.customList.delete({ where: { id: listId } });
   }
-  private async append(listId: string, mediaId: string) {
+  private async append(listId: string, mediaId: string, addedById: string) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const [exists, count, max] = await Promise.all([
         this.db.customListItem.findUnique({ where: { listId_mediaId: { listId, mediaId } } }),
@@ -247,7 +391,7 @@ export class ListsService {
       try {
         await this.db.$transaction([
           this.db.customListItem.create({
-            data: { listId, mediaId, position: (max._max.position ?? -1) + 1 },
+            data: { listId, mediaId, position: (max._max.position ?? -1) + 1, addedById },
           }),
           this.db.customList.update({ where: { id: listId }, data: { updatedAt: new Date() } }),
         ]);
@@ -264,12 +408,12 @@ export class ListsService {
       throw new NotFoundException('Titel nicht gefunden.');
   }
   async addItem(userId: string, listId: string, mediaId: string) {
-    await this.own(userId, listId);
+    await this.editable(userId, listId);
     await this.media(mediaId);
-    await this.append(listId, mediaId);
+    await this.append(listId, mediaId, userId);
   }
   async removeItem(userId: string, listId: string, mediaId: string) {
-    await this.own(userId, listId);
+    await this.editable(userId, listId);
     validId(mediaId, 'Titel-ID');
     await this.db.customListItem.deleteMany({ where: { listId, mediaId } });
     await this.db.customList.update({ where: { id: listId }, data: { updatedAt: new Date() } });
@@ -277,7 +421,7 @@ export class ListsService {
   async membership(userId: string, mediaId: string) {
     validId(mediaId, 'Titel-ID');
     const rows = await this.db.customListItem.findMany({
-      where: { mediaId, list: { userId } },
+      where: { mediaId, list: editableBy(userId) },
       select: { listId: true },
     });
     return { listIds: rows.map((row) => row.listId) };
@@ -286,17 +430,105 @@ export class ListsService {
   async setMembership(userId: string, mediaId: string, body: unknown) {
     const { listIds } = parse(listMembershipInput, body);
     await this.media(mediaId);
-    const lists = await this.db.customList.findMany({ where: { userId }, select: { id: true } });
-    const own = new Set(lists.map((list) => list.id));
+    const lists = await this.db.customList.findMany({
+      where: editableBy(userId),
+      select: { id: true },
+    });
+    const allowed = new Set(lists.map((list) => list.id));
     const wanted = new Set(listIds);
-    if ([...wanted].some((id) => !own.has(id)))
+    if ([...wanted].some((id) => !allowed.has(id)))
       throw new NotFoundException('Liste nicht gefunden.');
     const current = await this.membership(userId, mediaId);
     const removed = current.listIds.filter((id) => !wanted.has(id));
     if (removed.length)
       await this.db.customListItem.deleteMany({ where: { mediaId, listId: { in: removed } } });
-    for (const id of wanted) if (!current.listIds.includes(id)) await this.append(id, mediaId);
+    for (const id of wanted)
+      if (!current.listIds.includes(id)) await this.append(id, mediaId, userId);
     return this.membership(userId, mediaId);
+  }
+
+  /** Invites friends of the owner who neither block nor are blocked by someone on the list. */
+  async invite(userId: string, listId: string, body: unknown, language: string) {
+    await this.own(userId, listId);
+    const parsed = listInviteInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Wähle mindestens eine Person.');
+    await assertCanPublish(this.db, userId);
+    const ids = await friendIdsAmong(this.db, userId, parsed.data.usernames);
+    const [present, blocks, busy] = await Promise.all([
+      this.db.customListMember.findMany({ where: { listId }, select: { userId: true } }),
+      ids.length
+        ? this.db.block.findMany({
+            where: {
+              OR: [
+                { blockerId: { in: ids }, blocked: { sharedLists: { some: { listId } } } },
+                { blockedId: { in: ids }, blocker: { sharedLists: { some: { listId } } } },
+              ],
+            },
+            select: { blockerId: true, blockedId: true },
+          })
+        : [],
+      ids.length
+        ? this.db.customListMember.groupBy({
+            by: ['userId'],
+            where: { userId: { in: ids } },
+            _count: { _all: true },
+          })
+        : [],
+    ]);
+    const taken = new Set(present.map((row) => row.userId));
+    const blocked = new Set(blocks.flatMap((row) => [row.blockerId, row.blockedId]));
+    const full = new Set(
+      busy.filter((row) => row._count._all >= SHARED_LISTS_PER_USER_MAX).map((row) => row.userId),
+    );
+    const fresh = ids.filter((id) => !taken.has(id) && !blocked.has(id) && !full.has(id));
+    if (!fresh.length)
+      throw new BadRequestException(
+        'Einladen kannst du nur Freundinnen und Freunde, die noch nicht auf der Liste sind.',
+      );
+    if (taken.size + fresh.length > LIST_MEMBERS_MAX)
+      throw new BadRequestException('So viele Personen passen nicht auf eine Liste.');
+    await this.db.customListMember.createMany({
+      data: fresh.map((id) => ({ listId, userId: id, invitedById: userId })),
+      skipDuplicates: true,
+    });
+    for (const id of fresh) await this.notifications.listNotice(id, userId, listId, 'INVITE');
+    return this.view(userId, listId, language);
+  }
+  async join(userId: string, listId: string, language: string) {
+    validId(listId, 'Listen-ID');
+    const member = await this.db.customListMember.findUnique({
+      where: { listId_userId: { listId, userId } },
+      select: { joinedAt: true, list: { select: { userId: true } } },
+    });
+    if (!member) throw new NotFoundException('Liste nicht gefunden.');
+    if (!member.joinedAt) {
+      await this.db.customListMember.update({
+        where: { listId_userId: { listId, userId } },
+        data: { joinedAt: new Date() },
+      });
+      await this.notifications.listNotice(member.list.userId, userId, listId, 'JOINED');
+    }
+    return this.view(userId, listId, language);
+  }
+  /** Declines an invitation or leaves; titles one added stay on the list. */
+  async leave(userId: string, listId: string) {
+    validId(listId, 'Listen-ID');
+    const { count } = await this.db.customListMember.deleteMany({ where: { listId, userId } });
+    if (!count) throw new NotFoundException('Liste nicht gefunden.');
+    await this.notifications.dropListNotices(userId, listId);
+  }
+  async removeMember(userId: string, listId: string, username: string, language: string) {
+    await this.own(userId, listId);
+    const member = await this.db.customListMember.findFirst({
+      where: { listId, user: { username } },
+      select: { userId: true },
+    });
+    if (!member) throw new NotFoundException('Diese Person ist nicht auf der Liste.');
+    await this.db.customListMember.delete({
+      where: { listId_userId: { listId, userId: member.userId } },
+    });
+    await this.notifications.dropListNotices(member.userId, listId);
+    return this.view(userId, listId, language);
   }
 }
 @ApiTags('Lists')
@@ -307,9 +539,9 @@ class ListsController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(ListsService) private readonly lists: ListsService,
   ) {}
-  @Get() async summaries(@Req() req: Request) {
+  @Get() async summaries(@Req() req: Request): Promise<CustomListPage> {
     const session = await this.auth.require(req);
-    return { items: await this.lists.summaries(session.userId) };
+    return this.lists.page(session.userId);
   }
   @Post() async create(@Req() req: Request, @Body() body: unknown) {
     const session = await this.auth.require(req);
@@ -337,7 +569,7 @@ class ListsController {
   }
   @Get(':id') async detail(@Req() req: Request, @Param('id') id: string) {
     const session = await this.auth.require(req);
-    return this.lists.detail(session.userId, id, requestLanguage(req));
+    return this.lists.view(session.userId, id, requestLanguage(req));
   }
   @Patch(':id') async patch(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
     const session = await this.auth.require(req);
@@ -363,9 +595,44 @@ class ListsController {
     const session = await this.auth.require(req);
     await this.lists.removeItem(session.userId, id, mediaId);
   }
+  /** The owner invites friends; they accept themselves. */
+  @Post(':id/members')
+  @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['usernames'],
+      properties: { usernames: { type: 'array', items: { type: 'string' } } },
+    },
+  })
+  async invite(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    const session = await this.auth.require(req);
+    return this.lists.invite(session.userId, id, body, requestLanguage(req));
+  }
+  /** Accept an invitation. */
+  @Put(':id/membership') async join(@Req() req: Request, @Param('id') id: string) {
+    const session = await this.auth.require(req);
+    return this.lists.join(session.userId, id, requestLanguage(req));
+  }
+  /** Decline an invitation or leave the list. */
+  @Delete(':id/membership') @HttpCode(204) async leave(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    const session = await this.auth.require(req);
+    await this.lists.leave(session.userId, id);
+  }
+  @Delete(':id/members/:username') async removeMember(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Param('username') username: string,
+  ) {
+    const session = await this.auth.require(req);
+    return this.lists.removeMember(session.userId, id, username, requestLanguage(req));
+  }
 }
 @Module({
-  imports: [AuthModule, CatalogModule],
+  imports: [AuthModule, CatalogModule, NotificationsModule],
   controllers: [ListsController],
   providers: [ListsService],
   exports: [ListsService],

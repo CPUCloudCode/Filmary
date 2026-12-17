@@ -6,10 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { z } from 'zod';
-import type {
-  BookReviewItem,
-  bookReviewInput,
-  bookReviewModerationInput,
+import {
+  criteriaOf,
+  criteriaSettingsOf,
+  reviewCriteria,
+  type BookReviewItem,
+  type bookReviewInput,
+  type bookReviewModerationInput,
 } from '@filmary/contracts';
 import type { Prisma } from '@filmary/database';
 import { DB, type PrismaClient } from '../platform.js';
@@ -27,8 +30,19 @@ export class BookReviewsService {
   private async items(rows: Review[], viewerId: string | null): Promise<BookReviewItem[]> {
     const entries = await this.db.bookEntry.findMany({
       where: { OR: rows.map((row) => ({ userId: row.authorId, workId: row.workId })) },
-      select: { userId: true, workId: true, visibility: true, rating: true },
+      select: { userId: true, workId: true, visibility: true, rating: true, criteria: true },
     });
+    // Own criteria names live on the author's account; only fetched for reviews that show them.
+    const showing = [...new Set(rows.filter((row) => row.showCriteria).map((row) => row.authorId))];
+    const settings = new Map(
+      (showing.length
+        ? await this.db.user.findMany({
+            where: { id: { in: showing } },
+            select: { id: true, criteriaSettings: true },
+          })
+        : []
+      ).map((user) => [user.id, criteriaSettingsOf(user.criteriaSettings)]),
+    );
     const entryFor = (row: Review) =>
       entries.find((entry) => entry.userId === row.authorId && entry.workId === row.workId);
     const candidates = rows
@@ -55,6 +69,14 @@ export class BookReviewsService {
         visibility: row.visibility,
         revision: row.revision,
         rating: entryFor(row)?.rating ?? null,
+        showCriteria: row.showCriteria,
+        criteria: row.showCriteria
+          ? reviewCriteria(
+              'BOOK',
+              criteriaOf(entryFor(row)?.criteria),
+              settings.get(row.authorId) ?? criteriaSettingsOf({}),
+            )
+          : [],
         publishedAt: row.publishedAt?.toISOString() ?? null,
         updatedAt: row.updatedAt.toISOString(),
       }));

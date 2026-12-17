@@ -3,8 +3,35 @@
   margin-top: 28px;
 }
 .circle-section > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 10px;
   font-size: 17px;
+}
+/* Every circle has its own colour (see circle-tone.tsx); headings, badge and pick follow it. */
+.circle-section h2 svg {
+  color: var(--circle-tone, var(--accent));
+}
+.circle-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--circle-tone, var(--accent)) 40%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--circle-tone, var(--accent)) 18%, var(--surface));
+  color: color-mix(in srgb, var(--circle-tone, var(--accent)) 75%, var(--text));
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.circle-badge.is-large {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  font-size: 21px;
 }
 .circle-list {
   display: grid;
@@ -19,8 +46,32 @@
   flex-direction: column;
   gap: 12px;
   border: 1px solid var(--line);
+  border-left: 4px solid var(--circle-tone, var(--accent));
   border-radius: var(--r-lg);
   background: var(--surface);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.circle-card:hover {
+  border-color: color-mix(in srgb, var(--circle-tone, var(--accent)) 45%, var(--line));
+  border-left-color: var(--circle-tone, var(--accent));
+  background: color-mix(in srgb, var(--circle-tone, var(--accent)) 4%, var(--surface));
+}
+.circle-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.circle-card-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.circle-unvoted {
+  border-color: color-mix(in srgb, var(--circle-tone, var(--accent)) 40%, var(--line));
+  background: color-mix(in srgb, var(--circle-tone, var(--accent)) 14%, var(--surface));
+  color: var(--text);
 }
 .circle-card.is-invite {
   padding: 14px;
@@ -38,7 +89,7 @@ a.circle-card-body {
   border-radius: var(--r-lg);
 }
 a.circle-card-body:hover h2 {
-  color: var(--accent);
+  color: color-mix(in srgb, var(--circle-tone, var(--accent)) 80%, var(--text));
 }
 .circle-card h2 {
   margin: 0;
@@ -99,11 +150,32 @@ a.circle-card-body:hover h2 {
 }
 
 .circle-back {
-  margin-bottom: 10px;
-  font-size: 14px;
+  margin-bottom: 14px;
 }
-.circle-back a {
+.circle-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--surface);
   color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.circle-back-link:hover {
+  border-color: var(--circle-tone, var(--accent));
+  color: var(--text);
+}
+.circle-back-link:focus-visible {
+  outline: 2px solid var(--circle-tone, var(--accent));
+  outline-offset: 2px;
 }
 .circle-header {
   display: flex;
@@ -111,6 +183,17 @@ a.circle-card-body:hover h2 {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
+}
+.circle-hero {
+  margin-bottom: 22px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--circle-tone, var(--accent)) 38%, var(--line));
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--circle-tone, var(--accent)) 11%, var(--surface));
+}
+.circle-hero-main {
+  flex: 1;
+  min-width: min(260px, 100%);
 }
 .circle-header h1 {
   margin: 0;
@@ -173,8 +256,8 @@ a.circle-card-body:hover h2 {
   background: var(--surface);
 }
 .circle-candidate.is-pick {
-  border-color: var(--accent-line);
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--circle-tone, var(--accent)) 45%, var(--line));
+  background: color-mix(in srgb, var(--circle-tone, var(--accent)) 7%, var(--surface));
 }
 .circle-candidates.is-done .circle-candidate {
   grid-template-columns: 48px minmax(0, 1fr);
@@ -224,9 +307,11 @@ a.circle-card-body:hover h2 {
   padding: 0 10px;
 }
 .circle-vote button.is-yes[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--success) 16%, var(--surface));
   color: var(--success);
 }
 .circle-vote button.is-no[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
   color: var(--danger);
 }
 .circle-tally {
@@ -380,5 +465,182 @@ a.circle-card-body:hover h2 {
   .circle-vote {
     max-width: none;
     width: 100%;
+  }
+}
+
+/* Series watched together, suggestions, sharing opt-ins and the voting link. */
+.circle-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.circle-section-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+}
+.circle-series,
+.circle-suggestions,
+.circle-vote-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circle-series-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.circle-series-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.circle-series-body .circle-candidate-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.circle-series-position {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.circle-series-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.circle-series-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--circle-tone, var(--accent));
+}
+.circle-series-body .muted.small {
+  margin: 0;
+}
+.circle-position-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.circle-sharing {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.circle-suggestions {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.circle-suggestions > li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.circle-suggestions > li > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.circle-suggestions strong {
+  overflow-wrap: anywhere;
+}
+.circle-suggestions .button-row,
+.circle-suggestions button {
+  margin-top: auto;
+}
+.circle-suggestion-poster {
+  display: block;
+  align-self: start;
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.circle-link-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.circle-link-panel h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+}
+.circle-link-panel p {
+  margin: 0;
+}
+.circle-link-panel .button-row {
+  align-items: flex-end;
+}
+.circle-services-from-members {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.circle-vote-head {
+  margin-bottom: 18px;
+}
+.circle-vote-head h1 {
+  margin: 4px 0;
+}
+.circle-vote-head p {
+  margin: 0;
+}
+.circle-vote-list > li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.circle-vote-list > li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.circle-vote-list p {
+  margin: 0;
+}
+.circle-voters li.is-guest {
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .circle-series-card,
+  .circle-vote-list > li {
+    grid-template-columns: 48px minmax(0, 1fr);
   }
 }

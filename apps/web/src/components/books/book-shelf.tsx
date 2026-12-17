@@ -46,6 +46,7 @@ import { BookCover, useReadingLabel } from './books';
 import { useBookEditor } from './book-editor-context';
 import { ProfileShell } from '../profile/profile';
 import { bookHref } from '../../lib/links';
+import { SharedExtrasButton } from '../library/shared-extras';
 
 type Page<T> = { items: T[]; nextPage: number | null };
 type View = 'list' | 'grid';
@@ -176,6 +177,12 @@ function ShelfTable({
             </td>
             <td className="col-updated">{f.date(entry.updatedAt.slice(0, 10), true)}</td>
             <td className="col-actions">
+              {readOnly && (
+                <SharedExtrasButton
+                  extras={entry.shared}
+                  label={t('extras.show', { title: shownTitle(entry) })}
+                />
+              )}
               {!readOnly && (
                 <button
                   type="button"
@@ -228,6 +235,13 @@ function ShelfGrid({
               <span className="lib-tile-heart" aria-label={t('common.favorite')}>
                 <Heart size={13} fill="currentColor" />
               </span>
+            )}
+            {readOnly && (
+              <SharedExtrasButton
+                extras={entry.shared}
+                label={t('extras.show', { title: shownTitle(entry) })}
+                className="lib-tile-edit is-shared"
+              />
             )}
             {!readOnly && (
               <button
@@ -625,7 +639,7 @@ function BookListView({
               <Pencil size={14} /> {t('common.edit')}
             </Button>
             <Button
-              variant="ghost"
+              variant="danger"
               size="sm"
               onClick={async () => {
                 if (

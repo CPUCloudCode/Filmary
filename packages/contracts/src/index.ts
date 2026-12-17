@@ -18,13 +18,21 @@ import { favoritesLayoutInput, type FavoritesLayout } from './favorites-layout.j
 export * from './spoilers.js';
 export * from './parties.js';
 export * from './circles.js';
+export * from './shared-lists.js';
 export * from './for-you.js';
 export * from './person-ratings.js';
 export * from './criteria.js';
 export * from './native.js';
 import { episodeMark, type EpisodeMark, type SpoilerGate } from './spoilers.js';
 import { companionsInput, libraryTag, type PlanPriority } from './watch-tools.js';
-import type { TitleCriteria } from './criteria.js';
+import type {
+  CommunityCriterion,
+  CriteriaSettings,
+  ReviewCriterion,
+  SharedEntryExtras,
+  TitleCriteria,
+} from './criteria.js';
+import type { CustomListInvite, CustomListMemberItem, CustomListShare } from './shared-lists.js';
 /** Supported interface and metadata languages. */
 export const locales = ['de', 'en', 'fr', 'es', 'it'] as const;
 export type Locale = (typeof locales)[number];
@@ -92,6 +100,8 @@ export const reviewInput = z
     spoilerUntil: episodeMark.nullable().default(null),
     visibility: visibility.default('PUBLIC'),
     published: z.boolean().default(false),
+    /** Show the own current criteria of the title with the review. */
+    showCriteria: z.boolean().default(false),
     /** Omitted leaves the shared library score unchanged; null clears it. */
     rating: z.number().int().min(1).max(100).nullable().optional(),
     previous: z.object({ id: z.uuid(), updatedAt: z.iso.datetime() }).nullable().optional(),
@@ -136,6 +146,9 @@ export interface ReviewItem {
   createdAt: string;
   updatedAt: string;
   rating: number | null;
+  showCriteria: boolean;
+  /** The author's current criteria of the title, only when shown with the review. */
+  criteria: ReviewCriterion[];
   isAuthor: boolean;
   likes: number;
   liked: boolean;
@@ -331,6 +344,10 @@ export const preferencesInput = z
     quickAdd: z.boolean().optional(),
     blindRatings: z.boolean().optional(),
     criteriaAutoScore: z.boolean().optional(),
+    criteriaShare: z.boolean().optional(),
+    /** Default audience of own criteria and notes on entries without an own choice. */
+    criteriaVisibility: visibility.optional(),
+    notesVisibility: visibility.optional(),
     statsLayout: statsLayoutInput.optional(),
     favoritesLayout: favoritesLayoutInput.optional(),
     episodeShield: z.boolean().optional(),
@@ -370,6 +387,9 @@ export const libraryInput = z
     // Missing preserves the visibility of an existing entry and uses the profile-based
     // default on create. Profile and library settings still limit access.
     visibility: visibility.optional(),
+    /** Who sees the own criteria and notes; null follows the account default, missing keeps it. */
+    criteriaVisibility: visibility.nullable().optional(),
+    notesVisibility: visibility.nullable().optional(),
     startedAt: isoDate.nullable().default(null),
     completedAt: isoDate.nullable().default(null),
   })
@@ -540,6 +560,13 @@ export interface Profile {
   blindRatings: boolean;
   /** Derive the overall score from own criteria (asks before replacing an existing one). */
   criteriaAutoScore: boolean;
+  /** Own criteria, weights and hidden criteria per set. */
+  criteriaSettings: CriteriaSettings;
+  /** Opt-in: built-in criteria of public entries count anonymously in community means. */
+  criteriaShare: boolean;
+  /** Default audience of own criteria and notes on entries without an own choice. */
+  criteriaVisibility: Visibility;
+  notesVisibility: Visibility;
   episodeShield: boolean;
   /** Strict spoiler mode (trailers, cast, later seasons) for own unfinished series. */
   strictSpoilers: boolean;
@@ -621,6 +648,7 @@ export const notificationTypes = [
   'COMMUNITY_BAN',
   'WATCH_CIRCLE',
   'WATCH_TAG',
+  'SHARED_LIST',
 ] as const;
 /** Types delivered in the app only (no e-mail). */
 export const appOnlyNotificationTypes: readonly NotificationType[] = [
@@ -635,6 +663,7 @@ export const appOnlyNotificationTypes: readonly NotificationType[] = [
   'COMMUNITY_BAN',
   'WATCH_CIRCLE',
   'WATCH_TAG',
+  'SHARED_LIST',
 ];
 export type NotificationType = (typeof notificationTypes)[number];
 const notificationChannels = z.object({ app: z.boolean(), email: z.boolean() }).strict();
@@ -658,6 +687,7 @@ export const notificationSettings = z
     COMMUNITY_BAN: notificationChannels,
     WATCH_CIRCLE: notificationChannels,
     WATCH_TAG: notificationChannels,
+    SHARED_LIST: notificationChannels,
   })
   .strict();
 export const notificationChannelSettings = notificationChannels;
@@ -683,6 +713,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   COMMUNITY_BAN: { app: true, email: false },
   WATCH_CIRCLE: { app: true, email: false },
   WATCH_TAG: { app: true, email: false },
+  SHARED_LIST: { app: true, email: false },
 };
 /** Sharing a title, a community or a profile with friends inside Filmary. */
 export const shareKinds = ['media', 'community', 'user'] as const;
@@ -796,7 +827,10 @@ export interface NotificationItem {
     event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED';
   } | null;
   /** WATCH_CIRCLE: an invitation to a circle, or someone accepted one. */
-  circle: { id: string; name: string; event: 'INVITE' | 'JOINED' } | null;
+  /** PROGRESS: a member moved a series the circle follows on (`media` names it). */
+  circle: { id: string; name: string; event: 'INVITE' | 'JOINED' | 'PROGRESS' } | null;
+  /** SHARED_LIST: an invitation to someone's list, or someone accepted one. */
+  list: { id: string; name: string; event: 'INVITE' | 'JOINED' } | null;
   /**
    * WATCH_TAG: the friend's viewing the recipient was noted on (`media` is its title). `joined`
    * once it is in the recipient's own diary; only film viewings can be taken over.
@@ -842,6 +876,13 @@ export interface CustomListSummary {
   count: number;
   covers: (string | null)[];
   updatedAt: string;
+  /** Set for lists shared with friends (own ones and joined ones of others). */
+  shared: CustomListShare | null;
+}
+/** The own lists, the joined shared lists of others and open invitations. */
+export interface CustomListPage {
+  items: CustomListSummary[];
+  invites: CustomListInvite[];
 }
 /** A list in the public list search, with its owner. */
 export interface PublicListHit {
@@ -853,9 +894,17 @@ export interface CustomListItem {
   media: MediaCard;
   addedAt: string;
   entry: LibraryIndexItem | null;
+  /** On shared lists: who added it (null once that account is gone). */
+  addedBy: UserRef | null;
 }
 export interface CustomListDetail extends CustomListSummary {
   items: CustomListItem[];
+  /** Owner and members: everyone on the list besides the owner (empty in public views). */
+  members: CustomListMemberItem[];
+  /** Rename, visibility, delete and members: the owner only. */
+  canManage: boolean;
+  /** Add and remove titles: the owner and joined members. */
+  canEdit: boolean;
 }
 export type ActivityScope = 'following' | 'global' | 'mine';
 export interface ActivityItem {
@@ -1140,6 +1189,8 @@ export interface CommunityStats {
   favorites: number;
   statuses: { status: TrackingStatus; count: number }[];
   scores: { bucket: number; count: number }[];
+  /** Means of built-in criteria from people who share them; each from `threshold` values on. */
+  criteria: CommunityCriterion[];
 }
 export interface SeasonDetail extends SeasonSummary {
   episodes: EpisodeItem[];
@@ -1301,8 +1352,13 @@ export interface LibraryEntry {
   tags: string[];
   /** Private: people to watch this with (friends and free names); empty for others. */
   companions: { friends: UserRef[]; names: string[] };
-  /** Private own ratings by criteria (1–100); always empty for other people. */
+  /** Own ratings by criteria (1–100); always empty for other people (see `shared`). */
   criteria: TitleCriteria;
+  /** Own choice for criteria and notes (null = account default); null for other people. */
+  criteriaVisibility: Visibility | null;
+  notesVisibility: Visibility | null;
+  /** Criteria and notes the owner shares with the viewer; only in other people's libraries. */
+  shared?: SharedEntryExtras;
 }
 /** Counts behind the destructive actions in settings (only own data). */
 export interface DataSummary {

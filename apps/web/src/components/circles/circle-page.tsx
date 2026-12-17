@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowLeft,
   CalendarClock,
   Check,
   Clapperboard,
@@ -12,9 +13,9 @@ import {
   PartyPopper,
   Plus,
   RotateCcw,
-  Search,
   Settings2,
   Trash2,
+  Trophy,
   UserPlus,
   UsersRound,
 } from 'lucide-react';
@@ -24,141 +25,25 @@ import {
   CIRCLE_PROVIDERS_MAX,
   type CircleCandidateItem,
   type CircleVote,
-  type Discovery,
   type MediaCard,
   type StreamingProviderOption,
   type WatchCircleDetail,
 } from '@filmary/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { mediaHref } from '../../lib/links';
-import { tmdbImage } from '../../lib/format';
 import { useSession } from '../shell/providers';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { EmptyState, ErrorState, LoginPrompt } from '../shared/feedback/states';
-import { useToast } from '../shared/feedback/toast';
 import { useConfirm } from '../shared/feedback/confirm';
 import { ProviderLogo } from '../planning/streaming';
 import { PartyDialog } from '../parties/party-form';
 import { useCircle, useCircleActions } from './circle-actions';
 import { FriendChecklist } from './circles';
+import { CircleLinkPanel, CircleSeriesSection, CircleSuggestionsSection } from './circle-extras';
+import { TitleSearch, useRun } from './circle-search';
+import { CircleBadge, circleTone } from './circle-tone';
 
 type Actions = ReturnType<typeof useCircleActions>;
-
-/** Runs a circle write with a toast for the outcome; returns whether it worked. */
-function useRun() {
-  const { error } = useI18n();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const run = async (task: () => Promise<unknown>, done?: string) => {
-    setBusy(true);
-    try {
-      await task();
-      if (done) toast(done);
-      return true;
-    } catch (failure) {
-      toast(error(failure), 'error');
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, run };
-}
-
-function useDebounced(value: string, delay = 250) {
-  const [current, setCurrent] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setCurrent(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return current;
-}
-
-/** Title search (movies and series) for a new proposal. */
-function TitleSearch({ onPick, taken }: { onPick: (media: MediaCard) => void; taken: string[] }) {
-  const { t, typeLabel } = useI18n();
-  const [query, setQuery] = useState('');
-  const q = useDebounced(query.trim());
-  const titles = useQuery({
-    queryKey: ['circle-search', q],
-    enabled: q.length >= 2,
-    staleTime: 60_000,
-    queryFn: () => api<Discovery>('/catalog?' + new URLSearchParams({ type: 'ALL', q })),
-  });
-  const options = (titles.data?.items ?? []).slice(0, 8);
-  const [active, setActive] = useState(0);
-  useEffect(() => setActive(0), [q]);
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActive((index) => Math.min(options.length - 1, index + 1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActive((index) => Math.max(0, index - 1));
-    } else if (event.key === 'Enter' && options[active]) {
-      event.preventDefault();
-      onPick(options[active]!);
-    }
-  };
-  return (
-    <div className="entity-search">
-      <label className="entity-search-input">
-        <Search size={16} aria-hidden="true" />
-        <input
-          autoFocus
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={t('circle.searchTitle')}
-          aria-label={t('circle.searchTitle')}
-          role="combobox"
-          aria-expanded={options.length > 0}
-          aria-controls="circle-title-results"
-          aria-activedescendant={options[active] ? 'circle-title-' + active : undefined}
-        />
-      </label>
-      {q.length >= 2 && (
-        <ul className="entity-results" id="circle-title-results" role="listbox">
-          {titles.data && !titles.data.configured && (
-            <li className="entity-empty">{t('circle.searchUnconfigured')}</li>
-          )}
-          {options.map((item, index) => {
-            const image = tmdbImage(item.posterPath, 'w92');
-            const already = taken.includes(item.id);
-            return (
-              <li key={item.id} role="presentation">
-                <button
-                  type="button"
-                  id={'circle-title-' + index}
-                  role="option"
-                  aria-selected={index === active}
-                  className="entity-option is-media"
-                  onMouseEnter={() => setActive(index)}
-                  onClick={() => onPick(item)}
-                >
-                  <span className="entity-thumb">
-                    {image ? <img src={image} alt="" /> : <Clapperboard size={15} />}
-                  </span>
-                  <span>
-                    <strong>{item.title}</strong>
-                    <small>
-                      {typeLabel(item.type)}
-                      {item.releaseDate ? ' · ' + item.releaseDate.slice(0, 4) : ''}
-                      {already ? ' · ' + t('circle.alreadyProposed') : ''}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-          {!titles.isFetching && titles.data?.configured && !options.length && (
-            <li className="entity-empty">{t('forum.noResults')}</li>
-          )}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function ProposeDialog({
   circle,
@@ -307,6 +192,14 @@ function Tally({ candidate }: { candidate: CircleCandidateItem }) {
             </span>
           </li>
         ))}
+        {votes.guests.map((guest, index) => (
+          <li key={'guest-' + index} className={'is-guest is-' + guest.vote.toLowerCase()}>
+            <Avatar name={guest.name} src={null} size="xs" />
+            <span>
+              {t('circle.guestVoter', { name: guest.name })}: {t(voteKeys[guest.vote])}
+            </span>
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -431,7 +324,7 @@ function CandidateCard({
           {candidate.canEdit && (
             <Button
               size="sm"
-              variant="ghost"
+              variant="danger"
               disabled={busy}
               aria-label={t('circle.removeTitle', { title: media.title })}
               onClick={async () => {
@@ -525,7 +418,7 @@ function MembersDialog({
               {removable && (
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant="danger"
                   disabled={busy}
                   aria-label={t(member.joined ? 'circle.removeMember' : 'circle.withdraw', {
                     name: member.user.displayName,
@@ -773,6 +666,7 @@ function SettingsDialog({
           </Button>
         </div>
       </form>
+      <CircleLinkPanel circle={circle} actions={actions} />
     </Dialog>
   );
 }
@@ -796,12 +690,15 @@ function CircleView({ circle }: { circle: WatchCircleDetail }) {
     .map((member) => member.user);
   const candidateProps = { circle, actions, onPlan: setPlan };
   return (
-    <div className="container page circle-page">
+    <div className="container page circle-page" style={circleTone(circle.id)}>
       <nav className="circle-back">
-        <Link href="/circles">{t('circle.back')}</Link>
+        <Link href="/circles" className="circle-back-link">
+          <ArrowLeft size={15} aria-hidden="true" /> {t('circle.back')}
+        </Link>
       </nav>
-      <header className="circle-header">
-        <div>
+      <header className="circle-header circle-hero">
+        <CircleBadge name={circle.name} size="lg" />
+        <div className="circle-hero-main">
           <h1>{circle.name}</h1>
           {circle.description && <p className="muted">{circle.description}</p>}
           <p className="circle-meta">
@@ -858,7 +755,7 @@ function CircleView({ circle }: { circle: WatchCircleDetail }) {
             </Button>
           )}
           <Button
-            variant="ghost"
+            variant="danger"
             disabled={busy}
             onClick={async () => {
               if (
@@ -882,7 +779,9 @@ function CircleView({ circle }: { circle: WatchCircleDetail }) {
 
       {circle.sessions.length > 0 && (
         <section className="circle-section" aria-labelledby="circle-sessions-title">
-          <h2 id="circle-sessions-title">{t('circle.sessions')}</h2>
+          <h2 id="circle-sessions-title">
+            <CalendarClock size={17} aria-hidden="true" /> {t('circle.sessions')}
+          </h2>
           <ul className="circle-sessions">
             {circle.sessions.map((item) => (
               <li key={item.id} className={item.cancelled ? 'is-cancelled' : ''}>
@@ -916,7 +815,9 @@ function CircleView({ circle }: { circle: WatchCircleDetail }) {
       ) : (
         <>
           <section className="circle-section" aria-labelledby="circle-pick-title">
-            <h2 id="circle-pick-title">{t('circle.pick')}</h2>
+            <h2 id="circle-pick-title">
+              <Trophy size={17} aria-hidden="true" /> {t('circle.pick')}
+            </h2>
             {picks.length ? (
               <>
                 <p className="muted small">{t('circle.pickHint')}</p>
@@ -938,6 +839,7 @@ function CircleView({ circle }: { circle: WatchCircleDetail }) {
           {rest.length > 0 && (
             <section className="circle-section" aria-labelledby="circle-open-title">
               <h2 id="circle-open-title">
+                <Clapperboard size={17} aria-hidden="true" />{' '}
                 {picks.length ? t('circle.moreCandidates') : t('circle.candidates')}
               </h2>
               <ul className="circle-candidates">
@@ -954,6 +856,9 @@ function CircleView({ circle }: { circle: WatchCircleDetail }) {
           )}
         </>
       )}
+
+      <CircleSeriesSection circle={circle} actions={actions} />
+      <CircleSuggestionsSection circle={circle} actions={actions} />
 
       {circle.done.length > 0 && (
         <details className="circle-done">

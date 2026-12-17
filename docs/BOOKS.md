@@ -71,7 +71,11 @@ sie damals Vorrang hatten.
 Quellen-Link, (2) die Werk-ID der Quelle (Open-Library-Werk, Hardcover-Buch), (3) die
 Open-Library-ID oder (4) eine bekannte ISBN. Sonst entsteht ein neues Werk. Eine ISBN, die einer
 Ausgabe eines anderen Werks gehört, wird nie umgehängt; ein Quellen-Link bleibt bei seinem Werk.
-Automatisches Zusammenführen von Dubletten gibt es weiterhin nicht.
+Beim Import wird nie über Werke hinweg zusammengeführt. Eindeutige Dubletten (gleicher Titel samt
+Untertitel, dieselben Autor:innen, höchstens ein Open-Library-Werk, passendes Jahr und passender Band)
+führt seit 17. Dezember 2026 ein Lauf alle sechs Stunden mit den Prüfungen der manuellen
+Zusammenführung zusammen; alles mit Konflikt bleibt für Admins unter „Mögliche Dubletten“
+(siehe [Roadmap](ROADMAP.md)).
 
 **Revisionen:** Die Re-Materialisierung erhöht die Revision nur, wenn sich ein sichtbarer Wert
 ändert (jsonb-stabiler Vergleich). Offene Vorschläge bleiben so bei reinen Abgleichen gültig.

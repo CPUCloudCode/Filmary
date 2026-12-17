@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import type { Locale, UserRef, Visibility } from './index.js';
-import { criteriaFit, criteriaValues, type TitleCriteria } from './criteria.js';
+import {
+  criteriaFit,
+  criteriaValues,
+  type CommunityCriterion,
+  type ReviewCriterion,
+  type SharedEntryExtras,
+  type TitleCriteria,
+} from './criteria.js';
 import { syncFieldDirection, syncInterval } from './sync.js';
 
 export const openLibraryWorkId = z.string().regex(/^OL[1-9][0-9]{0,11}W$/);
@@ -329,6 +336,16 @@ export interface BookMergePreview {
   readings: number;
   reviews: number;
   lists: number;
+}
+/** A pair of works that look like the same book; see the hourly duplicate scan. */
+export interface BookDuplicateCandidate {
+  /** The duplicate that would go; the target keeps its address and data. */
+  source: { id: string; title: string; authors: string[]; year: number | null };
+  target: { id: string; title: string; authors: string[]; year: number | null };
+  /** Same title (with subtitle) and authors; looser pairs only match up to a colon. */
+  exact: boolean;
+  /** Why the pair was not merged automatically (empty: merged at the next scan). */
+  conflicts: string[];
 }
 export const otherSourceKinds = ['COMIC', 'GAME', 'PLAY', 'ARTICLE', 'PODCAST', 'OTHER'] as const;
 export const otherMediaSources = z
@@ -788,10 +805,13 @@ export const bookEntryInput = z
     completedAt: date.default(null),
     /** Own ratings by criteria; left out keeps the stored ones, {} removes them. */
     criteria: criteriaValues.optional(),
+    /** Who sees the own criteria and notes; null follows the account default, missing keeps it. */
+    criteriaVisibility: audience.nullable().optional(),
+    notesVisibility: audience.nullable().optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
-    if (value.criteria && !criteriaFit('BOOK', value.criteria))
+    if (value.criteria && !criteriaFit('BOOK', value.criteria, 'any'))
       ctx.addIssue({
         code: 'custom',
         path: ['criteria'],
@@ -923,6 +943,8 @@ export const bookReviewInput = z
     spoiler: z.boolean().default(false),
     published: z.boolean().default(false),
     visibility: audience.default('PRIVATE'),
+    /** Show the own current criteria of the book with the review. */
+    showCriteria: z.boolean().default(false),
     hardcoverSync: bookReviewSyncMode.optional(),
     hardcoverReplaceVersion: z
       .string()
@@ -1068,6 +1090,8 @@ export interface BookCommunityStats {
   weightedScore: number | null;
   statuses: { status: z.infer<typeof readingStatus>; count: number }[];
   scores: { bucket: number; count: number }[];
+  /** Means of built-in criteria from people who share them; each from `threshold` values on. */
+  criteria: CommunityCriterion[];
 }
 /** A friend's entry, only when their profile, library section and entry allow it. */
 export interface BookFriendEntry {
@@ -1078,6 +1102,8 @@ export interface BookFriendEntry {
   progressPercent: number | null;
   favorite: boolean;
   reviewId: string | null;
+  /** Criteria and notes the friend shares (as far as visible to the viewer). */
+  shared?: SharedEntryExtras;
 }
 export interface BookRelatedItem {
   id: string;
@@ -1171,6 +1197,11 @@ export interface BookLibraryEntry {
   notes?: string;
   /** Private own ratings by criteria; only in the own library. */
   criteria?: TitleCriteria;
+  /** Own choice for criteria and notes (null = account default); only in the own library. */
+  criteriaVisibility?: Visibility | null;
+  notesVisibility?: Visibility | null;
+  /** Criteria and notes the owner shares with the viewer; only in other people's shelves. */
+  shared?: SharedEntryExtras;
 }
 export interface BookReviewItem {
   /** Available to the author on the edit endpoint. */
@@ -1186,6 +1217,9 @@ export interface BookReviewItem {
   visibility: Visibility;
   revision: number;
   rating: number | null;
+  showCriteria: boolean;
+  /** The author's current criteria of the book, only when shown with the review. */
+  criteria: ReviewCriterion[];
   hidden: boolean;
   publishedAt: string | null;
   updatedAt: string;

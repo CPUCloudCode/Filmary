@@ -251,3 +251,100 @@ test('book duplicate preview protects overlapping library entries and merges dis
     }
   }
 });
+
+test('clear book duplicates merge automatically, loose ones only show up for admins', async ({
+  browser,
+  request,
+}) => {
+  const reader = await member(browser, request);
+  const admin = await member(browser, request, 'admin');
+  const tag = randomBytes(5).toString('hex');
+  const create = async (title: string) => {
+    const submission = await reader.page.request.post('/api/books/contributions', {
+      headers: reader.headers,
+      data: {
+        kind: 'CREATE',
+        reason: 'E2E-Dublette automatisch',
+        fields: {
+          title,
+          description: '',
+          authors: ['Erika Testerin ' + tag],
+          subjects: [],
+          firstPublishedYear: 2021,
+          coverId: null,
+        },
+      },
+    });
+    expect(submission.ok()).toBeTruthy();
+    const { id } = await submission.json();
+    const decision = await admin.page.request.post(
+      '/api/moderation/books/contributions/' + id + '/decision',
+      { headers: admin.headers, data: { action: 'APPROVE', reason: 'E2E-Dublette freigeben' } },
+    );
+    expect(decision.ok()).toBeTruthy();
+    return (await decision.json()).bookId as string;
+  };
+  try {
+    // Only punctuation differs: the same book. A colon part makes it a different one.
+    const original = await create('E2E Auto ' + tag);
+    const copy = await create('E2E-Auto ' + tag);
+    const sequel = await create('E2E Auto ' + tag + ': Fortsetzung');
+    expect(
+      (
+        await reader.page.request.put('/api/books/' + copy + '/library', {
+          headers: reader.headers,
+          data: { revision: null, status: 'READING', rating: 70, notes: '' },
+        })
+      ).ok(),
+    ).toBeTruthy();
+    const path = '/api/moderation/books/duplicates';
+    expect((await reader.page.request.get(path + '/candidates')).status()).toBe(403);
+    type Candidate = {
+      source: { id: string };
+      target: { id: string };
+      exact: boolean;
+      conflicts: string[];
+    };
+    const mine = async () =>
+      (
+        (await admin.page.request.get(path + '/candidates').then((r) => r.json()))
+          .items as Candidate[]
+      ).filter((item) => [original, copy, sequel].includes(item.source.id));
+    const before = await mine();
+    // The used copy stays; the unused original goes.
+    expect(before).toContainEqual(
+      expect.objectContaining({
+        source: expect.objectContaining({ id: original }),
+        target: expect.objectContaining({ id: copy }),
+        exact: true,
+        conflicts: [],
+      }),
+    );
+    expect(before.some((item) => !item.exact && item.conflicts.length > 0)).toBeTruthy();
+
+    const scan = await admin.page.request.post(path + '/scan', { headers: admin.headers });
+    expect(scan.ok()).toBeTruthy();
+    expect((await scan.json()).merged).toBeGreaterThanOrEqual(1);
+    const redirect = await reader.page.request
+      .get('/api/refs/books/' + original)
+      .then((r) => r.json());
+    expect(redirect.id).toBe(copy);
+    const sequelRef = await reader.page.request
+      .get('/api/refs/books/' + sequel)
+      .then((r) => r.json());
+    expect(sequelRef.id).toBe(sequel);
+    const after = await mine();
+    expect(after.some((item) => item.source.id === original)).toBeFalsy();
+    expect(
+      after.some((item) => item.source.id === sequel || item.target.id === sequel),
+    ).toBeTruthy();
+  } finally {
+    for (const account of [reader, admin]) {
+      await account.page.request.post('/api/me/account/delete', {
+        headers: account.headers,
+        data: { confirm: account.username },
+      });
+      await account.context.close();
+    }
+  }
+});

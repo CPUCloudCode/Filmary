@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ListPlus, Lock, Pencil, Trash2, X } from 'lucide-react';
+import { ListPlus, Lock, Pencil, Share2, Trash2, UsersRound, X } from 'lucide-react';
 import { Button, Dialog } from '@filmary/ui';
 import type { CustomListDetail, CustomListSummary } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
@@ -11,10 +11,11 @@ import { useActions } from '../../lib/hooks';
 import { useScore } from '../../lib/score';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
-import { PosterImage } from '../shared/media/media';
+import { Avatar, PosterImage } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
 import { mediaHref } from '../../lib/links';
+import { LeaveListButton, ShareListDialog } from './shared-lists';
 
 export type View = 'list' | 'grid';
 
@@ -142,6 +143,7 @@ export function CustomListView({
   const score = useScore();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const query = useQuery({
     queryKey: ['list', source, id, session.user?.id ?? null],
     queryFn: () => api<CustomListDetail>(source + '/' + id),
@@ -149,6 +151,8 @@ export function CustomListView({
   if (query.isPending) return <div className="skeleton skeleton-block" />;
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const list = query.data;
+  const manage = !readOnly && list.canManage;
+  const editable = !readOnly && list.canEdit;
   async function remove(mediaId: string, title: string) {
     try {
       await actions.removeFromList(list.id, mediaId);
@@ -169,14 +173,39 @@ export function CustomListView({
             {tp('common.titles', list.count)} ·{' '}
             {t('lists.updated', { date: f.date(list.updatedAt) ?? '' })}
           </p>
+          {list.shared && (
+            <p className="custom-list-share muted small">
+              <UsersRound size={14} aria-hidden="true" />
+              {!list.shared.mine && (
+                <>
+                  <Avatar
+                    name={list.shared.owner.displayName}
+                    src={list.shared.owner.avatarUrl}
+                    size="xs"
+                  />
+                  {t('sharedLists.ownerLine', { name: list.shared.owner.displayName })}
+                  {' · '}
+                </>
+              )}
+              {tp('sharedLists.memberCount', list.shared.members)}
+            </p>
+          )}
           {list.description && <p className="custom-list-description">{list.description}</p>}
         </div>
-        {!readOnly && (
+        {editable && !manage && (
           <div className="button-row">
+            <LeaveListButton list={list} onLeft={onDeleted} />
+          </div>
+        )}
+        {manage && (
+          <div className="button-row">
+            <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
+              <Share2 size={14} /> {t('sharedLists.share')}
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
               <Pencil size={14} /> {t('common.edit')}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirm(true)}>
+            <Button variant="danger" size="sm" onClick={() => setConfirm(true)}>
               <Trash2 size={14} /> {t('common.remove')}
             </Button>
           </div>
@@ -184,7 +213,7 @@ export function CustomListView({
       </header>
       {list.items.length === 0 ? (
         <EmptyState icon={ListPlus} title={t('lists.emptyTitle')}>
-          <p>{readOnly ? t('lists.emptyOther') : t('lists.emptyText')}</p>
+          <p>{editable ? t('lists.emptyText') : t('lists.emptyOther')}</p>
         </EmptyState>
       ) : view === 'grid' ? (
         <ul className="lib-grid">
@@ -205,7 +234,7 @@ export function CustomListView({
                     {score.show(entry.rating)}
                   </span>
                 )}
-                {!readOnly && (
+                {editable && (
                   <button
                     type="button"
                     className="lib-tile-edit"
@@ -242,7 +271,7 @@ export function CustomListView({
             </tr>
           </thead>
           <tbody>
-            {list.items.map(({ media, entry, addedAt }) => (
+            {list.items.map(({ media, entry, addedAt, addedBy }) => (
               <tr key={media.id}>
                 <td className="col-cover">
                   <Link
@@ -288,9 +317,16 @@ export function CustomListView({
                   )}
                 </td>
                 <td className="col-type">{typeLabel(media.type)}</td>
-                <td className="col-updated">{f.date(addedAt, true)}</td>
+                <td className="col-updated">
+                  {f.date(addedAt, true)}
+                  {addedBy && (
+                    <small className="custom-list-by">
+                      {t('sharedLists.addedBy', { name: addedBy.displayName })}
+                    </small>
+                  )}
+                </td>
                 <td className="col-actions">
-                  {!readOnly && (
+                  {editable && (
                     <button
                       type="button"
                       className="icon-button small"
@@ -306,8 +342,9 @@ export function CustomListView({
           </tbody>
         </table>
       )}
-      {!readOnly && (
+      {manage && (
         <>
+          <ShareListDialog list={list} open={sharing} onOpenChange={setSharing} />
           <ListDialog open={editing} onOpenChange={setEditing} list={list} />
           <Dialog
             open={confirm}

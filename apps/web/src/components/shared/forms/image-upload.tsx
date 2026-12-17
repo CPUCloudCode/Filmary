@@ -302,7 +302,7 @@ export function ImageUpload({
             <ImagePlus size={15} /> {current ? t('upload.replace') : t('upload.choose')}
           </Button>
           {current && (
-            <Button variant="ghost" size="sm" onClick={() => void remove()} disabled={busy}>
+            <Button variant="danger" size="sm" onClick={() => void remove()} disabled={busy}>
               <Trash2 size={15} /> {t('common.remove')}
             </Button>
           )}

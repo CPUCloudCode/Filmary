@@ -559,3 +559,45 @@
     animation-duration: 2.4s;
   }
 }
+/* Criteria and note another person shares on an entry (profile libraries, book friends). */
+.lib-tile-edit.is-shared {
+  opacity: 1;
+}
+.shared-extras {
+  z-index: 70;
+  display: grid;
+  gap: 14px;
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(440px, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.shared-extras section {
+  display: grid;
+  gap: 6px;
+}
+.shared-extras h4 {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.shared-extras-note {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shared-extras-trigger {
+  color: var(--accent);
+}

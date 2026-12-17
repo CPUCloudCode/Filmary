@@ -356,7 +356,7 @@ export function ItemListField({
                   </button>
                   <button
                     type="button"
-                    className="icon-button small"
+                    className="icon-button small is-danger"
                     aria-label={t('books.items.removeOne', { item })}
                     onClick={() => setDraft(draft.filter((_, position) => position !== index))}
                   >
@@ -788,7 +788,7 @@ export function CharacterEditor({
                 </button>
                 <button
                   type="button"
-                  className="icon-button small"
+                  className="icon-button small is-danger"
                   aria-label={t('books.items.removeOne', { item: item.name })}
                   onClick={() => {
                     onChange(value.filter((_, position) => position !== index));
@@ -1169,7 +1169,7 @@ export function TranslationEditor({
           )}
           <div className="button-row end">
             <Button
-              variant="ghost"
+              variant="danger"
               size="sm"
               onClick={() => {
                 const next = { ...value };
@@ -1292,7 +1292,7 @@ export function CoverField({
             <Link2 size={14} /> {t('books.cover.link')}
           </Button>
           {value && (
-            <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
+            <Button variant="danger" size="sm" onClick={() => onChange(null)}>
               <Trash2 size={14} /> {t('common.remove')}
             </Button>
           )}
