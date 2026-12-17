@@ -18,14 +18,66 @@ export function candidatesOf(titles: ProviderTitle[]): ImportCandidate[] {
     year: Number((title.release_date ?? title.first_air_date ?? '').slice(0, 4)) || null,
   }));
 }
-function matchesTitle(row: ImportPayload, title: ProviderTitle): boolean {
+/** A search result with the names the same title has in the other searched languages. */
+export type SearchTitle = ProviderTitle & { aliases?: string[] };
+export const namesOf = (title: SearchTitle) =>
+  [
+    title.title,
+    title.name,
+    title.original_title,
+    title.original_name,
+    ...(title.aliases ?? []),
+  ].filter((value): value is string => !!value);
+/**
+ * Joins searches in several languages. The first list (the user's language) keeps its names for
+ * display; a title found again keeps the other language's name as an alias, so "Das Universum"
+ * still matches although the English search calls it "Our Universe".
+ */
+export function mergeResults(...lists: ProviderTitle[][]): SearchTitle[] {
+  const byId = new Map<number, SearchTitle>();
+  for (const list of lists)
+    for (const title of list) {
+      const known = byId.get(title.id);
+      if (!known) {
+        byId.set(title.id, { ...title });
+        continue;
+      }
+      const names = new Set(namesOf(known));
+      const extra = namesOf(title).filter((name) => !names.has(name));
+      if (extra.length) known.aliases = [...(known.aliases ?? []), ...extra];
+    }
+  return [...byId.values()];
+}
+export function matchesTitle(row: Pick<ImportPayload, 'title'>, title: SearchTitle): boolean {
   const name = normalizeTitle(row.title);
-  return [title.title, title.name, title.original_title, title.original_name].some(
-    (value) => !!value && normalizeTitle(value) === name,
-  );
+  return namesOf(title).some((value) => normalizeTitle(value) === name);
+}
+export const releaseOf = (title: ProviderTitle) => title.release_date ?? title.first_air_date ?? '';
+/** The day after `day`: a title released on the viewing day (or one off by time zone) counts. */
+export const dayAfter = (day: string) =>
+  new Date(Date.parse(day + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+/**
+ * Without a year (Netflix): the same name, released by the first viewing. Several namesakes
+ * count as one match only when one of them is clearly the most popular.
+ */
+export function datelessMatch(
+  row: Pick<ImportPayload, 'title' | 'seenBy'>,
+  titles: ProviderTitle[],
+): ProviderTitle[] {
+  const limit = row.seenBy ? dayAfter(row.seenBy) : '9999-12-31';
+  return titles
+    .filter((title) => matchesTitle(row, title) && !!releaseOf(title) && releaseOf(title) <= limit)
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+}
+export function clearFavourite(titles: ProviderTitle[]): ProviderTitle | null {
+  if (titles.length === 1) return titles[0]!;
+  const [first, second] = titles;
+  return first && second && (first.popularity ?? 0) >= 3 * Math.max(1, second.popularity ?? 0)
+    ? first
+    : null;
 }
 export function confidentMatch(row: ImportPayload, titles: ProviderTitle[]): ProviderTitle | null {
-  if (!row.year) return null;
+  if (!row.year) return row.seenBy ? clearFavourite(datelessMatch(row, titles)) : null;
   const exact = titles.filter(
     (title) =>
       matchesTitle(row, title) &&
@@ -37,11 +89,40 @@ export class ImportMatcher {
   constructor(
     private db: PrismaClient,
     private redis: Redis,
-    private provider: TmdbProvider,
-    private language: string,
+    readonly provider: TmdbProvider,
+    readonly language: string,
     private region: string,
+    /** The importing user's interface language: searched first, names shown in suggestions. */
+    readonly searchLanguage: string = language,
   ) {}
-  private async cached<T>(key: unknown, load: () => Promise<T>): Promise<T> {
+  /** The same matcher (and caches) searching in an import's language first. */
+  forLanguage(language: string | undefined) {
+    return new ImportMatcher(
+      this.db,
+      this.redis,
+      this.provider,
+      this.language,
+      this.region,
+      language ?? this.language,
+    );
+  }
+  /** Search order: the user's language, the instance language, then English. */
+  get languages() {
+    return [...new Set([this.searchLanguage, this.language, 'en-US'])];
+  }
+  /** One cached TMDB search; the instance language keeps its earlier cache key. */
+  search(type: 'MOVIE' | 'TV', title: string, year: number | null, language: string) {
+    const key =
+      language === this.language
+        ? ['search', type, title, year]
+        : ['search', type, title, year, language];
+    return this.cached(key, () =>
+      language === this.language
+        ? this.provider.matchTitle(type, title, year)
+        : this.provider.matchTitle(type, title, year, language),
+    );
+  }
+  async cached<T>(key: unknown, load: () => Promise<T>): Promise<T> {
     const cacheKey =
       'tmdb:import:v2:' +
       createHash('sha256')
@@ -105,6 +186,13 @@ export class ImportMatcher {
       for (const number of numbers) if (!have.has(season + 'x' + number)) missing++;
     return missing;
   }
+  /** Title search without a year in every search language (cached), user's names first. */
+  async searchAll(type: 'MOVIE' | 'TV', title: string): Promise<SearchTitle[]> {
+    const lists: ProviderTitle[][] = [];
+    for (const language of this.languages)
+      lists.push((await this.search(type, title, null, language)).results);
+    return mergeResults(...lists);
+  }
   async match(row: ImportPayload) {
     if (row.tmdbId) return { mediaId: await this.ensure(row, row.tmdbId), candidates: [] };
     if (row.imdbId) {
@@ -118,34 +206,22 @@ export class ImportMatcher {
     }
     // A partial local catalogue cannot establish global title/year uniqueness. Reuse
     // provider search results, and reuse local metadata only after choosing a TMDB ID.
-    let found = await this.cached(['search', row.type, row.title, row.year], () =>
-      this.provider.matchTitle(row.type, row.title, row.year),
-    );
+    const [first, ...others] = this.languages;
+    let found = await this.search(row.type, row.title, row.year, first!);
     if (!found.results.length && row.year)
-      found = await this.cached(['search', row.type, row.title, null], () =>
-        this.provider.matchTitle(row.type, row.title),
-      );
+      found = await this.search(row.type, row.title, null, first!);
     let match = confidentMatch(row, found.results);
-    if (!match && this.language !== 'en-US') {
-      const english = await this.cached(['search', row.type, row.title, row.year, 'en-US'], () =>
-        this.provider.matchTitle(row.type, row.title, row.year, 'en-US'),
-      );
-      const combined = new Map(
-        [...found.results, ...english.results].map((title) => [title.id, title]),
-      );
-      found = { ...found, results: [...combined.values()] };
+    for (const language of others) {
+      if (match) break;
+      const more = await this.search(row.type, row.title, row.year, language);
+      found = { ...found, results: mergeResults(found.results, more.results) };
       match = confidentMatch(row, found.results);
     }
     if (!match && !found.results.some((title) => matchesTitle(row, title))) {
       // Festival and theatrical years can differ between providers. Offer nearby-year
       // titles for review even when the year-filtered search returned unrelated results.
-      const language = 'en-US';
-      const broader = await this.cached(['search', row.type, row.title, null, language], () =>
-        this.provider.matchTitle(row.type, row.title, null, language),
-      );
-      const combined = new Map(
-        [...found.results, ...broader.results].map((title) => [title.id, title]),
-      );
+      const broader = await this.search(row.type, row.title, null, 'en-US');
+      const combined = mergeResults(found.results, broader.results);
       const rank = (title: ProviderTitle) => {
         const year = Number((title.release_date ?? title.first_air_date ?? '').slice(0, 4));
         return (
@@ -153,7 +229,7 @@ export class ImportMatcher {
           (row.year && year ? Math.abs(row.year - year) : 9999)
         );
       };
-      found = { ...found, results: [...combined.values()].sort((a, b) => rank(a) - rank(b)) };
+      found = { ...found, results: combined.sort((a, b) => rank(a) - rank(b)) };
       // Deliberately keep match null: a different source year requires confirmation.
     }
     return {

@@ -2,6 +2,17 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { publicPrivacy } from '../../packages/contracts/src/index.js';
 export * from '@playwright/test';
 
+/** Confirms a reviewed import through the final overview, keeping all `count` matched titles. */
+export async function importReviewed(page: Page, count: number) {
+  await page
+    .getByRole('button', { name: `Übersicht ansehen und importieren (${count})`, exact: true })
+    .click();
+  const overview = page.getByRole('dialog', { name: 'Das wird importiert' });
+  await expect(overview.getByRole('checkbox')).toHaveCount(count);
+  await overview.getByRole('button', { name: count + ' Titel importieren', exact: true }).click();
+  await expect(overview).toBeHidden();
+}
+
 export async function publishFixtureProfile(person: {
   page: Page;
   headers: Record<string, string>;

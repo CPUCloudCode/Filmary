@@ -28,6 +28,7 @@ import {
   scoreTone,
   statusTone,
   tmdbImage,
+  todayIso,
   year,
 } from '../../lib/format';
 import { loginHref, useActions, useLibraryIndex } from '../../lib/hooks';
@@ -43,6 +44,8 @@ import { MediaFilmaryFacts } from '../support/filmary-facts';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { VideoDialog, VideoGallery } from '../shared/media/video';
 import { useToast } from '../shared/feedback/toast';
+import { useConfirm } from '../shared/feedback/confirm';
+import { viewingDay } from '../library/editor/movie-watches';
 import { MediaNetwork, MediaReviews } from '../reviews/reviews';
 import { ForumDiscussions } from '../community/forum-discussions';
 import { MediaCommunities } from '../community/community-extras';
@@ -170,6 +173,7 @@ function ListActions({ media, tracking }: { media: Detail; tracking: TrackingSta
   const editor = useEditor();
   const actions = useActions();
   const toast = useToast();
+  const confirm = useConfirm();
   const [running, setRunning] = useState(false);
   // Also busy while a save started elsewhere (status menu, editor) is still running.
   const pending = useMediaPending(media.id);
@@ -193,6 +197,33 @@ function ListActions({ media, tracking }: { media: Detail; tracking: TrackingSta
     } finally {
       setRunning(false);
     }
+  }
+  /**
+   * "Seen today" on a film that already has viewings is a rewatch: a further viewing. A second one
+   * on the same day is asked for first, so a double click does not count the film twice.
+   */
+  const views = tracking?.watchCount ?? 0;
+  async function watchedToday() {
+    const today = todayIso();
+    const sameDay = tracking?.events.some(
+      (event) =>
+        !event.backfill &&
+        (event.datePrecision ?? 'DAY') === 'DAY' &&
+        viewingDay(event.watchedAt) === today,
+    );
+    if (
+      sameDay &&
+      !(await confirm({
+        message: t('detail.watchedTodayAgain', { title: media.title }),
+        action: t('detail.watchedTodayAgainAction'),
+        danger: false,
+      }))
+    )
+      return;
+    await run(
+      () => actions.logMovie(media.id, null),
+      views ? t('toast.rewatchLogged', { count: views + 1 }) : t('toast.loggedToday'),
+    );
   }
   const caughtUp =
     !!tracking &&
@@ -271,9 +302,9 @@ function ListActions({ media, tracking }: { media: Detail; tracking: TrackingSta
           variant="secondary"
           className="detail-wide"
           disabled={busy}
-          onClick={() => void run(() => actions.logMovie(media.id, null), t('toast.loggedToday'))}
+          onClick={() => void watchedToday()}
         >
-          <CalendarCheck size={16} /> {t('detail.watchedToday')}
+          <CalendarCheck size={16} /> {t(views ? 'detail.rewatchedToday' : 'detail.watchedToday')}
         </Button>
       ) : (
         <Button

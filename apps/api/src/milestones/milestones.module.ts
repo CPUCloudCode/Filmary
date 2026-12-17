@@ -54,6 +54,7 @@ type Event = {
   mediaId: string;
   episodeId: string | null;
   watchedAt: Date;
+  place: string | null;
   runtimeMinutes: number;
   backfill: boolean;
   datePrecision: string;
@@ -80,6 +81,11 @@ function measure(source: Source): Partial<Record<MilestoneCategory, Measured>> {
     (event) => event.mediaId,
     (event) => event.watchedAt,
   );
+  // Every film viewing in the cinema is a visit (a second time in the cinema counts again).
+  // Only the number leaves the API: which film, when and where stay private.
+  const cinema = source.events
+    .filter((event) => event.media.type === 'MOVIE' && event.place === 'CINEMA')
+    .map((event) => event.watchedAt);
   const episodes = firstTimes(
     source.events.filter((event) => event.media.type === 'TV'),
     (event) => event.episodeId,
@@ -110,6 +116,7 @@ function measure(source: Source): Partial<Record<MilestoneCategory, Measured>> {
   const followers = source.followers.map((follow) => follow.createdAt).sort(byTime);
   return {
     movies: { value: movies.length, crossings: countCrossings(movies, t.movies) },
+    cinema: { value: cinema.length, crossings: countCrossings(cinema, t.cinema) },
     shows: { value: shows.length, crossings: countCrossings(shows, t.shows) },
     episodes: { value: episodes.length, crossings: countCrossings(episodes, t.episodes) },
     days: {
@@ -241,6 +248,7 @@ export class MilestonesService {
             runtimeMinutes: true,
             backfill: true,
             datePrecision: true,
+            place: true,
             media: { select: { type: true } },
           },
         }),

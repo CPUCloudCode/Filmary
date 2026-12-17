@@ -1,6 +1,6 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { AlarmClock, CalendarClock, ChevronDown, Flag, Layers, RotateCcw } from 'lucide-react';
 import {
   planPriorities,
@@ -149,11 +149,8 @@ export function PlanSection({ entry, type }: { entry: LibraryEntry; type: 'MOVIE
   const bodyId = useId();
   const today = todayIso();
   const open = !!entry.status && (snoozableStatuses as readonly string[]).includes(entry.status);
-  // Planning matters for what is still ahead: folded for watching and completed titles, and
-  // folded again whenever the status changes to one of them.
-  const folded = entry.status === 'WATCHING' || entry.status === 'COMPLETED';
-  const [expanded, setExpanded] = useState(!folded);
-  useEffect(() => setExpanded(!folded), [folded]);
+  // Optional extras: always folded, the summary in the toggle shows what is set.
+  const [expanded, setExpanded] = useState(false);
   const summary = [
     entry.priority > 0 ? t(('plan.p' + entry.priority) as MessageKey) : null,
     entry.tags.length ? entry.tags.map((tag) => '#' + tag).join(' ') : null,

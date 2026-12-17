@@ -25,13 +25,23 @@ export async function viewingRouteProgress(
             id: true,
             title: true,
             type: true,
-            translations: { where: { language }, select: { title: true }, take: 1 },
+            posterPath: true,
+            translations: {
+              where: { language },
+              select: { title: true, posterPath: true },
+              take: 1,
+            },
           },
         });
         return [
           tmdbId,
           media
-            ? { id, title: media.translations[0]?.title || media.title, type: media.type }
+            ? {
+                id,
+                title: media.translations[0]?.title || media.title,
+                type: media.type,
+                posterPath: media.translations[0]?.posterPath || media.posterPath,
+              }
             : null,
         ] as const;
       } catch (failure) {

@@ -25,6 +25,7 @@ import { useActions } from '../../../lib/hooks';
 import { useI18n } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';
 import { CalendarField } from '../../shared/forms/fields';
+import { CompanionEditor } from './companions';
 
 export const placeIcons: Record<WatchPlace, LucideIcon> = {
   CINEMA: Clapperboard,
@@ -223,6 +224,8 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
   const [place, setPlace] = useState<WatchPlace | null>(item.place ?? null);
   const [note, setNote] = useState(item.note ?? '');
   const [context, setContext] = useState(item.viewingContext ?? '');
+  const initialCompanions = item.companions ?? { friends: [], names: [] };
+  const [companions, setCompanions] = useState(initialCompanions);
   const initialPrecision: ViewingPrecision = item.backfill
     ? 'UNKNOWN'
     : (item.datePrecision ?? 'DAY');
@@ -230,27 +233,44 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
   const [precision, setPrecision] = useState<ViewingPrecision>(initialPrecision);
   const [day, setDay] = useState(initialDay);
   const [busy, setBusy] = useState(false);
-  const has = !!item.place || !!item.note || !!item.viewingContext;
+  const has =
+    !!item.place ||
+    !!item.note ||
+    !!item.viewingContext ||
+    !!initialCompanions.friends.length ||
+    !!initialCompanions.names.length;
   const today = new Date().toISOString().slice(0, 10);
   function show() {
     setPlace(item.place ?? null);
     setNote(item.note ?? '');
     setContext(item.viewingContext ?? '');
+    setCompanions(initialCompanions);
     setPrecision(initialPrecision);
     setDay(initialDay);
     setOpen(true);
   }
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    // The dialog is portalled, but React still bubbles the submit to an enclosing form (the
+    // title editor), which would save and close it as well.
+    event.stopPropagation();
     setBusy(true);
     try {
       const changed = precision !== initialPrecision || day !== initialDay;
+      const names = (list: { friends: { username: string }[]; names: string[] }) =>
+        JSON.stringify([list.friends.map((friend) => friend.username), list.names]);
       await actions.setWatchDetails(
         item.ids,
         place,
         note.trim(),
         !changed ? undefined : precision === 'UNKNOWN' ? null : { day, precision },
         context.trim() === (item.viewingContext ?? '') ? undefined : context.trim() || null,
+        names(companions) === names(initialCompanions)
+          ? undefined
+          : {
+              friends: companions.friends.map((friend) => friend.username),
+              names: companions.names,
+            },
       );
       toast(t('wd.saved'));
       setOpen(false);
@@ -295,6 +315,15 @@ export function WatchDetailsButton({ item, title }: { item: WatchEntry; title: s
             />
           </fieldset>
           <PlacePicker value={place} onChange={setPlace} legend={t('wd.where')} />
+          <div className="field">
+            <span className="field-label">{t('wd.with')}</span>
+            <CompanionEditor
+              id={'watch-with-' + item.id}
+              value={companions}
+              onChange={(next, profiles) => setCompanions({ friends: profiles, names: next.names })}
+              hint={item.episode || item.range ? t('wd.withHintEpisodes') : t('wd.withHint')}
+            />
+          </div>
           <div className="field">
             <label htmlFor={'watch-context-' + item.id}>{t('wd.context')}</label>
             <input

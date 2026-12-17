@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { GripVertical } from 'lucide-react';
+import { GripVertical, X } from 'lucide-react';
 
 interface Drag {
   key: string;
@@ -34,7 +34,7 @@ const SCROLL_EDGE = 72;
  * Reorderable grid: drag with the mouse anywhere on a tile, on touch via the grip,
  * or with the keyboard (focus the grip, arrow keys / Home / End). Neighbours glide
  * into place (FLIP); the new order is handed to `onCommit` after a drop or a short
- * pause after keyboard moves.
+ * pause after keyboard moves. With `onRemove`, every tile also gets a remove button.
  */
 export function SortableGrid<T>({
   items,
@@ -46,6 +46,8 @@ export function SortableGrid<T>({
   movedLabel,
   hint,
   className = '',
+  onRemove,
+  removeLabel,
 }: {
   items: T[];
   getKey: (item: T) => string;
@@ -56,6 +58,8 @@ export function SortableGrid<T>({
   movedLabel: (label: string, position: number, total: number) => string;
   hint: string;
   className?: string;
+  onRemove?: (item: T) => void;
+  removeLabel?: (label: string) => string;
 }) {
   const hintId = useId();
   const [order, setOrder] = useState(items);
@@ -192,6 +196,7 @@ export function SortableGrid<T>({
 
   const onPointerDown = (event: PointerEvent<HTMLLIElement>, key: string) => {
     if (event.button !== 0 || dragRef.current) return;
+    if ((event.target as Element).closest('.sort-remove')) return;
     // Touch scrolls the page; only the grip starts a drag there.
     if (event.pointerType !== 'mouse' && !(event.target as Element).closest('.sort-handle')) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -331,6 +336,17 @@ export function SortableGrid<T>({
               >
                 <GripVertical size={16} aria-hidden="true" />
               </button>
+              {onRemove && (
+                <button
+                  type="button"
+                  className="sort-remove"
+                  aria-label={removeLabel?.(getLabel(item)) ?? getLabel(item)}
+                  title={removeLabel?.(getLabel(item))}
+                  onClick={() => onRemove(item)}
+                >
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
             </li>
           );
         })}

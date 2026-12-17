@@ -28,7 +28,29 @@ export const emptySummary = (): TmdbSyncSummary => ({
     MOVIE: { imported: 0, updated: 0, pushed: 0 },
     TV: { imported: 0, updated: 0, pushed: 0 },
   },
+  byField: {
+    rating: { pull: 0, push: 0 },
+    favorite: { pull: 0, push: 0 },
+    watchlist: { pull: 0, push: 0 },
+  },
+  remote: { rating: 0, favorite: 0, watchlist: 0 },
 });
+type FieldName = 'rating' | 'favorite' | 'watchlist';
+/** Counts which data kinds a plan changes on each side. */
+export function countByField(
+  summary: TmdbSyncSummary,
+  plan: {
+    local: Record<FieldName, unknown>;
+    next: Record<FieldName, unknown>;
+    push: Partial<Record<FieldName, unknown>>;
+  },
+) {
+  if (!summary.byField) return;
+  for (const field of ['rating', 'favorite', 'watchlist'] as const) {
+    if (plan.next[field] !== plan.local[field]) summary.byField[field].pull++;
+    if (field in plan.push) summary.byField[field].push++;
+  }
+}
 /** Counts a plan in the total and in its media type's split. */
 export const countByType = (
   summary: TmdbSyncSummary,

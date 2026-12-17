@@ -8,6 +8,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  createContext,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -72,6 +74,7 @@ import { ActivityDialog, ExpandButton, GenreDialog } from './profile-insights';
 import { Recognition } from '../support/support-public';
 import { CompareTab } from './compare';
 import { PlaceBadge, PlaceFilter, WatchDetailsButton } from '../library/editor/watch-details';
+import { CompanionBadge, hasCompanions } from '../library/editor/companions';
 import { HardcoverBadge } from '../account/connections/hardcover-settings';
 import { EarlyAccessBadge } from '../account/early-access-badge';
 import { TmdbBadge, TraktBadge } from '../shared/media/service-badge';
@@ -248,7 +251,15 @@ function VisibilityTag({ value }: { value: PublicProfile['visibility'] }) {
     ' ' +
     t('profile.onlyYou');
   return (
-    <span className="private-tag" tabIndex={0} data-tip={tip} aria-description={tip}>
+    <span
+      className={
+        'private-tag ' +
+        (value === 'PUBLIC' ? 'is-public' : value === 'FOLLOWERS' ? 'is-friends' : 'is-private')
+      }
+      tabIndex={0}
+      data-tip={tip}
+      aria-description={tip}
+    >
       <Icon size={12} aria-hidden="true" />{' '}
       {t(
         value === 'PUBLIC'
@@ -291,18 +302,42 @@ function CopyHandle({ username }: { username: string }) {
  * keep the browser's own position.
  */
 let openAt: { username: string; place: 'tabs' | 'top' } | null = null;
-export function ProfileShell({
+/** Set by `ProfileFrame`: pages inside it render only their tab content. */
+const ProfileFrameContext = createContext<string | null>(null);
+const pathTabs: readonly ProfileTab[] = [
+  'lists',
+  'favorites',
+  'stats',
+  'milestones',
+  'social',
+  'diary',
+  'reviews',
+  'books',
+  'community',
+  'compare',
+];
+/** The tab of a profile address like /u/name/reviews (the overview without a segment). */
+function tabOf(path: string): ProfileTab {
+  const segment = path.split('/')[3] ?? '';
+  return pathTabs.find((tab) => tab === segment) ?? 'overview';
+}
+/**
+ * Banner, name, actions and tab bar of a profile. The profile layout keeps it mounted while the
+ * tabs below change, so switching to a tab that still loads never blanks the header.
+ */
+export function ProfileFrame({
   username,
-  tab,
+  tab: givenTab,
   children,
 }: {
   username: string;
-  tab: ProfileTab;
-  children: (profile: PublicProfile) => ReactNode;
+  tab?: ProfileTab;
+  children: ReactNode;
 }) {
   const { t, tp, f } = useI18n();
   const { session } = useSession();
   const path = usePathname();
+  const tab = givenTab ?? tabOf(path);
   const query = useProfile(username);
   const tabsBar = useRef<HTMLDivElement>(null);
   const loadedAs = query.data?.username ?? null;
@@ -495,31 +530,64 @@ export function ProfileShell({
         </nav>
       </div>
       <div className="container page profile-page">
-        {(
-          tab === 'lists'
-            ? profile.access.library || profile.access.lists
-            : tab === 'diary'
-              ? profile.isSelf
-              : // Forum posts are public in the community anyway.
-                tab === 'overview' ||
-                tab === 'community' ||
-                profile.access[
-                  tab === 'social'
-                    ? 'social'
-                    : tab === 'milestones'
-                      ? 'stats'
-                      : tab === 'reviews' || tab === 'books' || tab === 'compare'
-                        ? 'library'
-                        : tab
-                ]
-        ) ? (
-          children(profile)
-        ) : (
-          <LockedSection />
-        )}
+        <ProfileFrameContext.Provider value={username}>{children}</ProfileFrameContext.Provider>
       </div>
     </div>
   );
+}
+/**
+ * One profile tab: its content when the viewer may see it, otherwise the locked notice. Inside
+ * the profile layout the frame is already there; elsewhere it brings its own.
+ */
+export function ProfileShell({
+  username,
+  tab,
+  children,
+}: {
+  username: string;
+  tab: ProfileTab;
+  children: (profile: PublicProfile) => ReactNode;
+}) {
+  const framed = useContext(ProfileFrameContext) !== null;
+  const content = <ProfileTabContent username={username} tab={tab} render={children} />;
+  return framed ? (
+    content
+  ) : (
+    <ProfileFrame username={username} tab={tab}>
+      {content}
+    </ProfileFrame>
+  );
+}
+function ProfileTabContent({
+  username,
+  tab,
+  render,
+}: {
+  username: string;
+  tab: ProfileTab;
+  render: (profile: PublicProfile) => ReactNode;
+}) {
+  // Cached by the frame: errors and the first load are shown there.
+  const { data: profile } = useProfile(username);
+  if (!profile) return <div className="skeleton skeleton-block" aria-busy="true" />;
+  const allowed =
+    tab === 'lists'
+      ? profile.access.library || profile.access.lists
+      : tab === 'diary'
+        ? profile.isSelf
+        : // Forum posts are public in the community anyway.
+          tab === 'overview' ||
+          tab === 'community' ||
+          profile.access[
+            tab === 'social'
+              ? 'social'
+              : tab === 'milestones'
+                ? 'stats'
+                : tab === 'reviews' || tab === 'books' || tab === 'compare'
+                  ? 'library'
+                  : tab
+          ];
+  return allowed ? render(profile) : <LockedSection />;
 }
 /** Top genres: one calm share bar in tints of the profile accent plus a labelled legend. */
 function GenreOverview({ stats }: { stats: LibraryStats }) {
@@ -934,6 +1002,35 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
     );
   const saveBooks = (entries: BookLibraryEntry[]) =>
     save(bookActions.orderFavorites(entries.map((entry) => entry.book.id)), books.refetch);
+  // Removing works only in the edit mode, where a stray tap cannot take a favourite away.
+  const remove = (title: string, request: () => Promise<unknown>, refetch: () => unknown) => {
+    setSaveState('saving');
+    request()
+      .then(async () => {
+        setSaveState('saved');
+        toast(t('fav.removed', { title }));
+        await refetch();
+        await client.invalidateQueries({ queryKey: ['user'] });
+      })
+      .catch((failure: unknown) => {
+        setSaveState('idle');
+        toast(error(failure), 'error');
+      });
+  };
+  const removeMedia = (entry: LibraryEntry) =>
+    remove(
+      entry.media.title,
+      () => actions.patch(entry.mediaId, { favorite: false }),
+      () => client.invalidateQueries({ queryKey: ['user-library'] }),
+    );
+  const removeEntity = (item: FavoriteEntityItem) =>
+    remove(
+      item.name,
+      () => actions.favorite(item.kind, item.externalId, false),
+      () => client.invalidateQueries({ queryKey: ['user-people'] }),
+    );
+  const removeBook = (entry: BookLibraryEntry) =>
+    remove(bookOf(entry).title, () => bookActions.setFavorite(entry.book.id, false), books.refetch);
   const movies = media.data?.items.filter((entry) => entry.media.type === 'MOVIE') ?? [];
   const shows = media.data?.items.filter((entry) => entry.media.type === 'TV') ?? [];
   const persons = people.data?.items.filter((item) => item.kind === 'PERSON') ?? [];
@@ -948,9 +1045,10 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
     movedLabel: (title: string, position: number, total: number) =>
       t('fav.moved', { title, position, total }),
     hint: t('fav.keyboardHint'),
+    removeLabel: (title: string) => t('fav.remove', { title }),
   };
   const mediaSection = (entries: LibraryEntry[]) =>
-    arranging && entries.length > 1 ? (
+    arranging && entries.length > 0 ? (
       <SortableGrid
         {...sortable}
         className="sort-grid-media"
@@ -958,6 +1056,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
         getKey={(entry) => entry.mediaId}
         getLabel={(entry) => entry.media.title}
         onCommit={saveMedia}
+        onRemove={removeMedia}
         renderItem={(entry) => (
           <span className="sort-media">
             <span className="sort-media-poster">
@@ -978,7 +1077,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
     );
   const bookItems = books.data ?? [];
   const bookSection =
-    arranging && bookItems.length > 1 ? (
+    arranging && bookItems.length > 0 ? (
       <SortableGrid
         {...sortable}
         className="sort-grid-media"
@@ -986,6 +1085,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
         getKey={(entry) => entry.book.id}
         getLabel={(entry) => bookOf(entry).title}
         onCommit={saveBooks}
+        onRemove={removeBook}
         renderItem={(entry) => {
           const book = bookOf(entry);
           return (
@@ -1013,7 +1113,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
       </div>
     );
   const entitySection = (items: FavoriteEntityItem[]) =>
-    arranging && items.length > 1 ? (
+    arranging && items.length > 0 ? (
       <SortableGrid
         {...sortable}
         className="sort-grid-entities"
@@ -1021,6 +1121,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
         getKey={(item) => item.kind + ':' + item.externalId}
         getLabel={(item) => item.name}
         onCommit={saveEntities}
+        onRemove={removeEntity}
         renderItem={(item) => (
           <span className="sort-entity">
             <EntityAvatar kind={item.kind} path={item.imagePath} name={item.name} />
@@ -1040,7 +1141,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
       title: t('fav.bookSeries'),
       count: bookSeries.length,
       node:
-        arranging && bookSeries.length > 1 ? (
+        arranging && bookSeries.length > 0 ? (
           entitySection(bookSeries)
         ) : (
           <SeriesTiles items={bookSeries} ranked={showRanks} />
@@ -1086,7 +1187,7 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
         <p>{profile.isSelf ? t('profile.noFavoritesSelf') : t('profile.noFavoritesOther')}</p>
       </EmptyState>
     );
-  const canArrange = profile.isSelf && sections.some((section) => section.count > 1);
+  const canArrange = profile.isSelf && sections.some((section) => section.count > 0);
   return (
     <div className={showRanks ? 'fav-ranked' : undefined}>
       {profile.isSelf && (
@@ -1306,9 +1407,19 @@ function DiaryList({
                       {watchLabel(item, t, tp)}
                       {item.runtimeMinutes ? ' · ' + f.runtime(item.runtimeMinutes) : ''}
                     </span>
-                    {(item.place || item.note || item.viewingContext) && (
+                    {(item.place ||
+                      item.note ||
+                      item.viewingContext ||
+                      hasCompanions(item) ||
+                      item.joinedFrom) && (
                       <span className="diary-details">
                         {item.place && <PlaceBadge place={item.place} />}
+                        {item.companions && <CompanionBadge companions={item.companions} />}
+                        {item.joinedFrom && !item.companions?.friends.length && (
+                          <span className="chip">
+                            {t('wd.joinedFrom', { name: item.joinedFrom.displayName })}
+                          </span>
+                        )}
                         {item.viewingContext && onContext && (
                           <button
                             type="button"

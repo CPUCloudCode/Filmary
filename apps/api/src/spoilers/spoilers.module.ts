@@ -1,8 +1,13 @@
 import { Inject, Injectable, Module } from '@nestjs/common';
 import { Prisma } from '@filmary/database';
+import { endedSeriesStatuses as endedStatuses, runningSeriesWhere } from '@filmary/contracts';
 import type { EpisodeMark, SpoilerGate } from '@filmary/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { clearsMark, furthestSeen, type SeenEpisode } from './rules.js';
+
+/** Completed and ended: nothing unseen can follow. A completed running series gets new episodes. */
+const fullySeen = (entry: { status: string | null; media: { productionStatus: string | null } }) =>
+  entry.status === 'COMPLETED' && endedStatuses.includes(entry.media.productionStatus ?? '');
 
 /** Content that presupposes an episode of a series. */
 export type SpoilerRequirement = {
@@ -47,7 +52,14 @@ export class SpoilerService {
         select: { mediaId: true, number: true },
       }),
       this.db.userMediaEntry.findMany({
-        where: { userId: viewerId, mediaId: { in: ids }, status: 'COMPLETED' },
+        // A completed running series may have new episodes since: only an ended one counts as
+        // fully seen, otherwise the episode progress decides.
+        where: {
+          userId: viewerId,
+          mediaId: { in: ids },
+          status: 'COMPLETED',
+          media: { productionStatus: { in: endedStatuses } },
+        },
         select: { mediaId: true },
       }),
     ]);
@@ -87,8 +99,9 @@ export class SpoilerService {
 
   /**
    * Series whose unseen episodes are shielded for the viewer: personal switch on and the series
-   * in the own library with a status other than completed. Upcoming and next episodes of these
-   * series are unseen by definition, so their titles are left out.
+   * in the own library with a status other than completed (completed running series included,
+   * they get new episodes). Upcoming and next episodes of these series are unseen by
+   * definition, so their titles are left out.
    */
   async shieldedSeries(viewerId: string | null, mediaIds: string[]): Promise<Set<string>> {
     if (!viewerId || !mediaIds.length) return new Set();
@@ -101,7 +114,10 @@ export class SpoilerService {
       where: {
         userId: viewerId,
         mediaId: { in: mediaIds },
-        status: { in: ['PLANNING', 'WATCHING', 'ON_HOLD', 'DROPPED', 'REWATCHING'] },
+        OR: [
+          { status: { in: ['PLANNING', 'WATCHING', 'ON_HOLD', 'DROPPED', 'REWATCHING'] } },
+          { status: 'COMPLETED', media: runningSeriesWhere },
+        ],
       },
       select: { mediaId: true },
     });
@@ -122,10 +138,10 @@ export class SpoilerService {
       this.db.user.findUnique({ where: { id: viewerId }, select: { strictSpoilers: true } }),
       this.db.userMediaEntry.findUnique({
         where: { userId_mediaId: { userId: viewerId, mediaId } },
-        select: { status: true },
+        select: { status: true, media: { select: { productionStatus: true } } },
       }),
     ]);
-    if (!user?.strictSpoilers || !entry?.status || entry.status === 'COMPLETED') return null;
+    if (!user?.strictSpoilers || !entry?.status || fullySeen(entry)) return null;
     const rows = await this.db.episodeProgress.findMany({
       where: { userId: viewerId, episode: { mediaId } },
       select: { episode: { select: { number: true, season: { select: { number: true } } } } },
@@ -146,10 +162,10 @@ export class SpoilerService {
       this.db.user.findUnique({ where: { id: viewerId }, select: { episodeShield: true } }),
       this.db.userMediaEntry.findUnique({
         where: { userId_mediaId: { userId: viewerId, mediaId } },
-        select: { status: true },
+        select: { status: true, media: { select: { productionStatus: true } } },
       }),
     ]);
-    if (!user?.episodeShield || !entry?.status || entry.status === 'COMPLETED') return null;
+    if (!user?.episodeShield || !entry?.status || fullySeen(entry)) return null;
     const rows = await this.db.episode.findMany({
       where: { mediaId, progress: { none: { userId: viewerId } } },
       select: { id: true },

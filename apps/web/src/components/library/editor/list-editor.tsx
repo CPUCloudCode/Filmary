@@ -2,7 +2,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import {
-  CalendarPlus,
   ChevronDown,
   Info,
   Heart,
@@ -11,7 +10,6 @@ import {
   Lock,
   Minus,
   Plus,
-  RotateCcw,
   SlidersHorizontal,
   Star,
   Trash2,
@@ -43,8 +41,9 @@ import { useToast } from '../../shared/feedback/toast';
 import { useConfirm } from '../../shared/feedback/confirm';
 import { CalendarField, VisibilityPicker } from '../../shared/forms/fields';
 import { PlanSection } from '../../planning/plan';
-import { PlaceBadge, PlacePicker, ViewingDateField, WatchDetailsButton } from './watch-details';
-import { viewingDateText } from './watch-label';
+import { PlacePicker } from './watch-details';
+import { MovieWatches, ShowWatches, viewingDay, type WatchPlanState } from './movie-watches';
+import { InfoTip } from '../../shared/feedback/info-tip';
 import { mediaHref } from '../../../lib/links';
 
 /** `status` preselects a status once the entry is loaded (e.g. "planned" from a quick action). */
@@ -514,7 +513,7 @@ function ListEditor({
   onClose: () => void;
 }) {
   const { session } = useSession();
-  const { t, tp, f, status: statusLabel, typeLabel, error: describe } = useI18n();
+  const { t, tp, status: statusLabel, typeLabel, error: describe } = useI18n();
   const actions = useActions();
   const toast = useToast();
   const entry = useQuery({
@@ -553,11 +552,11 @@ function ListEditor({
     status: TrackingStatus | '';
     startedAt: string;
   } | null>(null);
-  const [watchDate, setWatchDate] = useState(todayIso());
-  const [watchPrecision, setWatchPrecision] = useState<WatchPrecision>('DAY');
+  // Retrying a failed save must not log the automatic first viewing twice.
+  const [autoWatchKey] = useState(idempotencyKey);
   // Private place of the viewing logged here (film) or of newly marked episodes (series).
   const [place, setPlace] = useState<WatchPlace | null>(null);
-  // Film viewing logged with "Sichtung eintragen"; saved together with the entry.
+  // Extra film viewing added with "Sichtung hinzufügen"; saved together with the entry.
   const [pendingWatch, setPendingWatch] = useState<{
     date: string;
     precision: WatchPrecision;
@@ -736,18 +735,28 @@ function ListEditor({
         startedAt: startedAt || null,
         completedAt: completedAt || null,
       };
-      // Establish visibility before any viewing events can enter public feeds.
-      await actions.save(media.id, { ...value, status: pendingWatch ? 'PLANNING' : value.status });
-      if (pendingWatch) {
-        await actions.logMovie(
-          media.id,
-          pendingWatch.date,
-          pendingWatch.key,
-          place,
-          pendingWatch.precision,
-        );
+      const newWatches = [
+        ...(watchPlan.auto
+          ? [{ date: watchPlan.auto.day, precision: 'DAY' as const, key: autoWatchKey }]
+          : []),
+        ...(pendingWatch ? [pendingWatch] : []),
+      ];
+      // Establish visibility before any viewing events can enter public feeds; logging them
+      // before "completed" keeps the server from adding an undated catch-up viewing.
+      await actions.save(media.id, {
+        ...value,
+        status: newWatches.length ? 'PLANNING' : value.status,
+      });
+      if (newWatches.length) {
+        for (const watch of newWatches)
+          await actions.logMovie(media.id, watch.date, watch.key, place, watch.precision);
         await actions.save(media.id, value);
       }
+      if (single && watchPlan.moveTo)
+        await actions.setWatchDetails(single.ids, single.place ?? null, single.note ?? '', {
+          day: watchPlan.moveTo,
+          precision: 'DAY',
+        });
       // Planned again: the film's viewings go (series reset their progress below).
       if (!isTv && unwatch?.on && status === 'PLANNING') await actions.clearWatches(media.id);
       if (pendingRewatch) await actions.rewatch(media.id);
@@ -786,17 +795,54 @@ function ListEditor({
       setBusy(false);
     }
   }
-  async function logWatch() {
+  /** Extra viewing added by hand ("Sichtung hinzufügen"); saved together with the entry. */
+  function logWatch(date: string, precision: WatchPrecision) {
     setError('');
-    setPendingWatch({
-      date: watchDate || today,
-      precision: watchPrecision,
-      key: pendingWatch?.key ?? idempotencyKey(),
-    });
-    setStatus('COMPLETED');
-    // An inexact viewing ("2021") does not invent an exact completion day.
-    if (!completedAt && watchPrecision === 'DAY') setCompletedAt(watchDate || today);
+    setPendingWatch({ date, precision, key: pendingWatch?.key ?? idempotencyKey() });
+    if (status !== 'COMPLETED') {
+      setStatus('COMPLETED');
+      setAutoFrom(null);
+      setUnwatch(null);
+    }
+    // The first viewing of a film is its completion: an empty or automatically filled "finished"
+    // follows it, so the day is not entered twice. An inexact viewing ("2021") invents no day.
+    const automatic = !completedAt || (!!filled.completedAt && completedAt === filled.completedAt);
+    if (precision === 'DAY' && !filmViews && automatic) {
+      setCompletedAt(date);
+      if (startedAt > date) setStartedAt(date);
+      setFilled({ ...filled, completedAt: undefined });
+    }
   }
+  /**
+   * What saving does with a film's viewings. The first viewing is built from "finished" (else
+   * "started") instead of a separate day; the only viewing follows a changed "finished" date.
+   */
+  const filmViews = isTv ? 0 : (tracking.data?.watchCount ?? 0);
+  const firstDay = completedAt || startedAt;
+  const firstWatch = !isTv && status === 'COMPLETED' && filmViews === 0;
+  const coveredByPending =
+    !!pendingWatch && pendingWatch.precision === 'DAY' && pendingWatch.date === firstDay;
+  const single =
+    filmViews === 1 && tracking.data?.events.length === 1 ? tracking.data.events[0] : null;
+  const savedEnd = entry.data?.completedAt ?? '';
+  const watchPlan: WatchPlanState = {
+    auto:
+      firstWatch && firstDay && !coveredByPending
+        ? { day: firstDay, from: completedAt ? 'finished' : 'started' }
+        : null,
+    undated: firstWatch && !firstDay && !pendingWatch,
+    moveTo:
+      single &&
+      status === 'COMPLETED' &&
+      completedAt &&
+      completedAt !== savedEnd &&
+      (single.backfill ||
+        ((single.datePrecision ?? 'DAY') === 'DAY' && viewingDay(single.watchedAt) === savedEnd))
+        ? completedAt
+        : null,
+    pending: pendingWatch,
+    removing: !!unwatch?.on,
+  };
   async function startRewatch() {
     setError('');
     setPendingRewatch(true);
@@ -880,7 +926,7 @@ function ListEditor({
             void save();
           }}
         >
-          <div className="editor-grid">
+          <div className="editor-grid is-paired">
             <div className="field">
               <label htmlFor="editor-status">{t('editor.status')}</label>
               <Select
@@ -927,7 +973,7 @@ function ListEditor({
                 </div>
               </div>
             )}
-            <div className={'field' + (isTv ? ' editor-score-wide' : '')}>
+            <div className="field editor-score">
               <label htmlFor="editor-score">{t('editor.score')}</label>
               <ScoreInput id="editor-score" value={rating} onChange={setRating} />
             </div>
@@ -1046,64 +1092,7 @@ function ListEditor({
                   />
                 )}
               </fieldset>
-            ) : (
-              <div className="field">
-                <span className="field-label">{t('editor.logWatch')}</span>
-                <ViewingDateField
-                  id="editor-watch-date"
-                  precision={watchPrecision}
-                  day={watchDate || today}
-                  max={today}
-                  onChange={(precision, day) => {
-                    setWatchPrecision(precision as WatchPrecision);
-                    setWatchDate(day);
-                  }}
-                />
-                <Button
-                  variant="secondary"
-                  className="editor-add-watch"
-                  onClick={() => void logWatch()}
-                  disabled={busy}
-                >
-                  <CalendarPlus size={17} />
-                  {t('editor.addWatch')}
-                </Button>
-                <p className="field-hint">
-                  {pendingWatch
-                    ? t('editor.pendingWatch', {
-                        date: viewingDateText(
-                          { watchedAt: pendingWatch.date, datePrecision: pendingWatch.precision },
-                          f,
-                        ),
-                      })
-                    : unwatch?.on
-                      ? t('editor.watchesRemoved')
-                      : tracking.data?.watchCount
-                        ? tp('editor.watchCount', tracking.data.watchCount)
-                        : t('editor.noWatch')}
-                </p>
-                {pendingWatch && (
-                  <PlacePicker
-                    className="editor-place"
-                    value={place}
-                    onChange={setPlace}
-                    legend={<PlaceLegend text={t('editor.placeWatch')} />}
-                  />
-                )}
-                {!unwatch?.on && !!tracking.data?.events.length && (
-                  <ul className="editor-watches" aria-label={t('editor.recentWatches')}>
-                    {tracking.data.events.slice(0, 3).map((item) => (
-                      <li key={item.id}>
-                        <span>{item.backfill ? t('wdate.unknown') : viewingDateText(item, f)}</span>
-                        {item.place && <PlaceBadge place={item.place} />}
-                        {item.viewingContext && <span className="chip">{item.viewingContext}</span>}
-                        <WatchDetailsButton item={item} title={media.title} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
+            ) : null}
             <div className="field">
               <label htmlFor="editor-start">{t('entry.started')}</label>
               <CalendarField
@@ -1123,53 +1112,32 @@ function ListEditor({
                 onValueChange={setCompletedAt}
               />
             </div>
-            {isTv && (
-              <div className="field editor-rewatch">
-                <label htmlFor="editor-rewatches">{t('editor.rewatch')}</label>
-                <div className="rewatch-controls">
-                  <div className="stepper">
-                    <button
-                      type="button"
-                      aria-label={t('editor.rewatchLess')}
-                      onClick={() => setRewatches(Math.max(0, rewatches - 1))}
-                      disabled={rewatches <= 0}
-                    >
-                      <Minus size={15} />
-                    </button>
-                    <input
-                      id="editor-rewatches"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={999}
-                      value={rewatches}
-                      onChange={(event) =>
-                        setRewatches(
-                          Math.max(0, Math.min(999, Math.round(Number(event.target.value) || 0))),
-                        )
-                      }
-                    />
-                    <button
-                      type="button"
-                      aria-label={t('editor.rewatchMore')}
-                      onClick={() => setRewatches(Math.min(999, rewatches + 1))}
-                      disabled={rewatches >= 999}
-                    >
-                      <Plus size={15} />
-                    </button>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    onClick={() => void startRewatch()}
-                    disabled={busy || !tracking.data?.progress.watched}
-                  >
-                    <RotateCcw size={15} /> {t('editor.restart')}
-                  </Button>
-                </div>
-                <p className="field-hint">{t('editor.restartHint')}</p>
-              </div>
-            )}
           </div>
+          {isTv ? (
+            <ShowWatches
+              title={media.title}
+              events={tracking.data?.events ?? []}
+              rewatches={rewatches}
+              onRewatches={setRewatches}
+              onRestart={() => void startRewatch()}
+              canRestart={!!tracking.data?.progress.watched}
+              restarting={pendingRewatch}
+              busy={busy}
+            />
+          ) : (
+            <MovieWatches
+              title={media.title}
+              plan={watchPlan}
+              watchCount={filmViews}
+              events={tracking.data?.events ?? []}
+              place={place}
+              onPlace={setPlace}
+              onAdd={logWatch}
+              onDiscard={() => setPendingWatch(null)}
+              today={today}
+              busy={busy}
+            />
+          )}
           <CriteriaEditor
             type={media.type}
             value={criteria}
@@ -1180,14 +1148,18 @@ function ListEditor({
           <div className="editor-extras">
             <ListPicker selected={listIds} onChange={setListIds} />
             <div className="field">
-              <span className="field-label">{t('editor.privacy')}</span>
+              <span className="editor-label-info">
+                <span className="field-label">{t('editor.privacy')}</span>
+                <InfoTip label={t('editor.privacyInfo')}>
+                  <p>{t('privacy.entryHint')}</p>
+                </InfoTip>
+              </span>
               <VisibilityPicker
                 label={t('editor.privacy')}
                 value={visibleChoice}
                 onChange={setVisibility}
                 disabled={busy}
               />
-              <p className="field-hint">{t('privacy.entryHint')}</p>
             </div>
           </div>
           {entry.data?.status && <PlanSection entry={entry.data} type={media.type} />}

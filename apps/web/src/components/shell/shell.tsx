@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
-  BarChart3,
   CalendarDays,
   BookOpen,
   BookMarked,
@@ -19,7 +18,6 @@ import {
   Shield,
   ShieldCheck,
   Settings,
-  Sparkles,
   Lightbulb,
   Gift,
   PartyPopper,
@@ -143,7 +141,6 @@ function UserMenu() {
   const { t, error } = useI18n();
   const toast = useToast();
   const user = session.user!;
-  const yearOpen = useYearReviewWindow().data?.open === true;
   const moderator = session.roles.some((role) => role === 'admin' || role === 'moderator');
   const staff = session.roles.some((role) =>
     ['admin', 'moderator', 'developer', 'support', 'community_expert', 'editor'].includes(role),
@@ -192,11 +189,6 @@ function UserMenu() {
             <BookOpen size={16} /> {t('nav.diary')}
           </Link>
         </MenuItem>
-        <MenuItem asChild>
-          <Link href="/profile/stats">
-            <BarChart3 size={16} /> {t('nav.stats')}
-          </Link>
-        </MenuItem>
         <MenuSeparator />
         <MenuLabel className="menu-group-label">{t('menu.discover')}</MenuLabel>
         <MenuItem asChild>
@@ -219,13 +211,6 @@ function UserMenu() {
             <UsersRound size={16} /> {t('circle.nav')}
           </Link>
         </MenuItem>
-        {yearOpen && (
-          <MenuItem asChild>
-            <Link href="/year">
-              <Sparkles size={16} /> {t('year.nav')}
-            </Link>
-          </MenuItem>
-        )}
         <MenuSeparator />
         <MenuItem asChild>
           <Link href="/settings">

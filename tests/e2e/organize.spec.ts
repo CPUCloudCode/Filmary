@@ -168,6 +168,8 @@ test(
       // Browser: add a tag in the editor, filter by it in the sidebar.
       await me.page.goto('/library?status=PLANNING&sort=title');
       await me.page.getByRole('button', { name: /Fight Club bearbeiten/ }).click();
+      // Planning (tags, companions) starts collapsed in the editor.
+      await me.page.getByRole('button', { name: 'Planung', exact: true }).click();
       const input = me.page.getByRole('combobox', { name: 'Tag hinzufügen' });
       await input.fill('Filmabend');
       await input.press('Enter');

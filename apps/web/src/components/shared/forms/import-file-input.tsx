@@ -13,7 +13,7 @@ export function ImportFileInput({
   file: File | null;
   disabled: boolean;
   onChange: (file: File | null) => void;
-  hint: string;
+  hint?: string;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
@@ -71,7 +71,7 @@ export function ImportFileInput({
         type="file"
         accept=".zip,.csv,.xlsx,.json"
         aria-label={t('transfer.file')}
-        aria-describedby={id + '-hint'}
+        aria-describedby={hint ? id + '-hint' : undefined}
         tabIndex={-1}
         disabled={disabled}
         onChange={(event) => {
@@ -84,7 +84,7 @@ export function ImportFileInput({
         data-dragging={dragging && !disabled ? 'true' : undefined}
         role="group"
         aria-labelledby={id + '-label'}
-        aria-describedby={id + '-hint'}
+        aria-describedby={hint ? id + '-hint' : undefined}
         aria-disabled={disabled}
         onDragEnter={dragEnter}
         onDragOver={(event) => {
@@ -136,9 +136,11 @@ export function ImportFileInput({
           {t(file ? 'transfer.chooseAnother' : 'transfer.chooseFile')}
         </Button>
       </div>
-      <p id={id + '-hint'} className="muted small">
-        {hint}
-      </p>
+      {hint && (
+        <p id={id + '-hint'} className="muted small">
+          {hint}
+        </p>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}

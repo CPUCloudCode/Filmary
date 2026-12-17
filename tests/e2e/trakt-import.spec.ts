@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Browser } from './fixtures';
+import { test, expect, type APIRequestContext, type Browser, importReviewed } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -122,9 +122,10 @@ test(
     try {
       const page = me.page;
       await page.goto('/settings?section=data');
-      const sourcePicker = page.getByRole('button', { name: 'Datenquelle', exact: true });
-      await sourcePicker.click();
-      await page.getByRole('menuitemradio', { name: 'Trakt', exact: true }).click();
+      await page
+        .getByRole('group', { name: 'Datenquelle', exact: true })
+        .getByRole('radio', { name: 'Trakt', exact: true })
+        .check();
       await expect(page.getByText(/Trakt-Datenexport als ZIP/)).toBeVisible();
       const chooser = page.waitForEvent('filechooser');
       await page.getByRole('button', { name: 'Datei auswählen', exact: true }).click();
@@ -150,7 +151,7 @@ test(
       const show = await api.get('/api/catalog/resolve/TV/1396').then((r) => r.json());
       const movie = await api.get('/api/catalog/resolve/MOVIE/550').then((r) => r.json());
       expect(await api.get('/api/library/' + show.id).then((r) => r.json())).toBeNull();
-      await page.getByRole('button', { name: '2 Titel importieren', exact: true }).click();
+      await importReviewed(page, 2);
       await expect
         .poll(
           async () => {

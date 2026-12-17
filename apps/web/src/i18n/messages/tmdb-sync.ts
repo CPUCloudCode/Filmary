@@ -47,6 +47,15 @@ const de = {
   'tmdb.conflicts': 'Konflikttitel',
   'tmdb.removals': 'Entfernungen',
   'tmdb.reviews': 'Rezensionsentwürfe',
+  'tmdb.flowTitle': 'Was passiert',
+  'tmdb.flow.rating': 'Bewertungen',
+  'tmdb.flow.favorite': 'Favoriten',
+  'tmdb.flow.watchlist': 'Watchlist',
+  'tmdb.flowCounts': '{push} an TMDB · {pull} nach Filmary',
+  'tmdb.remoteFound':
+    'Auf TMDB gefunden: {ratings} Bewertungen, {favorites} Favoriten, {watchlist} auf der Watchlist.',
+  'tmdb.remoteEmpty':
+    'Dein TMDB-Konto ist für die gewählten Datenarten noch leer, darum kommt nichts nach Filmary. Mit „Vorschau anwenden“ überträgt Filmary deine Daten zu TMDB.',
   'tmdb.unchanged': '{count} Titel ohne Änderung',
   'tmdb.unchangedHint':
     'Unverändert bleiben Titel, die schon abgeglichen sind oder weder Bewertung noch Favorit oder Watchlist haben. Einen Gesehen-Status kann TMDB nicht speichern.',
@@ -147,6 +156,15 @@ const en: Messages = {
   'tmdb.conflicts': 'Conflicting titles',
   'tmdb.removals': 'Removals',
   'tmdb.reviews': 'Review drafts',
+  'tmdb.flowTitle': 'What happens',
+  'tmdb.flow.rating': 'Ratings',
+  'tmdb.flow.favorite': 'Favourites',
+  'tmdb.flow.watchlist': 'Watchlist',
+  'tmdb.flowCounts': '{push} to TMDB · {pull} into Filmary',
+  'tmdb.remoteFound':
+    'Found on TMDB: {ratings} ratings, {favorites} favourites, {watchlist} on the watchlist.',
+  'tmdb.remoteEmpty':
+    'Your TMDB account is still empty for the chosen data, so nothing comes into Filmary. “Apply preview” sends your data to TMDB.',
   'tmdb.unchanged': '{count} titles unchanged',
   'tmdb.unchangedHint':
     'Titles stay unchanged when they are already in sync or have no rating, favourite or watchlist entry. TMDB cannot store a watched status.',
@@ -246,6 +264,15 @@ const fr: Messages = {
   'tmdb.conflicts': 'Titres en conflit',
   'tmdb.removals': 'Retraits',
   'tmdb.reviews': 'Brouillons de critiques',
+  'tmdb.flowTitle': 'Ce qui se passe',
+  'tmdb.flow.rating': 'Notes',
+  'tmdb.flow.favorite': 'Favoris',
+  'tmdb.flow.watchlist': 'Watchlist',
+  'tmdb.flowCounts': '{push} vers TMDB · {pull} vers Filmary',
+  'tmdb.remoteFound':
+    'Trouvé sur TMDB : {ratings} notes, {favorites} favoris, {watchlist} dans la watchlist.',
+  'tmdb.remoteEmpty':
+    'Ton compte TMDB est encore vide pour les données choisies, rien n’arrive donc dans Filmary. « Appliquer l’aperçu » envoie tes données à TMDB.',
   'tmdb.unchanged': '{count} titres inchangés',
   'tmdb.unchangedHint':
     "Un titre reste inchangé s'il est déjà synchronisé ou n'a ni note, ni favori, ni liste de suivi. TMDB ne peut pas enregistrer un statut « vu ».",
@@ -345,6 +372,15 @@ const es: Messages = {
   'tmdb.conflicts': 'Títulos en conflicto',
   'tmdb.removals': 'Eliminaciones de valores',
   'tmdb.reviews': 'Borradores de reseñas',
+  'tmdb.flowTitle': 'Qué ocurre',
+  'tmdb.flow.rating': 'Valoraciones',
+  'tmdb.flow.favorite': 'Favoritos',
+  'tmdb.flow.watchlist': 'Watchlist',
+  'tmdb.flowCounts': '{push} a TMDB · {pull} a Filmary',
+  'tmdb.remoteFound':
+    'Encontrado en TMDB: {ratings} valoraciones, {favorites} favoritos, {watchlist} en la watchlist.',
+  'tmdb.remoteEmpty':
+    'Tu cuenta de TMDB aún está vacía para los datos elegidos, así que no llega nada a Filmary. «Aplicar vista previa» envía tus datos a TMDB.',
   'tmdb.unchanged': '{count} títulos sin cambios',
   'tmdb.unchangedHint':
     'Un título no cambia si ya está sincronizado o no tiene valoración, favorito ni lista de seguimiento. TMDB no puede guardar el estado de visto.',
@@ -443,6 +479,15 @@ const it: Messages = {
   'tmdb.conflicts': 'Titoli in conflitto',
   'tmdb.removals': 'Rimozioni',
   'tmdb.reviews': 'Bozze di recensioni',
+  'tmdb.flowTitle': 'Cosa succede',
+  'tmdb.flow.rating': 'Voti',
+  'tmdb.flow.favorite': 'Preferiti',
+  'tmdb.flow.watchlist': 'Watchlist',
+  'tmdb.flowCounts': '{push} verso TMDB · {pull} verso Filmary',
+  'tmdb.remoteFound':
+    'Trovato su TMDB: {ratings} voti, {favorites} preferiti, {watchlist} nella watchlist.',
+  'tmdb.remoteEmpty':
+    'Il tuo account TMDB è ancora vuoto per i dati scelti, quindi non arriva nulla in Filmary. «Applica anteprima» invia i tuoi dati a TMDB.',
   'tmdb.unchanged': '{count} titoli invariati',
   'tmdb.unchangedHint':
     'Un titolo resta invariato se è già sincronizzato o non ha voto, preferito né watchlist. TMDB non può salvare lo stato di visto.',

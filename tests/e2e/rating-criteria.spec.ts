@@ -142,7 +142,7 @@ test(
     await page.reload();
     await page.locator('.detail-actions .detail-primary').click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(editor.locator('.criteria-count')).toHaveText('2/6');
+    await expect(editor.locator('.criteria-count')).toHaveText('2/7');
     await editor.getByLabel('Atmosphäre', { exact: true }).fill('20');
     await page.keyboard.press('Escape');
     await expect(editor).toBeHidden();

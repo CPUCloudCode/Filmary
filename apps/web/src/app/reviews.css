@@ -207,8 +207,10 @@
   color: var(--text-3);
   padding: 6px 0;
 }
+/* Likes in the heart colour once there are any (also on the own, unlikeable review). */
+.review-like.has-likes,
 .review-like.is-liked {
-  color: var(--accent);
+  color: var(--fav);
 }
 .review-like:disabled {
   cursor: default;

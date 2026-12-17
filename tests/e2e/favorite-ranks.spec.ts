@@ -47,12 +47,20 @@ test(
       await page.reload();
       await expect(page.getByRole('switch', { name: 'Platzierungen zeigen' })).toBeChecked();
       // Arranging hides the places; the drag handles carry the position instead.
-      await page.getByRole('button', { name: 'Reihenfolge bearbeiten' }).click();
+      await page.getByRole('button', { name: 'Favoriten bearbeiten' }).click();
       await expect(page.locator('.card-rank')).toHaveCount(0);
+      // Edit mode also removes favourites directly; the library entry stays.
+      const first = catalog.items[0] as { id: string; title: string };
+      await page
+        .getByRole('button', { name: first.title + ' aus den Favoriten entfernen', exact: true })
+        .click();
+      await expect(page.locator('.sort-item')).toHaveCount(11);
+      const entry = await page.request.get('/api/library/' + first.id).then((r) => r.json());
+      expect(entry).toMatchObject({ status: 'COMPLETED', favorite: false });
       await page.getByRole('button', { name: 'Fertig' }).click();
       // Phones: the arrange button shrinks to its icon and sits beside the switch.
       await page.setViewportSize({ width: 393, height: 852 });
-      const arrange = page.getByRole('button', { name: 'Reihenfolge bearbeiten' });
+      const arrange = page.getByRole('button', { name: 'Favoriten bearbeiten' });
       const switchBox = (await page.locator('.fav-rank-toggle').boundingBox())!;
       const arrangeBox = (await arrange.boundingBox())!;
       expect(arrangeBox.x).toBeGreaterThanOrEqual(switchBox.x + switchBox.width);

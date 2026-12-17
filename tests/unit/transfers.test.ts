@@ -270,6 +270,43 @@ it('offers nearby-year titles when filtered search returns unrelated results wit
   expect(matchTitle).toHaveBeenCalledWith('MOVIE', 'Festival Film', null, 'en-US');
   expect(findUnique).not.toHaveBeenCalled();
 });
+it("searches in the importing user's language first and shows its names", async () => {
+  const names: Record<string, string> = { 'fr-FR': 'Le Film', 'de-DE': 'Der Film' };
+  const matchTitle = vi.fn(
+    async (_type: string, _title: string, _year: number | null, language?: string) => ({
+      results: [
+        {
+          id: 7,
+          title: names[language ?? 'de-DE'] ?? 'The Film',
+          original_title: 'The Film',
+          release_date: '2019-05-01',
+          overview: '',
+          poster_path: null,
+          backdrop_path: null,
+        },
+      ],
+      page: 1,
+      totalPages: 1,
+      totalResults: 1,
+    }),
+  );
+  const matcher = new ImportMatcher(
+    {} as unknown as PrismaClient,
+    {
+      get: vi.fn().mockResolvedValue(null),
+      set: vi.fn().mockResolvedValue('OK'),
+    } as unknown as Redis,
+    { matchTitle } as unknown as TmdbProvider,
+    'de-DE',
+    'DE',
+  ).forLanguage('fr-FR');
+  expect(matcher.languages).toEqual(['fr-FR', 'de-DE', 'en-US']);
+  const results = await matcher.searchAll('MOVIE', 'Der Film');
+  expect(matchTitle.mock.calls[0]).toEqual(['MOVIE', 'Der Film', null, 'fr-FR']);
+  expect(results).toHaveLength(1);
+  expect(results[0]!.title).toBe('Le Film');
+  expect(results[0]!.aliases).toContain('Der Film');
+});
 it('exports exact JSON values and neutralizes formulas in the spreadsheet view', () => {
   expect(csvCell(' =WEBSERVICE("bad")')).toContain("' =WEBSERVICE");
   const archive = unzipSync(

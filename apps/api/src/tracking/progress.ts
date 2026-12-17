@@ -13,15 +13,16 @@ export function dayDate(value: string | null | undefined) {
 /**
  * List status after progress changed (AniList-like automation). Watching anything puts a planned,
  * paused or dropped title back to watching; a new episode of a completed series that is not
- * finished (a new season of a running show) does too. A finished series completes, which counts
- * a rewatch; removing progress below the total reopens a completed series.
+ * finished (a new season of a running show) does too. Every aired regular episode seen completes
+ * the series (also a running one), which counts a rewatch; removing progress below the total
+ * reopens a completed series.
  */
 export function seriesStatus(
   current: TrackingStatus | null,
   change: {
     increased: boolean;
     backfill: boolean;
-    /** Everything seen and the series has ended. */
+    /** Every aired regular episode seen. */
     finished: boolean;
     watched: number;
     total: number | null;

@@ -1,7 +1,7 @@
 /** Trakt import/export and Filmary archive restore, in all five locales. */
 const de = {
   'transfer.episodeSummary': '{episodes} Folgen im Verlauf · {ratings} Staffel-/Folgenwertungen',
-  'transfer.filmaryArchive': 'Filmary-Archiv (Wiederherstellung)',
+  'transfer.filmaryArchive': 'Filmary-Archiv',
   'transfer.fileHintTrakt':
     'Lade den Trakt-Datenexport als ZIP hoch, ohne ihn zu entpacken, oder einzelne JSON-Dateien daraus. Übernommen werden Verlauf mit Episoden, Bewertungen (auch von Staffeln und Folgen), Watchlist, Favoriten, abgebrochene Serien und eigene Listen.',
   'transfer.fileHintFilmary':
@@ -16,7 +16,7 @@ type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
   'transfer.episodeSummary':
     '{episodes} episodes in the history · {ratings} season/episode ratings',
-  'transfer.filmaryArchive': 'Filmary archive (restore)',
+  'transfer.filmaryArchive': 'Filmary archive',
   'transfer.fileHintTrakt':
     'Upload the Trakt data export as a ZIP without extracting it, or individual JSON files from it. History with episodes, ratings (including seasons and episodes), watchlist, favourites, dropped shows and your own lists are imported.',
   'transfer.fileHintFilmary':
@@ -30,7 +30,7 @@ const en: Messages = {
 const fr: Messages = {
   'transfer.episodeSummary':
     '{episodes} épisodes dans l’historique · {ratings} notes de saisons/épisodes',
-  'transfer.filmaryArchive': 'Archive Filmary (restauration)',
+  'transfer.filmaryArchive': 'Archive Filmary',
   'transfer.fileHintTrakt':
     'Importez l’export de données Trakt en ZIP sans le décompresser, ou des fichiers JSON qu’il contient. Historique avec épisodes, notes (saisons et épisodes compris), liste à voir, favoris, séries abandonnées et listes personnelles sont repris.',
   'transfer.fileHintFilmary':
@@ -44,7 +44,7 @@ const fr: Messages = {
 const es: Messages = {
   'transfer.episodeSummary':
     '{episodes} episodios en el historial · {ratings} puntuaciones de temporadas/episodios',
-  'transfer.filmaryArchive': 'Archivo de Filmary (restaurar)',
+  'transfer.filmaryArchive': 'Archivo de Filmary',
   'transfer.fileHintTrakt':
     'Sube la exportación de datos de Trakt como ZIP sin descomprimirla, o archivos JSON sueltos. Se importan historial con episodios, puntuaciones (también de temporadas y episodios), pendientes, favoritos, series abandonadas y listas propias.',
   'transfer.fileHintFilmary':
@@ -58,7 +58,7 @@ const es: Messages = {
 const it: Messages = {
   'transfer.episodeSummary':
     '{episodes} episodi nella cronologia · {ratings} voti di stagioni/episodi',
-  'transfer.filmaryArchive': 'Archivio Filmary (ripristino)',
+  'transfer.filmaryArchive': 'Archivio Filmary',
   'transfer.fileHintTrakt':
     'Carica l’esportazione dati di Trakt come ZIP senza estrarla, oppure singoli file JSON. Vengono importati cronologia con episodi, voti (anche di stagioni ed episodi), lista da vedere, preferiti, serie abbandonate e liste personali.',
   'transfer.fileHintFilmary':

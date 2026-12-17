@@ -35,6 +35,7 @@ import {
   type WatchPrecision,
   rewatchCountInput,
   type AiringItem,
+  type EpisodeRef,
   type ContinueItem,
   type DiaryPage,
   type WatchEntry,
@@ -50,7 +51,13 @@ import { SpoilersModule, SpoilerService } from '../spoilers/spoilers.module.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { StreamingModule, StreamingService } from '../streaming/streaming.module.js';
 import {
+  NotificationsModule,
+  NotificationsService,
+} from '../notifications/notifications.module.js';
+import { companionIds, refSelect, toRef } from '../users/access.js';
+import {
   dayDate,
+  isoDay,
   localDay,
   notSnoozed,
   progressChanges,
@@ -62,7 +69,7 @@ import {
   withProgress,
 } from './progress.js';
 import { groupEvents } from './group.js';
-import { recordStatus } from '../activity/record.js';
+import { recordStatus, supersedeStatus } from '../activity/record.js';
 
 const episodeSelect = (language: string) =>
   ({
@@ -95,20 +102,68 @@ const eventSelect = (language: string) =>
  * Private viewing details of own diary entries. A grouped entry shows a place only when all its
  * viewings share it, and the newest non-empty note. Feeds never call this.
  */
-function withDetails<T extends WatchEntry>(
+type DetailRow = {
+  id: string;
+  place: string | null;
+  note: string;
+  viewingContext: string | null;
+  withFriends: string[];
+  withNames: string[];
+  joinedFromId: string | null;
+};
+const detailSelect = {
+  place: true,
+  note: true,
+  viewingContext: true,
+  withFriends: true,
+  withNames: true,
+  joinedFromId: true,
+} as const;
+/**
+ * Private viewing details of own diary entries. A grouped entry shows a place only when all its
+ * viewings share it, and the newest non-empty note and companions. Feeds never call this.
+ * Companions resolve to profiles; deleted accounts drop out.
+ */
+async function withDetails<T extends WatchEntry>(
+  db: PrismaClient,
   groups: T[],
-  rows: { id: string; place: string | null; note: string; viewingContext: string | null }[],
-): T[] {
+  rows: DetailRow[],
+): Promise<T[]> {
   const byId = new Map(rows.map((row) => [row.id, row]));
+  const sources = [...new Set(rows.flatMap((row) => (row.joinedFromId ? [row.joinedFromId] : [])))];
+  const owners = new Map(
+    (sources.length
+      ? await db.watchEvent.findMany({
+          where: { id: { in: sources } },
+          select: { id: true, userId: true },
+        })
+      : []
+    ).map((row) => [row.id, row.userId]),
+  );
+  const userIds = [...new Set([...rows.flatMap((row) => row.withFriends), ...owners.values()])];
+  const refs = new Map(
+    (userIds.length
+      ? await db.user.findMany({ where: { id: { in: userIds } }, select: refSelect })
+      : []
+    ).map((user) => [user.id, toRef(user)]),
+  );
   return groups.map((group) => {
     const own = group.ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
     const places = new Set(own.map((row) => row.place));
     const place = places.size === 1 ? ([...places][0] as WatchPlace | null) : null;
+    const with_ = own.find((row) => row.withFriends.length || row.withNames.length);
+    const source = own.find((row) => row.joinedFromId)?.joinedFromId;
+    const owner = source ? owners.get(source) : undefined;
     return {
       ...group,
       place,
       note: own.find((row) => row.note)?.note ?? '',
       viewingContext: byId.get(group.id)?.viewingContext ?? null,
+      companions: {
+        friends: (with_?.withFriends ?? []).flatMap((id) => refs.get(id) ?? []),
+        names: with_?.withNames ?? [],
+      },
+      joinedFrom: owner ? (refs.get(owner) ?? null) : null,
     };
   });
 }
@@ -120,7 +175,6 @@ function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   if (!parsed.success) throw new BadRequestException('Ungültige Angaben.');
   return parsed.data;
 }
-const endedStatuses = new Set(['Ended', 'Canceled', 'Released']);
 /** Idempotency prefix of catch-up viewings created by entering a rewatch count. */
 const ENTERED_REWATCH = 'rewatches:';
 /** Upper bound for catch-up viewings created by one rewatch change. */
@@ -132,6 +186,7 @@ export class TrackingService {
     @Inject(CatalogService) private readonly catalog: CatalogService,
     @Inject(StreamingService) private readonly streaming: StreamingService,
     @Inject(SpoilerService) private readonly spoilers: SpoilerService,
+    @Inject(NotificationsService) private readonly notifications: NotificationsService,
   ) {}
   private async media(mediaId: string) {
     validId(mediaId);
@@ -199,20 +254,15 @@ export class TrackingService {
   }
   /** Keeps the library entry consistent with recorded progress (AniList-like automation). */
   private async syncSeries(userId: string, mediaId: string, increased: boolean, backfill = false) {
-    const [entry, progress, media, timezone] = await Promise.all([
+    const [entry, progress, timezone] = await Promise.all([
       this.db.userMediaEntry.findUnique({ where: { userId_mediaId: { userId, mediaId } } }),
       progressFor(this.db, userId, mediaId),
-      this.db.media.findUniqueOrThrow({
-        where: { id: mediaId },
-        select: { productionStatus: true },
-      }),
       userTimezone(this.db, userId),
     ]);
     const today = dayDate(localDay(timezone))!;
-    const finished =
-      !!progress.total &&
-      progress.watched >= progress.total &&
-      endedStatuses.has(media.productionStatus ?? '');
+    // Every aired regular episode seen completes the series, also a running one ("caught up").
+    // A new episode reopens it (filmary_reopen_caught_up_series, run by the worker).
+    const finished = !!progress.total && progress.watched >= progress.total;
     if (!entry) {
       if (!increased || progress.watched === 0) return;
       await this.db.userMediaEntry.create({
@@ -606,19 +656,50 @@ export class TrackingService {
     if (day > today) throw new BadRequestException('Das Datum liegt in der Zukunft.');
     const watchedAt =
       day === today && precision === 'DAY' ? new Date() : new Date(day + 'T12:00:00.000Z');
-    // An inexact viewing does not invent an exact completion day.
-    const date = precision === 'DAY' ? dayDate(day)! : null;
-    await this.db.$transaction(async (tx) => {
+    await this.recordMovieWatch(userId, media, {
+      watchedAt,
+      day,
+      precision,
+      idempotencyKey: input.idempotencyKey,
+      place: input.place,
+    });
+    return this.state(userId, mediaId);
+  }
+  /**
+   * Stores one film viewing (idempotent by key) and moves the entry to "completed"; an exact day
+   * also fills an empty completion date. Shared by logging and taking over a friend's viewing.
+   */
+  private async recordMovieWatch(
+    userId: string,
+    media: { id: string; runtimeMinutes: number | null },
+    watch: {
+      watchedAt: Date;
+      day: string;
+      precision: WatchPrecision;
+      idempotencyKey: string;
+      place?: WatchPlace | null;
+      backfill?: boolean;
+      withFriends?: string[];
+      joinedFromId?: string;
+    },
+  ) {
+    const mediaId = media.id;
+    // An inexact or unknown date does not invent an exact completion day.
+    const date = watch.precision === 'DAY' && !watch.backfill ? dayDate(watch.day)! : null;
+    const completed = await this.db.$transaction(async (tx) => {
       await tx.watchEvent.upsert({
-        where: { userId_idempotencyKey: { userId, idempotencyKey: input.idempotencyKey } },
+        where: { userId_idempotencyKey: { userId, idempotencyKey: watch.idempotencyKey } },
         create: {
           userId,
           mediaId,
-          watchedAt,
+          watchedAt: watch.watchedAt,
           runtimeMinutes: media.runtimeMinutes ?? 0,
-          idempotencyKey: input.idempotencyKey,
-          place: input.place,
-          datePrecision: precision,
+          idempotencyKey: watch.idempotencyKey,
+          place: watch.place ?? null,
+          datePrecision: watch.precision,
+          backfill: watch.backfill ?? false,
+          withFriends: watch.withFriends ?? [],
+          joinedFromId: watch.joinedFromId ?? null,
         },
         update: {},
       });
@@ -629,7 +710,7 @@ export class TrackingService {
         await tx.userMediaEntry.create({
           data: { userId, mediaId, status: 'COMPLETED', completedAt: date },
         });
-        return;
+        return true;
       }
       const data: { status?: TrackingStatus; completedAt?: Date } = {};
       if (entry.status !== 'COMPLETED') data.status = 'COMPLETED';
@@ -637,8 +718,54 @@ export class TrackingService {
         data.completedAt = date;
       if (Object.keys(data).length)
         await tx.userMediaEntry.update({ where: { id: entry.id }, data });
+      return !!data.status;
     });
-    return this.state(userId, mediaId);
+    if (completed) await supersedeStatus(this.db, userId, mediaId);
+  }
+  /**
+   * Takes over a friend's film viewing the person was noted on: the same date in the own diary,
+   * noted "with" that friend. Needs the tag to still exist and the friendship to be intact;
+   * taking it over twice keeps one viewing.
+   */
+  async joinWatch(userId: string, sourceId: string) {
+    validId(sourceId);
+    const source = await this.db.watchEvent.findUnique({
+      where: { id: sourceId },
+      select: {
+        id: true,
+        userId: true,
+        mediaId: true,
+        episodeId: true,
+        watchedAt: true,
+        datePrecision: true,
+        backfill: true,
+        withFriends: true,
+        user: { select: { username: true } },
+      },
+    });
+    if (!source || source.userId === userId || !source.withFriends.includes(userId))
+      throw new NotFoundException('Sichtung nicht gefunden.');
+    if (source.episodeId)
+      throw new BadRequestException('Episoden trägst du über deinen eigenen Fortschritt ein.');
+    const friends = await companionIds(this.db, userId, [source.user.username]);
+    if (!friends) throw new NotFoundException('Sichtung nicht gefunden.');
+    const media = await this.media(source.mediaId);
+    const timezone = await userTimezone(this.db, userId);
+    await this.recordMovieWatch(userId, media, {
+      watchedAt: source.watchedAt,
+      day: localDay(timezone, source.watchedAt),
+      precision: source.datePrecision as WatchPrecision,
+      backfill: source.backfill,
+      // One viewing per source, whichever device or retry takes it over.
+      idempotencyKey: 'join:' + source.id,
+      withFriends: [source.userId],
+      joinedFromId: source.id,
+    });
+    await this.db.notification.updateMany({
+      where: { userId, type: 'WATCH_TAG', watchEventId: source.id, readAt: null },
+      data: { readAt: new Date() },
+    });
+    return this.state(userId, source.mediaId);
   }
   /**
    * A film set back to "planned" is not seen yet: removes all its viewings (diary, watch time)
@@ -678,6 +805,20 @@ export class TrackingService {
         datePrecision: input.date.precision,
       };
     }
+    let companions: { withFriends: string[]; withNames: string[] } | undefined;
+    if (input.companions) {
+      const friends = await companionIds(this.db, userId, input.companions.friends);
+      if (!friends)
+        throw new BadRequestException('Nur Freundinnen und Freunde lassen sich auswählen.');
+      companions = { withFriends: friends, withNames: input.companions.names };
+    }
+    const before = companions
+      ? await this.db.watchEvent.findMany({
+          where: { userId, id: { in: input.ids } },
+          orderBy: [{ watchedAt: 'desc' }, { id: 'asc' }],
+          select: { id: true, mediaId: true, withFriends: true },
+        })
+      : [];
     const { count } = await this.db.watchEvent.updateMany({
       where: { userId, id: { in: input.ids } },
       data: {
@@ -685,9 +826,21 @@ export class TrackingService {
         note: input.note,
         ...(input.viewingContext !== undefined ? { viewingContext: input.viewingContext } : {}),
         ...dated,
+        ...companions,
       },
     });
     if (count === 0) throw new NotFoundException('Sichtung nicht gefunden.');
+    const head = before[0];
+    if (!companions || !head) return;
+    // Only friends noted anew hear about it; those taken off lose an unread notice.
+    const previous = new Set(before.flatMap((row) => row.withFriends));
+    const next = new Set(companions.withFriends);
+    for (const friend of next)
+      if (!previous.has(friend))
+        await this.notifications.watchTagNotice(friend, userId, head.id, head.mediaId);
+    for (const friend of previous)
+      if (!next.has(friend))
+        for (const row of before) await this.notifications.dropWatchTag(friend, row.id);
   }
   async removeWatches(userId: string, body: unknown) {
     const { ids } = parse(removeWatchesInput, body);
@@ -736,7 +889,7 @@ export class TrackingService {
         where: { userId, mediaId },
         orderBy: [{ watchedAt: 'desc' }, { id: 'asc' }],
         take: 400,
-        select: { ...eventSelect(language), place: true, note: true, viewingContext: true },
+        select: { ...eventSelect(language), ...detailSelect },
       }),
       this.db.watchEvent.count({ where: { userId, mediaId } }),
       userTimezone(this.db, userId),
@@ -759,7 +912,7 @@ export class TrackingService {
           : { watched: watchCount > 0 ? 1 : 0, total: 1 },
       seasons: media.type === 'TV' ? await seasonBreakdown(this.db, mediaId) : [],
       watchCount,
-      events: withDetails(groupEvents(events, timezone).slice(0, 30), events),
+      events: await withDetails(this.db, groupEvents(events, timezone).slice(0, 30), events),
       nextEpisode:
         media.type === 'TV' ? await this.findNext(userId, mediaId, false, language) : null,
       episodeRatings: Object.fromEntries(ratings),
@@ -795,9 +948,7 @@ export class TrackingService {
         skip: (input.data.page - 1) * size,
         select: {
           ...eventSelect(language),
-          place: true,
-          note: true,
-          viewingContext: true,
+          ...detailSelect,
           media: { include: mediaInclude(language) },
         },
       }),
@@ -808,7 +959,7 @@ export class TrackingService {
     const mediaById = new Map<string, MediaRecord>(
       events.map((event) => [event.mediaId, event.media]),
     );
-    const groups = withDetails(groupEvents(events, timezone), events);
+    const groups = await withDetails(this.db, groupEvents(events, timezone), events);
     return {
       items: groups.map((group) => {
         const mediaId = events.find((event) => event.id === group.id)!.mediaId;
@@ -827,7 +978,8 @@ export class TrackingService {
     const entries = await this.db.userMediaEntry.findMany({
       where: {
         userId,
-        status: { in: ['WATCHING', 'REWATCHING', 'PLANNING', 'ON_HOLD'] },
+        // Completed running series are caught up, but their next episode still matters.
+        status: { in: ['WATCHING', 'REWATCHING', 'PLANNING', 'ON_HOLD', 'COMPLETED'] },
         media: {
           type: 'TV',
           OR: [
@@ -845,22 +997,70 @@ export class TrackingService {
       userTimezone(this.db, userId),
     ]);
     const today = localDay(timezone);
-    const items: AiringItem[] = [];
+    const candidates: { row: (typeof rows)[number]; next: EpisodeRef | null }[] = [];
     for (let index = 0; index < rows.length; index += 4) {
       const chunk = rows.slice(index, index + 4);
       const details = await Promise.all(
         chunk.map((row) => this.catalog.detail(row.mediaId, language).catch(() => null)),
       );
-      chunk.forEach((row, position) => {
-        const next = details[position]?.nextEpisode;
-        if (next?.airDate && next.airDate >= today)
+      chunk.forEach((row, position) =>
+        candidates.push({ row, next: details[position]?.nextEpisode ?? null }),
+      );
+    }
+    // TMDB names the next episode to air, also when it is already seen (two episodes on one
+    // day). The imported episodes know every date: the first unseen one from today on wins,
+    // TMDB's answer only covers seasons without imported episodes.
+    const shielded = await this.spoilers.shieldedSeries(
+      userId,
+      candidates.map(({ row }) => row.mediaId),
+    );
+    const items: AiringItem[] = [];
+    await Promise.all(
+      candidates.map(async ({ row, next }) => {
+        const own = await this.db.episode.findFirst({
+          where: {
+            mediaId: row.mediaId,
+            season: { number: { gt: 0 } },
+            airDate: { gte: dayDate(today)! },
+            progress: { none: { userId } },
+          },
+          orderBy: [{ season: { number: 'asc' } }, { number: 'asc' }],
+          select: { ...episodeSelect(language), airDate: true },
+        });
+        const episode: EpisodeRef | null = own
+          ? {
+              season: own.season.number,
+              number: own.number,
+              title: shielded.has(row.mediaId) ? '' : own.translations[0]?.title || own.title,
+              airDate: isoDay(own.airDate),
+            }
+          : next?.airDate && next.airDate >= today
+            ? next
+            : null;
+        if (episode)
           items.push({
             media: row.media,
-            episode: next,
+            episode,
             progress: row.progress ?? { watched: 0, total: null },
           });
-      });
-    }
+      }),
+    );
+    // The own next aired episode: "+1" works while one is out, then stops.
+    await Promise.all(
+      items.map(async (item) => {
+        [item.nextUp, item.behind] = await Promise.all([
+          this.findNext(userId, item.media.id, false, language),
+          this.db.episode.count({
+            where: {
+              mediaId: item.media.id,
+              season: { number: { gt: 0 } },
+              airDate: { lte: dayDate(today)! },
+              progress: { none: { userId } },
+            },
+          }),
+        ]);
+      }),
+    );
     return items.sort((a, b) => a.episode.airDate!.localeCompare(b.episode.airDate!));
   }
   /** Titles in progress of one type, with the own subscriptions that include them. */
@@ -957,6 +1157,14 @@ class TrackingController {
     const session = await this.auth.require(req);
     await this.tracking.setWatchDetails(session.userId, body);
   }
+  /** Takes over a friend's film viewing the person was noted on into the own diary. */
+  @Post('watches/:id/join') @HttpCode(200) async joinWatch(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    const session = await this.auth.require(req);
+    return this.tracking.joinWatch(session.userId, id);
+  }
   @Post('watches/remove') @HttpCode(204) async removeWatches(
     @Req() req: Request,
     @Body() body: unknown,
@@ -1048,7 +1256,7 @@ class TrackingController {
   }
 }
 @Module({
-  imports: [AuthModule, CatalogModule, StreamingModule, SpoilersModule],
+  imports: [AuthModule, CatalogModule, StreamingModule, SpoilersModule, NotificationsModule],
   controllers: [TrackingController],
   providers: [TrackingService],
   exports: [TrackingService],

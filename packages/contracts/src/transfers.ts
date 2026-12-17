@@ -43,8 +43,17 @@ export const exportOptions = z
   });
 export type ExportOptions = z.output<typeof exportOptions>;
 
-/** Import sources: Letterboxd ZIP/CSV, own spreadsheets, Trakt JSON exports, Filmary archives. */
-export const transferSources = ['letterboxd', 'spreadsheet', 'trakt', 'filmary'] as const;
+/**
+ * Import sources: Letterboxd ZIP/CSV, own spreadsheets, Trakt JSON exports, Filmary archives and
+ * the Netflix viewing history (CSV with title and date).
+ */
+export const transferSources = [
+  'letterboxd',
+  'netflix',
+  'spreadsheet',
+  'trakt',
+  'filmary',
+] as const;
 export type TransferSource = (typeof transferSources)[number];
 export const transferMergePolicy = z.enum(['KEEP', 'OVERWRITE']);
 export const transferOptions = z
@@ -59,6 +68,11 @@ export const transferOptions = z
      * confirmation, unresolved ones are skipped. Undo stays available. Uploads cannot set it.
      */
     autoConfirm: z.boolean().optional(),
+    /**
+     * Set only by the server: the TMDB language of the account's interface when the import was
+     * created. Titles are searched in it first, so suggestions appear in the user's language.
+     */
+    language: z.enum(['de-DE', 'en-US', 'fr-FR', 'es-ES', 'it-IT']).optional(),
     /** Source column -> canonical field. Unknown columns are retained in the source file. */
     columns: z
       .record(
@@ -101,6 +115,8 @@ export interface ImportCandidate {
   tmdbId: string;
   title: string;
   year: number | null;
+  /** Only when it differs from the row: a show suggested for a Netflix "Title: Subtitle". */
+  type?: 'MOVIE' | 'TV';
 }
 export interface ImportWatch {
   /** Calendar day (YYYY-MM-DD) of the viewing; null for an undated catch-up viewing. */
@@ -115,6 +131,20 @@ export interface ImportWatch {
 export interface ImportEpisodeWatch extends ImportWatch {
   season: number;
   number: number;
+}
+/**
+ * Netflix: an episode known only by its title ("Show: Season 2: Title") or by "Episode 8".
+ * It is resolved against the TMDB episodes of the matched series before the preview.
+ */
+export interface ImportEpisodeTitle {
+  /** Season named by the source; null for miniseries or when none is given. */
+  season: number | null;
+  /** "Episode 8" without a title. */
+  number?: number;
+  title: string | null;
+  date: string;
+  /** The source line, shown when the episode cannot be found. */
+  line: string;
 }
 export interface ImportEpisodeRating {
   season: number;
@@ -145,6 +175,26 @@ export interface ImportPayload {
   seasonRatings?: { season: number; rating: number }[];
   lists: string[];
   listMetadata?: Record<string, { description: string; position: number | null }>;
+  /** Netflix: episodes by title, resolved into `episodes` while matching. */
+  episodeTitles?: ImportEpisodeTitle[];
+  /** Netflix: "Title: Subtitle" seen once may also be an episode of the series "Title". */
+  alternative?: { title: string; episodeTitles: ImportEpisodeTitle[] };
+  /**
+   * Without a year: the title must have been released by this day (the first viewing), which
+   * rules out remakes and later namesakes when matching.
+   */
+  seenBy?: string;
+  /** Viewings already in the diary (the film within a few days, a watched episode) are left out. */
+  skipLogged?: boolean;
+  /** Set while matching: viewings left out because they are already logged. */
+  alreadyLogged?: number;
+  /** Set while matching: source lines whose episode TMDB does not know. */
+  unmatchedEpisodes?: string[];
+  /**
+   * Set while matching when the name alone was not enough: the only plausible title
+   * (`single`) or the only suggestion streaming on Netflix (`netflix`). Worth a quick look.
+   */
+  autoPicked?: 'single' | 'netflix';
 }
 /** Archive areas restored beyond the film/TV library, selectable when confirming. */
 export const archiveAreas = ['settings', 'books', 'social', 'planning'] as const;
@@ -177,6 +227,8 @@ export interface DataTransfer {
   filename: string;
   visibility: TransferOptions['visibility'];
   mergePolicy: TransferOptions['mergePolicy'];
+  /** Import source; null for exports. */
+  source: TransferOptions['source'] | null;
   summary: TransferSummary;
   error: string | null;
   createdAt: string;

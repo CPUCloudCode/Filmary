@@ -171,6 +171,10 @@ test(
       await me.page.locator('.lib-table .icon-button').first().click();
       const section = me.page.locator('.plan-section');
       await expect(section).toBeVisible();
+      // Planning always starts folded; the toggle opens it.
+      const toggle = section.getByRole('button', { name: /^Planung/ });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
       await section.scrollIntoViewIfNeeded();
       await me.page.screenshot({ path: 'test-results/plan-editor.png' });
       // Phones: the four priorities form an even 2 × 2 grid.
@@ -253,7 +257,7 @@ test(
         'Wartet aufs Staffelende',
       );
       await me.page.locator('.lib-table .icon-button').first().click();
-      // Planning starts folded for titles in progress.
+      // Planning starts folded.
       const planning = me.page.getByRole('button', { name: /^Planung/ });
       await expect(planning).toHaveAttribute('aria-expanded', 'false');
       await planning.click();

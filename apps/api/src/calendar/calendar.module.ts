@@ -41,6 +41,7 @@ import {
   seasonKeyFor,
   seasonKeyPattern,
   calendarSeasons,
+  runningSeriesWhere,
   type CalendarReleases,
   type CalendarSeasonPage,
   type CalendarShowEpisode,
@@ -62,6 +63,13 @@ import { PartiesModule, PartiesService } from '../parties/parties.module.js';
 import { buildCalendar, icalLabels, type IcalEvent } from './ical.js';
 
 const TRACKING = ['WATCHING', 'REWATCHING', 'PLANNING', 'ON_HOLD'] as const;
+/** Tracked titles, plus completed running series: caught up, but new episodes still come. */
+const tracking = {
+  OR: [
+    { status: { in: [...TRACKING] } },
+    { status: 'COMPLETED' as const, media: runningSeriesWhere },
+  ],
+};
 const SEASON_PAGE = 24;
 const DAY = 86_400_000;
 /** iCal window and size: recent episodes stay visible for a while, then drop out. */
@@ -176,7 +184,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
     const timezone = await userTimezone(this.db, userId);
     const today = localDay(timezone);
     const tracked = await this.db.userMediaEntry.findMany({
-      where: { userId, status: { in: [...TRACKING] } },
+      where: { userId, ...tracking },
       select: {
         mediaId: true,
         media: { select: { type: true, calendarCheckedAt: true, releaseDate: true } },
@@ -310,7 +318,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
     const to = new Date(addDays(range.to, 1) + 'T23:59:59Z');
     const inRange = (day: string) => day >= range.from && day <= range.to;
     const tracked = await this.db.userMediaEntry.findMany({
-      where: { userId, status: { in: [...TRACKING] } },
+      where: { userId, ...tracking },
       select: { mediaId: true, media: { select: { type: true } } },
     });
     const showIds = tracked.filter((e) => e.media.type === 'TV').map((e) => e.mediaId);
@@ -786,7 +794,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
     const text = icalLabels(locale);
     const today = localDay(feed.user.timezone);
     const tracked = await this.db.userMediaEntry.findMany({
-      where: { userId, status: { in: [...TRACKING] } },
+      where: { userId, ...tracking },
       select: { mediaId: true, media: { select: { type: true, calendarCheckedAt: true } } },
     });
     const showIds = tracked.filter((e) => e.media.type === 'TV').map((e) => e.mediaId);

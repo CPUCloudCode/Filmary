@@ -21,6 +21,7 @@ import { useScore } from '../../lib/score';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { Avatar } from '../shared/media/media';
+import { VisibilityBadge } from '../shared/media/visibility-badge';
 import { VisibilityPicker } from '../shared/forms/fields';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
@@ -50,13 +51,6 @@ function Spoiler({ spoiler, children }: { spoiler: boolean; children: React.Reac
       {(!spoiler || revealed) && children}
     </div>
   );
-}
-function visibilityKey(value: Visibility): MessageKey {
-  return value === 'PRIVATE'
-    ? 'common.private'
-    : value === 'FOLLOWERS'
-      ? 'settings.visFollowers'
-      : 'settings.visPublic';
 }
 export function BookReviewCard({
   review,
@@ -104,7 +98,7 @@ export function BookReviewCard({
         {book && <Link href={bookHref(book)}>{book.title}</Link>}
         {!review.published && <span className="chip">{t('review.draft')}</span>}
         {review.hidden && <span className="chip">{t('review.hidden')}</span>}
-        {own && <span className="private-tag">{t(visibilityKey(review.visibility))}</span>}
+        {own && <VisibilityBadge value={review.visibility} />}
       </div>
       <Spoiler spoiler={review.spoiler}>
         <h3>

@@ -320,7 +320,7 @@ test(
         .filter((item) => item.kind === 'CHARACTER')
         .map((item) => item.externalId);
     const [first, second] = await order();
-    await me.page.getByRole('button', { name: 'Reihenfolge bearbeiten' }).click();
+    await me.page.getByRole('button', { name: 'Favoriten bearbeiten' }).click();
     const name = (await section.locator('.sort-entity strong').first().textContent())!;
     await me.page.getByRole('button', { name: name + ' verschieben' }).focus();
     await me.page.keyboard.press('End');
@@ -329,7 +329,7 @@ test(
     await section.screenshot({ path: 'test-results/favorite-characters.png' });
 
     await me.page.goto('/u/' + session.user.username);
-    await expect(me.page.locator('#fav-characters-title')).toBeVisible();
+    await expect(me.page.locator('#fav-posters-characters')).toBeVisible();
 
     // Removing the role keeps the actor.
     expect((await api.delete(tyler, { headers: me.headers })).status()).toBe(204);

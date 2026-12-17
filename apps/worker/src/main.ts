@@ -382,6 +382,19 @@ function runSupportMaintenance() {
 runSupportMaintenance();
 const supportMaintenanceTimer = setInterval(runSupportMaintenance, 60 * 60_000);
 supportMaintenanceTimer.unref();
+/** Caught-up running series that got a new episode go back to "watching" (hourly, cheap). */
+async function reopenCaughtUpSeries() {
+  try {
+    const [row] = await db.$queryRaw<{ count: number }[]>`
+      SELECT filmary_reopen_caught_up_series() AS count`;
+    if (row?.count) log.info({ series: row.count }, 'Reopened caught-up series with new episodes');
+  } catch {
+    log.warn('Reopening caught-up series unavailable');
+  }
+}
+void reopenCaughtUpSeries();
+const reopenTimer = setInterval(() => void reopenCaughtUpSeries(), 60 * 60_000);
+reopenTimer.unref();
 async function dailyDigests() {
   const rows = await db.$queryRaw<
     { email: string; locale: string; episodes: number; series: number; mediaIds: string[] }[]
@@ -558,6 +571,7 @@ async function shutdown() {
   clearInterval(timer);
   clearInterval(mailMaintenanceTimer);
   clearInterval(supportMaintenanceTimer);
+  clearInterval(reopenTimer);
   clearInterval(replyTimer);
   await replyDelivery;
   await supportMaintenance;

@@ -134,9 +134,13 @@ export function WatchTonight() {
             )}
           </p>
         </div>
-        <div className="watch-budget">
-          <label htmlFor="tonight-minutes">{t('watch.budget')}</label>
-          <Select id="tonight-minutes" value={minutes} onValueChange={setMinutes}>
+        <div className="watch-budget" role="group" aria-label={t('watch.filters')}>
+          <Select
+            id="tonight-minutes"
+            label={t('watch.budget')}
+            value={minutes}
+            onValueChange={setMinutes}
+          >
             {[20, 30, 45, 60, 90, 120, 180, 240, 300, 360].map((n) => (
               <option key={n} value={n}>
                 {t('watch.minutes', { count: n })}

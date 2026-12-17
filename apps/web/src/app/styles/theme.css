@@ -35,6 +35,10 @@
   --st-dropped: #c65a9e;
   /* Favourites (hearts) and library presence; distinct from the status palette. */
   --fav: #f2557a;
+  /* Visibility: public, friends, private (badges and the visibility switch). */
+  --vis-public: #5fcf8f;
+  --vis-friends: #6aa8ff;
+  --vis-private: #f07a72;
   --lib: #f0943c;
   --score-high: #5fcf8f;
   --score-mid: #e2b34e;
@@ -82,6 +86,9 @@
   --st-paused: #c25a22;
   --st-dropped: #b04a8a;
   --fav: #d42f5c;
+  --vis-public: #1f8a52;
+  --vis-friends: #2563eb;
+  --vis-private: #c53b32;
   --lib: #c4650f;
   --score-high: #1f8a52;
   --score-mid: #9a6b0c;
@@ -274,6 +281,9 @@ kbd {
 }
 .text-button:hover {
   text-decoration: underline;
+}
+.text-button.is-danger {
+  color: var(--danger);
 }
 .button-row {
   display: flex;

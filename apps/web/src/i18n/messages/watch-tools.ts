@@ -1,4 +1,17 @@
 const de = {
+  'route.info': 'Was sind Sichtungsrouten?',
+  'route.infoWhat':
+    'Eine Sichtungsroute ist eine kuratierte Reihenfolge über Filme, Staffeln und einzelne Folgen hinweg, etwa die chronologische Reihenfolge eines Franchise.',
+  'route.infoProgress':
+    'Den Fortschritt berechnet Filmary aus deinen Sichtungen und gesehenen Folgen. Abhaken musst du nichts: Trag einfach wie gewohnt ein, was du gesehen hast.',
+  'route.infoOptional': 'Optionale Schritte ergänzen die Route, zählen aber nicht zur Hauptroute.',
+  'route.steps': '{count} Schritt|{count} Schritte',
+  'route.optionalCount': '{count} optional|{count} optional',
+  'route.startWith': 'Start: {title}',
+  'route.continueWith': 'Weiter mit {title}',
+  'route.done': 'Hauptroute geschafft',
+  'route.next': 'Als Nächstes',
+  'route.stepDone': 'Gesehen',
   'route.title': 'Sichtungsrouten',
   'route.description':
     'Schau in kuratierter Reihenfolge. Dein Fortschritt ergibt sich aus deinen Sichtungen.',
@@ -38,6 +51,7 @@ const de = {
     'Die Auswahl berücksichtigt bekannte Laufzeiten und eine begrenzte Zahl passender Titel.',
   'watch.tonight': 'Heute schauen',
   'watch.intro': 'Bis zu drei Vorschläge aus deiner Bibliothek, die in deinen Abend passen.',
+  'watch.filters': 'Vorschläge filtern',
   'watch.budget': 'Wie viel Zeit hast du?',
   'watch.minutes': '{count} Minuten',
   'watch.continue': 'Deine Serie fortsetzen',
@@ -90,6 +104,19 @@ const de = {
 } as const;
 type Keys = keyof typeof de;
 const en: Record<Keys, string> = {
+  'route.info': 'What are viewing routes?',
+  'route.infoWhat':
+    'A viewing route is a curated order across films, seasons and single episodes, such as the chronological order of a franchise.',
+  'route.infoProgress':
+    'Filmary calculates your progress from your viewings and watched episodes. There is nothing to tick off: just log what you watched as usual.',
+  'route.infoOptional': 'Optional steps add to the route but do not count towards the main route.',
+  'route.steps': '{count} step|{count} steps',
+  'route.optionalCount': '{count} optional|{count} optional',
+  'route.startWith': 'Start: {title}',
+  'route.continueWith': 'Up next: {title}',
+  'route.done': 'Main route complete',
+  'route.next': 'Up next',
+  'route.stepDone': 'Watched',
   'route.title': 'Viewing routes',
   'route.description': 'Follow a curated order. Your progress comes from your viewings.',
   'route.version': 'Version {number}',
@@ -126,6 +153,7 @@ const en: Record<Keys, string> = {
   'watch.modeIncomplete': 'Picks depend on known runtimes and a limited pool of matching titles.',
   'watch.tonight': 'Watch tonight',
   'watch.intro': 'Up to three picks from your library that fit your evening.',
+  'watch.filters': 'Filter suggestions',
   'watch.budget': 'How much time do you have?',
   'watch.minutes': '{count} minutes',
   'watch.continue': 'Continue your show',
@@ -176,6 +204,20 @@ const en: Record<Keys, string> = {
   'watch.blindHidden': 'Blind rating is on. Community scores appear after your own rating.',
 };
 const fr: Record<Keys, string> = {
+  'route.info': 'Que sont les parcours de visionnage ?',
+  'route.infoWhat':
+    'Un parcours de visionnage est un ordre choisi entre films, saisons et épisodes, par exemple l’ordre chronologique d’une franchise.',
+  'route.infoProgress':
+    'Filmary calcule votre progression à partir de vos visionnages et des épisodes vus. Rien à cocher : notez simplement ce que vous avez vu.',
+  'route.infoOptional':
+    'Les étapes facultatives complètent le parcours sans compter pour le parcours principal.',
+  'route.steps': '{count} étape|{count} étapes',
+  'route.optionalCount': '{count} facultative|{count} facultatives',
+  'route.startWith': 'Début : {title}',
+  'route.continueWith': 'Ensuite : {title}',
+  'route.done': 'Parcours principal terminé',
+  'route.next': 'Ensuite',
+  'route.stepDone': 'Vu',
   'route.title': 'Parcours de visionnage',
   'route.description':
     'Suis un ordre choisi. Ta progression est calculée à partir de tes visionnages.',
@@ -213,6 +255,7 @@ const fr: Record<Keys, string> = {
   'watch.modeIncomplete': 'La sélection dépend des durées connues et d’un nombre limité de titres.',
   'watch.tonight': 'À regarder ce soir',
   'watch.intro': 'Trois suggestions de votre bibliothèque adaptées à votre soirée.',
+  'watch.filters': 'Filtrer les suggestions',
   'watch.budget': 'Combien de temps avez-vous ?',
   'watch.minutes': '{count} minutes',
   'watch.continue': 'Continuer votre série',
@@ -264,6 +307,20 @@ const fr: Record<Keys, string> = {
     'Notation à l’aveugle active. Les notes communautaires apparaissent après votre propre note.',
 };
 const es: Record<Keys, string> = {
+  'route.info': '¿Qué son las rutas de visionado?',
+  'route.infoWhat':
+    'Una ruta de visionado es un orden seleccionado entre películas, temporadas y episodios sueltos, como el orden cronológico de una franquicia.',
+  'route.infoProgress':
+    'Filmary calcula tu progreso a partir de tus visionados y episodios vistos. No hay nada que marcar: registra lo que has visto como siempre.',
+  'route.infoOptional':
+    'Los pasos opcionales completan la ruta, pero no cuentan para la ruta principal.',
+  'route.steps': '{count} paso|{count} pasos',
+  'route.optionalCount': '{count} opcional|{count} opcionales',
+  'route.startWith': 'Empieza con {title}',
+  'route.continueWith': 'Sigue con {title}',
+  'route.done': 'Ruta principal completada',
+  'route.next': 'Siguiente',
+  'route.stepDone': 'Visto',
   'route.title': 'Rutas de visionado',
   'route.description': 'Sigue un orden escogido. Tu progreso se calcula con tus visionados.',
   'route.version': 'Versión {number}',
@@ -301,6 +358,7 @@ const es: Record<Keys, string> = {
   'watch.modeIncomplete': 'La selección usa duraciones conocidas y un número limitado de títulos.',
   'watch.tonight': 'Qué ver esta noche',
   'watch.intro': 'Tres sugerencias de tu biblioteca que encajan en tu noche.',
+  'watch.filters': 'Filtrar sugerencias',
   'watch.budget': '¿Cuánto tiempo tienes?',
   'watch.minutes': '{count} minutos',
   'watch.continue': 'Continuar tu serie',
@@ -352,6 +410,20 @@ const es: Record<Keys, string> = {
     'La valoración a ciegas está activa. Las notas de la comunidad aparecen después de la tuya.',
 };
 const it: Record<Keys, string> = {
+  'route.info': 'Cosa sono i percorsi di visione?',
+  'route.infoWhat':
+    'Un percorso di visione è un ordine curato tra film, stagioni e singoli episodi, ad esempio l’ordine cronologico di un franchise.',
+  'route.infoProgress':
+    'Filmary calcola i tuoi progressi dalle tue visioni e dagli episodi visti. Non devi spuntare nulla: registra come sempre ciò che hai visto.',
+  'route.infoOptional':
+    'I passaggi facoltativi completano il percorso ma non contano per il percorso principale.',
+  'route.steps': '{count} passaggio|{count} passaggi',
+  'route.optionalCount': '{count} facoltativo|{count} facoltativi',
+  'route.startWith': 'Inizia con {title}',
+  'route.continueWith': 'Continua con {title}',
+  'route.done': 'Percorso principale completato',
+  'route.next': 'Prossimo',
+  'route.stepDone': 'Visto',
   'route.title': 'Percorsi di visione',
   'route.description':
     'Segui un ordine curato. I tuoi progressi derivano dalle visioni registrate.',
@@ -389,6 +461,7 @@ const it: Record<Keys, string> = {
   'watch.modeIncomplete': 'La selezione usa durate note e un numero limitato di titoli.',
   'watch.tonight': 'Cosa guardare stasera',
   'watch.intro': 'Tre proposte dalla tua raccolta adatte alla serata.',
+  'watch.filters': 'Filtra i suggerimenti',
   'watch.budget': 'Quanto tempo hai?',
   'watch.minutes': '{count} minuti',
   'watch.continue': 'Continua la tua serie',

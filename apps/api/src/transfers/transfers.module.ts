@@ -24,6 +24,8 @@ import { z } from 'zod';
 import {
   archiveAreas,
   exportOptions,
+  isLocale,
+  tmdbLanguages,
   transferOptions,
   transferMergePolicy,
   visibility,
@@ -31,6 +33,21 @@ import {
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { DB, ENV, type PrismaClient, type Environment } from '../platform.js';
+
+/** A preview decision: skip the row, or match it to this TMDB title. */
+const skipDecision = z.object({ skip: z.literal(true) }).strict();
+const matchDecision = z
+  .object({
+    tmdbId: z.string().regex(/^[1-9]\d{0,10}$/),
+    /** Netflix "Title: Subtitle": the show behind it instead of a film. */
+    type: z.enum(['MOVIE', 'TV']).optional(),
+  })
+  .strict();
+const decision = z.union([skipDecision, matchDecision]);
+const rowDecision = z.union([
+  skipDecision.extend({ rowId: z.uuid() }).strict(),
+  matchDecision.extend({ rowId: z.uuid() }).strict(),
+]);
 
 const active = ['QUEUED', 'MATCHING', 'PREVIEW', 'IMPORTING', 'UNDOING'];
 const summary = {
@@ -65,10 +82,16 @@ function toTransfer<T extends { options: unknown }>(row: T) {
       ? options.mergePolicy
       : undefined,
   );
+  // Exports have no source; the schema default must not turn them into Letterboxd imports.
+  const source =
+    typeof options === 'object' && options && 'source' in options
+      ? transferOptions.shape.source.safeParse(options.source)
+      : { success: false as const };
   return {
     ...data,
     visibility: parsed.success ? parsed.data : 'PRIVATE',
     mergePolicy: merge.success ? merge.data : 'KEEP',
+    source: source.success ? source.data : null,
   };
 }
 function id(value: string) {
@@ -93,13 +116,21 @@ export async function createTransfer(
         where: { userId, createdAt: { gt: new Date(Date.now() - 3600000) } },
       });
       if (recent >= 10) throw new ConflictException('Maximal zehn Übertragungen pro Stunde.');
+      // Imports search TMDB in the interface language first (suggestions in that language).
+      const owner =
+        kind === 'IMPORT'
+          ? await tx.user.findUnique({ where: { id: userId }, select: { locale: true } })
+          : null;
       return toTransfer(
         await tx.dataTransfer.create({
           data: {
             userId,
             kind,
             filename,
-            options,
+            options:
+              owner && isLocale(owner.locale)
+                ? { ...options, language: tmdbLanguages[owner.locale] }
+                : options,
             upload: upload ? new Uint8Array(upload) : null,
             fingerprint,
             summary,
@@ -188,7 +219,11 @@ class TransfersController {
       throw new BadRequestException('Ungültige Importoptionen.');
     }
     // autoConfirm is reserved for server-side syncs; an upload always ends in a preview.
-    const options = transferOptions.omit({ autoConfirm: true }).strict().safeParse(input);
+    // language is taken from the account in createTransfer.
+    const options = transferOptions
+      .omit({ autoConfirm: true, language: true })
+      .strict()
+      .safeParse(input);
     if (!filename.success || !options.success)
       throw new BadRequestException('Dateiname oder Importoptionen ungültig.');
     const fingerprint = createHash('sha256')
@@ -228,9 +263,12 @@ class TransfersController {
       .min(1)
       .max(1000)
       .safeParse(pageValue ?? 1);
-    const filter = z.enum(['all', 'review']).safeParse(filterValue ?? 'all');
+    const filter = z.enum(['all', 'review', 'ready']).safeParse(filterValue ?? 'all');
     if (!page.success || !filter.success) throw new BadRequestException('Ungültige Seite.');
-    const where = { transferId, ...(filter.data === 'review' ? { status: 'REVIEW' } : {}) };
+    const where = {
+      transferId,
+      ...(filter.data === 'all' ? {} : { status: filter.data === 'review' ? 'REVIEW' : 'READY' }),
+    };
     const [items, total] = await Promise.all([
       this.db.importRow.findMany({
         where,
@@ -288,37 +326,71 @@ class TransfersController {
     @Param('rowId') rowId: string,
     @Body() body: unknown,
   ) {
-    const job = await this.owned(req, transferId);
-    const input = z
-      .union([
-        z.object({ skip: z.literal(true) }).strict(),
-        z.object({ tmdbId: z.string().regex(/^[1-9]\d{0,10}$/) }).strict(),
-      ])
-      .safeParse(body);
+    const input = decision.safeParse(body);
     if (!input.success) throw new BadRequestException('Bitte TMDB-ID auswählen oder überspringen.');
+    return this.decide(req, transferId, [{ ...input.data, rowId }]);
+  }
+  /**
+   * Several decisions from the preview at once: matching runs again once for all chosen titles
+   * instead of after every single choice.
+   */
+  @Patch(':id/rows') async resolveMany(
+    @Req() req: Request,
+    @Param('id') transferId: string,
+    @Body() body: unknown,
+  ) {
+    const input = z
+      .object({
+        decisions: z.array(rowDecision).min(1).max(500),
+      })
+      .strict()
+      .safeParse(body);
+    if (!input.success) throw new BadRequestException('Ungültige Zuordnungen.');
+    const ids = input.data.decisions.map((item) => item.rowId);
+    if (new Set(ids).size !== ids.length)
+      throw new BadRequestException('Jede Zeile nur einmal entscheiden.');
+    return this.decide(req, transferId, input.data.decisions);
+  }
+  private async decide(req: Request, transferId: string, decisions: z.infer<typeof rowDecision>[]) {
+    const job = await this.owned(req, transferId);
     return this.db.$transaction(async (tx) => {
+      // Back through the worker even for skips alone: it matches the chosen titles again and
+      // recounts the preview summary.
       const claimed = await tx.dataTransfer.updateMany({
         where: { id: job.id, status: 'PREVIEW' },
         data: { status: 'MATCHING' },
       });
       if (!claimed.count) throw new ConflictException('Vorschau wird gerade verarbeitet.');
-      const row = await tx.importRow.findFirst({
-        where: { id: id(rowId), transferId, status: { in: ['REVIEW', 'READY', 'SKIPPED'] } },
+      const rows = await tx.importRow.findMany({
+        where: {
+          id: { in: decisions.map((item) => id(item.rowId)) },
+          transferId,
+          status: { in: ['REVIEW', 'READY', 'SKIPPED'] },
+        },
       });
-      if (!row) throw new NotFoundException('Zeile nicht gefunden.');
-      const payload = row.payload as Record<string, unknown>;
-      await tx.importRow.update({
-        where: { id: row.id },
-        data:
-          'skip' in input.data
-            ? { status: 'SKIPPED', message: 'Manuell übersprungen.' }
-            : {
-                payload: { ...payload, tmdbId: input.data.tmdbId },
-                status: 'PENDING',
-                mediaId: null,
-                message: null,
-              },
-      });
+      if (rows.length !== decisions.length) throw new NotFoundException('Zeile nicht gefunden.');
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      for (const item of decisions) {
+        const row = byId.get(item.rowId)!;
+        const payload = row.payload as Record<string, unknown>;
+        const type = 'type' in item ? item.type : undefined;
+        if (type && type !== payload.type && !payload.alternative)
+          throw new BadRequestException(
+            'Der Typ kann nur bei mehrdeutigen Netflix-Titeln wechseln.',
+          );
+        await tx.importRow.update({
+          where: { id: row.id },
+          data:
+            'skip' in item
+              ? { status: 'SKIPPED', message: 'Manuell übersprungen.' }
+              : {
+                  payload: { ...payload, tmdbId: item.tmdbId, ...(type ? { type } : {}) },
+                  status: 'PENDING',
+                  mediaId: null,
+                  message: null,
+                },
+        });
+      }
       return { ok: true };
     });
   }
@@ -335,6 +407,8 @@ class TransfersController {
         mergePolicy: transferMergePolicy.optional(),
         /** Archive restore: areas beyond the film/TV library to restore (default: all). */
         areas: z.array(z.enum(archiveAreas)).max(archiveAreas.length).optional(),
+        /** Matched titles taken out in the final overview. */
+        exclude: z.array(z.uuid()).max(5000).optional(),
       })
       .strict()
       .safeParse(body ?? {});
@@ -360,6 +434,11 @@ class TransfersController {
         throw new ConflictException(
           'Offene Zuordnungen bitte prüfen oder ausdrücklich überspringen.',
         );
+      if (parsed.data.exclude?.length)
+        await tx.importRow.updateMany({
+          where: { transferId, status: 'READY', id: { in: parsed.data.exclude } },
+          data: { status: 'SKIPPED', message: 'Vor dem Import abgewählt.' },
+        });
       await tx.importExtra.updateMany({
         where: { transferId, status: 'PENDING', area: { notIn: [...areas] } },
         data: { status: 'SKIPPED', message: 'Nicht zur Wiederherstellung ausgewählt.' },

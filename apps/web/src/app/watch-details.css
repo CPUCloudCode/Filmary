@@ -265,3 +265,121 @@
     transition: none;
   }
 }
+
+/* Editor: status, rating and dates in two columns, then the viewings (films and series alike). */
+.editor-grid.is-paired {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.editor-watch-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.editor-watch-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.editor-watch-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.editor-watch-head .watch-info-trigger {
+  color: var(--text-3);
+}
+.editor-watch-add {
+  margin-left: auto;
+}
+.editor-watch-meta {
+  margin-left: 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.editor-watch-head .editor-watch-meta + .editor-watch-add {
+  margin-left: auto;
+}
+.editor-watch-date {
+  margin-left: 8px;
+  color: var(--text-3);
+}
+.editor-rewatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.editor-rewatch-row > label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.editor-rewatch-row .stepper input {
+  width: 56px !important;
+}
+.editor-label-info {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 24px;
+}
+.editor-label-info .watch-info-trigger {
+  color: var(--text-3);
+}
+.editor-watch-section .editor-watches,
+.editor-watch-section .field-hint,
+.editor-watch-section .editor-place {
+  margin: 0;
+}
+.editor-watches li.is-new {
+  min-height: 32px;
+  background: var(--accent-soft);
+}
+.editor-watches li.is-new .chip {
+  color: var(--accent);
+}
+.editor-watch-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.editor-watch-form .viewing-date {
+  max-width: 340px;
+}
+.info-pop {
+  z-index: 95;
+  display: grid;
+  gap: 8px;
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+  animation: rise 0.15s ease-out;
+}
+.info-pop strong {
+  color: var(--text);
+  font-size: 13.5px;
+}
+.info-pop p {
+  margin: 0;
+}
+@media (max-width: 680px) {
+  .editor .editor-grid.is-paired > .editor-score {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 420px) {
+  .editor .editor-grid.is-paired {
+    grid-template-columns: 1fr;
+  }
+}

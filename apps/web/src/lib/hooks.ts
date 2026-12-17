@@ -182,6 +182,8 @@ export function useActions() {
         note: string,
         date?: { day: string; precision: WatchPrecision } | null,
         viewingContext?: string | null,
+        /** Who watched along (friends by username); omitted = unchanged. */
+        companions?: { friends: string[]; names: string[] },
       ) =>
         send<void>('/tracking/watches/details', 'POST', {
           ids,
@@ -189,7 +191,11 @@ export function useActions() {
           note,
           ...(date !== undefined ? { date } : {}),
           ...(viewingContext !== undefined ? { viewingContext } : {}),
+          ...(companions ? { companions } : {}),
         }),
+      /** Takes over a friend's film viewing the person was noted on. */
+      joinWatch: (id: string) =>
+        send<TrackingState>('/tracking/watches/' + id + '/join', 'POST', {}),
       rateEpisode: (mediaId: string, episodeId: string, rating: number | null) =>
         send<TrackingState>('/tracking/' + mediaId + '/episodes/' + episodeId + '/rating', 'PUT', {
           rating,

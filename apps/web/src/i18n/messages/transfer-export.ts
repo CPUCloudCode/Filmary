@@ -2,6 +2,8 @@ const de = {
   'transfer.letterboxdLists': 'Filmlisten',
   'transfer.importTitle': 'Bibliothek importieren',
   'transfer.exportTitle': 'Daten exportieren',
+  'transfer.exportLead':
+    'Lade deine Daten jederzeit herunter: als vollständiges Filmary-Archiv zur Wiederherstellung oder als CSV für andere Dienste. Die Datei steht 7 Tage lang bereit.',
   'transfer.exportFormat': 'Dateiformat',
   'transfer.exportSections': 'Daten auswählen',
   'transfer.exportAll': 'Alle auswählen',
@@ -45,6 +47,8 @@ const en: Messages = {
   'transfer.letterboxdLists': 'Film lists',
   'transfer.importTitle': 'Import library',
   'transfer.exportTitle': 'Export data',
+  'transfer.exportLead':
+    'Download your data at any time: as a complete Filmary archive for restoring, or as a CSV for other services. The file stays available for 7 days.',
   'transfer.exportFormat': 'File format',
   'transfer.exportSections': 'Choose data',
   'transfer.exportAll': 'Select all',
@@ -86,6 +90,8 @@ const fr: Messages = {
   'transfer.letterboxdLists': 'Listes de films',
   'transfer.importTitle': 'Importer la bibliothèque',
   'transfer.exportTitle': 'Exporter les données',
+  'transfer.exportLead':
+    'Télécharge tes données à tout moment : en archive Filmary complète pour la restauration ou en CSV pour d’autres services. Le fichier reste disponible 7 jours.',
   'transfer.exportFormat': 'Format de fichier',
   'transfer.exportSections': 'Choisir les données',
   'transfer.exportAll': 'Tout sélectionner',
@@ -127,6 +133,8 @@ const es: Messages = {
   'transfer.letterboxdLists': 'Listas de películas',
   'transfer.importTitle': 'Importar biblioteca',
   'transfer.exportTitle': 'Exportar datos',
+  'transfer.exportLead':
+    'Descarga tus datos cuando quieras: como archivo completo de Filmary para restaurar o como CSV para otros servicios. El archivo está disponible durante 7 días.',
   'transfer.exportFormat': 'Formato de archivo',
   'transfer.exportSections': 'Elegir datos',
   'transfer.exportAll': 'Seleccionar todo',
@@ -169,6 +177,8 @@ const it: Messages = {
   'transfer.letterboxdLists': 'Liste di film',
   'transfer.importTitle': 'Importa la libreria',
   'transfer.exportTitle': 'Esporta dati',
+  'transfer.exportLead':
+    'Scarica i tuoi dati quando vuoi: come archivio Filmary completo per il ripristino o come CSV per altri servizi. Il file resta disponibile per 7 giorni.',
   'transfer.exportFormat': 'Formato del file',
   'transfer.exportSections': 'Scegli i dati',
   'transfer.exportAll': 'Seleziona tutto',
