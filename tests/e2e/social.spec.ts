@@ -2256,180 +2256,185 @@ test(
   },
 );
 
-test('shared lists: invitations among friends, shared editing, owner rights and leaving', async ({
-  browser,
-  request,
-}) => {
-  test.setTimeout(180_000);
-  const owner = await member(browser, request);
-  const friend = await member(browser, request);
-  const stranger = await member(browser, request);
-  try {
-    await befriend(owner, friend);
-    const resolve = (tmdb: number) =>
-      owner.page.request
-        .get('/api/catalog/resolve/MOVIE/' + tmdb)
-        .then((r) => r.json())
-        .then((body: { id: string }) => body.id);
-    const first = await resolve(13);
-    const second = await resolve(680);
-    const created = await owner.page.request.post('/api/lists', {
-      headers: owner.headers,
-      data: { name: 'Filmabend-Ideen', private: true },
-    });
-    expect(created.ok()).toBeTruthy();
-    const listId = ((await created.json()) as { id: string }).id;
-    expect(
-      (
-        await owner.page.request.put('/api/lists/' + listId + '/items/' + first, {
-          headers: owner.headers,
-        })
-      ).ok(),
-    ).toBeTruthy();
-    const invite = (usernames: string[]) =>
-      owner.page.request.post('/api/lists/' + listId + '/members', {
+test(
+  'shared lists: invitations among friends, shared editing, owner rights and leaving',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(180_000);
+    const owner = await member(browser, request);
+    const friend = await member(browser, request);
+    const stranger = await member(browser, request);
+    try {
+      await befriend(owner, friend);
+      const resolve = (tmdb: number) =>
+        owner.page.request
+          .get('/api/catalog/resolve/MOVIE/' + tmdb)
+          .then((r) => r.json())
+          .then((body: { id: string }) => body.id);
+      const first = await resolve(13);
+      const second = await resolve(680);
+      const created = await owner.page.request.post('/api/lists', {
         headers: owner.headers,
-        data: { usernames },
+        data: { name: 'Filmabend-Ideen', private: true },
       });
-
-    // Only friends can be invited; the list stays closed until the invitation is accepted.
-    expect((await invite([stranger.username])).status()).toBe(400);
-    expect((await invite([friend.username])).ok()).toBeTruthy();
-    const page = (who: typeof owner) => who.page.request.get('/api/lists').then((r) => r.json());
-    const pending = await page(friend);
-    expect(pending.invites).toEqual([
-      expect.objectContaining({
-        list: { id: listId, name: 'Filmabend-Ideen', count: 1 },
-        owner: expect.objectContaining({ username: owner.username }),
-      }),
-    ]);
-    expect((await friend.page.request.get('/api/lists/' + listId)).status()).toBe(404);
-    expect(
-      (
-        await friend.page.request.put('/api/lists/' + listId + '/items/' + second, {
-          headers: friend.headers,
-        })
-      ).status(),
-    ).toBe(404);
-    const notices = await friend.page.request.get('/api/me/notifications').then((r) => r.json());
-    expect(
-      (notices.items as { list: { id: string; event: string } | null }[]).some(
-        (item) => item.list?.id === listId && item.list.event === 'INVITE',
-      ),
-    ).toBeTruthy();
-
-    // Accepting in the library opens the list; members add titles like the owner.
-    await friend.page.goto('/library');
-    const invitation = friend.page.locator('.list-invites li', { hasText: 'Filmabend-Ideen' });
-    await expect(invitation).toContainText(
-      owner.displayName + ' lädt dich auf „Filmabend-Ideen“ ein',
-    );
-    await invitation.getByRole('button', { name: 'Annehmen' }).click();
-    await expect(friend.page).toHaveURL(new RegExp('list=' + listId));
-    await expect(friend.page.getByRole('heading', { name: 'Filmabend-Ideen' })).toBeVisible();
-    await expect(friend.page.getByText('Liste von ' + owner.displayName)).toBeVisible();
-    expect(
-      (
-        await friend.page.request.put('/api/lists/' + listId + '/items/' + second, {
-          headers: friend.headers,
-        })
-      ).ok(),
-    ).toBeTruthy();
-    const membership = await friend.page.request
-      .get('/api/lists/membership/' + second)
-      .then((r) => r.json());
-    expect(membership.listIds).toContain(listId);
-    // Name, visibility, members and deletion stay with the owner.
-    expect(
-      (
-        await friend.page.request.patch('/api/lists/' + listId, {
-          headers: friend.headers,
-          data: { name: 'Meine Liste' },
-        })
-      ).status(),
-    ).toBe(403);
-    expect(
-      (
-        await friend.page.request.delete('/api/lists/' + listId, { headers: friend.headers })
-      ).status(),
-    ).toBe(403);
-    expect(
-      (
-        await friend.page.request.post('/api/lists/' + listId + '/members', {
-          headers: friend.headers,
-          data: { usernames: [owner.username] },
-        })
-      ).status(),
-    ).toBe(403);
-
-    // The owner sees who added what and who joined.
-    type Detail = {
-      shared: { mine: boolean; members: number } | null;
-      members: { user: { username: string }; joined: boolean }[];
-      items: { media: { id: string }; addedBy: { username: string } | null }[];
-    };
-    const detail = (await owner.page.request
-      .get('/api/lists/' + listId)
-      .then((r) => r.json())) as Detail;
-    expect(detail.shared).toMatchObject({ mine: true, members: 1 });
-    expect(detail.members).toEqual([
-      expect.objectContaining({
-        user: expect.objectContaining({ username: friend.username }),
-        joined: true,
-      }),
-    ]);
-    expect(detail.items.find((item) => item.media.id === second)!.addedBy?.username).toBe(
-      friend.username,
-    );
-    const joinedNotice = await owner.page.request
-      .get('/api/me/notifications')
-      .then((r) => r.json());
-    expect(
-      (joinedNotice.items as { list: { id: string; event: string } | null }[]).some(
-        (item) => item.list?.id === listId && item.list.event === 'JOINED',
-      ),
-    ).toBeTruthy();
-    // A private list stays off the owner's profile for everybody else.
-    const profile = await stranger.page.request
-      .get('/api/users/' + owner.username + '/lists')
-      .then((r) => r.json());
-    expect((profile.items ?? []) as unknown[]).toHaveLength(0);
-    await owner.page.goto('/library?list=' + listId);
-    await expect(owner.page.getByText('von ' + friend.displayName)).toBeVisible();
-    await owner.page.getByRole('button', { name: 'Teilen' }).click();
-    const share = owner.page.getByRole('dialog');
-    await expect(share.getByText(friend.displayName)).toBeVisible();
-    await owner.page.locator('.library-main').screenshot({ path: 'test-results/shared-list.png' });
-    await share.getByRole('button', { name: 'Schließen' }).click();
-
-    // Leaving keeps what one added; the owner can take people off again.
-    await friend.page.reload();
-    await friend.page.getByRole('button', { name: 'Verlassen' }).click();
-    await friend.page.getByRole('dialog').getByRole('button', { name: 'Verlassen' }).click();
-    await expect(friend.page.getByText('Du hast „Filmabend-Ideen“ verlassen')).toBeVisible();
-    const after = await page(friend);
-    expect((after.items as { id: string }[]).some((item) => item.id === listId)).toBeFalsy();
-    const kept = (await owner.page.request
-      .get('/api/lists/' + listId)
-      .then((r) => r.json())) as Detail;
-    expect(kept.items.map((item) => item.media.id)).toContain(second);
-    expect(kept.members).toEqual([]);
-    expect((await invite([friend.username])).ok()).toBeTruthy();
-    expect(
-      (
-        await owner.page.request.delete('/api/lists/' + listId + '/members/' + friend.username, {
+      expect(created.ok()).toBeTruthy();
+      const listId = ((await created.json()) as { id: string }).id;
+      expect(
+        (
+          await owner.page.request.put('/api/lists/' + listId + '/items/' + first, {
+            headers: owner.headers,
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const invite = (usernames: string[]) =>
+        owner.page.request.post('/api/lists/' + listId + '/members', {
           headers: owner.headers,
-        })
-      ).ok(),
-    ).toBeTruthy();
-    expect((await page(friend)).invites).toEqual([]);
-    const cleared = await friend.page.request.get('/api/me/notifications').then((r) => r.json());
-    expect(
-      (cleared.items as { list: { id: string } | null }[]).some((item) => item.list?.id === listId),
-    ).toBeFalsy();
-  } finally {
-    await owner.context.close();
-    await friend.context.close();
-    await stranger.context.close();
-  }
-});
+          data: { usernames },
+        });
+
+      // Only friends can be invited; the list stays closed until the invitation is accepted.
+      expect((await invite([stranger.username])).status()).toBe(400);
+      expect((await invite([friend.username])).ok()).toBeTruthy();
+      const page = (who: typeof owner) => who.page.request.get('/api/lists').then((r) => r.json());
+      const pending = await page(friend);
+      expect(pending.invites).toEqual([
+        expect.objectContaining({
+          list: { id: listId, name: 'Filmabend-Ideen', count: 1 },
+          owner: expect.objectContaining({ username: owner.username }),
+        }),
+      ]);
+      expect((await friend.page.request.get('/api/lists/' + listId)).status()).toBe(404);
+      expect(
+        (
+          await friend.page.request.put('/api/lists/' + listId + '/items/' + second, {
+            headers: friend.headers,
+          })
+        ).status(),
+      ).toBe(404);
+      const notices = await friend.page.request.get('/api/me/notifications').then((r) => r.json());
+      expect(
+        (notices.items as { list: { id: string; event: string } | null }[]).some(
+          (item) => item.list?.id === listId && item.list.event === 'INVITE',
+        ),
+      ).toBeTruthy();
+
+      // Accepting in the library opens the list; members add titles like the owner.
+      await friend.page.goto('/library');
+      const invitation = friend.page.locator('.list-invites li', { hasText: 'Filmabend-Ideen' });
+      await expect(invitation).toContainText(
+        owner.displayName + ' lädt dich auf „Filmabend-Ideen“ ein',
+      );
+      await invitation.getByRole('button', { name: 'Annehmen' }).click();
+      await expect(friend.page).toHaveURL(new RegExp('list=' + listId));
+      await expect(friend.page.getByRole('heading', { name: 'Filmabend-Ideen' })).toBeVisible();
+      await expect(friend.page.getByText('Liste von ' + owner.displayName)).toBeVisible();
+      expect(
+        (
+          await friend.page.request.put('/api/lists/' + listId + '/items/' + second, {
+            headers: friend.headers,
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const membership = await friend.page.request
+        .get('/api/lists/membership/' + second)
+        .then((r) => r.json());
+      expect(membership.listIds).toContain(listId);
+      // Name, visibility, members and deletion stay with the owner.
+      expect(
+        (
+          await friend.page.request.patch('/api/lists/' + listId, {
+            headers: friend.headers,
+            data: { name: 'Meine Liste' },
+          })
+        ).status(),
+      ).toBe(403);
+      expect(
+        (
+          await friend.page.request.delete('/api/lists/' + listId, { headers: friend.headers })
+        ).status(),
+      ).toBe(403);
+      expect(
+        (
+          await friend.page.request.post('/api/lists/' + listId + '/members', {
+            headers: friend.headers,
+            data: { usernames: [owner.username] },
+          })
+        ).status(),
+      ).toBe(403);
+
+      // The owner sees who added what and who joined.
+      type Detail = {
+        shared: { mine: boolean; members: number } | null;
+        members: { user: { username: string }; joined: boolean }[];
+        items: { media: { id: string }; addedBy: { username: string } | null }[];
+      };
+      const detail = (await owner.page.request
+        .get('/api/lists/' + listId)
+        .then((r) => r.json())) as Detail;
+      expect(detail.shared).toMatchObject({ mine: true, members: 1 });
+      expect(detail.members).toEqual([
+        expect.objectContaining({
+          user: expect.objectContaining({ username: friend.username }),
+          joined: true,
+        }),
+      ]);
+      expect(detail.items.find((item) => item.media.id === second)!.addedBy?.username).toBe(
+        friend.username,
+      );
+      const joinedNotice = await owner.page.request
+        .get('/api/me/notifications')
+        .then((r) => r.json());
+      expect(
+        (joinedNotice.items as { list: { id: string; event: string } | null }[]).some(
+          (item) => item.list?.id === listId && item.list.event === 'JOINED',
+        ),
+      ).toBeTruthy();
+      // A private list stays off the owner's profile for everybody else.
+      const profile = await stranger.page.request
+        .get('/api/users/' + owner.username + '/lists')
+        .then((r) => r.json());
+      expect((profile.items ?? []) as unknown[]).toHaveLength(0);
+      await owner.page.goto('/library?list=' + listId);
+      await expect(owner.page.getByText('von ' + friend.displayName)).toBeVisible();
+      await owner.page.getByRole('button', { name: 'Teilen' }).click();
+      const share = owner.page.getByRole('dialog');
+      await expect(share.getByText(friend.displayName)).toBeVisible();
+      await owner.page
+        .locator('.library-main')
+        .screenshot({ path: 'test-results/shared-list.png' });
+      await share.getByRole('button', { name: 'Schließen' }).click();
+
+      // Leaving keeps what one added; the owner can take people off again.
+      await friend.page.reload();
+      await friend.page.getByRole('button', { name: 'Verlassen' }).click();
+      await friend.page.getByRole('dialog').getByRole('button', { name: 'Verlassen' }).click();
+      await expect(friend.page.getByText('Du hast „Filmabend-Ideen“ verlassen')).toBeVisible();
+      const after = await page(friend);
+      expect((after.items as { id: string }[]).some((item) => item.id === listId)).toBeFalsy();
+      const kept = (await owner.page.request
+        .get('/api/lists/' + listId)
+        .then((r) => r.json())) as Detail;
+      expect(kept.items.map((item) => item.media.id)).toContain(second);
+      expect(kept.members).toEqual([]);
+      expect((await invite([friend.username])).ok()).toBeTruthy();
+      expect(
+        (
+          await owner.page.request.delete('/api/lists/' + listId + '/members/' + friend.username, {
+            headers: owner.headers,
+          })
+        ).ok(),
+      ).toBeTruthy();
+      expect((await page(friend)).invites).toEqual([]);
+      const cleared = await friend.page.request.get('/api/me/notifications').then((r) => r.json());
+      expect(
+        (cleared.items as { list: { id: string } | null }[]).some(
+          (item) => item.list?.id === listId,
+        ),
+      ).toBeFalsy();
+    } finally {
+      await owner.context.close();
+      await friend.context.close();
+      await stranger.context.close();
+    }
+  },
+);
