@@ -13,9 +13,9 @@
     "@filmary/contracts": "workspace:*",
     "@filmary/portal": "workspace:*",
     "@filmary/ui": "workspace:*",
-    "@tanstack/react-query": "5.108.4",
-    "lucide-react": "1.86.0",
-    "next": "16.5.0",
+    "@tanstack/react-query": "5.108.7",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -17,8 +17,8 @@
   },
   "dependencies": {
     "@filmary/contracts": "workspace:*",
-    "@tanstack/react-query": "5.108.4",
-    "lucide-react": "1.86.0",
+    "@tanstack/react-query": "5.108.7",
+    "lucide-react": "1.91.0",
     "@filmary/ui": "workspace:*"
   },
   "peerDependencies": {
@@ -29,6 +29,6 @@
   "devDependencies": {
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "next": "16.5.0"
+    "next": "16.5.1"
   }
 }
