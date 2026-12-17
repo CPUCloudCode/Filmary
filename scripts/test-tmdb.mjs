@@ -73,9 +73,9 @@ try {
     },
   });
   const [exported] = await db.$queryRaw`SELECT filmary_transfer_export(${job.id}::uuid) AS data`;
-  assert.equal(exported.data.TmdbConnection.username, 'fixture');
-  assert.equal(exported.data.TmdbConnection.mode, 'IMPORT');
-  assert.equal('sessionToken' in exported.data.TmdbConnection, false);
+  assert.equal(exported.data.TmdbPreferences.username, 'fixture');
+  assert.equal(exported.data.TmdbPreferences.mode, 'IMPORT');
+  assert.equal('sessionToken' in exported.data.TmdbPreferences, false);
   assert.equal(JSON.stringify(exported.data).includes('test-encrypted-session'), false);
   const media = await db.media.findFirst({ select: { id: true } });
   if (media)

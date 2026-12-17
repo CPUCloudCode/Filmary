@@ -27,6 +27,7 @@ import { TraktBadge } from '../../shared/media/service-badge';
 import {
   ConnectionActions,
   ConnectionHead,
+  ExtrasCounts,
   ModeCards,
   ScheduleFields,
   SyncKind,
@@ -56,6 +57,13 @@ const kinds = [
   ['syncRatings', 'ratingsDirection', 'traktsync.ratings', 'traktsync.ratingsHint'],
   ['syncWatchlist', 'watchlistDirection', 'traktsync.watchlist', null],
   ['syncFavorites', 'favoritesDirection', 'traktsync.favorites', null],
+  [
+    'syncEpisodeRatings',
+    'episodeRatingsDirection',
+    'syncextras.episodeRatings',
+    'syncextras.episodeRatingsHint',
+  ],
+  ['syncLists', 'listsDirection', 'syncextras.lists', 'syncextras.listsHint'],
 ] as const;
 const directions = ['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY'] as const;
 
@@ -137,6 +145,7 @@ function RunPanel({
           )}
         </p>
       )}
+      {run.status !== 'PREPARING' && <ExtrasCounts extras={run.summary.extras} name="Trakt" />}
       {run.transferId && (
         <p className="field-hint">
           <Link href="/settings?section=data" className="text-link">
@@ -582,12 +591,6 @@ export function TraktSettingsSection() {
                   )}
                   <p className="field-hint">{t('traktsync.rulesHint')}</p>
                   <div className="hc-switches">
-                    <Toggle
-                      label={t('tmdb.autoEpisodeImport')}
-                      hint={t('tmdb.autoEpisodeHint')}
-                      checked={draft.importEpisodeRatings}
-                      onChange={(value) => set('importEpisodeRatings', value)}
-                    />
                     <Toggle
                       label={t('tmdb.syncRemovals')}
                       hint={t('traktsync.removalsHint')}

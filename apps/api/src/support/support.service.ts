@@ -37,6 +37,7 @@ import { Redis } from 'ioredis';
 import { AuthService, type AuthSession } from '../auth/auth.service.js';
 import { canView, imageUrl, refSelect } from '../users/access.js';
 import { proposalImages } from '../books/proposal-tickets.js';
+import { attachmentSelect, toAttachment } from './attachment-format.js';
 import {
   lockReportTarget,
   publishReportOutcome,
@@ -320,10 +321,13 @@ export class SupportService {
       staff && row.kind === 'REPORT' && row.targetKind && row.targetId
         ? await this.subjectOf(row.targetKind, row.targetId)
         : null;
-    const [messages, events, target, related, subject] = await Promise.all([
+    const [messages, events, target, related, subject, attachments] = await Promise.all([
       this.db.supportMessage.findMany({
         where: { ticketId: row.id, ...(!staff ? { internal: false } : {}) },
-        include: { author: { select: personSelect } },
+        include: {
+          author: { select: personSelect },
+          attachments: { select: attachmentSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+        },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 51,
         skip: (page - 1) * 50,
@@ -375,6 +379,11 @@ export class SupportService {
             },
           })
         : null,
+      this.db.supportAttachment.findMany({
+        where: { ticketId: row.id, messageId: null },
+        select: attachmentSelect,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
     ]);
     return {
       ...this.serialize(row, session.userId, staff),
@@ -385,6 +394,7 @@ export class SupportService {
       targetKind: row.targetKind as TicketTargetKind | null,
       targetId: row.targetId,
       target,
+      attachments: attachments.map(toAttachment),
       messages: messages
         .slice(0, 50)
         .reverse()
@@ -394,6 +404,7 @@ export class SupportService {
           internal: m.internal,
           author: toPerson(m.author),
           createdAt: m.createdAt.toISOString(),
+          attachments: m.attachments.map(toAttachment),
         })),
       history: events.map((e) => ({
         id: e.id,

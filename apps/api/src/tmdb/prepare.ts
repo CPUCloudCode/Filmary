@@ -1,3 +1,4 @@
+import type { TmdbSyncSummary } from '@filmary/contracts';
 import { persistTitle, TmdbError } from '@filmary/metadata';
 import {
   direction,
@@ -99,7 +100,12 @@ async function ownReview(context: SyncContext, type: 'MOVIE' | 'TV', id: number,
   return found;
 }
 
-export async function prepareRun(context: SyncContext, username: string) {
+/** `extras`: what the list and episode rating step would change (counted beforehand). */
+export async function prepareRun(
+  context: SyncContext,
+  username: string,
+  extras?: TmdbSyncSummary['extras'],
+) {
   const { db, run, settings } = context;
   await context.assertActive();
   // Preparation has no personal-data writes; after a restart rebuild a fresh, consistent preview.
@@ -127,6 +133,7 @@ export async function prepareRun(context: SyncContext, username: string) {
       });
   }
   const summary = emptySummary();
+  if (extras) summary.extras = extras;
   // What the account holds on TMDB; titles known only in Filmary carry an empty state.
   for (const item of items.values()) {
     if (item.state.rating !== null) summary.remote!.rating++;

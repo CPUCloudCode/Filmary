@@ -19,6 +19,7 @@ GRANT SELECT ON "StaffOwner", "BookContribution", "BookWork", "BookAuthor", "Com
 GRANT SELECT, INSERT, UPDATE ON "SupportTicket", "UserSanction" TO filmary_support;
 GRANT USAGE ON SEQUENCE "SupportTicket_number_seq" TO filmary_support;
 GRANT SELECT, INSERT ON "SupportMessage" TO filmary_support;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "SupportAttachment" TO filmary_support;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "SupportWatcher", "SupportFaq", "RoadmapItem" TO filmary_support;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "SupportFaqCategory", "SupportFaqTranslation",
   "StaffDeletionVote" TO filmary_support;

@@ -25,6 +25,7 @@ import { Avatar } from '../../shared/media/media';
 import {
   ConnectionActions,
   ConnectionHead,
+  ExtrasCounts,
   ModeCards,
   ScheduleFields,
   SyncKind,
@@ -34,6 +35,7 @@ import {
 } from './connection-card';
 
 const results = ['connected', 'denied', 'expired', 'failed', 'taken', 'busy'];
+const listResults = ['denied', 'expired', 'failed', 'busy', 'mismatch'];
 const fieldKeys = {
   rating: 'tmdb.ratings',
   favorite: 'tmdb.favorites',
@@ -164,6 +166,7 @@ function RunPanel({
         )}
         {run.summary.unchanged > 0 && <>. {t('tmdb.unchangedHint')}</>}
       </p>
+      {run.status !== 'PREPARING' && <ExtrasCounts extras={run.summary.extras} name="TMDB" />}
       {run.error && (
         <p className="form-error" role="alert">
           {run.error}
@@ -377,11 +380,15 @@ export function TmdbSettingsSection() {
   }, [info?.lastSyncAt, cache]);
   const returned = useConnectionResult('tmdb', 'tmdb.result.connected');
   const result = returned.error;
+  const listsReturned = useConnectionResult('tmdbLists', 'tmdblists.result.connected');
+  const listResult = listsReturned.error;
   const card = useCardCollapse(
     'tmdb',
     !!info?.connected,
     !!result ||
+      !!listResult ||
       returned.justConnected ||
+      listsReturned.justConnected ||
       !!info?.needsReauth ||
       !!info?.syncing ||
       info?.run?.status === 'PREVIEW',
@@ -403,6 +410,47 @@ export function TmdbSettingsSection() {
         predicate: (query) => query.queryKey[0] !== 'tmdb-connection',
       });
       toast(t('hardcover.saved'));
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  /** TMDB v4 list approval: saves pending changes first, the approval page leaves the app. */
+  async function lists(kind: 'approve' | 'revoke') {
+    if (
+      kind === 'revoke' &&
+      !(await confirm({ message: t('tmdblists.revokeConfirm'), action: t('tmdblists.revoke') }))
+    )
+      return;
+    setBusy(true);
+    try {
+      if (kind === 'revoke') {
+        const data = await api<TmdbConnectionInfo>(
+          '/tmdb/lists',
+          { method: 'DELETE' },
+          session.csrfToken,
+        );
+        cache.setQueryData(['tmdb-connection'], data);
+        toast(t('tmdblists.revoked'));
+        return;
+      }
+      if (dirty && draft)
+        cache.setQueryData(
+          ['tmdb-connection'],
+          await api<TmdbConnectionInfo>(
+            '/tmdb',
+            { method: 'PUT', body: JSON.stringify(draft) },
+            session.csrfToken,
+          ),
+        );
+      const result = await api<{ url: string }>(
+        '/tmdb/lists/connect',
+        { method: 'POST' },
+        session.csrfToken,
+      );
+      window.location.assign(result.url);
+      return;
     } catch (failure) {
       toast(error(failure), 'error');
     } finally {
@@ -529,6 +577,11 @@ export function TmdbSettingsSection() {
         {result && results.includes(result) && (
           <p className="form-error" role="status">
             {t(('tmdb.result.' + result) as MessageKey)}
+          </p>
+        )}
+        {listResult && listResults.includes(listResult) && (
+          <p className="form-error" role="status">
+            {t(('tmdblists.result.' + listResult) as MessageKey)}
           </p>
         )}
         {!info.available && <p className="notice small">{t('tmdb.unavailable')}</p>}
@@ -661,14 +714,22 @@ export function TmdbSettingsSection() {
                   <div className="tmdb-fields">
                     {(
                       [
-                        ['syncRatings', 'ratingsDirection', 'tmdb.ratings'],
-                        ['syncFavorites', 'favoritesDirection', 'tmdb.favorites'],
-                        ['syncWatchlist', 'watchlistDirection', 'tmdb.watchlist'],
+                        ['syncRatings', 'ratingsDirection', 'tmdb.ratings', null],
+                        ['syncFavorites', 'favoritesDirection', 'tmdb.favorites', null],
+                        ['syncWatchlist', 'watchlistDirection', 'tmdb.watchlist', null],
+                        [
+                          'syncEpisodeRatings',
+                          'episodeRatingsDirection',
+                          'syncextras.episodeRatings',
+                          'syncextras.episodeRatingsHint',
+                        ],
+                        ['syncLists', 'listsDirection', 'syncextras.lists', 'syncextras.listsHint'],
                       ] as const
-                    ).map(([enabled, dir, label]) => (
+                    ).map(([enabled, dir, label, hint]) => (
                       <SyncKind
                         key={enabled}
                         label={t(label)}
+                        hint={hint ? t(hint) : undefined}
                         checked={draft[enabled]}
                         onChange={(value) => set(enabled, value)}
                         direction={draft[dir]}
@@ -683,6 +744,35 @@ export function TmdbSettingsSection() {
                     ))}
                   </div>
                 </fieldset>
+                {(draft.syncLists || info.listAccess) && (
+                  <div className="tmdb-list-access">
+                    {info.listAccess ? (
+                      <>
+                        <span className="chip">{t('tmdblists.granted')}</span>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={disabled}
+                          onClick={() => void lists('revoke')}
+                        >
+                          {t('tmdblists.revoke')}
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="field-hint">{t('tmdblists.needsApproval')}</p>
+                        <Button
+                          size="sm"
+                          disabled={disabled || draft.mode === 'OFF'}
+                          onClick={() => void lists('approve')}
+                        >
+                          <ExternalLink size={14} aria-hidden="true" />
+                          {t('tmdblists.approve')}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
                 <fieldset className="hc-group" disabled={disabled || draft.mode === 'OFF'}>
                   <legend>{t('traktsync.rules')}</legend>
                   {select(
@@ -699,12 +789,6 @@ export function TmdbSettingsSection() {
                   )}
                   <p className="field-hint">{t('tmdb.priorityHint')}</p>
                   <div className="hc-switches">
-                    <Toggle
-                      label={t('tmdb.autoEpisodeImport')}
-                      hint={t('tmdb.autoEpisodeHint')}
-                      checked={draft.importEpisodeRatings}
-                      onChange={(value) => set('importEpisodeRatings', value)}
-                    />
                     <Toggle
                       label={t('tmdb.syncRemovals')}
                       hint={t('tmdb.removalsHint')}

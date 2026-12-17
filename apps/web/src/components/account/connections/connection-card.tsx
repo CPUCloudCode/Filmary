@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button, Select } from '@filmary/ui';
-import { syncIntervals, type SyncInterval } from '@filmary/contracts';
+import { syncIntervals, type SyncExtrasSummary, type SyncInterval } from '@filmary/contracts';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';
 
@@ -355,6 +355,47 @@ export function SyncKind<T extends string>({
             ))}
           </Select>
         </div>
+      )}
+    </div>
+  );
+}
+
+const extrasKeys = [
+  'episodeRatingsIn',
+  'episodeRatingsOut',
+  'episodeRatingsRemoved',
+  'episodeRatingConflicts',
+  'episodeRatingsSkipped',
+  'listsPaired',
+  'listsCreatedHere',
+  'listsCreatedThere',
+  'listItemsIn',
+  'listItemsOut',
+  'listItemsRemoved',
+  'listConflicts',
+  'listItemsSkipped',
+] as const satisfies readonly (keyof SyncExtrasSummary)[];
+
+/** Own lists and episode ratings of a preview or finished run; only counts above zero. */
+export function ExtrasCounts({ extras, name }: { extras?: SyncExtrasSummary; name: string }) {
+  const { t, f } = useI18n();
+  const shown = extras ? extrasKeys.filter((key) => extras[key] > 0) : [];
+  if (!extras || !shown.length) return null;
+  return (
+    <div className="tmdb-flow">
+      <p className="small">
+        <strong>{t('syncextras.title')}</strong>
+      </p>
+      <dl aria-label={t('syncextras.title')}>
+        {shown.map((key) => (
+          <div key={key}>
+            <dt>{t(`syncextras.count.${key}`, { name })}</dt>
+            <dd>{f.number(extras[key])}</dd>
+          </div>
+        ))}
+      </dl>
+      {extras.episodeRatingConflicts + extras.listConflicts > 0 && (
+        <p className="field-hint">{t('syncextras.conflictHint')}</p>
       )}
     </div>
   );

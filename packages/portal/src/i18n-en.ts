@@ -955,4 +955,26 @@ export const en: Record<string, string> = {
   'Die Kategorie gibt es nicht mehr.': 'That category no longer exists.',
   'Eine Kategorie gibt es nicht mehr.': 'A category no longer exists.',
   'Diese Kategorie gibt es schon.': 'This category already exists.',
+  'Höchstens {count} Dateien pro Nachricht.': 'At most {count} files per message.',
+  'Erlaubt sind Bilder (PNG, JPEG, WebP), PDF und Textdateien.':
+    'Allowed are images (PNG, JPEG, WebP), PDF and text files.',
+  'Die Datei ist zu groß (höchstens 5 MB).': 'The file is too large (5 MB at most).',
+  'Diese PDF-Datei enthält aktive Inhalte (Skripte, eingebettete Dateien, Formulare) oder lässt sich nicht sicher prüfen. Bitte als Bild hochladen oder neu als PDF drucken.':
+    'This PDF contains active content (scripts, embedded files, forms) or cannot be checked safely. Please upload it as an image or print it to PDF again.',
+  Bild: 'Image',
+  Anhänge: 'Attachments',
+  'Wird hochgeladen …': 'Uploading …',
+  '{name} entfernen': 'Remove {name}',
+  'Datei anhängen': 'Attach file',
+  'Bilder, PDF oder Text bis 5 MB, auch per Einfügen oder Ziehen.':
+    'Images, PDF or text up to 5 MB, also by pasting or dragging.',
+  Herunterladen: 'Download',
+  'Diese Anfrage hat schon sehr viele Anhänge. Bitte eröffne eine neue Anfrage.':
+    'This request already has a lot of attachments. Please open a new request.',
+  'Ein Anhang ist nicht mehr verfügbar. Bitte füge ihn erneut hinzu.':
+    'An attachment is no longer available. Please add it again.',
+  'Du hast schon viele Dateien vorbereitet. Sende sie zuerst ab oder entferne welche.':
+    'You have already prepared many files. Send them first or remove some.',
+  'Anhang nicht gefunden.': 'Attachment not found.',
+  'Jeder Anhang nur einmal.': 'Each attachment only once.',
 };

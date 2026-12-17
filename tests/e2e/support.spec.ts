@@ -294,6 +294,117 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     expect(
       (await expert.page.request.get(origin + '/api/support/tickets/' + ticket.id)).status(),
     ).toBe(404);
+
+    // Attachments: checked by their bytes, linked only by their uploader, private like the ticket.
+    const upload = (m: Member, name: string, type: string, data: Buffer) =>
+      m.page.request.post(origin + '/api/support/attachments?name=' + encodeURIComponent(name), {
+        headers: { ...m.headers, 'content-type': type },
+        data,
+      });
+    expect(
+      (
+        await upload(ana, 'fake.png', 'image/png', Buffer.from('<script>alert(1)</script>'))
+      ).status(),
+    ).toBe(400);
+    expect(
+      (
+        await upload(ana, 'bild.svg', 'image/svg+xml', Buffer.from('<svg onload="alert(1)"/>'))
+      ).status(),
+    ).toBe(400);
+    expect(
+      (
+        await ana.page.request.post(origin + '/api/support/attachments?name=x.txt', {
+          headers: { 'content-type': 'text/plain' },
+          data: Buffer.from('ohne CSRF'),
+        })
+      ).status(),
+    ).toBe(403);
+    // PDFs with scripts (also behind escaped names) are refused, plain documents pass.
+    const pdf = (body: string) =>
+      Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog ' + body + ' >>\nendobj\n%%EOF\n');
+    const scripted = await upload(
+      ana,
+      'rechnung.pdf',
+      'application/pdf',
+      pdf('/OpenAction << /S /J#61vaScript /JS (app.alert(1)) >>'),
+    );
+    expect(scripted.status()).toBe(400);
+    expect((await scripted.json()).message).toContain('aktive Inhalte');
+    const document = await upload(ana, 'bericht.pdf', 'application/pdf', pdf('/Pages 2 0 R'));
+    expect(document.status()).toBe(201);
+    expect(
+      (
+        await ana.page.request.delete(
+          origin + '/api/support/attachments/' + (await document.json()).id,
+          { headers: ana.headers },
+        )
+      ).status(),
+    ).toBe(204);
+    const log = await upload(ana, '../logs/app.log', 'text/plain', Buffer.from('Fehler 42\n'));
+    expect(log.status()).toBe(201);
+    const logFile = await log.json();
+    expect(logFile).toMatchObject({ name: 'app.log', mime: 'text/plain', size: 10 });
+    const foreign = await upload(ben, 'ben.txt', 'text/plain', Buffer.from('nicht deins')).then(
+      (r) => r.json(),
+    );
+    expect(
+      (
+        await ben.page.request.delete(origin + '/api/support/attachments/' + logFile.id, {
+          headers: ben.headers,
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await post(ana, '/support/tickets', {
+          title: 'E2E Anhang fremd',
+          body: 'Dieser Anhang gehört jemand anderem.',
+          attachmentIds: [foreign.id],
+        })
+      ).status(),
+    ).toBe(400);
+    const withFile = await post(ana, '/support/tickets', {
+      title: 'E2E Anfrage mit Anhang',
+      body: 'Das Protokoll hängt an.',
+      category: 'BUG',
+      attachmentIds: [logFile.id],
+    }).then((r) => r.json());
+    const fileUrl = origin + '/api/support/attachments/' + logFile.id;
+    const own = await ana.page.request.get(fileUrl);
+    expect(own.status()).toBe(200);
+    expect(own.headers()['x-content-type-options']).toBe('nosniff');
+    expect(own.headers()['content-disposition']).toContain('attachment');
+    expect(await own.text()).toBe('Fehler 42\n');
+    expect((await ben.page.request.get(fileUrl)).status()).toBe(404);
+    expect((await request.get(fileUrl)).status()).toBe(404);
+    expect(
+      (
+        await post(ana, '/support/tickets/' + withFile.id + '/messages', {
+          body: 'Noch einmal derselbe Anhang.',
+          attachmentIds: [logFile.id],
+        })
+      ).status(),
+    ).toBe(400);
+    const noteFile = await upload(staff, 'intern.txt', 'text/plain', Buffer.from('intern')).then(
+      (r) => r.json(),
+    );
+    expect(
+      (
+        await post(staff, '/support/tickets/' + withFile.id + '/messages', {
+          body: 'Interne Notiz mit Datei.',
+          internal: true,
+          attachmentIds: [noteFile.id],
+        })
+      ).ok(),
+    ).toBe(true);
+    const noteUrl = origin + '/api/support/attachments/' + noteFile.id;
+    expect((await staff.page.request.get(noteUrl)).status()).toBe(200);
+    expect((await ana.page.request.get(noteUrl)).status()).toBe(404);
+    const anaView = await ana.page.request
+      .get(origin + '/api/support/tickets/' + withFile.id)
+      .then((r) => r.json());
+    expect(anaView.attachments.map((a: { id: string }) => a.id)).toEqual([logFile.id]);
+    expect(anaView.messages).toEqual([]);
     expect(
       (
         await staff.page.request.patch('/api/staff/tickets/' + ticket.id, {
@@ -741,10 +852,22 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     await ana.page
       .getByLabel('Was ist passiert?', { exact: true })
       .fill('Diese Anfrage wurde im Browser erstellt.');
+    await ana.page.locator('input[type="file"]').setInputFiles({
+      name: 'Bildschirmfoto.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    });
+    await expect(
+      ana.page.getByRole('button', { name: 'Bildschirmfoto.png entfernen' }),
+    ).toBeEnabled();
     await ana.page.getByRole('button', { name: 'Anfrage absenden', exact: true }).click();
     await expect(
       ana.page.getByRole('heading', { name: 'E2E Anfrage aus dem Formular' }),
     ).toBeVisible();
+    await expect(ana.page.getByRole('img', { name: 'Bildschirmfoto.png' })).toBeVisible();
     await ana.page.goto('/tickets');
     await expect(
       ana.page.getByRole('link', { name: /E2E Anfrage aus dem Formular/ }),

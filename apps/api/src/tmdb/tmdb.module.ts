@@ -57,6 +57,26 @@ class TmdbController {
       ),
     );
   }
+  @Post('lists/connect') async connectLists(@Req() req: Request) {
+    const session = await this.auth.require(req);
+    return {
+      url: await this.tmdb.startLists(session.userId, String(req.cookies[this.auth.cookieName])),
+    };
+  }
+  @Get('lists/callback') async listsCallback(@Req() req: Request, @Res() res: Response) {
+    const session = await this.auth.session(req);
+    res.setHeader('referrer-policy', 'no-referrer');
+    return res.redirect(
+      await this.tmdb.listsCallback(
+        session?.userId ?? null,
+        session ? String(req.cookies[this.auth.cookieName]) : null,
+        req.query,
+      ),
+    );
+  }
+  @Delete('lists') async disconnectLists(@Req() req: Request) {
+    return this.tmdb.disconnectLists((await this.auth.require(req)).userId);
+  }
   @Put() async settings(@Req() req: Request, @Body() body: unknown) {
     const session = await this.auth.require(req);
     const input = tmdbSettingsInput.safeParse(body);

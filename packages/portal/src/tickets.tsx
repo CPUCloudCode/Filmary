@@ -20,6 +20,7 @@ import { PortalLink, usePortalNavigate } from './links';
 import { usePublicFaqs } from './faq';
 import { Markdown } from './markdown';
 import { useSupport } from './session';
+import { AttachmentPicker, useAttachmentDraft } from './attachments';
 import { useT } from './i18n';
 import {
   Avatar,
@@ -223,6 +224,7 @@ export function NewTicketPage() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [notifyOnReply, setNotifyOnReply] = useState(false);
+  const attachments = useAttachmentDraft();
   const faqs = usePublicFaqs();
   const suggestions = useMemo(() => {
     const terms = words(title + ' ' + body.slice(0, 200));
@@ -263,12 +265,16 @@ export function NewTicketPage() {
           className="sp-card sp-form"
           onSubmit={(event) => {
             event.preventDefault();
+            if (attachments.uploading) return;
             void run(
               '/support/tickets',
-              { title, body, category, notifyOnReply },
+              { title, body, category, notifyOnReply, attachmentIds: attachments.ids },
               {
                 success: t('Anfrage gesendet. Wir melden uns hier.'),
-                done: (data) => navigate('/support/tickets/' + (data as { id: string }).id),
+                done: (data) => {
+                  attachments.clear();
+                  navigate('/support/tickets/' + (data as { id: string }).id);
+                },
               },
             );
           }}
@@ -318,12 +324,14 @@ export function NewTicketPage() {
                 name="body"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
+                onPaste={attachments.onPaste}
                 required
                 minLength={10}
                 maxLength={10000}
                 rows={8}
               />
             </Field>
+            <AttachmentPicker draft={attachments} />
             <label>
               <input
                 type="checkbox"
@@ -336,7 +344,11 @@ export function NewTicketPage() {
               <span className="sp-muted">
                 <LockKeyhole size={14} /> {t('Privat: nur du und das Support-Team')}
               </span>
-              <button className="sp-btn sp-btn-primary" type="submit">
+              <button
+                className="sp-btn sp-btn-primary"
+                type="submit"
+                disabled={attachments.uploading}
+              >
                 <Send size={16} /> {busy ? t('Wird gesendet …') : t('Anfrage absenden')}
               </button>
             </div>

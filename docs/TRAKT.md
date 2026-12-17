@@ -1,14 +1,12 @@
 # Trakt-Kontoverbindung
 
 Unter **Einstellungen → Verbindungen** kann ein Trakt-Konto verbunden werden. Die Karte enthält
-einen einstellbaren **Abgleich** für Verlauf, Bewertungen, Merkliste und Favoriten (Richtung je
-Datenart, Regeln für den ersten Abgleich und für Konflikte, manuell oder automatisch alle 1–24
-Stunden). Was der Abgleich nicht laufend vergleicht (eigene Listen, Rezensionen, abgebrochene
-Serien und Staffelbewertungen), holt „Einmalig komplett importieren“ als normalen
+einen einstellbaren **Abgleich** für Verlauf, Bewertungen, Merkliste, Favoriten,
+Folgenbewertungen und eigene Listen (Richtung je Datenart, Regeln für den ersten Abgleich und für
+Konflikte, manuell oder automatisch alle 1–24 Stunden). Was der Abgleich nicht laufend vergleicht
+(Rezensionen, abgebrochene Serien und Staffelbewertungen), holt „Einmalig komplett importieren“ als normalen
 Trakt-Import mit Vorschau und Rücknahme (siehe [DATA_TRANSFERS.md](DATA_TRANSFERS.md)). Zu Trakt
 schreibt Filmary, wenn eine Abgleichrichtung oder eine einmalige Aktion im Rezensionseditor es erlaubt.
-Fehlende Wertungen bereits gesehener Folgen lassen sich zusätzlich beim automatischen Lauf
-ergänzen. Dafür müssen die Option und eine Bewertungsrichtung mit Import aktiviert sein.
 
 ## Einrichtung
 
@@ -103,7 +101,21 @@ jeder Seite gesehen wurde:
   oder ohne Datum bleiben in Filmary, weil Trakt einen Zeitpunkt braucht; die Karte nennt ihre
   Zahl.
 
-Gratis-Konten bei Trakt haben Obergrenzen (zum Beispiel für die Merkliste). Lehnt Trakt einen
+**Folgenbewertungen und eigene Listen** (seit 17. Dezember 2026, Migration
+`202612240002_sync_lists_episode_ratings`) laufen nach den Titeln und vor dem Verlauf als eigener,
+wiederholbarer Schritt. Filmary merkt sich je Folge (`SyncEpisodeRating`) und je Listeneintrag
+(`SyncListLink.base`) den Stand beider Seiten; einseitige Änderungen wandern, gleichzeitige
+entscheidet die Konfliktregel, Entfernungen nur mit **Entfernungen übertragen**. Nach einem
+Richtungswechsel wandern nur Ergänzungen. Folgenbewertungen gehen in ganzen Punkten an Trakt
+(`/sync/ratings`, `/sync/ratings/remove`); Trakt-Wertungen werden nur für Folgen übernommen, die in
+Filmary als gesehen markiert sind. Listen (`/users/me/lists`) werden über eine bestehende Zuordnung,
+sonst über den Namen gepaart; was auf einer Seite fehlt, wird dort privat angelegt (Filmary
+höchstens 50 Listen mit je 2000 Titeln). Namen und Beschreibungen folgen einseitigen Änderungen.
+Ganze Listen werden nie gelöscht: Verschwindet eine Liste auf einer Seite, endet nur die Zuordnung.
+Die frühere Option „Fehlende Folgenbewertungen automatisch importieren“ wird zu einem
+Folgenbewertungs-Abgleich in Richtung Import. Vorschau und Ergebnis zeigen die Zählungen getrennt.
+
+Gratis-Konten bei Trakt haben Obergrenzen (zum Beispiel für Merkliste und eigene Listen). Lehnt Trakt einen
 Schreibvorgang deshalb ab (HTTP 420), bleibt der bisherige Stand dieser Datenart für die
 betroffenen Titel erhalten, und der Lauf endet „mit offenen Punkten“ und einem Hinweis. Titel, die
 Trakt nicht kennt, werden ebenso behandelt.

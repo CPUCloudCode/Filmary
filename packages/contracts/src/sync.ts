@@ -8,6 +8,29 @@ export const syncInterval = z.literal(syncIntervals);
 /** Direction of one data kind; INHERIT follows the connection's mode. */
 export const syncFieldDirection = z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']);
 
+/**
+ * Own lists and episode ratings, compared with the state of the last sync like the title data.
+ * Counted per item (an episode, a title in a list) for the preview and the run result.
+ */
+export const syncExtrasSummarySchema = z.object({
+  episodeRatingsIn: z.number().default(0),
+  episodeRatingsOut: z.number().default(0),
+  episodeRatingsRemoved: z.number().default(0),
+  episodeRatingConflicts: z.number().default(0),
+  /** Remote ratings of episodes Filmary does not know or that are not marked as seen. */
+  episodeRatingsSkipped: z.number().default(0),
+  listsPaired: z.number().default(0),
+  listsCreatedHere: z.number().default(0),
+  listsCreatedThere: z.number().default(0),
+  listItemsIn: z.number().default(0),
+  listItemsOut: z.number().default(0),
+  listItemsRemoved: z.number().default(0),
+  listConflicts: z.number().default(0),
+  /** Lists or titles the other side refused or does not know. */
+  listItemsSkipped: z.number().default(0),
+});
+export type SyncExtrasSummary = z.infer<typeof syncExtrasSummarySchema>;
+
 export const syncConflictField = z.enum(['rating', 'favorite', 'watchlist']);
 export const syncConflictSource = z.enum(['FILMARY', 'REMOTE']);
 export const syncConflictResolution = z
@@ -76,19 +99,41 @@ export const traktSettingsInput = z
     intervalHours: syncInterval.default(6),
     syncHistory: z.boolean(),
     syncRatings: z.boolean(),
-    importEpisodeRatings: z.boolean().default(false),
     syncWatchlist: z.boolean(),
     syncFavorites: z.boolean(),
+    syncEpisodeRatings: z.boolean().default(false),
+    syncLists: z.boolean().default(false),
     historyDirection: syncFieldDirection.default('INHERIT'),
     ratingsDirection: syncFieldDirection.default('INHERIT'),
     watchlistDirection: syncFieldDirection.default('INHERIT'),
     favoritesDirection: syncFieldDirection.default('INHERIT'),
+    episodeRatingsDirection: syncFieldDirection.default('INHERIT'),
+    listsDirection: syncFieldDirection.default('INHERIT'),
+    /** Former option (fill missing episode ratings); runs prepared before 0.24 still carry it. */
+    importEpisodeRatings: z.boolean().optional(),
     initialPolicy: z.enum(['MERGE', 'FILMARY', 'TRAKT']).default('MERGE'),
     conflictPolicy: z.enum(['FILMARY', 'TRAKT', 'SKIP']).default('SKIP'),
     syncRemovals: z.boolean().default(false),
   })
   .strict();
 export type TraktSettings = z.infer<typeof traktSettingsInput>;
+
+/**
+ * Maps the former "fill missing episode ratings" switch (before 0.24) onto the episode-rating
+ * sync, importing only, and drops the key: it has no column any more.
+ */
+export function currentSyncSettings<
+  T extends {
+    importEpisodeRatings?: boolean;
+    syncEpisodeRatings: boolean;
+    episodeRatingsDirection: z.infer<typeof syncFieldDirection>;
+  },
+>(settings: T): Omit<T, 'importEpisodeRatings'> {
+  const { importEpisodeRatings, ...rest } = settings;
+  return importEpisodeRatings && !rest.syncEpisodeRatings
+    ? { ...rest, syncEpisodeRatings: true, episodeRatingsDirection: 'IMPORT' }
+    : rest;
+}
 
 export const traktSyncSummarySchema = z.object({
   imported: z.number().default(0),
@@ -104,6 +149,7 @@ export const traktSyncSummarySchema = z.object({
   historyOut: z.number().default(0),
   /** Viewings with only a month or year, or without a date: Trakt needs a time. */
   historyInexact: z.number().default(0),
+  extras: syncExtrasSummarySchema.optional(),
 });
 export type TraktSyncSummary = z.infer<typeof traktSyncSummarySchema>;
 export type TraktRunStatus =

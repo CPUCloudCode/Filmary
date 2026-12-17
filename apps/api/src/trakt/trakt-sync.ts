@@ -15,16 +15,19 @@ import { gzipSync } from 'node:zlib';
 import { Redis } from 'ioredis';
 import { acquireLease } from '../sync/redis-lease.js';
 import { writeSyncedMediaEntry } from '../sync/media-entry.js';
-import { fillEpisodeRatings, traktEpisodeRatings } from '../sync/episode-ratings.js';
+import { effectiveDirection, hasExtras, syncExtras, type ExtrasRules } from '../sync/extras.js';
+import { traktExtras } from './trakt-extras.js';
 import { z } from 'zod';
 import type { Prisma } from '@filmary/database';
 import {
+  syncExtrasSummarySchema,
   traktSettingsInput,
   traktSyncSummarySchema,
   type TraktConnectionInfo,
   type TraktRunInfo,
   type TraktSettings,
   type TraktSyncSummary,
+  currentSyncSettings,
 } from '@filmary/contracts';
 import { persistTitle, TmdbError, TmdbProvider, tmdbGate } from '@filmary/metadata';
 import {
@@ -96,6 +99,10 @@ const progressSchema = z.object({
   /** Titles left out of the plan because nothing changed since the last sync. */
   upToDate: z.number().default(0),
   unavailable: z.number().default(0),
+  /** Own lists and episode ratings were synced (their own resumable step). */
+  extras: z.boolean().default(false),
+  extrasSummary: syncExtrasSummarySchema.nullable().default(null),
+  extrasNotes: z.array(z.string()).default([]),
 });
 type Progress = z.infer<typeof progressSchema>;
 const emptySummary = (): TraktSyncSummary => traktSyncSummarySchema.parse({});
@@ -213,7 +220,8 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     if (!count) throw new NotFoundException('Kein Trakt-Konto verbunden.');
     return this.info(userId);
   }
-  async settings(userId: string, input: TraktSettings) {
+  async settings(userId: string, raw: TraktSettings) {
+    const input = currentSyncSettings(raw);
     const lock = await this.lock(userId);
     if (!lock) throw new ConflictException('Bitte warte, bis der Trakt-Abgleich beendet ist.');
     try {
@@ -520,14 +528,6 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
             where: { userId: run.userId, traktUserId: me.id },
             data: { tier: me.tier },
           });
-        if (
-          run.automatic &&
-          context.settings.importEpisodeRatings &&
-          ['IMPORT', 'TWO_WAY'].includes(direction(traktRules(context.settings), 'rating'))
-        ) {
-          const rows = await context.client.episodeRatings();
-          await fillEpisodeRatings(this.db, run.userId, traktEpisodeRatings(rows), assertActive);
-        }
         await this.prepare(context);
       } else await this.apply(context);
     } catch (error) {
@@ -623,6 +623,8 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         historyReadAt: pull ? readAt : null,
       };
     }
+    const extras = extrasRules(settings);
+    if (hasExtras(extras)) summary.extras = (await this.extras(context, extras, false)).summary;
     summary.unchanged += progress.upToDate;
     summary.skipped += progress.unavailable;
     await context.assertActive();
@@ -670,18 +672,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
           state: emptyState(),
         });
     }
-    const gate = tmdbGate(this.redis, {
-      bulk: true,
-      perSecond: this.env.TMDB_REQUESTS_PER_SECOND,
-      concurrent: this.env.TMDB_MAX_CONCURRENT,
-      maxWait: 15000,
-    });
-    const provider = new TmdbProvider(
-      this.env.TMDB_ACCESS_TOKEN,
-      this.env.TMDB_LANGUAGE,
-      this.env.TMDB_REGION,
-      gate,
-    );
+    const provider = this.tmdbProvider();
     let count = 0;
     for (const item of items.values()) {
       if (++count % 50 === 0) await context.assertActive();
@@ -841,6 +832,14 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
           });
         }
       }
+    }
+    const extras = extrasRules(context.settings);
+    if (!progress.extras && hasExtras(extras)) {
+      const result = await this.extras(context, extras, true);
+      progress.extras = true;
+      progress.extrasSummary = result.summary;
+      progress.extrasNotes = result.notes;
+      await save();
     }
     if (!progress.history) {
       await this.pushHistory(context);
@@ -1134,6 +1133,53 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       });
     }
   }
+  /** Own lists and episode ratings: counted for the preview, written when `apply` is set. */
+  private extras(context: Context, rules: ExtrasRules, apply: boolean) {
+    const provider = this.tmdbProvider();
+    return syncExtras({
+      db: this.db,
+      userId: context.run.userId,
+      rules,
+      adapter: traktExtras(context.client),
+      apply,
+      active: context.assertActive,
+      media: async (type, tmdb) => {
+        const reference = await this.db.externalReference.findUnique({
+          where: { provider_type_externalId: { provider: 'tmdb', type, externalId: tmdb } },
+          select: { mediaId: true },
+        });
+        if (reference) return reference.mediaId;
+        try {
+          const media = await persistTitle(
+            this.db,
+            type,
+            await provider.detail(type, tmdb),
+            this.env.TMDB_LANGUAGE,
+            this.env.TMDB_REGION,
+          );
+          return media.id;
+        } catch (error) {
+          if (error instanceof TmdbError && error.status === 404) return null;
+          throw error;
+        }
+      },
+    });
+  }
+  private tmdbProvider() {
+    const gate = tmdbGate(this.redis, {
+      bulk: true,
+      perSecond: this.env.TMDB_REQUESTS_PER_SECOND,
+      concurrent: this.env.TMDB_MAX_CONCURRENT,
+      maxWait: 15000,
+    });
+    return new TmdbProvider(
+      this.env.TMDB_ACCESS_TOKEN,
+      this.env.TMDB_LANGUAGE,
+      this.env.TMDB_REGION,
+      gate,
+    );
+  }
+
   private async finish(context: Context) {
     const { run, progress } = context;
     const prepared = traktSyncSummarySchema.parse(run.summary);
@@ -1166,13 +1212,19 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       if (removes(plan)) summary.removals++;
       if (!changed && !Object.keys(plan.push).length) summary.unchanged++;
     }
+    if (progress.extrasSummary) summary.extras = progress.extrasSummary;
+    const extrasConflicts = progress.extrasSummary
+      ? progress.extrasSummary.episodeRatingConflicts + progress.extrasSummary.listConflicts
+      : 0;
     const notes = [
       progress.limit,
+      ...progress.extrasNotes,
       progress.transfer === 'DEFERRED'
         ? 'Die Sichtungen von Trakt kommen beim nächsten Abgleich, weil gerade eine andere Übertragung offen ist.'
         : null,
     ].filter(Boolean) as string[];
-    const partial = summary.conflicts > 0 || summary.skipped > 0 || notes.length > 0;
+    const partial =
+      summary.conflicts > 0 || summary.skipped > 0 || extrasConflicts > 0 || notes.length > 0;
     const error = notes.join(' ') || null;
     // The cursor moves only when the plays read in this run are on their way into Filmary.
     const cursor =
@@ -1200,6 +1252,33 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
         });
     });
   }
+}
+
+/** Lists and episode ratings: own switches and directions, the connection's merge rules. */
+export function extrasRules(settings: TraktSettings): ExtrasRules {
+  // Runs prepared before 0.24 carry the former "fill missing episode ratings" switch.
+  const current = currentSyncSettings(settings);
+  return {
+    episodeRatings: effectiveDirection(
+      settings.mode,
+      current.syncEpisodeRatings,
+      current.episodeRatingsDirection,
+    ),
+    lists: effectiveDirection(settings.mode, settings.syncLists, settings.listsDirection),
+    initial:
+      settings.initialPolicy === 'TRAKT'
+        ? 'REMOTE'
+        : settings.initialPolicy === 'FILMARY'
+          ? 'FILMARY'
+          : 'MERGE',
+    conflict:
+      settings.conflictPolicy === 'TRAKT'
+        ? 'REMOTE'
+        : settings.conflictPolicy === 'FILMARY'
+          ? 'FILMARY'
+          : 'SKIP',
+    removals: settings.syncRemovals,
+  };
 }
 
 const ruleKey = (settings: TraktSettings) =>

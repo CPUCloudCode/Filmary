@@ -15,6 +15,7 @@ import { Redis } from 'ioredis';
 import { z } from 'zod';
 import type { Prisma } from '@filmary/database';
 import {
+  currentSyncSettings,
   tmdbSyncSummarySchema,
   tmdbSettingsInput,
   type TmdbConnectionInfo,
@@ -22,7 +23,7 @@ import {
   type TmdbOverview,
   type TmdbSettings,
 } from '@filmary/contracts';
-import { TmdbAccountClient, TmdbError, tmdbGate } from '@filmary/metadata';
+import { TmdbAccountClient, TmdbError, TmdbListClient, tmdbGate } from '@filmary/metadata';
 import { gzipSync } from 'node:zlib';
 import { createTransfer } from '../transfers/transfers.module.js';
 import { extrasSnapshot, remoteCounts } from './extras.js';
@@ -69,11 +70,22 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
   private client(bulk = false) {
     return new TmdbAccountClient(this.env.TMDB_ACCESS_TOKEN, this.gate(bulk));
   }
-  private async revokeStored(sessionToken: string) {
+  private async revokeStored(sessionToken: string, listToken?: string | null) {
     try {
       await this.client().revoke(decrypt(sessionToken, this.env.SESSION_ENCRYPTION_KEY));
     } catch {
       /* Revocation is best effort, including after encryption-key rotation. */
+    }
+    if (listToken) await this.logoutLists(listToken);
+  }
+  private lists() {
+    return new TmdbListClient(this.env.TMDB_ACCESS_TOKEN, this.gate());
+  }
+  private async logoutLists(listToken: string) {
+    try {
+      await this.lists().logout(decrypt(listToken, this.env.SESSION_ENCRYPTION_KEY));
+    } catch {
+      /* Best effort, like the v3 session above. */
     }
   }
   private gate(bulk = false) {
@@ -118,6 +130,7 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
             ).toISOString()
           : null,
       needsReauth: row?.needsReauth ?? false,
+      listAccess: !!row?.listToken && !!row.listAccountId,
       run,
     };
   }
@@ -189,7 +202,9 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
         });
       });
       session = null; // Ownership transferred to the encrypted database row.
-      if (old) await this.revokeStored(old.sessionToken);
+      // A different TMDB account drops the row and with it the old list approval.
+      if (old)
+        await this.revokeStored(old.sessionToken, old.tmdbUserId !== me.id ? old.listToken : null);
       return back('connected');
     } catch (error) {
       this.log.warn('TMDB account connection failed');
@@ -217,7 +232,8 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
       token,
     );
   }
-  async settings(userId: string, input: TmdbSettings) {
+  async settings(userId: string, raw: TmdbSettings) {
+    const input = currentSyncSettings(raw);
     const lock = await this.lock(userId);
     if (!lock) throw new ConflictException('Bitte warte, bis der TMDB-Abgleich beendet ist.');
     try {
@@ -253,11 +269,120 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
         throw new ConflictException('Bitte zuerst den laufenden TMDB-Abgleich beenden.');
       const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
       if (!row) return;
-      await this.revokeStored(row.sessionToken);
+      await this.revokeStored(row.sessionToken, row.listToken);
       await this.db.tmdbConnection.delete({ where: { userId } });
     } finally {
       await this.unlock(userId, lock);
     }
+  }
+  /** TMDB v4 approval for writing own lists; bound to the session like the v3 connection. */
+  async startLists(userId: string, sessionId: string) {
+    if (!this.configured)
+      throw new ServiceUnavailableException('Die TMDB-Verbindung ist nicht eingerichtet.');
+    if (!(await this.db.tmdbConnection.count({ where: { userId } })))
+      throw new NotFoundException('Kein TMDB-Konto verbunden.');
+    const state = randomBytes(32).toString('base64url');
+    const callback =
+      this.env.APP_ORIGIN + '/api/tmdb/lists/callback?' + new URLSearchParams({ state });
+    const token = await this.lists().requestToken(callback);
+    await this.redis.set(
+      'tmdb:lists:' + state,
+      JSON.stringify({ userId, sessionHash: fingerprint(sessionId), token }),
+      'EX',
+      600,
+    );
+    return (
+      'https://www.themoviedb.org/auth/access?' + new URLSearchParams({ request_token: token })
+    );
+  }
+  async listsCallback(
+    userId: string | null,
+    sessionId: string | null,
+    query: Record<string, unknown>,
+  ) {
+    const back = (result: string) => '/settings?section=connections&tmdbLists=' + result;
+    const state =
+      typeof query.state === 'string' && /^[A-Za-z0-9_-]{43}$/.test(query.state)
+        ? query.state
+        : null;
+    const stored = state ? await this.redis.getdel('tmdb:lists:' + state) : null;
+    if (!stored || !userId || !sessionId) return back('expired');
+    const parsed = pendingSchema.safeParse(JSON.parse(stored));
+    if (
+      !parsed.success ||
+      parsed.data.userId !== userId ||
+      parsed.data.sessionHash !== fingerprint(sessionId)
+    )
+      return back('expired');
+    const lock = await this.lock(userId);
+    if (!lock) return back('busy');
+    const lists = this.lists();
+    const account = this.client();
+    let access: string | null = null;
+    let session: string | null = null;
+    try {
+      if (await this.db.tmdbSyncRun.count({ where: { userId, status: { in: BUSY_RUNS } } }))
+        return back('busy');
+      const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
+      if (!row) return back('failed');
+      let grantedAccount: string;
+      try {
+        const granted = await lists.accessToken(parsed.data.token);
+        access = granted.access_token;
+        grantedAccount = granted.account_id;
+      } catch (error) {
+        // An unapproved request token cannot be exchanged: TMDB sends the person back either way.
+        if (error instanceof TmdbError && error.status < 500) return back('denied');
+        throw error;
+      }
+      // The approval must belong to the TMDB account that is connected here.
+      session = await account.sessionFromV4(access);
+      const me = await account.me(session);
+      if (me.id !== row.tmdbUserId) return back('mismatch');
+      await this.db.tmdbConnection.update({
+        where: { userId },
+        data: {
+          listToken: encrypt(access, this.env.SESSION_ENCRYPTION_KEY),
+          listAccountId: grantedAccount,
+        },
+      });
+      access = null; // Ownership transferred to the encrypted database row.
+      await this.db.tmdbSyncRun.updateMany({
+        where: { userId, status: 'PREVIEW' },
+        data: { status: 'CANCELLED' },
+      });
+      if (row.listToken) await this.logoutLists(row.listToken);
+      return back('connected');
+    } catch {
+      this.log.warn('TMDB list approval failed');
+      return back('failed');
+    } finally {
+      if (session) await account.revoke(session).catch(() => undefined);
+      if (access) await lists.logout(access).catch(() => undefined);
+      await this.unlock(userId, lock);
+    }
+  }
+  async disconnectLists(userId: string) {
+    const lock = await this.lock(userId);
+    if (!lock) throw new ConflictException('Bitte warte, bis der TMDB-Abgleich beendet ist.');
+    try {
+      if (await this.db.tmdbSyncRun.count({ where: { userId, status: { in: BUSY_RUNS } } }))
+        throw new ConflictException('Bitte zuerst den laufenden TMDB-Abgleich beenden.');
+      const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
+      if (!row) throw new NotFoundException('Kein TMDB-Konto verbunden.');
+      await this.db.tmdbConnection.update({
+        where: { userId },
+        data: { listToken: null, listAccountId: null, syncLists: false },
+      });
+      await this.db.tmdbSyncRun.updateMany({
+        where: { userId, status: 'PREVIEW' },
+        data: { status: 'CANCELLED' },
+      });
+      if (row.listToken) await this.logoutLists(row.listToken);
+    } finally {
+      await this.unlock(userId, lock);
+    }
+    return this.info(userId);
   }
   /** Hold the sync lock through account deletion, revoke only after that deletion succeeds. */
   async withAccountDeletion<T>(userId: string, remove: () => Promise<T>): Promise<T> {
@@ -266,7 +391,7 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
     try {
       const row = await this.db.tmdbConnection.findUnique({ where: { userId } });
       const result = await remove();
-      if (row) await this.revokeStored(row.sessionToken);
+      if (row) await this.revokeStored(row.sessionToken, row.listToken);
       return result;
     } finally {
       await this.unlock(userId, lock);

@@ -4209,3 +4209,150 @@ a.sp-online-row:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Attachments: picker in forms and composers, previews and file chips in the conversation. */
+.sp-attach {
+  display: grid;
+  gap: 8px;
+  border-radius: var(--r);
+  transition:
+    background 0.15s ease,
+    outline-color 0.15s ease;
+  outline: 2px dashed transparent;
+  outline-offset: 4px;
+}
+.sp-attach.is-over {
+  outline-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.sp-attach-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.sp-attach-hint {
+  font-size: 12.5px;
+}
+.sp-attach-list,
+.sp-attach-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-attach-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.sp-attach-item.is-busy {
+  opacity: 0.75;
+}
+.sp-attach-thumb,
+.sp-attach-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+  background: var(--surface-3);
+}
+.sp-attach-icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.sp-attach-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+  font-weight: 600;
+}
+.sp-attach-size {
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sp-attachments {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sp-attach-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-attach-preview {
+  display: grid;
+  width: 168px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text-2);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.sp-attach-preview:hover,
+.sp-attach-preview:focus-visible {
+  border-color: var(--accent-line);
+}
+.sp-attach-preview img {
+  display: block;
+  width: 100%;
+  height: 112px;
+  object-fit: cover;
+  background: var(--surface-3);
+}
+.sp-attach-preview span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sp-attach-files a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.sp-attach-files a:hover,
+.sp-attach-files a:focus-visible {
+  border-color: var(--accent-line);
+}
+.sp-attach-files a svg {
+  flex: none;
+  color: var(--text-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-attach,
+  .sp-attach-preview,
+  .sp-attach-files a {
+    transition: none;
+  }
+}

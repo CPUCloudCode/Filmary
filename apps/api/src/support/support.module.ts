@@ -53,6 +53,7 @@ import { StaffController } from './staff.controller.js';
 import { StaffEditorialController } from './editorial.controller.js';
 import { StaffDeletions } from './deletions.js';
 import { ReleasesController } from './releases.controller.js';
+import { linkAttachments, SupportAttachmentsController } from './attachments.js';
 
 const pageInput = z.object({ page: z.coerce.number().int().min(1).max(10000).default(1) });
 const PAGE = 30;
@@ -94,11 +95,19 @@ export class SupportController {
   }
   @Post('tickets') async createTicket(@Req() req: Request, @Body() body: unknown) {
     const session = await this.support.auth.require(req);
-    const input = parse(supportTicketInput, body);
+    const { attachmentIds, ...input } = parse(supportTicketInput, body);
     await this.support.limit(session.userId, 'ticket', 10);
-    return this.support.db.supportTicket.create({
-      data: { ...input, requesterId: session.userId },
-      select: { id: true, number: true },
+    return this.support.db.$transaction(async (tx) => {
+      const ticket = await tx.supportTicket.create({
+        data: { ...input, requesterId: session.userId },
+        select: { id: true, number: true },
+      });
+      await linkAttachments(tx, {
+        ids: attachmentIds,
+        uploaderId: session.userId,
+        ticketId: ticket.id,
+      });
+      return ticket;
     });
   }
   @Get('tickets/:id') ticket(
@@ -127,7 +136,7 @@ export class SupportController {
     @Body() body: unknown,
   ) {
     const { row, session, staff } = await this.support.ticket(req, id);
-    const input = parse(supportMessageInput, body);
+    const { attachmentIds, ...input } = parse(supportMessageInput, body);
     if (input.internal && !staff)
       throw new ForbiddenException('Interne Notizen sind nur für zuständige Staff-Mitglieder.');
     if (row.kind === 'REPORT' && !staff)
@@ -152,8 +161,16 @@ export class SupportController {
       });
       if (!changed.count)
         throw new ConflictException('Ticket wurde inzwischen geändert. Bitte neu laden.');
-      await tx.supportMessage.create({
+      const message = await tx.supportMessage.create({
         data: { ...input, ticketId: row.id, authorId: session.userId },
+        select: { id: true },
+      });
+      await linkAttachments(tx, {
+        ids: attachmentIds,
+        uploaderId: session.userId,
+        ticketId: row.id,
+        messageId: message.id,
+        internal: input.internal,
       });
     });
     return { ok: true };
@@ -463,6 +480,12 @@ export class SupportController {
 @Module({
   imports: [AuthModule],
   providers: [SupportService, StaffDeletions],
-  controllers: [SupportController, StaffController, StaffEditorialController, ReleasesController],
+  controllers: [
+    SupportController,
+    SupportAttachmentsController,
+    StaffController,
+    StaffEditorialController,
+    ReleasesController,
+  ],
 })
 export class SupportModule {}

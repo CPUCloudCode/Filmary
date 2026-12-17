@@ -79,6 +79,21 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
             historyIn: 37,
             historyOut: 0,
             historyInexact: 0,
+            extras: {
+              episodeRatingsIn: 0,
+              episodeRatingsOut: 0,
+              episodeRatingsRemoved: 0,
+              episodeRatingConflicts: 0,
+              episodeRatingsSkipped: 2,
+              listsPaired: 1,
+              listsCreatedHere: 1,
+              listsCreatedThere: 0,
+              listItemsIn: 5,
+              listItemsOut: 0,
+              listItemsRemoved: 0,
+              listConflicts: 0,
+              listItemsSkipped: 0,
+            },
           },
           samples: [
             {
@@ -142,6 +157,11 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
       .click();
     await expect(card.getByRole('button', { name: 'Vorschau erstellen' })).toBeDisabled();
     await card.getByRole('switch', { name: 'Favoriten', exact: true }).click();
+    // Own lists and episode ratings are data kinds of their own, no extra approval at Trakt.
+    await card.getByRole('switch', { name: 'Eigene Listen', exact: true }).click();
+    await card.getByRole('button', { name: 'Richtung für Eigene Listen', exact: true }).click();
+    await user.page.getByRole('menuitemradio', { name: 'Trakt → Filmary', exact: true }).click();
+    await expect(card.getByRole('button', { name: 'Listen bei TMDB freigeben' })).toHaveCount(0);
     await card.getByText('Automatisch', { exact: true }).click();
     await expect(card.getByRole('radio', { name: /^Automatisch/ })).toBeChecked();
     await card.getByRole('button', { name: 'Abstand', exact: true }).click();
@@ -151,6 +171,9 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
     expect(puts.at(-1)).toMatchObject({
       ratingsDirection: 'TWO_WAY',
       syncFavorites: false,
+      syncLists: true,
+      listsDirection: 'IMPORT',
+      syncEpisodeRatings: false,
       schedule: 'AUTO',
       intervalHours: 12,
     });
@@ -158,8 +181,13 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
     // Preview in the card, then run it.
     await card.getByRole('button', { name: 'Vorschau erstellen' }).click();
     await expect(card.getByText('Bereit zur Prüfung')).toBeVisible();
-    await expect(card.locator('.tmdb-summary')).toContainText('Sichtungen von Trakt');
-    await expect(card.locator('.tmdb-summary')).toContainText('37');
+    await expect(card.locator('.tmdb-summary').first()).toContainText('Sichtungen von Trakt');
+    await expect(card.locator('.tmdb-summary').first()).toContainText('37');
+    const extras = card.locator('dl[aria-label="Listen und Folgenbewertungen"]');
+    await expect(extras).toContainText('Listeneinträge übernommen');
+    await expect(extras).toContainText('Listen in Filmary angelegt');
+    await expect(extras).toContainText('Folgenbewertungen ohne gesehene Folge');
+    await expect(extras).not.toContainText('Folgenbewertungen gesendet');
     await card.getByText('Beispiele und Konflikte').click();
     await expect(card).toContainText('Konflikt: bleibt auf beiden Seiten unverändert');
     await card.getByRole('button', { name: 'Testfilm mit zwei Bewertungen · Bewertungen' }).click();

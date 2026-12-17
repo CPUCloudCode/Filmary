@@ -38,6 +38,20 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
       await expect(
         section.getByText('Die TMDB-Verbindung ist auf diesem Server nicht eingerichtet.'),
       ).toBeVisible();
+    // TMDB v4 list approval: CSRF, connection required, session-bound callback.
+    expect((await user.page.request.post('/api/tmdb/lists/connect')).status()).toBe(403);
+    expect(
+      (await user.page.request.post('/api/tmdb/lists/connect', { headers: user.headers })).status(),
+    ).toBe(info.available ? 404 : 503);
+    expect(
+      (await user.page.request.delete('/api/tmdb/lists', { headers: user.headers })).status(),
+    ).toBe(404);
+    expect(info.listAccess).toBe(false);
+    await user.page.goto('/api/tmdb/lists/callback?state=invalid');
+    await expect(user.page).toHaveURL(/section=connections&tmdbLists=expired$/);
+    await expect(
+      section.getByRole('status').filter({ hasText: 'Die Freigabe-Anfrage ist abgelaufen' }),
+    ).toBeVisible();
     await user.page.goto(
       '/api/tmdb/callback?state=invalid&approved=true&request_token=substituted',
     );
@@ -68,6 +82,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     });
     let run: TmdbRunInfo | null = null;
     let syncRequests = 0;
+    let listAccess = false;
     const runId = '11111111-1111-4111-8111-111111111111';
     const taskId = '22222222-2222-4222-8222-222222222222';
     await user.page.route(tmdbRoutes, async (route) => {
@@ -86,6 +101,16 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
             next: null,
           },
         });
+      if (path.endsWith('/lists/connect')) {
+        listAccess = true;
+        return route.fulfill({
+          json: { url: '/settings?section=connections&tmdbLists=connected' },
+        });
+      }
+      if (route.request().method() === 'DELETE' && path.endsWith('/lists')) {
+        listAccess = false;
+        settings = { ...settings, syncLists: false };
+      }
       if (route.request().method() === 'PUT' && path.endsWith('/badge')) {
         settings = { ...settings, showBadge: route.request().postDataJSON().showBadge };
       } else if (route.request().method() === 'PUT') {
@@ -114,6 +139,21 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
             byType: {
               MOVIE: { imported: 15, updated: 10, pushed: 640 },
               TV: { imported: 5, updated: 0, pushed: 260 },
+            },
+            extras: {
+              episodeRatingsIn: 3,
+              episodeRatingsOut: 12,
+              episodeRatingsRemoved: 0,
+              episodeRatingConflicts: 1,
+              episodeRatingsSkipped: 0,
+              listsPaired: 2,
+              listsCreatedHere: 0,
+              listsCreatedThere: 1,
+              listItemsIn: 0,
+              listItemsOut: 7,
+              listItemsRemoved: 0,
+              listConflicts: 0,
+              listItemsSkipped: 0,
             },
           },
           samples: [
@@ -147,6 +187,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
           connected: true,
           username: 'test-reader',
           needsReauth: false,
+          listAccess,
           settings,
           run,
           syncing: run?.status === 'RUNNING',
@@ -193,6 +234,29 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
       }),
     ).toBeVisible();
     await section.getByRole('button', { name: 'Speichern', exact: true }).click();
+    // Episode ratings and own lists are data kinds of their own; lists need the v4 approval.
+    await section.getByRole('switch', { name: 'Folgenbewertungen', exact: true }).click();
+    await expect(
+      section.getByRole('button', { name: 'Richtung für Folgenbewertungen', exact: true }),
+    ).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Listen bei TMDB freigeben' })).toHaveCount(0);
+    await section.getByRole('switch', { name: 'Eigene Listen', exact: true }).click();
+    await expect(section.getByText(/zusätzliche Freigabe/)).toBeVisible();
+    await section.getByRole('button', { name: 'Listen bei TMDB freigeben' }).click();
+    // Pending changes are saved before leaving for TMDB; the mocked approval returns at once.
+    await expect(user.page.getByText('Listen bei TMDB freigegeben')).toBeVisible();
+    expect(settings).toMatchObject({ syncEpisodeRatings: true, syncLists: true });
+    await expect(section.getByText('Listen-Freigabe aktiv', { exact: true })).toBeVisible();
+    await section.getByRole('button', { name: 'Freigabe widerrufen' }).click();
+    await user.page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Freigabe widerrufen' })
+      .click();
+    await expect(user.page.getByText('Listen-Freigabe widerrufen', { exact: true })).toBeVisible();
+    await expect(
+      section.getByRole('switch', { name: 'Eigene Listen', exact: true }),
+    ).not.toBeChecked();
+    expect(listAccess).toBe(false);
     await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeEnabled();
     await section.getByRole('button', { name: 'Vorschau erstellen' }).click();
     await expect(section.getByRole('button', { name: 'Vorschau anwenden' })).toBeVisible();
@@ -204,6 +268,11 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await expect(
       section.getByText(/^57 Titel ohne Änderung\. Unverändert bleiben Titel.*Gesehen-Status/),
     ).toBeVisible();
+    const extras = section.locator('dl[aria-label="Listen und Folgenbewertungen"]');
+    await expect(extras).toContainText('12');
+    await expect(extras).toContainText('Listen bei TMDB angelegt');
+    await expect(extras).not.toContainText('Listeneinträge übernommen');
+    await expect(section.getByText(/^Abweichungen bleiben unverändert/)).toBeVisible();
     await section.locator('.tmdb-run').screenshot({ path: 'test-results/tmdb-preview-split.png' });
     await section
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })

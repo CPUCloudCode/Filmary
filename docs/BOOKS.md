@@ -591,9 +591,9 @@ bleiben im Katalog. Der vollständige Kontoexport enthält Buchtabellen und refe
 Metadaten; der Worker erhält keine Leserechte auf persönliche Buchtabellen. Die bestehende
 Film-/TV-CSV bleibt unverändert; Bücher sind im JSON enthalten. Buch-Reimport fehlt noch.
 
-Nicht enthalten: Rezensionslikes/-kommentare, eigene Reihen-Seiten (die
-Reihe ist ein Werkfeld), Übersetzungstabellen, Empfehlungen, Lesestatistiken, Merging und eine
-Charakter-Datenbank über Werke hinweg.
+Nicht enthalten: Rezensionslikes/-kommentare, Übersetzungstabellen, Empfehlungen,
+automatisches Merging und eine Charakter-Datenbank über Werke hinweg. Reihen-Seiten und
+Lesestatistiken sind inzwischen umgesetzt (siehe oben und [Roadmap](ROADMAP.md)).
 `rereadCount` ist ein persönlicher Zähler; eine Lesesitzungs-/Reread-Historie fehlt noch.
 
 ## Oberfläche
