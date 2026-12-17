@@ -751,7 +751,10 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     ).toBeVisible();
     await ana.page.goto('/ideas');
     await ana.page.getByLabel('Ideen durchsuchen').fill('E2E bessere Listenfilter');
-    await ana.page.getByRole('button', { name: /^Wird übernommen/ }).click();
+    // The linked roadmap entry carried the idea along to "In Entwicklung".
+    const developing = ana.page.getByRole('button', { name: /^In Entwicklung/ });
+    await developing.click();
+    await expect(developing).toHaveAttribute('aria-pressed', 'true');
     await expect(
       ana.page.getByRole('link', { name: 'E2E bessere Listenfilter' }).first(),
     ).toBeVisible();
