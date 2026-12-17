@@ -222,6 +222,8 @@ type EntryRecord = {
   /** Stored JSON; read through `criteriaOf`. */
   criteria: unknown;
   visibility: 'PRIVATE' | 'FOLLOWERS' | 'PUBLIC';
+  criteriaVisibility: 'PRIVATE' | 'FOLLOWERS' | 'PUBLIC' | null;
+  notesVisibility: 'PRIVATE' | 'FOLLOWERS' | 'PUBLIC' | null;
   startedAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
@@ -248,6 +250,8 @@ export function serializeEntry(
     companions: { friends: [], names: entry.withNames },
     criteria: criteriaOf(entry.criteria),
     notes: entry.notes,
+    criteriaVisibility: entry.criteriaVisibility,
+    notesVisibility: entry.notesVisibility,
     visibility: entry.visibility,
     startedAt: isoDay(entry.startedAt),
     completedAt: isoDay(entry.completedAt),

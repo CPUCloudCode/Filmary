@@ -12,6 +12,7 @@ import { PosterImage } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';
 import { PlanBadges } from '../planning/plan';
 import { mediaHref } from '../../lib/links';
+import { SharedExtrasButton } from './shared-extras';
 
 /** Bulk selection (own library): by title, with shift-click ranges. */
 export type Selection = {
@@ -255,6 +256,12 @@ export function EntryTable({
               <td className="col-type">{typeLabel(entry.media.type)}</td>
               <td className="col-updated">{f.date(entry.updatedAt, true)}</td>
               <td className="col-actions">
+                {readOnly && (
+                  <SharedExtrasButton
+                    extras={entry.shared}
+                    label={t('extras.show', { title: entry.media.title })}
+                  />
+                )}
                 {!readOnly && (
                   <button
                     type="button"
@@ -343,6 +350,13 @@ export function EntryGrid({
                 <span className="lib-tile-heart" aria-label={t('common.favorite')}>
                   <Heart size={13} fill="currentColor" />
                 </span>
+              )}
+              {readOnly && (
+                <SharedExtrasButton
+                  extras={entry.shared}
+                  label={t('extras.show', { title: entry.media.title })}
+                  className="lib-tile-edit is-shared"
+                />
               )}
               {!readOnly && (
                 <button

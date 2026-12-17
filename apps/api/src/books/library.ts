@@ -23,6 +23,8 @@ import { assertCanPublish } from '../users/sanctions.js';
 import { canView, entryAudience, privacyOf, restrictVisibility } from '../users/access.js';
 import { bookConflict, bookId, referenceEdition } from './catalog.js';
 import { entryCard, entryInclude } from './serialization.js';
+import { assertCriteriaFit } from '../library/criteria-settings.js';
+import { extrasOwnerSelect, sharedExtras } from '../library/shared-extras.js';
 
 @Injectable()
 export class BookLibraryService {
@@ -95,8 +97,20 @@ export class BookLibraryService {
       skip: (query.page - 1) * size,
       take: size + 1,
     });
+    const own = viewerId === userId;
+    // Other people only see criteria and notes the owner shares with them.
+    const [owner, audience] = own
+      ? [null, null]
+      : await Promise.all([
+          this.db.user.findUnique({ where: { id: userId }, select: extrasOwnerSelect }),
+          entryAudience(this.db, viewerId, userId),
+        ]);
     return {
-      items: rows.slice(0, size).map((row) => entryCard(row, viewerId === userId)),
+      items: rows.slice(0, size).map((row) => {
+        const card = entryCard(row, own);
+        const shared = owner && audience ? sharedExtras('BOOK', owner, row, audience) : undefined;
+        return shared ? { ...card, shared } : card;
+      }),
       nextPage: rows.length > size ? query.page + 1 : null,
     };
   }
@@ -167,6 +181,14 @@ export class BookLibraryService {
     }
     const work = await this.db.bookWork.findUnique({ where: { id }, select: { id: true } });
     if (!work) throw new NotFoundException('Buch nicht gefunden.');
+    if (input.criteria)
+      await assertCriteriaFit(
+        this.db,
+        userId,
+        'BOOK',
+        input.criteria,
+        'Diese Kriterien passen nicht zu Büchern.',
+      );
     const edition = input.editionId
       ? await this.db.bookEdition.findFirst({ where: { id: input.editionId, workId: id } })
       : null;

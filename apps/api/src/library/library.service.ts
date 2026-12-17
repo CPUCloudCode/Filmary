@@ -18,6 +18,7 @@ import { subscriptionCondition } from '../catalog/local-discovery.js';
 import { dayDate, localDay, notSnoozed, userTimezone, withProgress } from '../tracking/progress.js';
 import { refSelect, toRef } from '../users/access.js';
 import { sorts } from './library-sort.js';
+import { extrasOwnerSelect, sharedExtras } from './shared-extras.js';
 
 const filters = z.object({
   status: trackingStatus.optional(),
@@ -267,12 +268,22 @@ export class LibraryService {
       items,
       await this.catalog.genreLookup(language),
     );
+    // Only what the owner shares on purpose: criteria and notes by their own audience.
+    const owner = publicOnly
+      ? await this.db.user.findUnique({ where: { id: ownerId }, select: extrasOwnerSelect })
+      : null;
     return {
-      // Notes and plans are personal and never leave the owner's own library.
+      // Plans and companions are personal and never leave the owner's own library.
       items: publicOnly
-        ? rows.map((row) => ({
+        ? rows.map((row, index) => ({
             ...row,
+            shared:
+              owner && items[index]
+                ? sharedExtras(row.media.type, owner, items[index], audience)
+                : undefined,
             notes: '',
+            criteriaVisibility: null,
+            notesVisibility: null,
             priority: 0 as const,
             snoozedUntil: null,
             plannedAt: null,

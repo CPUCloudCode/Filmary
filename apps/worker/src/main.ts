@@ -370,6 +370,10 @@ async function pruneSupport() {
   }
   if (removed.tickets + removed.notes + removed.audit > 0)
     log.info(removed, 'Support retention completed');
+  // Guests of watch circle links that ended over 30 days ago go with their votes.
+  const [guests] = await db.$queryRaw<{ count: number }[]>`
+    SELECT filmary_prune_circle_guests() AS count`;
+  if (guests?.count) log.info({ guests: guests.count }, 'Circle link guests removed');
 }
 let supportMaintenance: Promise<void> | undefined;
 function runSupportMaintenance() {

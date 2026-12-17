@@ -17,6 +17,7 @@ import { useI18n } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 import { ErrorState } from '../../shared/feedback/states';
 import { BlindRatingNotice } from '../../planning/watch-tools';
+import { CriteriaCompare } from './rating-criteria';
 
 function ScoreCard({
   label,
@@ -107,6 +108,13 @@ export function RatingsPanel({
         )}
       </div>
       {session.user && <RatingTimeline mediaId={media.id} type={media.type} />}
+      <CriteriaCompare
+        kind={media.type}
+        own={entry.data?.criteria}
+        community={stats?.criteria ?? []}
+        threshold={stats?.threshold ?? 5}
+        blind={blind}
+      />
       {stats && !stats.available && (
         <p className="caption">{t('ratings.tooFew', { count: stats.threshold })}</p>
       )}

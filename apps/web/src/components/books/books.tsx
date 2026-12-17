@@ -48,12 +48,14 @@ import { useI18n, type MessageKey } from '../../i18n';
 import { intlLocales } from '../../i18n/core';
 import { useSession } from '../shell/providers';
 import { CalendarField, VisibilityPicker } from '../shared/forms/fields';
+import { AudienceMenu } from '../shared/forms/audience-menu';
 import {
   CriteriaEditor,
   ScoreInput,
   sameCriteria,
   useCriteriaScore,
 } from '../library/editor/list-editor';
+import { useKnownCriteria } from '../library/editor/criteria-fields';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
 import { SourceMark } from './shared/book-source-mark';
@@ -909,7 +911,11 @@ export function BookEntryEditor({
   const [startedAt, setStartedAt] = useState('');
   const [completedAt, setCompletedAt] = useState('');
   const [criteria, setCriteria] = useState<TitleCriteria>({});
+  // Who sees criteria and notes: undefined = unchanged, null = account default.
+  const [criteriaAudience, setCriteriaAudience] = useState<Visibility | null>();
+  const [notesAudience, setNotesAudience] = useState<Visibility | null>();
   const resolveScore = useCriteriaScore('BOOK');
+  const known = useKnownCriteria('BOOK');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -1005,8 +1011,9 @@ export function BookEntryEditor({
     setBusy(true);
     setProblem('');
     try {
-      const before = entry.data?.criteria ?? {};
-      const finalRating = await resolveScore(criteria, before, rating);
+      const before = known(entry.data?.criteria ?? {});
+      const ownCriteria = known(criteria);
+      const finalRating = await resolveScore(ownCriteria, before, rating);
       setRating(finalRating);
       await actions.saveEntry(book.id, {
         revision: entry.data?.revision ?? null,
@@ -1021,8 +1028,10 @@ export function BookEntryEditor({
         visibility,
         startedAt: startedAt || null,
         completedAt: status === 'COMPLETED' ? completedAt || null : null,
+        ...(criteriaAudience !== undefined ? { criteriaVisibility: criteriaAudience } : {}),
+        ...(notesAudience !== undefined ? { notesVisibility: notesAudience } : {}),
         // Only sent when changed, so a stale editor never overwrites criteria set elsewhere.
-        ...(sameCriteria(criteria, before) ? {} : { criteria }),
+        ...(sameCriteria(ownCriteria, before) ? {} : { criteria: ownCriteria }),
       });
       toast(t('toast.saved', { title: book.title }));
       onClose();
@@ -1243,14 +1252,37 @@ export function BookEntryEditor({
             onChange={setCriteria}
             rating={rating}
             onRating={setRating}
+            audience={
+              <AudienceMenu
+                label={t('extras.criteriaAudience')}
+                value={
+                  criteriaAudience !== undefined
+                    ? criteriaAudience
+                    : (entry.data?.criteriaVisibility ?? null)
+                }
+                fallback={session.user?.criteriaVisibility ?? 'PRIVATE'}
+                cap={visibility}
+                onChange={setCriteriaAudience}
+                disabled={busy}
+              />
+            }
           />
           <div className="field">
-            <label htmlFor="book-notes">
-              {t('editor.notes')}{' '}
-              <span className="private-tag">
-                <Lock size={12} /> {t('common.onlyYou')}
-              </span>
-            </label>
+            <span className="notes-head">
+              <label htmlFor="book-notes">{t('editor.notes')}</label>
+              <AudienceMenu
+                label={t('extras.notesAudience')}
+                value={
+                  notesAudience !== undefined
+                    ? notesAudience
+                    : (entry.data?.notesVisibility ?? null)
+                }
+                fallback={session.user?.notesVisibility ?? 'PRIVATE'}
+                cap={visibility}
+                onChange={setNotesAudience}
+                disabled={busy}
+              />
+            </span>
             <textarea
               id="book-notes"
               rows={3}

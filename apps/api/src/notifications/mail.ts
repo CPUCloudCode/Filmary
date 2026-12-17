@@ -27,6 +27,7 @@ export type MailType = Exclude<
   | 'COMMUNITY_BAN'
   | 'WATCH_CIRCLE'
   | 'WATCH_TAG'
+  | 'SHARED_LIST'
 >;
 type Copy = {
   subject: Record<MailType, string>;

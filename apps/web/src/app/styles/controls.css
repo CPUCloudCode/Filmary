@@ -84,6 +84,14 @@
   width: 32px;
   height: 32px;
 }
+/* Destructive actions (delete, remove, leave, revoke) are red everywhere. */
+.icon-button.is-danger {
+  color: var(--danger);
+}
+.icon-button.is-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
 /* Header action rows (profiles, communities): one height for buttons, icon buttons and pills. */
 .action-row .button,
 .action-row .icon-button {
@@ -346,6 +354,33 @@ input[type='search']::-webkit-search-cancel-button {
 :root[data-theme='dark'] .segmented button[aria-pressed='true'] {
   background: var(--surface-3);
 }
+/* Checkbox with a label and a hint line below it (e.g. "show my criteria"). */
+.review-form .review-check.has-hint,
+.check-row.has-hint {
+  align-items: flex-start;
+}
+.has-hint > input {
+  margin-top: 3px;
+}
+.check-text {
+  display: grid;
+  gap: 2px;
+  color: var(--text);
+  font-weight: 600;
+}
+.check-text > small {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.has-hint:has(input:disabled) {
+  cursor: default;
+}
+.has-hint:has(input:disabled) .check-text {
+  color: var(--text-2);
+}
 .check-row {
   display: flex;
   align-items: center;
@@ -374,6 +409,52 @@ input[type='search']::-webkit-search-cancel-button {
 }
 .private-tag.is-friends {
   --tone: var(--vis-friends);
+}
+/* Audience choice for criteria and notes: the tag opens a menu. */
+.audience-menu {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.audience-tag {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.audience-tag:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.audience-tag:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.audience-tag:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.audience-capped {
+  max-width: 280px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: right;
+}
+.audience-option {
+  display: grid;
+  gap: 1px;
+}
+.audience-option small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.notes-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
 }
 .progress {
   display: block;

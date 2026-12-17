@@ -387,7 +387,7 @@ export function JoinControl({ channel }: { channel: ForumChannelDetail }) {
   if (channel.role !== null)
     return (
       <Button
-        variant="secondary"
+        variant="danger"
         className="join-button is-on"
         disabled={busy}
         onClick={() =>
@@ -855,7 +855,7 @@ function MemberList({ channel }: { channel: ForumChannelDetail }) {
                     {removable && (
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="danger"
                         aria-label={t('cm.removeMember', { name: member.user.displayName })}
                         title={t('cm.removeMember', { name: member.user.displayName })}
                         onClick={() => setConfirm(member.user.username)}

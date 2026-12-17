@@ -10,7 +10,7 @@ import { dayKey, popularityVisible } from '@filmary/utils';
 import type { Request } from 'express';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import { type CommunityStats } from '@filmary/contracts';
+import { communityCriteria, type CommunityStats } from '@filmary/contracts';
 import { ENV, CACHE, DB, type Environment, type PrismaClient } from '../platform.js';
 
 import {
@@ -116,6 +116,27 @@ export class CatalogCommunityService {
           )
         : [],
       scores,
+      criteria: available ? await this.criteria(id) : [],
     };
+  }
+  /** Built-in criteria of public entries whose members opted in to share them anonymously. */
+  private async criteria(id: string) {
+    const media = await this.db.media.findUnique({ where: { id }, select: { type: true } });
+    if (!media) return [];
+    const rows = await this.db.userMediaEntry.findMany({
+      where: {
+        mediaId: id,
+        visibility: 'PUBLIC',
+        user: { ...publicStatisticsUser, criteriaShare: true },
+        NOT: { criteria: { equals: {} } },
+      },
+      select: { criteria: true },
+      take: 5000,
+    });
+    return communityCriteria(
+      media.type,
+      rows.map((row) => row.criteria),
+      MIN_STATISTICS_MEMBERS,
+    );
   }
 }

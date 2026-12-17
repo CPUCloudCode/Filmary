@@ -312,7 +312,11 @@ function PostView({ post }: { post: ForumPostDetail }) {
             </button>
           )}
           {own && visible && (
-            <button type="button" className="forum-action" onClick={() => setDeleting(true)}>
+            <button
+              type="button"
+              className="forum-action is-danger"
+              onClick={() => setDeleting(true)}
+            >
               <Trash2 size={15} aria-hidden="true" /> {t('forum.delete')}
             </button>
           )}

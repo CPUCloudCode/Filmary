@@ -26,9 +26,9 @@ import {
   libraryPatch,
   planInput,
   titleCriteriaInput,
-  criteriaFit,
   criteriaInsights,
   criteriaOf,
+  criteriaSettingsOf,
   type CriteriaInsights,
   tagRemoveInput,
   tagRenameInput,
@@ -53,6 +53,7 @@ import { dayDate, entryOut, localDay, userTimezone } from '../tracking/progress.
 import { companionIds } from '../users/access.js';
 import { LibraryService } from './library.service.js';
 import { sorts } from './library-sort.js';
+import { assertCriteriaFit } from './criteria-settings.js';
 
 const snoozable = new Set<string>(snoozableStatuses);
 
@@ -186,6 +187,14 @@ export class LibraryController {
     const session = await this.auth.require(req);
     const type = z.enum(['MOVIE', 'TV', 'BOOK']).optional().safeParse(typeParam);
     if (!type.success) throw new BadRequestException('Ungültiger Medientyp.');
+    const settings = criteriaSettingsOf(
+      (
+        await this.db.user.findUniqueOrThrow({
+          where: { id: session.userId },
+          select: { criteriaSettings: true },
+        })
+      ).criteriaSettings,
+    );
     if (type.data === 'BOOK') {
       // Books keep their own criteria set in the separate reading library.
       const books = await this.db.bookEntry.findMany({
@@ -196,6 +205,7 @@ export class LibraryController {
       return criteriaInsights(
         'BOOK',
         books.map((row) => ({ criteria: criteriaOf(row.criteria), rating: row.rating })),
+        settings.BOOK.custom,
       );
     }
     const rows = await this.db.userMediaEntry.findMany({
@@ -210,6 +220,8 @@ export class LibraryController {
     return criteriaInsights(
       type.data ?? null,
       rows.map((row) => ({ criteria: criteriaOf(row.criteria), rating: row.rating })),
+      // Own criteria belong to one set; across films and series only built-in ones are compared.
+      type.data ? settings[type.data].custom : [],
     );
   }
   @Get(':mediaId') async entry(
@@ -515,8 +527,7 @@ export class LibraryController {
       include: { media: { select: { type: true } } },
     });
     if (!entry) throw new NotFoundException('Der Titel ist nicht in deiner Bibliothek.');
-    if (!criteriaFit(entry.media.type, parsed.data.criteria))
-      throw new BadRequestException('Diese Kriterien passen nicht zu diesem Titel.');
+    await assertCriteriaFit(this.db, session.userId, entry.media.type, parsed.data.criteria);
     const saved = await this.db.userMediaEntry.update({
       where: { id: entry.id },
       data: { criteria: parsed.data.criteria },
@@ -534,6 +545,18 @@ export class LibraryController {
         favorite: { type: 'boolean' },
         notes: { type: 'string', maxLength: 5000 },
         visibility: { type: 'string', enum: ['PRIVATE', 'FOLLOWERS', 'PUBLIC'] },
+        criteriaVisibility: {
+          type: 'string',
+          enum: ['PRIVATE', 'FOLLOWERS', 'PUBLIC'],
+          nullable: true,
+          description: 'Who sees the own criteria; null follows the account default.',
+        },
+        notesVisibility: {
+          type: 'string',
+          enum: ['PRIVATE', 'FOLLOWERS', 'PUBLIC'],
+          nullable: true,
+          description: 'Who sees the notes; null follows the account default.',
+        },
         startedAt: { type: 'string', format: 'date', nullable: true },
         completedAt: { type: 'string', format: 'date', nullable: true },
       },

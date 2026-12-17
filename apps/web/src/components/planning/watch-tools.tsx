@@ -402,7 +402,7 @@ export function SavedViews({
           </button>
           <button
             type="button"
-            className="icon-button small"
+            className="icon-button small is-danger"
             disabled={action.busy}
             aria-label={t('watch.deleteView', { name: view.name })}
             onClick={() => void action.run('views/' + view.id, 'DELETE')}
@@ -579,7 +579,7 @@ export function TheoryCapsules({ media }: { media: MediaDetail }) {
               </div>
               <button
                 type="button"
-                className="icon-button small"
+                className="icon-button small is-danger"
                 aria-label={t('watch.deleteCapsule')}
                 onClick={() => setDeleting(capsule.id)}
               >

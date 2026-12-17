@@ -253,7 +253,8 @@ export class NotificationsService implements OnModuleDestroy {
     userId: string,
     actorId: string,
     circleId: string,
-    event: 'INVITE' | 'JOINED',
+    event: 'INVITE' | 'JOINED' | 'PROGRESS',
+    mediaId?: string,
   ) {
     if (userId === actorId) return;
     try {
@@ -272,10 +273,19 @@ export class NotificationsService implements OnModuleDestroy {
             circleEvent: event,
             readAt: null,
             ...(event === 'JOINED' ? { actorId } : {}),
+            // Progress replaces an unread note on the same series, whoever moved it on.
+            ...(event === 'PROGRESS' ? { mediaId } : {}),
           },
         }),
         this.db.notification.create({
-          data: { userId, actorId, type: 'WATCH_CIRCLE', circleId, circleEvent: event },
+          data: {
+            userId,
+            actorId,
+            type: 'WATCH_CIRCLE',
+            circleId,
+            circleEvent: event,
+            ...(event === 'PROGRESS' && mediaId ? { mediaId } : {}),
+          },
         }),
       ]);
     } catch (error) {
@@ -284,6 +294,44 @@ export class NotificationsService implements OnModuleDestroy {
         'Notification not delivered',
       );
     }
+  }
+  /**
+   * Shared lists: an invitation (to the invitee) or an accepted one (to the owner). A newer one
+   * replaces an unread notice of the same list and event (joins: of the same person).
+   */
+  async listNotice(userId: string, actorId: string, listId: string, event: 'INVITE' | 'JOINED') {
+    if (userId === actorId) return;
+    try {
+      const recipient = await this.db.user.findUnique({
+        where: { id: userId },
+        select: { notificationSettings: true },
+      });
+      if (!recipient || !settingsOf(recipient.notificationSettings).SHARED_LIST.app) return;
+      await this.db.$transaction([
+        this.db.notification.deleteMany({
+          where: {
+            userId,
+            type: 'SHARED_LIST',
+            listId,
+            listEvent: event,
+            readAt: null,
+            ...(event === 'JOINED' ? { actorId } : {}),
+          },
+        }),
+        this.db.notification.create({
+          data: { userId, actorId, type: 'SHARED_LIST', listId, listEvent: event },
+        }),
+      ]);
+    } catch (error) {
+      this.log.warn(
+        { type: 'SHARED_LIST', errorType: (error as Error).name },
+        'Notification not delivered',
+      );
+    }
+  }
+  /** Someone left a shared list or was taken off it: notices about that list go. */
+  async dropListNotices(userId: string, listId: string) {
+    await this.db.notification.deleteMany({ where: { userId, type: 'SHARED_LIST', listId } });
   }
   /**
    * A friend noted the recipient as watching along on one of their viewings. One notice per
@@ -508,6 +556,7 @@ class NotificationsController {
         community: { select: { slug: true, name: true } },
         sharedUser: { select: { username: true, displayName: true } },
         circle: { select: { id: true, name: true } },
+        list: { select: { id: true, name: true } },
         watchEvent: {
           select: {
             id: true,
@@ -650,7 +699,18 @@ class NotificationsController {
               ? {
                   id: row.circle.id,
                   name: row.circle.name,
-                  event: row.circleEvent === 'JOINED' ? ('JOINED' as const) : ('INVITE' as const),
+                  event:
+                    row.circleEvent === 'JOINED' || row.circleEvent === 'PROGRESS'
+                      ? row.circleEvent
+                      : ('INVITE' as const),
+                }
+              : null,
+          list:
+            row.type === 'SHARED_LIST' && row.list
+              ? {
+                  id: row.list.id,
+                  name: row.list.name,
+                  event: row.listEvent === 'JOINED' ? ('JOINED' as const) : ('INVITE' as const),
                 }
               : null,
           ban:

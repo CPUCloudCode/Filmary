@@ -1,10 +1,11 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type {
-  BookCommunityStats,
-  BookFriendEntry,
-  BookRelated,
-  BookRelatedItem,
-  readingStatus,
+import {
+  communityCriteria,
+  type BookCommunityStats,
+  type BookFriendEntry,
+  type BookRelated,
+  type BookRelatedItem,
+  type readingStatus,
 } from '@filmary/contracts';
 import type { z } from 'zod';
 import { DB, type PrismaClient } from '../platform.js';
@@ -16,6 +17,7 @@ import {
 } from '../users/public-statistics.js';
 import { bookId } from './catalog.js';
 import { workCard } from './serialization.js';
+import { extrasOwnerSelect, sharedExtras } from '../library/shared-extras.js';
 import { publicBookEntries, publishedBookReviews } from './visibility.js';
 
 type Status = z.infer<typeof readingStatus>;
@@ -89,7 +91,26 @@ export class BookSocialService {
           }))
         : [],
       scores,
+      criteria: available ? await this.criteria(id) : [],
     };
+  }
+  /** Built-in criteria of public entries whose readers opted in to share them anonymously. */
+  private async criteria(id: string) {
+    const rows = await this.db.bookEntry.findMany({
+      where: {
+        workId: id,
+        visibility: 'PUBLIC',
+        user: { ...publicStatisticsUser, criteriaShare: true },
+        NOT: { criteria: { equals: {} } },
+      },
+      select: { criteria: true },
+      take: 5000,
+    });
+    return communityCriteria(
+      'BOOK',
+      rows.map((row) => row.criteria),
+      MIN_STATISTICS_MEMBERS,
+    );
   }
   /**
    * Confirmed friends with this book on their shelf. The most restrictive of profile, library
@@ -110,7 +131,7 @@ export class BookSocialService {
     if (!ids.length) return { items: [] };
     const rows = await this.db.bookEntry.findMany({
       where: { workId: id, userId: { in: ids } },
-      include: { user: { select: refSelect } },
+      include: { user: { select: { ...refSelect, ...extrasOwnerSelect } } },
       orderBy: { updatedAt: 'desc' },
       take: 200,
     });
@@ -143,6 +164,8 @@ export class BookSocialService {
     return {
       items: shown.slice(0, 50).map((row) => {
         const review = reviews.find((item) => item.authorId === row.userId);
+        // Everybody here is a confirmed friend: friends-only criteria and notes count too.
+        const shared = sharedExtras('BOOK', row.user, row, ['PUBLIC', 'FOLLOWERS']);
         return {
           user: toRef(row.user),
           status: row.status as Status | null,
@@ -153,6 +176,7 @@ export class BookSocialService {
           favorite: row.favorite,
           // A review stays private if it is more restricted than the entry the friend shares.
           reviewId: review && review.visibility !== 'PRIVATE' ? review.id : null,
+          ...(shared ? { shared } : {}),
         };
       }),
     };

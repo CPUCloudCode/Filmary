@@ -9,7 +9,7 @@ const de = {
   'criteria.focusHint': 'Doppelt gewichtet, wenn bewertet: {criteria}. Gilt für diesen Vorschlag.',
   'criteria.title': 'Nach Kriterien bewerten',
   'criteria.hint':
-    'Optional und nur für dich: Bewerte einzelne Aspekte. Deine Gesamtwertung bleibt so, wie du sie setzt.',
+    'Optional: Bewerte einzelne Aspekte. Deine Gesamtwertung bleibt so, wie du sie setzt.',
   'criteria.story': 'Handlung',
   'criteria.characters': 'Figuren',
   'criteria.acting': 'Schauspiel',
@@ -21,7 +21,7 @@ const de = {
   'criteria.world': 'Welt & Setting',
   'criteria.impact': 'Nachwirkung',
   'criteria.hintAuto':
-    'Optional und nur für dich: Bewerte einzelne Aspekte. Eine leere Gesamtwertung ergibt sich automatisch aus dem Mittel; eine bestehende ersetzen wir nur nach Rückfrage.',
+    'Optional: Bewerte einzelne Aspekte. Eine leere Gesamtwertung ergibt sich automatisch aus dem Mittel; eine bestehende ersetzen wir nur nach Rückfrage.',
   'criteria.auto': 'Gesamtwertung automatisch aus Kriterien',
   'criteria.autoHint':
     'Das Mittel deiner Kriterien wird auf deiner Skala zur Gesamtwertung. Hast du schon eine, fragen wir beim Speichern, ob die neue übernommen werden soll.',
@@ -58,7 +58,7 @@ const en: Messages = {
   'criteria.focusHint': 'If rated, these count double in this suggestion: {criteria}.',
   'criteria.title': 'Rate by criteria',
   'criteria.hint':
-    'Optional and only for you: rate single aspects. Your overall rating stays exactly as you set it.',
+    'Optional: rate single aspects. Your overall rating stays exactly as you set it.',
   'criteria.story': 'Story',
   'criteria.characters': 'Characters',
   'criteria.acting': 'Acting',
@@ -70,7 +70,7 @@ const en: Messages = {
   'criteria.world': 'World & setting',
   'criteria.impact': 'Lasting impact',
   'criteria.hintAuto':
-    'Optional and only for you: rate single aspects. An empty overall rating follows their mean automatically; an existing one is only replaced after asking.',
+    'Optional: rate single aspects. An empty overall rating follows their mean automatically; an existing one is only replaced after asking.',
   'criteria.auto': 'Overall rating from criteria',
   'criteria.autoHint':
     'The mean of your criteria becomes your overall rating on your scale. If you already have one, saving asks whether to take the new one.',
@@ -106,7 +106,7 @@ const fr: Messages = {
     'Si ces critères sont notés, ils comptent double pour cette suggestion : {criteria}.',
   'criteria.title': 'Noter par critères',
   'criteria.hint':
-    'Facultatif et visible par toi seul : note des aspects précis. Ta note globale reste celle que tu choisis.',
+    'Facultatif : note des aspects précis. Ta note globale reste celle que tu choisis.',
   'criteria.story': 'Histoire',
   'criteria.characters': 'Personnages',
   'criteria.acting': 'Jeu d’acteur',
@@ -118,7 +118,7 @@ const fr: Messages = {
   'criteria.world': 'Univers et cadre',
   'criteria.impact': 'Impact durable',
   'criteria.hintAuto':
-    'Facultatif et visible par toi seul : note des aspects précis. Une note globale vide suit automatiquement leur moyenne ; une note existante n’est remplacée qu’après confirmation.',
+    'Facultatif : note des aspects précis. Une note globale vide suit automatiquement leur moyenne ; une note existante n’est remplacée qu’après confirmation.',
   'criteria.auto': 'Note globale à partir des critères',
   'criteria.autoHint':
     'La moyenne de tes critères devient ta note globale sur ton échelle. Si tu en as déjà une, l’enregistrement te demande s’il faut prendre la nouvelle.',
@@ -155,7 +155,7 @@ const es: Messages = {
     'Si están puntuados, estos criterios cuentan doble en la sugerencia: {criteria}.',
   'criteria.title': 'Valorar por criterios',
   'criteria.hint':
-    'Opcional y solo para ti: valora aspectos concretos. Tu nota global se queda tal como la pongas.',
+    'Opcional: valora aspectos concretos. Tu nota global se queda tal como la pongas.',
   'criteria.story': 'Historia',
   'criteria.characters': 'Personajes',
   'criteria.acting': 'Interpretación',
@@ -167,7 +167,7 @@ const es: Messages = {
   'criteria.world': 'Mundo y ambientación',
   'criteria.impact': 'Huella',
   'criteria.hintAuto':
-    'Opcional y solo para ti: valora aspectos concretos. Una nota global vacía sigue su media automáticamente; una existente solo se sustituye tras preguntarte.',
+    'Opcional: valora aspectos concretos. Una nota global vacía sigue su media automáticamente; una existente solo se sustituye tras preguntarte.',
   'criteria.auto': 'Nota global a partir de criterios',
   'criteria.autoHint':
     'La media de tus criterios se convierte en tu nota global en tu escala. Si ya tienes una, al guardar te preguntamos si quieres usar la nueva.',
@@ -202,7 +202,7 @@ const it: Messages = {
   'criteria.focusHint': 'Se valutati, questi criteri contano doppio nel suggerimento: {criteria}.',
   'criteria.title': 'Valuta per criteri',
   'criteria.hint':
-    'Facoltativo e solo per te: valuta singoli aspetti. Il tuo voto complessivo resta quello che scegli.',
+    'Facoltativo: valuta singoli aspetti. Il tuo voto complessivo resta quello che scegli.',
   'criteria.story': 'Trama',
   'criteria.characters': 'Personaggi',
   'criteria.acting': 'Recitazione',
@@ -214,7 +214,7 @@ const it: Messages = {
   'criteria.world': 'Mondo e ambientazione',
   'criteria.impact': 'Impatto',
   'criteria.hintAuto':
-    'Facoltativo e solo per te: valuta singoli aspetti. Un voto complessivo vuoto segue automaticamente la loro media; uno esistente viene sostituito solo dopo conferma.',
+    'Facoltativo: valuta singoli aspetti. Un voto complessivo vuoto segue automaticamente la loro media; uno esistente viene sostituito solo dopo conferma.',
   'criteria.auto': 'Voto complessivo dai criteri',
   'criteria.autoHint':
     'La media dei tuoi criteri diventa il tuo voto complessivo sulla tua scala. Se ne hai già uno, al salvataggio ti chiediamo se usare quello nuovo.',

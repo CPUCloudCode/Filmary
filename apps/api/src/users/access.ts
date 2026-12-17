@@ -1,5 +1,6 @@
 import {
   communityAccentOf,
+  criteriaSettingsOf,
   privacySettings,
   publicPrivacy,
   statsLayoutOf,
@@ -75,6 +76,10 @@ export function toProfile(
     quickAdd: boolean;
     blindRatings: boolean;
     criteriaAutoScore: boolean;
+    criteriaSettings: unknown;
+    criteriaShare: boolean;
+    criteriaVisibility: Visibility;
+    notesVisibility: Visibility;
     episodeShield: boolean;
     strictSpoilers: boolean;
     statsLayout: unknown;
@@ -91,6 +96,10 @@ export function toProfile(
     quickAdd: user.quickAdd,
     blindRatings: user.blindRatings,
     criteriaAutoScore: user.criteriaAutoScore,
+    criteriaSettings: criteriaSettingsOf(user.criteriaSettings),
+    criteriaShare: user.criteriaShare,
+    criteriaVisibility: user.criteriaVisibility,
+    notesVisibility: user.notesVisibility,
     episodeShield: user.episodeShield,
     strictSpoilers: user.strictSpoilers,
     statsLayout: statsLayoutOf(user.statsLayout),

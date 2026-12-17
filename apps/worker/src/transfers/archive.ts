@@ -185,6 +185,7 @@ const settingsFields = [
   'quickAdd',
   'blindRatings',
   'criteriaAutoScore',
+  'criteriaSettings',
   'episodeShield',
   'strictSpoilers',
   'statsLayout',

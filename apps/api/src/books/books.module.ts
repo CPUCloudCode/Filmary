@@ -63,6 +63,7 @@ import { BookCoversController } from './covers.js';
 import { BookAuthorsController, BookAuthorsService } from './authors.js';
 import { MediaSourcesController, MediaSourcesService } from './media-sources.js';
 import { BookDuplicateMerge } from './merge-duplicates.js';
+import { BookDuplicateScan } from './duplicate-scan.js';
 
 const isModerator = (roles: string[]) =>
   roles.some((role) => role === 'admin' || role === 'moderator');
@@ -544,6 +545,7 @@ export class BookModerationController {
     @Inject(BookContributionsService) private readonly contributions: BookContributionsService,
     @Inject(BookReviewsService) private readonly reviews: BookReviewsService,
     @Inject(BookDuplicateMerge) private readonly duplicateMerge: BookDuplicateMerge,
+    @Inject(BookDuplicateScan) private readonly duplicateScan: BookDuplicateScan,
   ) {}
   private async moderator(req: Request) {
     const session = await this.auth.require(req);
@@ -554,6 +556,18 @@ export class BookModerationController {
     const session = await this.moderator(req);
     if (!session.roles.includes('admin')) throw new ForbiddenException();
     return this.duplicateMerge.preview(parse(bookMergePair, query));
+  }
+  /** Admins: pairs that look alike and why they were not merged automatically. */
+  @Get('duplicates/candidates') async duplicateCandidates(@Req() req: Request) {
+    const session = await this.moderator(req);
+    if (!session.roles.includes('admin')) throw new ForbiddenException();
+    return { items: await this.duplicateScan.candidates() };
+  }
+  /** Admins: run the automatic merge of clear duplicates now. */
+  @Post('duplicates/scan') @HttpCode(200) async scanDuplicates(@Req() req: Request) {
+    const session = await this.moderator(req);
+    if (!session.roles.includes('admin')) throw new ForbiddenException();
+    return { merged: await this.duplicateScan.scan() };
   }
   @Post('duplicates') @HttpCode(200) async mergeDuplicate(
     @Req() req: Request,
@@ -667,6 +681,7 @@ export class BookModerationController {
     BookAuthorsService,
     MediaSourcesService,
     BookDuplicateMerge,
+    BookDuplicateScan,
   ],
   exports: [HardcoverService, BookCatalogService],
 })

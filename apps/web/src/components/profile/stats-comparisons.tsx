@@ -127,7 +127,7 @@ export function StatsComparisons({
             </dl>
             <Button
               type="button"
-              variant="ghost"
+              variant="danger"
               size="sm"
               onClick={() => save(panels.filter(({ id }) => id !== panel.id))}
             >

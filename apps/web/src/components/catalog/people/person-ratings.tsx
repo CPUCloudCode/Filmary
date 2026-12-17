@@ -176,7 +176,7 @@ function OwnRating({
       </p>
       <div className="button-row end">
         {mine && (
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => void remove()}>
+          <Button type="button" variant="danger" disabled={busy} onClick={() => void remove()}>
             {t('pr.remove')}
           </Button>
         )}

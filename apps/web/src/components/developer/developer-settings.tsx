@@ -607,7 +607,7 @@ export function DeveloperSettings() {
                                   )}
                                   <Button
                                     size="icon"
-                                    variant="ghost"
+                                    variant="danger"
                                     aria-label={
                                       t('developer.removeTester') +
                                       ' · ' +
@@ -741,7 +741,7 @@ export function DeveloperSettings() {
                   </ul>
                 </div>
                 <Button
-                  variant="secondary"
+                  variant="danger"
                   size="sm"
                   disabled={busy}
                   onClick={() =>

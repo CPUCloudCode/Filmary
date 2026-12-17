@@ -846,7 +846,7 @@ export function BookEditPage({ id }: { id: string }) {
         </span>
         <div className="button-row">
           {(item || count > 0) && (
-            <Button variant="ghost" onClick={() => void discard()} disabled={busy}>
+            <Button variant="danger" onClick={() => void discard()} disabled={busy}>
               <Trash2 size={15} /> {t(item ? 'books.edit.discard' : 'books.edit.resetAll')}
             </Button>
           )}
@@ -1070,7 +1070,7 @@ function EditionsTab({
               <strong>{t('books.edit.newEdition')}</strong>
               <button
                 type="button"
-                className="text-button small"
+                className="text-button small is-danger"
                 onClick={() => onCreated(created.filter((_, position) => position !== index))}
               >
                 <Trash2 size={13} aria-hidden="true" /> {t('common.remove')}

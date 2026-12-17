@@ -68,6 +68,31 @@ export function useCircleActions() {
         send<WatchCircleDetail>('/' + id + '/candidates/' + candidateId + '/vote', 'PUT', {
           vote,
         }),
+      sharing: (id: string, body: { shareWatchlist?: boolean; shareServices?: boolean }) =>
+        send<WatchCircleDetail>('/' + id + '/membership', 'PATCH', body),
+      servicesFromMembers: (id: string) =>
+        send<WatchCircleDetail>('/' + id + '/providers/members', 'POST'),
+      addSeries: (id: string, mediaId: string) =>
+        send<WatchCircleDetail>('/' + id + '/series', 'POST', { mediaId }),
+      seriesPosition: (id: string, seriesId: string, season: number, episode: number) =>
+        send<WatchCircleDetail>('/' + id + '/series/' + seriesId, 'PUT', { season, episode }),
+      removeSeries: async (id: string, seriesId: string) => {
+        await send<void>('/' + id + '/series/' + seriesId, 'DELETE');
+        await client.invalidateQueries({ queryKey: ['circle', id] });
+      },
+      adoptSeries: async (id: string, seriesId: string, mediaId: string) => {
+        const result = await send<WatchCircleDetail>(
+          '/' + id + '/series/' + seriesId + '/adopt',
+          'POST',
+        );
+        // The own progress changed: tracking views of that series reload.
+        await client.invalidateQueries({ queryKey: ['tracking', mediaId] });
+        await client.invalidateQueries({ queryKey: ['entry', mediaId] });
+        return result;
+      },
+      setLink: (id: string, days: number) =>
+        send<WatchCircleDetail>('/' + id + '/link', 'PUT', { days }),
+      removeLink: (id: string) => send<WatchCircleDetail>('/' + id + '/link', 'DELETE'),
     };
   }, [session.csrfToken, session.user?.id, client]);
 }

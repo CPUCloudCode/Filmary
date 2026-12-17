@@ -6,6 +6,8 @@ import type {
   WatchPlace,
   WatchPrecision,
   DataResetResult,
+  CustomListDetail,
+  CustomListPage,
   CustomListSummary,
   FavoriteEntityItem,
   FavoriteKind,
@@ -20,6 +22,8 @@ import type {
   Profile,
   preferencesInput,
   TitleCriteria,
+  CriteriaSettingsInput,
+  CriteriaSettings,
   TrackingState,
   YearReviewAvailability,
 } from '@filmary/contracts';
@@ -214,6 +218,12 @@ export function useActions() {
       deleteList: (id: string) => send<void>('/lists/' + id, 'DELETE'),
       removeFromList: (id: string, mediaId: string) =>
         send<void>('/lists/' + id + '/items/' + mediaId, 'DELETE'),
+      inviteToList: (id: string, usernames: string[]) =>
+        send<CustomListDetail>('/lists/' + id + '/members', 'POST', { usernames }),
+      joinList: (id: string) => send<CustomListDetail>('/lists/' + id + '/membership', 'PUT'),
+      leaveList: (id: string) => send<void>('/lists/' + id + '/membership', 'DELETE'),
+      removeListMember: (id: string, username: string) =>
+        send<CustomListDetail>('/lists/' + id + '/members/' + username, 'DELETE'),
       setMembership: (mediaId: string, listIds: string[]) =>
         send<{ listIds: string[] }>('/lists/membership/' + mediaId, 'PUT', { listIds }),
       friendship: (username: string, action: 'request' | 'accept' | 'remove') =>
@@ -228,6 +238,13 @@ export function useActions() {
           await client.resetQueries({ predicate: (query) => query.queryKey[0] !== 'session' });
         }
         await client.invalidateQueries({ queryKey: ['session'] });
+        return profile;
+      },
+      /** Own criteria per set; removed own criteria lose their values on every entry. */
+      criteriaSettings: async (value: CriteriaSettingsInput | CriteriaSettings) => {
+        const profile = await send<Profile>('/me/criteria', 'PUT', value);
+        client.setQueryData(['session'], { ...session, user: profile });
+        await Promise.all([refresh(), client.invalidateQueries({ queryKey: ['session'] })]);
         return profile;
       },
       uploadImage: async (kind: 'avatar' | 'banner', file: Blob) => {
@@ -270,7 +287,7 @@ export function useLists() {
   return useQuery({
     queryKey: ['lists', session.user?.id],
     enabled: !!session.user,
-    queryFn: () => api<{ items: CustomListSummary[] }>('/lists'),
+    queryFn: () => api<CustomListPage>('/lists'),
   });
 }
 export function useFavorites() {

@@ -4136,3 +4136,42 @@
   display: grid;
   gap: 2px;
 }
+
+/* Automatic duplicate merging: pairs that still need an admin's look. */
+.book-dedupe {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.book-dedupe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.book-dedupe-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.book-dedupe ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.book-dedupe li {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.book-dedupe li p {
+  margin: 0;
+}

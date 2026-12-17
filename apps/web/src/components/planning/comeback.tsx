@@ -252,7 +252,7 @@ export function ComebackCard({
           {bookmark && (
             <button
               type="button"
-              className="icon-button small"
+              className="icon-button small is-danger"
               aria-label={t('comeback.delete')}
               title={t('comeback.delete')}
               onClick={() => setDeleting(true)}

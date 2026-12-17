@@ -1,4 +1,5 @@
 'use client';
+import { CriteriaCompare } from '../library/editor/rating-criteria';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -78,6 +79,7 @@ import { ForumDiscussions } from '../community/forum-discussions';
 import { MediaCommunities } from '../community/community-extras';
 import type { ContributionTarget } from './contributions/book-proposals';
 import { BookListDialog } from './book-shelf';
+import { SharedExtrasButton } from '../library/shared-extras';
 
 type Tab = 'overview' | 'characters' | 'editions' | 'reviews' | 'history';
 /** "Quelle: Google Books" under a value; approved corrections are credited to the community. */
@@ -376,6 +378,10 @@ function FriendsSection({ friends }: { friends: BookFriendEntry[] }) {
                 <MessageSquare size={13} aria-hidden="true" /> {t('books.friendReview')}
               </Link>
             )}
+            <SharedExtrasButton
+              extras={friend.shared}
+              label={t('extras.showBy', { name: friend.user.displayName })}
+            />
           </li>
         ))}
       </ul>
@@ -1226,6 +1232,12 @@ export function BookDetail({ id }: { id: string }) {
             </section>
             <aside className="detail-facts book-facts" aria-label={t('detail.data')}>
               <CommunityFacts book={book} stats={community.data} />
+              <CriteriaCompare
+                kind="BOOK"
+                own={entry.data?.criteria}
+                community={community.data?.criteria ?? []}
+                threshold={community.data?.threshold ?? 5}
+              />
               <dl>
                 <Fact label={t('books.field.authors')}>{book.authors.join(', ') || null}</Fact>
                 <Fact label={t('books.field.firstPublishedYear')}>{book.firstPublishedYear}</Fact>

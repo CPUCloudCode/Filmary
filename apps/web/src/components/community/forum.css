@@ -518,6 +518,13 @@
   background: var(--surface-2);
   color: var(--text);
 }
+.forum-action.is-danger,
+.forum-action.is-danger:hover {
+  color: var(--danger);
+}
+.forum-action.is-danger:hover {
+  background: var(--danger-soft);
+}
 .forum-action.is-mod {
   color: var(--st-watching);
 }

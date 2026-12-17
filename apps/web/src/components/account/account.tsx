@@ -86,7 +86,7 @@ export function SessionsSection() {
                 {!item.current && (
                   <Button
                     size="sm"
-                    variant="secondary"
+                    variant="danger"
                     disabled={busy !== null}
                     onClick={() => void end(item.id)}
                   >
@@ -103,7 +103,7 @@ export function SessionsSection() {
           </ul>
           <div className="settings-actions">
             <Button
-              variant="secondary"
+              variant="danger"
               disabled={busy !== null || others === 0}
               onClick={() => void end(null)}
             >

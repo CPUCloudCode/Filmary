@@ -61,6 +61,7 @@ import { TraktSettingsSection } from './connections/trakt-settings';
 import { DataResetSection } from './data-reset';
 import { BlindRatingsSettings } from '../planning/watch-tools';
 import { CriteriaAutoSwitch } from '../library/editor/list-editor';
+import { CriteriaSettingsSection } from './criteria-settings';
 import { StatsLayoutSettings } from '../profile/stats-layout-editor';
 import { FavoritesLayoutSettings } from '../profile/favorites-layout-settings';
 import { HardcoverSettingsSection } from './connections/hardcover-settings';
@@ -198,6 +199,7 @@ export function SettingsPage() {
           {section === 'lists' && (
             <>
               <ScoreSection current={user.scoreFormat} />
+              <CriteriaSettingsSection />
               <BlindRatingsSettings />
               <EpisodeShieldSettings />
               <QuickAddSettings user={user} />
@@ -619,7 +621,7 @@ function ListsSection() {
                 </label>
                 <button
                   type="button"
-                  className="icon-button small"
+                  className="icon-button small is-danger"
                   aria-label={t('lists.deleteTitle', { name: list.name })}
                   onClick={() => setRemoving({ id: list.id, name: list.name })}
                 >

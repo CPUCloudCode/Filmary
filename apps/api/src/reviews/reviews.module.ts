@@ -24,6 +24,10 @@ import { z } from 'zod';
 import { Prisma } from '@filmary/database';
 import {
   reviewInput,
+  criteriaOf,
+  criteriaSettingsOf,
+  reviewCriteria,
+  type ReviewCriterion,
   reviewCommentInput,
   reviewReportInput,
   type ReviewItem,
@@ -131,7 +135,7 @@ export class ReviewsService {
     const [entries, likes, gates] = await Promise.all([
       this.db.userMediaEntry.findMany({
         where: { OR: rows.map((row) => ({ userId: row.authorId, mediaId: row.mediaId })) },
-        select: { userId: true, mediaId: true, rating: true },
+        select: { userId: true, mediaId: true, rating: true, criteria: true },
       }),
       viewerId
         ? this.db.reviewLike.findMany({
@@ -141,18 +145,35 @@ export class ReviewsService {
         : [],
       this.gates(rows, viewerId, language, reveal),
     ]);
-    const scores = new Map(
-      entries.map((entry) => [entry.userId + ':' + entry.mediaId, entry.rating]),
-    );
+    const byKey = new Map(entries.map((entry) => [entry.userId + ':' + entry.mediaId, entry]));
     const liked = new Set(likes.map((like) => like.reviewId));
+    // Own criteria names live on the author's account; only fetched for reviews that show them.
+    const showing = [...new Set(rows.filter((row) => row.showCriteria).map((row) => row.authorId))];
+    const settings = new Map(
+      (showing.length
+        ? await this.db.user.findMany({
+            where: { id: { in: showing } },
+            select: { id: true, criteriaSettings: true },
+          })
+        : []
+      ).map((user) => [user.id, criteriaSettingsOf(user.criteriaSettings)]),
+    );
     return rows.map((row) => {
+      const entry = byKey.get(row.authorId + ':' + row.mediaId);
       const item = this.serialize(
         row,
         viewerId,
         language,
-        scores.get(row.authorId + ':' + row.mediaId) ?? null,
+        entry?.rating ?? null,
         liked.has(row.id),
         gates.get(row.id) ?? null,
+        row.showCriteria && entry
+          ? reviewCriteria(
+              row.media.type,
+              criteriaOf(entry.criteria),
+              settings.get(row.authorId) ?? criteriaSettingsOf({}),
+            )
+          : [],
       );
       return preview && !item.withheld ? { ...item, ...reviewPreview(item.body) } : item;
     });
@@ -164,6 +185,7 @@ export class ReviewsService {
     rating: number | null,
     liked: boolean,
     withheld: SpoilerGate | null,
+    criteria: ReviewCriterion[] = [],
   ): ReviewItem {
     const translation = row.media.translations.find((value) => value.language === language);
     return {
@@ -191,6 +213,9 @@ export class ReviewsService {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       rating,
+      showCriteria: row.showCriteria,
+      // Withheld reviews keep their judgement to themselves, criteria included.
+      criteria: withheld ? [] : criteria,
       isAuthor: row.authorId === viewerId,
       likes: row._count.likes,
       liked,

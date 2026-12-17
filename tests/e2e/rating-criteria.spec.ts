@@ -203,3 +203,154 @@ test(
     expect((await entry(show)).criteria).toEqual({ pacing: 95, atmosphere: 40 });
   },
 );
+
+test(
+  'own criteria with weights, criteria in reviews and opt-in community means',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(300000);
+    const owner = await member(browser, request);
+    const visitor = await member(browser, request);
+    await publishFixtureProfile(owner);
+    const { page, headers } = owner;
+    const resolve = async (type: 'MOVIE' | 'TV', tmdb: number) =>
+      (await page.request.get('/api/catalog/resolve/' + type + '/' + tmdb).then((r) => r.json()))
+        .id as string;
+    const entry = async (id: string) =>
+      page.request.get('/api/library/' + id).then((response) => response.json());
+    const humor = 'x_' + randomBytes(4).toString('hex');
+    const settings = (data: unknown) => page.request.put('/api/me/criteria', { headers, data });
+
+    // Settings are validated: unknown own keys in weights and duplicate names are refused.
+    expect((await settings({ MOVIE: { weights: { x_ghost123: 2 } } })).status()).toBe(400);
+    expect(
+      (
+        await settings({
+          MOVIE: {
+            custom: [
+              { key: humor, name: 'Humor' },
+              { key: 'x_' + randomBytes(4).toString('hex'), name: 'humor' },
+            ],
+          },
+        })
+      ).status(),
+    ).toBe(400);
+    const saved = await settings({
+      MOVIE: { weights: { story: 3 }, hidden: ['sound'], custom: [{ key: humor, name: 'Humor' }] },
+    });
+    expect(saved.ok()).toBe(true);
+    expect((await saved.json()).criteriaSettings.MOVIE).toEqual({
+      weights: { story: 3 },
+      hidden: ['sound'],
+      custom: [{ key: humor, name: 'Humor' }],
+    });
+    // Without the header nothing changes.
+    expect((await page.request.put('/api/me/criteria', { data: {} })).status()).toBe(403);
+
+    const movie = await resolve('MOVIE', 603);
+    await page.request.put('/api/library/' + movie, {
+      headers,
+      data: { status: 'COMPLETED', rating: 50, visibility: 'PUBLIC' },
+    });
+    const criteria = (value: Record<string, number>) =>
+      page.request.put('/api/library/' + movie + '/criteria', {
+        headers,
+        data: { criteria: value },
+      });
+    expect((await criteria({ x_ghost123: 50 })).status()).toBe(400);
+
+    // The editor shows the own criterion, the weight and leaves the hidden one out.
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.goto('/media/' + movie);
+    await page.locator('.detail-actions .detail-primary').click();
+    const editor = page.locator('.editor[role="dialog"]');
+    await editor.getByRole('button', { name: /Nach Kriterien bewerten/ }).click();
+    await expect(editor.getByLabel('Musik & Ton', { exact: true })).toHaveCount(0);
+    await expect(editor.locator('.criteria-row', { hasText: 'Handlung' })).toContainText('×3');
+    await editor.getByRole('textbox', { name: 'Handlung', exact: true }).fill('90');
+    await editor.getByRole('textbox', { name: 'Humor', exact: true }).fill('30');
+    // (90 × 3 + 30) / 4
+    await expect(editor.locator('.criteria-suggestion')).toContainText(
+      'Mittel aus 2 Kriterien: 75',
+    );
+    await editor.getByRole('button', { name: 'Speichern', exact: true }).first().click();
+    await expect(editor).toBeHidden();
+    expect((await entry(movie)).criteria).toEqual({ story: 90, [humor]: 30 });
+
+    // A review can show the author's current criteria, own names included.
+    const review = await page.request.put('/api/reviews/mine/' + movie, {
+      headers,
+      data: {
+        title: 'Kriterien in der Rezension',
+        body: 'Eine Rezension mit genug Text, damit sie veröffentlicht werden kann. '.repeat(3),
+        published: true,
+        visibility: 'PUBLIC',
+        showCriteria: true,
+      },
+    });
+    expect(review.ok()).toBe(true);
+    const reviewId = (await review.json()).id as string;
+    const shown = await visitor.page.request
+      .get('/api/reviews/' + reviewId)
+      .then((response) => response.json());
+    expect(shown.criteria).toEqual([
+      { key: 'story', name: null, value: 90 },
+      { key: humor, name: 'Humor', value: 30 },
+    ]);
+    await visitor.page.goto('/reviews/' + reviewId);
+    await expect(visitor.page.locator('.review-criteria')).toContainText('Humor');
+
+    // Deleting the own criterion removes its values everywhere, also from the review.
+    expect(
+      (await settings({ MOVIE: { weights: { story: 3 }, hidden: ['sound'], custom: [] } })).ok(),
+    ).toBe(true);
+    expect((await entry(movie)).criteria).toEqual({ story: 90 });
+    expect(
+      (await visitor.page.request.get('/api/reviews/' + reviewId).then((r) => r.json())).criteria,
+    ).toEqual([{ key: 'story', name: null, value: 90 }]);
+
+    // Community means only come from people who opted in, built-in criteria only.
+    expect((await criteria({ story: 90, acting: 20 })).ok()).toBe(true);
+    for (let index = 0; index < 5; index++) {
+      const sharer = await member(browser, request);
+      await publishFixtureProfile(sharer);
+      const opt = await sharer.page.request.patch('/api/me/preferences', {
+        headers: sharer.headers,
+        data: { criteriaShare: true },
+      });
+      expect((await opt.json()).criteriaShare).toBe(true);
+      await sharer.page.request.put('/api/library/' + movie, {
+        headers: sharer.headers,
+        data: { status: 'COMPLETED', rating: 70, visibility: 'PUBLIC' },
+      });
+      expect(
+        (
+          await sharer.page.request.put('/api/library/' + movie + '/criteria', {
+            headers: sharer.headers,
+            data: { criteria: { story: 60 + index } },
+          })
+        ).ok(),
+      ).toBe(true);
+      await sharer.context.close();
+    }
+    const community = await page.request
+      .get('/api/catalog/' + movie + '/community')
+      .then((response) => response.json());
+    const story = community.criteria.find((item: { key: string }) => item.key === 'story');
+    expect(story.count).toBeGreaterThanOrEqual(5);
+    // The owner does not share: their acting value never counts.
+    expect(community.criteria.some((item: { key: string }) => item.key === 'acting')).toBe(false);
+    await page.goto('/media/' + movie + '?tab=ratings');
+    const compare = page.locator('.criteria-compare');
+    await expect(compare).toContainText('Handlung');
+    await expect(compare.locator('.criteria-mean').first()).toBeVisible();
+    await compare.screenshot({ path: 'test-results/criteria-compare.png' });
+
+    // Settings page: own criteria section with the share switch.
+    await page.goto('/settings?section=lists');
+    const section = page.locator('#criteria');
+    await expect(section).toContainText('Eigene Kriterien');
+    await expect(section.getByRole('switch', { name: /anonym/ })).not.toBeChecked();
+    await section.screenshot({ path: 'test-results/criteria-settings.png' });
+  },
+);
