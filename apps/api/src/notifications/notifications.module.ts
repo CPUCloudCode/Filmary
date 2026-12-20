@@ -133,6 +133,17 @@ export class NotificationsService implements OnModuleDestroy {
     });
   }
 
+  /** Code mail of a verification request; the worker checks it still applies at delivery. */
+  async queueVerificationMail(job: MailJob & { verificationId: string }) {
+    if (!this.queue) throw new Error('Mail delivery is not configured');
+    await this.queue.add('VERIFICATION_CODE', job, {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 10_000 },
+      removeOnComplete: true,
+      removeOnFail: mailRetention,
+    });
+  }
+
   /**
    * A mail a link guest asked for. Reminders wait until an hour before the night under a job id
    * per start time, so a new time adds a new one and `replace` refreshes the queued one.
@@ -325,6 +336,28 @@ export class NotificationsService implements OnModuleDestroy {
     } catch (error) {
       this.log.warn(
         { type: 'SHARED_LIST', errorType: (error as Error).name },
+        'Notification not delivered',
+      );
+    }
+  }
+  /** Decision on the recipient's verification request, or a revoked verification. */
+  async verificationNotice(
+    userId: string,
+    event: 'APPROVED' | 'REJECTED' | 'REVOKED' | 'UNLOCKED',
+  ) {
+    try {
+      const recipient = await this.db.user.findUnique({
+        where: { id: userId },
+        select: { notificationSettings: true },
+      });
+      if (!recipient || !settingsOf(recipient.notificationSettings).VERIFICATION.app) return;
+      // Decisions stay anonymous towards the requester, like community moderation.
+      await this.db.notification.create({
+        data: { userId, actorId: null, type: 'VERIFICATION', verificationEvent: event },
+      });
+    } catch (error) {
+      this.log.warn(
+        { type: 'VERIFICATION', errorType: (error as Error).name },
         'Notification not delivered',
       );
     }
@@ -711,6 +744,15 @@ class NotificationsController {
                   id: row.list.id,
                   name: row.list.name,
                   event: row.listEvent === 'JOINED' ? ('JOINED' as const) : ('INVITE' as const),
+                }
+              : null,
+          verification:
+            row.type === 'VERIFICATION'
+              ? {
+                  event:
+                    row.verificationEvent === 'REJECTED' || row.verificationEvent === 'REVOKED'
+                      ? row.verificationEvent
+                      : ('APPROVED' as const),
                 }
               : null,
           ban:

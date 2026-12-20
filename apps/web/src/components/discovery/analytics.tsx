@@ -2,20 +2,15 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
   Clapperboard,
   Clock,
-  Film,
-  Info,
   Library,
   Lock,
-  MessageSquareQuote,
-  Star,
   Trophy,
-  Tv,
   Users,
 } from 'lucide-react';
 import { Button } from '@filmary/ui';
@@ -30,21 +25,15 @@ import {
 } from '@filmary/contracts';
 import { api } from '@filmary/ui/api';
 import { parseDay, scoreTone, statusTone } from '../../lib/format';
+import { runningTotals } from '../../lib/running-totals';
 import { useScore } from '../../lib/score';
 import { useI18n, type MessageKey } from '../../i18n';
 import { intlLocales } from '../../i18n/core';
 import { Avatar } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { RankingKinds, TitleRankings } from './title-rankings';
-
-const categoryIcons: Record<RankingCategory, typeof Clock> = {
-  watchTime: Clock,
-  movies: Film,
-  shows: Tv,
-  episodes: Clapperboard,
-  ratings: Star,
-  reviews: MessageSquareQuote,
-};
+import { InfoTip } from '../shared/feedback/info-tip';
+import { VerifiedIcon } from '../profile/verified-badge';
 
 /** Duration formatting with the locale's own unit names ("517 Std.", "28,2 Tage"). */
 function useUnits() {
@@ -87,10 +76,6 @@ function useUnits() {
       },
     };
   }, [locale]);
-}
-
-function medalClass(rank: number) {
-  return rank <= 3 ? ' medal-' + rank : '';
 }
 
 function AnalyticsHeader({
@@ -233,50 +218,152 @@ function HeadlineFigures({ totals }: { totals: SiteStats['totals'] }) {
 
 type ActivityMetric = 'views' | 'hours' | 'entries' | 'members';
 type ActivityWindow = '30d' | '12m';
+type ChartPoint = { key: string; label: string; axis: string; value: number };
+
+/**
+ * Running total as a line: values sit on the points (every few points on long ranges), the
+ * rest appear on hover. The scale starts near the lowest value so growth stays visible.
+ */
+function LineChart({
+  points,
+  digits,
+  caption,
+}: {
+  points: ChartPoint[];
+  digits: number;
+  caption: string;
+}) {
+  const { f } = useI18n();
+  const gradient = useId();
+  if (!points.length) return null;
+  const values = points.map((point) => point.value);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const span = high - low || Math.max(1, high * 0.1);
+  const floor = Math.max(0, low - span * 0.4);
+  const ceil = high + span * 0.15;
+  const x = (index: number) => (points.length === 1 ? 50 : (index / (points.length - 1)) * 100);
+  const y = (value: number) => 100 - ((value - floor) / (ceil - floor || 1)) * 100;
+  // Roughly six labels on 30 days, all twelve on months; always the latest value.
+  const step = points.length > 14 ? 5 : 1;
+  const labelled = (index: number) => (points.length - 1 - index) % step === 0;
+  const line = points.map((point, index) => x(index).toFixed(2) + ' ' + y(point.value).toFixed(2));
+  return (
+    <figure className="line-chart">
+      <figcaption className="sr-only">{caption}</figcaption>
+      <div className="line-plot" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" className="line-grad-top" />
+              <stop offset="100%" className="line-grad-bottom" />
+            </linearGradient>
+          </defs>
+          <path
+            className="line-area"
+            d={'M0 100 L' + line.join(' L') + ' L100 100 Z'}
+            fill={'url(#' + gradient + ')'}
+          />
+          <path className="line-path" d={'M' + line.join(' L')} vectorEffect="non-scaling-stroke" />
+        </svg>
+        {points.map((point, index) => (
+          <span
+            key={point.key}
+            className={'line-point' + (labelled(index) ? ' is-labelled' : '')}
+            style={{ left: x(index) + '%', top: y(point.value) + '%' }}
+            data-tip={point.label + ': ' + f.number(point.value, digits)}
+          >
+            {labelled(index) && <span className="line-value">{f.number(point.value, digits)}</span>}
+          </span>
+        ))}
+      </div>
+      <div className="line-axis" aria-hidden="true">
+        {points.map((point, index) =>
+          point.axis ? (
+            <span key={point.key} style={{ left: x(index) + '%' }}>
+              {point.axis}
+            </span>
+          ) : null,
+        )}
+      </div>
+      <table className="sr-only">
+        <tbody>
+          {points.map((point) => (
+            <tr key={point.key}>
+              <th scope="row">{point.label}</th>
+              <td>{f.number(point.value, digits)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  );
+}
 
 function ActivityPanel({ stats }: { stats: SiteStats }) {
   const { t, f } = useI18n();
   const [metric, setMetric] = useState<ActivityMetric>('views');
   const [range, setRange] = useState<ActivityWindow>('30d');
+  /** Every metric: the running total as a growth curve, or what was added per period. */
+  const [view, setView] = useState<'total' | 'new'>('total');
   const dayFormat = f.pattern({ day: 'numeric', month: 'short', timeZone: 'UTC' });
   const monthFormat = f.pattern({ month: 'short', timeZone: 'UTC' });
   const monthLong = f.pattern({ month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const valueOf = (item: SiteStats['daily'][number] | SiteStats['monthly'][number]) =>
+  const cumulative = view === 'total';
+  const digits = metric === 'hours' ? 1 : 0;
+  const series = range === '30d' ? stats.daily : stats.monthly;
+  // Hours are summed in minutes and rounded once, so totals and bars stay consistent.
+  const raw = series.map((item) =>
     metric === 'views'
       ? item.views
       : metric === 'hours'
-        ? Math.round((item.minutes / 60) * 10) / 10
+        ? item.minutes
         : metric === 'entries'
           ? item.entries
-          : item.users;
-  const points =
-    range === '30d'
-      ? stats.daily.map((item, index, list) => ({
-          key: item.day,
-          label: dayFormat.format(parseDay(item.day)),
-          axis:
-            // Weekly ticks, but none right before the last day so labels never collide.
-            (index % 7 === 0 && index < list.length - 3) || index === list.length - 1
-              ? String(Number(item.day.slice(8)))
-              : '',
-          value: valueOf(item),
-        }))
-      : stats.monthly.map((item) => {
-          const date = parseDay(item.month + '-15');
-          return {
-            key: item.month,
-            label: monthLong.format(date),
-            axis: monthFormat.format(date),
-            value: valueOf(item),
-          };
-        });
-  const digits = metric === 'hours' ? 1 : 0;
+          : item.users,
+  );
+  const current =
+    metric === 'views'
+      ? stats.totals.movieViews + stats.totals.episodeViews
+      : metric === 'hours'
+        ? stats.totals.watchMinutes
+        : metric === 'entries'
+          ? stats.totals.entries
+          : stats.totals.users;
+  const shown = cumulative ? runningTotals(raw, current) : raw;
+  const scale = (value: number) =>
+    metric === 'hours' ? Math.round((value / 60) * 10) / 10 : value;
+  const points: ChartPoint[] = series.map((item, index, list) => {
+    const value = scale(shown[index] ?? 0);
+    if ('day' in item)
+      return {
+        key: item.day,
+        label: dayFormat.format(parseDay(item.day)),
+        axis:
+          // Weekly ticks, but none right before the last day so labels never collide.
+          (index % 7 === 0 && index < list.length - 3) || index === list.length - 1
+            ? String(Number(item.day.slice(8)))
+            : '',
+        value,
+      };
+    const date = parseDay(item.month + '-15');
+    return {
+      key: item.month,
+      label: monthLong.format(date),
+      axis: monthFormat.format(date),
+      value,
+    };
+  });
   const total = points.reduce((sum, point) => sum + point.value, 0);
   const max = Math.max(1, ...points.map((point) => point.value));
-  const peak = points.reduce<(typeof points)[number] | null>(
+  const peak = points.reduce<ChartPoint | null>(
     (best, point) => (point.value > (best?.value ?? 0) ? point : best),
     null,
   );
+  // Growth over the window: from the total before the first period to the latest total.
+  const addedRaw = raw.reduce((sum, value) => sum + value, 0);
+  const latestRaw = Math.max(0, current);
+  const beforeRaw = Math.max(0, latestRaw - addedRaw);
   const metrics: [ActivityMetric, MessageKey][] = [
     ['views', 'siteStats.metricViews'],
     ['hours', 'siteStats.metricHours'],
@@ -289,6 +376,13 @@ function ActivityPanel({ stats }: { stats: SiteStats }) {
     entries: 'siteStats.sumEntries',
     members: 'siteStats.sumMembers',
   };
+  const overallKey: Record<ActivityMetric, MessageKey> = {
+    views: 'siteStats.totalViews',
+    hours: 'siteStats.totalHours',
+    entries: 'siteStats.totalEntries',
+    members: 'siteStats.totalMembers',
+  };
+  const caption = t(metrics.find(([id]) => id === metric)![1]);
   return (
     <section className="panel activity-panel" aria-labelledby="site-activity-title">
       <div className="activity-head">
@@ -317,51 +411,85 @@ function ActivityPanel({ stats }: { stats: SiteStats }) {
         </div>
       </div>
       <div className="activity-summary" aria-live="polite">
-        <p className="activity-total">
-          <strong>{f.number(total, digits)}</strong> {t(totalKey[metric])}{' '}
-          {t(range === '30d' ? 'siteStats.in30d' : 'siteStats.in12m')}
-        </p>
-        {peak && (
-          <p className="activity-peak">
-            {t('siteStats.peak', { value: f.number(peak.value, digits), date: peak.label })}
-            {' · '}
-            {t(range === '30d' ? 'siteStats.avgDay' : 'siteStats.avgMonth', {
-              value: f.number(total / points.length, 1),
-            })}
-          </p>
-        )}
-      </div>
-      <figure className={'bar-chart activity-chart is-' + range}>
-        <figcaption className="sr-only">{t(metrics.find(([id]) => id === metric)![1])}</figcaption>
-        <div className="bars" aria-hidden="true">
-          {points.map((point) => (
-            <div
-              key={point.key}
-              className="bar-col"
-              data-tip={point.label + ': ' + f.number(point.value, digits)}
-            >
-              <span className="bar-value">
-                {peak && point.key === peak.key ? f.number(point.value, digits) : ''}
-              </span>
-              <span
-                className={'bar' + (point.value ? '' : ' is-empty')}
-                style={{ height: Math.max(point.value ? 3 : 0, (point.value / max) * 100) + '%' }}
-              />
-              <span className="bar-label">{point.axis}</span>
-            </div>
-          ))}
+        <div>
+          {cumulative ? (
+            <>
+              <p className="activity-total">
+                <strong>{f.number(scale(latestRaw), digits)}</strong> {t(overallKey[metric])}
+                {addedRaw > 0 && (
+                  <span className="activity-delta">+{f.number(scale(addedRaw), digits)}</span>
+                )}
+              </p>
+              {beforeRaw > 0 && addedRaw > 0 && (
+                <p className="activity-peak">
+                  {t(range === '30d' ? 'siteStats.growth30d' : 'siteStats.growth12m', {
+                    value: f.percent(addedRaw / beforeRaw),
+                  })}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="activity-total">
+                <strong>{f.number(total, digits)}</strong> {t(totalKey[metric])}{' '}
+                {t(range === '30d' ? 'siteStats.in30d' : 'siteStats.in12m')}
+              </p>
+              {peak && (
+                <p className="activity-peak">
+                  {t('siteStats.peak', { value: f.number(peak.value, digits), date: peak.label })}
+                  {' · '}
+                  {t(range === '30d' ? 'siteStats.avgDay' : 'siteStats.avgMonth', {
+                    value: f.number(total / points.length, 1),
+                  })}
+                </p>
+              )}
+            </>
+          )}
         </div>
-        <table className="sr-only">
-          <tbody>
+        <div className="segmented small" role="group" aria-label={t('siteStats.view')}>
+          <button type="button" aria-pressed={view === 'total'} onClick={() => setView('total')}>
+            {t('siteStats.viewTotal')}
+          </button>
+          <button type="button" aria-pressed={view === 'new'} onClick={() => setView('new')}>
+            {t('siteStats.viewNew')}
+          </button>
+        </div>
+      </div>
+      {cumulative ? (
+        <LineChart points={points} digits={digits} caption={t(overallKey[metric])} />
+      ) : (
+        <figure className={'bar-chart activity-chart is-' + range}>
+          <figcaption className="sr-only">{caption}</figcaption>
+          <div className="bars" aria-hidden="true">
             {points.map((point) => (
-              <tr key={point.key}>
-                <th scope="row">{point.label}</th>
-                <td>{f.number(point.value, digits)}</td>
-              </tr>
+              <div
+                key={point.key}
+                className="bar-col"
+                data-tip={point.label + ': ' + f.number(point.value, digits)}
+              >
+                <span className="bar-value">
+                  {peak && point.key === peak.key ? f.number(point.value, digits) : ''}
+                </span>
+                <span
+                  className={'bar' + (point.value ? '' : ' is-empty')}
+                  style={{ height: Math.max(point.value ? 3 : 0, (point.value / max) * 100) + '%' }}
+                />
+                <span className="bar-label">{point.axis}</span>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </figure>
+          </div>
+          <table className="sr-only">
+            <tbody>
+              {points.map((point) => (
+                <tr key={point.key}>
+                  <th scope="row">{point.label}</th>
+                  <td>{f.number(point.value, digits)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </figure>
+      )}
     </section>
   );
 }
@@ -384,10 +512,13 @@ function LeadersPanel({ leaders }: { leaders: UserRankingItem[] }) {
           {leaders.map((item) => (
             <li key={item.user.username}>
               <Link href={'/u/' + item.user.username} className="leader-row">
-                <span className={'rank-num' + medalClass(item.rank)}>{item.rank}</span>
+                <span className="rank-num">{item.rank}</span>
                 <Avatar name={item.user.displayName} src={item.user.avatarUrl} size="sm" />
                 <span className="leader-name">
-                  <strong>{item.user.displayName}</strong>
+                  <strong>
+                    <span>{item.user.displayName}</span>
+                    {item.verified && <VerifiedIcon />}
+                  </strong>
                   <span>@{item.user.username}</span>
                 </span>
                 <span className="leader-value">{units.hours(item.watchMinutes)}</span>
@@ -719,20 +850,26 @@ function useRankingMetric() {
 function MyStanding({
   me,
   category,
+  total,
 }: {
   me: NonNullable<UserRankingPage['me']>;
   category: RankingCategory;
+  total: number;
 }) {
-  const { t } = useI18n();
+  const { t, f } = useI18n();
   const metric = useRankingMetric();
   if (me.item)
     return (
       <div className="rank-me is-ranked">
-        <span className={'rank-num' + medalClass(me.item.rank)}>{me.item.rank}</span>
-        <Avatar name={me.item.user.displayName} src={me.item.user.avatarUrl} size="sm" />
+        <span className="rank-me-place">
+          <small>{t('rankings.mePlace')}</small>
+          <strong>{f.number(me.item.rank)}</strong>
+        </span>
         <p>
           <strong>{t('rankings.meRanked', { rank: me.item.rank })}</strong>
-          <span>{metric(me.item, category).value}</span>
+          <span>
+            {metric(me.item, category).value} · {t('rankings.meOf', { total: f.number(total) })}
+          </span>
         </p>
         <Link href={'/u/' + me.item.user.username + '/stats'} className="section-link">
           {t('rankings.meStats')} <ArrowRight size={14} aria-hidden="true" />
@@ -756,34 +893,53 @@ function MyStanding({
   );
 }
 
+/** Name with handle and, for verified profiles, the badge. */
+function RankName({ item }: { item: UserRankingItem }) {
+  return (
+    <span className="rank-name">
+      <strong>
+        <span>{item.user.displayName}</span>
+        {item.verified && <VerifiedIcon />}
+      </strong>
+      <span>@{item.user.username}</span>
+    </span>
+  );
+}
+
+/**
+ * Top three without medal colours: the leader gets the large card, second and third sit beside
+ * it. Rank, avatar and figure carry the hierarchy.
+ */
 function Podium({ items, category }: { items: UserRankingItem[]; category: RankingCategory }) {
   const { t } = useI18n();
   const metric = useRankingMetric();
+  const max = Math.max(1, ...items.map((item) => metric(item, category).raw));
   return (
-    <ol className="rank-podium" aria-label={t('rankings.podium')}>
-      {items.map((item) => {
+    <ol className="rank-podium member-podium" aria-label={t('rankings.podium')}>
+      {items.map((item, index) => {
         const value = metric(item, category);
         return (
-          <li key={item.user.username}>
-            <Link
-              href={'/u/' + item.user.username}
-              className={'podium-spot' + medalClass(item.rank)}
-            >
-              <span className="podium-top">
-                <Avatar name={item.user.displayName} src={item.user.avatarUrl} size="lg" />
-                <span className="podium-name">
-                  <strong>{item.user.displayName}</strong>
-                  <span>@{item.user.username}</span>
-                </span>
-                <span className="podium-rank">
-                  <span className="sr-only">{t('rankings.colRank')} </span>
-                  {item.rank}
-                </span>
+          <li key={item.user.username} className={index === 0 ? 'is-lead' : undefined}>
+            <Link href={'/u/' + item.user.username} className="podium-spot">
+              <span className="podium-rank">
+                <span className="sr-only">{t('rankings.colRank')} </span>
+                {item.rank}
               </span>
+              <Avatar
+                name={item.user.displayName}
+                src={item.user.avatarUrl}
+                size={index === 0 ? 'xl' : 'lg'}
+              />
+              <RankName item={item} />
               <span className="podium-value">
                 <strong>{value.value}</strong>
                 {value.context && <span>{value.context}</span>}
               </span>
+              {index > 0 && (
+                <span className="podium-meter" aria-hidden="true">
+                  <span style={{ width: (value.raw / max) * 100 + '%' }} />
+                </span>
+              )}
             </Link>
           </li>
         );
@@ -867,33 +1023,30 @@ function MemberRankings() {
       <div className="rank-filter">
         <RankingKinds active="members" />
         <nav className="rank-tabs" aria-label={t('rankings.categories')}>
-          {rankingCategories.map((cat) => {
-            const Icon = categoryIcons[cat];
-            return (
-              <Link
-                key={cat}
-                href={href(cat)}
-                className="rank-tab"
-                aria-current={cat === category ? 'page' : undefined}
-                scroll={false}
-              >
-                <Icon size={15} aria-hidden="true" />
-                {label(cat)}
-              </Link>
-            );
-          })}
+          {rankingCategories.map((cat) => (
+            <Link
+              key={cat}
+              href={href(cat)}
+              className="rank-tab"
+              aria-current={cat === category ? 'page' : undefined}
+              scroll={false}
+            >
+              {label(cat)}
+            </Link>
+          ))}
         </nav>
-        <p className="rank-hint">
-          {t(('rankings.catHint.' + category) as MessageKey)}
-          {data && <span> · {tp('rankings.rankedCount', data.totalRanked)}</span>}
-        </p>
-        <p className="rank-note">
-          <Info size={14} aria-hidden="true" />
-          <span>{t('rankings.uniqueNote')}</span>
-        </p>
+        <div className="rank-hint">
+          <p>
+            {t(('rankings.catHint.' + category) as MessageKey)}
+            {data && <span> · {tp('rankings.rankedCount', data.totalRanked)}</span>}
+          </p>
+          <InfoTip label={t('rankings.uniqueTitle')}>
+            <p>{t('rankings.uniqueNote')}</p>
+          </InfoTip>
+        </div>
       </div>
 
-      {data?.me && <MyStanding me={data.me} category={category} />}
+      {data?.me && <MyStanding me={data.me} category={category} total={data.totalRanked} />}
 
       {query.error ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
@@ -926,15 +1079,18 @@ function MemberRankings() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rest.map((item) => {
+                  {rest.map((item, index) => {
                     const primary = metric(item, category);
+                    // Shared places: the number is shown once, quieter on the following rows.
+                    const previous = index > 0 ? rest[index - 1] : podium.at(-1);
+                    const tie = previous?.rank === item.rank;
                     return (
                       <tr
                         key={item.user.username}
                         className={item.user.username === myName ? 'is-me' : undefined}
                       >
                         <td className="col-rank">
-                          <span className={'rank-num' + medalClass(item.rank)}>{item.rank}</span>
+                          <span className={'rank-num' + (tie ? ' is-tie' : '')}>{item.rank}</span>
                         </td>
                         <td>
                           <Link href={'/u/' + item.user.username} className="rank-user">
@@ -943,10 +1099,7 @@ function MemberRankings() {
                               src={item.user.avatarUrl}
                               size="sm"
                             />
-                            <span>
-                              <strong>{item.user.displayName}</strong>
-                              <span>@{item.user.username}</span>
-                            </span>
+                            <RankName item={item} />
                           </Link>
                         </td>
                         <td className="col-primary">

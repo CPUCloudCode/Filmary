@@ -90,6 +90,18 @@ const de = {
   'rankings.emptyTitle': 'In dieser Disziplin ist noch niemand gelistet',
   'rankings.emptyText':
     'Sobald öffentliche Profile passende Sichtungen oder Einträge haben, erscheinen sie hier.',
+  'siteStats.totalMembers': 'Mitglieder insgesamt',
+  'siteStats.totalViews': 'Sichtungen insgesamt',
+  'siteStats.totalHours': 'Stunden insgesamt geschaut',
+  'siteStats.totalEntries': 'Bibliothekseinträge insgesamt',
+  'siteStats.growth30d': '+{value} in den letzten 30 Tagen',
+  'siteStats.growth12m': '+{value} in den letzten 12 Monaten',
+  'siteStats.view': 'Darstellung',
+  'siteStats.viewTotal': 'Gesamt',
+  'siteStats.viewNew': 'Neu',
+  'rankings.mePlace': 'Platz',
+  'rankings.meOf': 'von {total}',
+  'rankings.uniqueTitle': 'Wie gezählt wird',
 } as const;
 
 type AnalyticsMessages = Record<keyof typeof de, string>;
@@ -184,6 +196,18 @@ const en: AnalyticsMessages = {
   'rankings.emptyTitle': 'Nobody is listed in this discipline yet',
   'rankings.emptyText':
     'As soon as public profiles have matching viewings or entries, they will show up here.',
+  'siteStats.totalMembers': 'members in total',
+  'siteStats.totalViews': 'viewings in total',
+  'siteStats.totalHours': 'hours watched in total',
+  'siteStats.totalEntries': 'library entries in total',
+  'siteStats.growth30d': '+{value} in the last 30 days',
+  'siteStats.growth12m': '+{value} in the last 12 months',
+  'siteStats.view': 'View',
+  'siteStats.viewTotal': 'Total',
+  'siteStats.viewNew': 'New',
+  'rankings.mePlace': 'Rank',
+  'rankings.meOf': 'of {total}',
+  'rankings.uniqueTitle': 'How it is counted',
 };
 
 const fr: AnalyticsMessages = {
@@ -278,6 +302,18 @@ const fr: AnalyticsMessages = {
   'rankings.emptyTitle': 'Personne n’est encore classé dans cette discipline',
   'rankings.emptyText':
     'Dès que des profils publics auront des visionnages ou des entrées correspondants, ils apparaîtront ici.',
+  'siteStats.totalMembers': 'membres au total',
+  'siteStats.totalViews': 'visionnages au total',
+  'siteStats.totalHours': 'heures regardées au total',
+  'siteStats.totalEntries': 'entrées de bibliothèque au total',
+  'siteStats.growth30d': '+{value} sur les 30 derniers jours',
+  'siteStats.growth12m': '+{value} sur les 12 derniers mois',
+  'siteStats.view': 'Affichage',
+  'siteStats.viewTotal': 'Total',
+  'siteStats.viewNew': 'Nouveaux',
+  'rankings.mePlace': 'Rang',
+  'rankings.meOf': 'sur {total}',
+  'rankings.uniqueTitle': 'Mode de calcul',
 };
 
 const es: AnalyticsMessages = {
@@ -370,6 +406,18 @@ const es: AnalyticsMessages = {
   'rankings.emptyTitle': 'Todavía no hay nadie en esta disciplina',
   'rankings.emptyText':
     'En cuanto haya perfiles públicos con visionados o entradas que cuenten, aparecerán aquí.',
+  'siteStats.totalMembers': 'miembros en total',
+  'siteStats.totalViews': 'visionados en total',
+  'siteStats.totalHours': 'horas vistas en total',
+  'siteStats.totalEntries': 'entradas de biblioteca en total',
+  'siteStats.growth30d': '+{value} en los últimos 30 días',
+  'siteStats.growth12m': '+{value} en los últimos 12 meses',
+  'siteStats.view': 'Vista',
+  'siteStats.viewTotal': 'Total',
+  'siteStats.viewNew': 'Nuevos',
+  'rankings.mePlace': 'Puesto',
+  'rankings.meOf': 'de {total}',
+  'rankings.uniqueTitle': 'Cómo se cuenta',
 };
 
 const it: AnalyticsMessages = {
@@ -463,6 +511,18 @@ const it: AnalyticsMessages = {
   'rankings.emptyTitle': 'Nessuno è ancora in classifica in questa disciplina',
   'rankings.emptyText':
     'Appena ci saranno profili pubblici con visioni o voci corrispondenti, compariranno qui.',
+  'siteStats.totalMembers': 'membri in totale',
+  'siteStats.totalViews': 'visioni in totale',
+  'siteStats.totalHours': 'ore guardate in totale',
+  'siteStats.totalEntries': 'voci in libreria in totale',
+  'siteStats.growth30d': '+{value} negli ultimi 30 giorni',
+  'siteStats.growth12m': '+{value} negli ultimi 12 mesi',
+  'siteStats.view': 'Vista',
+  'siteStats.viewTotal': 'Totale',
+  'siteStats.viewNew': 'Nuovi',
+  'rankings.mePlace': 'Posto',
+  'rankings.meOf': 'su {total}',
+  'rankings.uniqueTitle': 'Come si conta',
 };
 
 export const analyticsMessages = { de, en, fr, es, it };

@@ -67,6 +67,7 @@ import { FavoritesLayoutSettings } from '../profile/favorites-layout-settings';
 import { HardcoverSettingsSection } from './connections/hardcover-settings';
 import { TmdbSettingsSection } from './connections/tmdb-settings';
 import { EpisodeShieldSettings } from '../reviews/spoiler-gate';
+import { VerificationSettingsSection } from '../profile/verification-settings';
 import { StreamingSettingsSection } from '../planning/streaming';
 import { SubscriptionValuePanel } from '../planning/subscription-value';
 import { DeleteAccountSection, SessionsSection } from './account';
@@ -177,6 +178,7 @@ export function SettingsPage() {
                 </div>
               </section>
               <ProfileForm user={user} csrfToken={session.csrfToken} />
+              <VerificationSettingsSection context="profile" />
             </>
           )}
           {section === 'appearance' && (
@@ -215,6 +217,7 @@ export function SettingsPage() {
           {section === 'account' && (
             <>
               <SecuritySections />
+              <VerificationSettingsSection context="account" />
               <SessionsSection />
               <BlockedSection />
               <DeleteAccountSection />

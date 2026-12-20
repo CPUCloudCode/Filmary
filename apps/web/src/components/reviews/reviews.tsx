@@ -1426,9 +1426,12 @@ export function ReviewModeration() {
         {t('review.moderation')}
       </h1>
       {allowed && (
-        <p>
+        <p className="mod-links">
           <Link href="/moderation/books" className="text-link">
             {t('books.mod.title')}
+          </Link>
+          <Link href="/moderation/verification" className="text-link">
+            {t('verify.mod.title')}
           </Link>
         </p>
       )}

@@ -95,6 +95,8 @@ type MailJob = {
   commentId?: string;
   /** Personal invitation for someone without an account (PARTY_INVITE, PARTY_GUEST). */
   inviteeId?: string;
+  /** Code mail of a verification request (VERIFICATION_CODE). */
+  verificationId?: string;
   /** PARTY_GUEST: what the mail is about and, for reminders, the start it was queued for. */
   guestMail?: { kind: 'CONFIRM' | 'CHANGED' | 'CANCELLED' | 'REMINDER'; startsAt: string | null };
   supportTicketId?: string;
@@ -132,6 +134,15 @@ const mailer = transport
               ${job.data.inviteeId}::uuid, ${to}, ${job.data.guestMail.kind},
               ${job.data.guestMail.startsAt}::timestamptz
             ) AS open`;
+          if (open?.open)
+            await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
+          return;
+        }
+        if (job.name === 'VERIFICATION_CODE') {
+          // Address on an organisation's domain: only while the request still waits for it.
+          if (!job.data.verificationId) return;
+          const [open] = await db.$queryRaw<{ open: boolean }[]>`
+            SELECT filmary_verification_mail_open(${job.data.verificationId}::uuid, ${to}) AS open`;
           if (open?.open)
             await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
           return;

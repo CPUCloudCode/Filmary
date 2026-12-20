@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AtSign,
   Ban,
+  BadgeCheck,
   Bell,
   Check,
   CheckCheck,
@@ -134,6 +135,7 @@ const typeIcon: Record<NotificationType, typeof Bell> = {
   WATCH_CIRCLE: UsersRound,
   WATCH_TAG: Clapperboard,
   SHARED_LIST: ListPlus,
+  VERIFICATION: BadgeCheck,
 };
 
 /* ---------- one notification ---------- */
@@ -477,17 +479,19 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
       ? t(('forum.sys.' + item.community.slug + '.name') as MessageKey)
       : item.community.name
     : '';
-  const href = item.proposal
-    ? '/books/proposals/' + item.proposal.id
-    : item.ban && item.community
-      ? '/community/c/' + item.community.slug
-      : item.party
-        ? '/parties#party-' + item.party.id
-        : item.digest
-          ? '/calendar'
-          : item.media
-            ? mediaHref(item.media)
-            : '/notifications';
+  const href = item.verification
+    ? '/verification'
+    : item.proposal
+      ? '/books/proposals/' + item.proposal.id
+      : item.ban && item.community
+        ? '/community/c/' + item.community.slug
+        : item.party
+          ? '/parties#party-' + item.party.id
+          : item.digest
+            ? '/calendar'
+            : item.media
+              ? mediaHref(item.media)
+              : '/notifications';
   // Daily reminders name their day: "today" only while it is still that day.
   const sameDay =
     item.digest &&
@@ -517,46 +521,48 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
       <div className="notif-body">
         <p>
           <Link href={href} onClick={onNavigate}>
-            {item.ban
-              ? item.ban.event === 'LIFTED'
-                ? t('notif.ban.LIFTED', { community: communityName })
-                : item.ban.until
-                  ? t('notif.ban.BANNED', {
-                      community: communityName,
-                      date: f.dateTime(item.ban.until) ?? '',
-                    })
-                  : t('notif.ban.PERMANENT', { community: communityName })
-              : item.proposal
-                ? t('notif.typeBOOK_PROPOSAL') + ' – ' + item.proposal.title
-                : item.party?.guestName && item.media
-                  ? t(
-                      ('notif.partyGuest.' +
-                        (item.party.event === 'RESPONSE'
-                          ? 'RESPONSE_' + (item.party.response ?? 'YES')
-                          : item.party.event)) as MessageKey,
-                      { name: item.party.guestName, title: item.media.title },
-                    )
-                  : item.party && item.media
-                    ? t('notif.party.REMINDER', { title: item.media.title })
-                    : item.digest
-                      ? sameDay
-                        ? tp('digest.noticeToday', item.digest.episodes)
-                        : tp('digest.noticeDay', item.digest.episodes, {
-                            date: f
-                              .pattern({ day: 'numeric', month: 'long' })
-                              .format(new Date(item.createdAt)),
-                          })
-                      : item.media && item.provider
-                        ? t('notif.nowStreaming', {
-                            title: item.media.title,
-                            provider: item.provider.name,
-                          })
-                        : item.media && item.season !== null
-                          ? t('notif.seasonComplete', {
-                              title: item.media.title,
-                              season: item.season,
+            {item.verification
+              ? t(('notif.verification.' + item.verification.event) as MessageKey)
+              : item.ban
+                ? item.ban.event === 'LIFTED'
+                  ? t('notif.ban.LIFTED', { community: communityName })
+                  : item.ban.until
+                    ? t('notif.ban.BANNED', {
+                        community: communityName,
+                        date: f.dateTime(item.ban.until) ?? '',
+                      })
+                    : t('notif.ban.PERMANENT', { community: communityName })
+                : item.proposal
+                  ? t('notif.typeBOOK_PROPOSAL') + ' – ' + item.proposal.title
+                  : item.party?.guestName && item.media
+                    ? t(
+                        ('notif.partyGuest.' +
+                          (item.party.event === 'RESPONSE'
+                            ? 'RESPONSE_' + (item.party.response ?? 'YES')
+                            : item.party.event)) as MessageKey,
+                        { name: item.party.guestName, title: item.media.title },
+                      )
+                    : item.party && item.media
+                      ? t('notif.party.REMINDER', { title: item.media.title })
+                      : item.digest
+                        ? sameDay
+                          ? tp('digest.noticeToday', item.digest.episodes)
+                          : tp('digest.noticeDay', item.digest.episodes, {
+                              date: f
+                                .pattern({ day: 'numeric', month: 'long' })
+                                .format(new Date(item.createdAt)),
                             })
-                          : t(('notif.type' + item.type) as MessageKey)}
+                        : item.media && item.provider
+                          ? t('notif.nowStreaming', {
+                              title: item.media.title,
+                              provider: item.provider.name,
+                            })
+                          : item.media && item.season !== null
+                            ? t('notif.seasonComplete', {
+                                title: item.media.title,
+                                season: item.season,
+                              })
+                            : t(('notif.type' + item.type) as MessageKey)}
           </Link>
         </p>
         {item.ban?.reason && (

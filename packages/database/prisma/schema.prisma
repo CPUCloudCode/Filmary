@@ -215,6 +215,9 @@ model User {
   tmdb TmdbConnection?
   bookProposalReviews BookContributionReview[] @relation("bookProposalReviewer")
   bookCoverUploads BookCoverUpload[] @relation("bookCoverUploads")
+  verificationRequests VerificationRequest[] @relation("verificationRequester")
+  verificationDecisions VerificationRequest[] @relation("verificationDecider")
+  verificationVotes VerificationVote[]
 }
 
 /// Books are a separate catalog context: editions have their own language, ISBN and page count.
@@ -1684,6 +1687,8 @@ enum NotificationType {
   BOOK_PROPOSAL
   /// Watch night: invitation, answer, change or cancellation (see partyEvent).
   WATCH_PARTY
+  /// A verification request of the recipient was approved or rejected, or a verification revoked.
+  VERIFICATION
   /// The recipient was banned from a community or a ban was lifted early (see banEvent).
   COMMUNITY_BAN
   /// Watch circle: an invitation, or someone accepted one (see circleEvent).
@@ -1740,6 +1745,8 @@ model Notification {
   circleId String? @db.Uuid
   circleEvent String? @db.VarChar(8)
   circle WatchCircle? @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  /// VERIFICATION: APPROVED, REJECTED or REVOKED.
+  verificationEvent String? @db.VarChar(10)
   /// SHARED_LIST: the list and what happened (INVITE, JOINED).
   listId String? @db.Uuid
   listEvent String? @db.VarChar(8)
@@ -2784,4 +2791,66 @@ model WatchCircleVote {
   user User @relation("watchCircleVotes", fields: [userId], references: [id], onDelete: Cascade)
   @@id([candidateId, userId])
   @@index([userId])
+}
+
+/// Request for a verified badge. `code` is placed on the channel at `proofUrl` (one of `links`)
+/// so reviewers can see that the account belongs to the person behind it. One admin or two
+/// moderators decide; at most one PENDING and one APPROVED request per person (partial indexes).
+model VerificationRequest {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  /// PENDING | APPROVED | REJECTED | WITHDRAWN | REVOKED
+  status String @default("PENDING") @db.VarChar(10)
+  /// CREATOR | CRITIC | INDUSTRY | ORGANIZATION | PUBLIC_FIGURE
+  category String @db.VarChar(16)
+  /// The name the person or organisation is publicly known by; shown in the badge.
+  publicName String @db.VarChar(60)
+  reason String @db.VarChar(2000)
+  /// [{url}] – official channels, validated by the API (https, at most five).
+  links Json @default("[]")
+  proofUrl String @db.VarChar(300)
+  code String @db.VarChar(24)
+  /// Show the confirmed channels in the badge explanation on the profile.
+  showLinks Boolean @default(true)
+  /// CHANNEL (code in a linked channel) | EMAIL (code sent to an address on the website's domain)
+  method String @default("CHANNEL") @db.VarChar(8)
+  email String? @db.VarChar(254)
+  /// Keyed hash of the current mail code; the code itself is never stored.
+  emailCodeHash String? @db.VarChar(64)
+  emailCodeExpiresAt DateTime? @db.Timestamptz(3)
+  /// Wrong entries for the current code.
+  emailAttempts Int @default(0)
+  /// Codes sent since the last unlock by a moderator.
+  emailSends Int @default(0)
+  emailSentAt DateTime? @db.Timestamptz(3)
+  emailVerifiedAt DateTime? @db.Timestamptz(3)
+  emailUnlocks Int @default(0)
+  decisionReason String? @db.VarChar(500)
+  decidedById String? @db.Uuid
+  decidedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user User @relation("verificationRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("verificationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  votes VerificationVote[]
+  @@index([status, createdAt])
+  @@index([userId, createdAt(sort: Desc)])
+}
+/// One reviewer's current verdict on a request; an approval confirms the proof code was found.
+model VerificationVote {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid
+  reviewerId String @db.Uuid
+  /// APPROVE | REJECT
+  verdict String @db.VarChar(8)
+  /// Reviewer was an admin at the time (one admin decides alone).
+  admin Boolean @default(false)
+  codeConfirmed Boolean @default(false)
+  comment String @default("") @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  request VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  reviewer User @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+  @@unique([requestId, reviewerId])
+  @@index([reviewerId])
 }

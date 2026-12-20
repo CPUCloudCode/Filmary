@@ -67,6 +67,7 @@ import {
   entryAudience,
   friendshipKey,
 } from './access.js';
+import { profileVerification } from '../verification/badges.js';
 
 const handle = z.string().regex(/^[a-z][a-z0-9_]{2,23}$/);
 const PEOPLE_PAGE = 60;
@@ -262,6 +263,9 @@ class UsersController {
           ? (trakt.tier as PublicProfile['traktBadge'])
           : null,
       earlyAccess: (await canView(this.db, viewerId, owner)) ? owner.earlyAccess : null,
+      verification: (await canView(this.db, viewerId, owner))
+        ? await profileVerification(this.db, owner.id)
+        : null,
       accent: accentOf(owner.accent),
       bio: (await canView(this.db, viewerId, owner)) ? owner.bio : '',
       bannerUrl: (await canView(this.db, viewerId, owner))

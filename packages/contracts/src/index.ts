@@ -23,6 +23,7 @@ export * from './for-you.js';
 export * from './person-ratings.js';
 export * from './criteria.js';
 export * from './native.js';
+export * from './verification.js';
 import { episodeMark, type EpisodeMark, type SpoilerGate } from './spoilers.js';
 import { companionsInput, libraryTag, type PlanPriority } from './watch-tools.js';
 import type {
@@ -33,6 +34,7 @@ import type {
   TitleCriteria,
 } from './criteria.js';
 import type { CustomListInvite, CustomListMemberItem, CustomListShare } from './shared-lists.js';
+import type { ProfileVerification } from './verification.js';
 /** Supported interface and metadata languages. */
 export const locales = ['de', 'en', 'fr', 'es', 'it'] as const;
 export type Locale = (typeof locales)[number];
@@ -608,6 +610,8 @@ export interface PublicProfile extends UserRef {
   traktBadge: 'VIP_EP' | 'VIP' | 'MEMBER' | null;
   /** Joined during the closed alpha test or the open beta; kept for good. */
   earlyAccess: 'ALPHA' | 'BETA' | null;
+  /** Confirmed by the team as the account of the named person or organisation. */
+  verification: ProfileVerification | null;
   followers: number;
   following: number;
   /** Accepted friendships; like followers only counted when the social section is shared. */
@@ -649,6 +653,7 @@ export const notificationTypes = [
   'WATCH_CIRCLE',
   'WATCH_TAG',
   'SHARED_LIST',
+  'VERIFICATION',
 ] as const;
 /** Types delivered in the app only (no e-mail). */
 export const appOnlyNotificationTypes: readonly NotificationType[] = [
@@ -664,6 +669,7 @@ export const appOnlyNotificationTypes: readonly NotificationType[] = [
   'WATCH_CIRCLE',
   'WATCH_TAG',
   'SHARED_LIST',
+  'VERIFICATION',
 ];
 export type NotificationType = (typeof notificationTypes)[number];
 const notificationChannels = z.object({ app: z.boolean(), email: z.boolean() }).strict();
@@ -688,6 +694,7 @@ export const notificationSettings = z
     WATCH_CIRCLE: notificationChannels,
     WATCH_TAG: notificationChannels,
     SHARED_LIST: notificationChannels,
+    VERIFICATION: notificationChannels,
   })
   .strict();
 export const notificationChannelSettings = notificationChannels;
@@ -714,6 +721,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   WATCH_CIRCLE: { app: true, email: false },
   WATCH_TAG: { app: true, email: false },
   SHARED_LIST: { app: true, email: false },
+  VERIFICATION: { app: true, email: false },
 };
 /** Sharing a title, a community or a profile with friends inside Filmary. */
 export const shareKinds = ['media', 'community', 'user'] as const;
@@ -831,6 +839,8 @@ export interface NotificationItem {
   circle: { id: string; name: string; event: 'INVITE' | 'JOINED' | 'PROGRESS' } | null;
   /** SHARED_LIST: an invitation to someone's list, or someone accepted one. */
   list: { id: string; name: string; event: 'INVITE' | 'JOINED' } | null;
+  /** VERIFICATION: the own request was approved or rejected, or the badge revoked. */
+  verification: { event: 'APPROVED' | 'REJECTED' | 'REVOKED' | 'UNLOCKED' } | null;
   /**
    * WATCH_TAG: the friend's viewing the recipient was noted on (`media` is its title). `joined`
    * once it is in the recipient's own diary; only film viewings can be taken over.
@@ -2208,6 +2218,8 @@ export interface UserRankingItem {
   ratingsCount: number;
   meanScore: number | null;
   reviewsCount: number;
+  /** Verified profile (badge next to the name). */
+  verified: boolean;
 }
 export interface UserRankingPage {
   category: RankingCategory;
