@@ -94,9 +94,9 @@ test('anonymous boundaries and responsive discovery shell', async ({ page, reque
     fullPage: true,
     animations: 'disabled',
   });
-  await page.getByRole('button', { name: 'Filme und Serien suchen' }).click();
+  await page.getByRole('button', { name: 'Filmary durchsuchen' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Filme und Serien suchen' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Filmary durchsuchen' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
