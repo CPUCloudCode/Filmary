@@ -934,7 +934,7 @@ export const de = {
   'lists.updated': 'aktualisiert {date}',
   'lists.added': 'Hinzugefügt',
   'nav.browse': 'Suche',
-  'profile.tabLists': 'Liste',
+  'profile.tabLists': 'Filme & Serien',
   'profile.tabFavorites': 'Favoriten',
   'profile.tabSocial': 'Social',
   'profile.edit': 'Profil bearbeiten',

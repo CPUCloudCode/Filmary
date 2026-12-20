@@ -241,16 +241,13 @@ function BlockMenu({ profile }: { profile: PublicProfile }) {
 function VisibilityTag({ value }: { value: PublicProfile['visibility'] }) {
   const { t } = useI18n();
   const Icon = value === 'PUBLIC' ? Globe2 : value === 'FOLLOWERS' ? Users : Lock;
-  const tip =
-    t(
-      value === 'PUBLIC'
-        ? 'settings.visPublicHint'
-        : value === 'FOLLOWERS'
-          ? 'settings.visFollowersHint'
-          : 'settings.visPrivateHint',
-    ) +
-    ' ' +
-    t('profile.onlyYou');
+  const tip = t(
+    value === 'PUBLIC'
+      ? 'settings.visPublicHint'
+      : value === 'FOLLOWERS'
+        ? 'settings.visFollowersHint'
+        : 'settings.visPrivateHint',
+  );
   return (
     <span
       className={
@@ -386,9 +383,9 @@ export function ProfileFrame({
   const tabs: { id: ProfileTab; href: string; label: string }[] = [
     { id: 'overview', href: base, label: t('profile.tabOverview') },
     { id: 'lists', href: base + '/lists', label: t('profile.tabLists') },
+    { id: 'books', href: base + '/books', label: t('books.nav') },
     { id: 'favorites', href: base + '/favorites', label: t('profile.tabFavorites') },
     { id: 'reviews', href: base + '/reviews', label: t('review.title') },
-    { id: 'books', href: base + '/books', label: t('books.nav') },
     { id: 'stats', href: base + '/stats', label: t('nav.stats') },
     ...(profile.access.stats
       ? [
@@ -447,7 +444,7 @@ export function ProfileFrame({
           </div>
           <div className="profile-identity-meta">
             <CopyHandle username={profile.username} />
-            {profile.isSelf && <VisibilityTag value={profile.visibility} />}
+            <VisibilityTag value={profile.visibility} />
             <Recognition username={profile.username} isSelf={profile.isSelf} />
             <HardcoverBadge badge={profile.hardcoverBadge} />
             <TmdbBadge visible={profile.tmdbBadge} />

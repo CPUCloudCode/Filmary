@@ -929,7 +929,7 @@ export const es: Messages = {
   'lists.updated': 'actualizada {date}',
   'lists.added': 'Añadido',
   'nav.browse': 'Buscar',
-  'profile.tabLists': 'Lista',
+  'profile.tabLists': 'Películas y series',
   'profile.tabFavorites': 'Favoritos',
   'profile.tabSocial': 'Social',
   'profile.edit': 'Editar perfil',

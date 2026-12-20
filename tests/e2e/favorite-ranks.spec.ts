@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, publishFixtureProfile } from './fixtures';
 import { localOnly, member, removeSubjects } from './book-accounts';
 
 test.beforeAll(localOnly);
@@ -16,6 +16,7 @@ test(
         .get('/api/catalog?type=MOVIE&list=popular')
         .then((response) => response.json());
       test.skip(!catalog.configured || catalog.items.length < 12, 'TMDB is not configured');
+      await publishFixtureProfile(reader);
       for (const movie of catalog.items.slice(0, 12))
         expect(
           (
@@ -46,6 +47,25 @@ test(
         .toBe(true);
       await page.reload();
       await expect(page.getByRole('switch', { name: 'Platzierungen zeigen' })).toBeChecked();
+      const visitor = await browser.newContext({ locale: 'de-DE' });
+      try {
+        const visitorPage = await visitor.newPage();
+        await visitorPage.goto(page.url());
+        const visitorRanks = visitorPage.locator('.fav-ranked .media-grid .card-rank');
+        await expect(visitorRanks).toHaveCount(12);
+        await expect(visitorRanks.first()).toHaveText('#1');
+        await expect(visitorRanks.nth(11)).toHaveText('#12');
+        await expect(visitorPage.getByRole('switch', { name: 'Platzierungen zeigen' })).toHaveCount(
+          0,
+        );
+        await expect(visitorPage.locator('.profile-identity-meta .private-tag')).toHaveText(
+          'Öffentlich',
+        );
+        await expect(visitorPage.locator('.profile-tabs a').nth(1)).toHaveText('Filme & Serien');
+        await expect(visitorPage.locator('.profile-tabs a').nth(2)).toHaveText('Bücher');
+      } finally {
+        await visitor.close();
+      }
       // Arranging hides the places; the drag handles carry the position instead.
       await page.getByRole('button', { name: 'Favoriten bearbeiten' }).click();
       await expect(page.locator('.card-rank')).toHaveCount(0);
