@@ -35,6 +35,7 @@ import { PartiesModule } from './parties/parties.module.js';
 import { CirclesModule } from './circles/circles.module.js';
 import { DeveloperModule } from './developer/developer.module.js';
 import { VerificationModule } from './verification/verification.module.js';
+import { QuickSearchModule } from './search/quick-search.module.js';
 @Controller('health')
 class HealthController {
   constructor(
@@ -87,6 +88,7 @@ class HealthController {
     CirclesModule,
     DeveloperModule,
     VerificationModule,
+    QuickSearchModule,
   ],
   controllers: [HealthController],
 })

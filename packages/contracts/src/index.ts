@@ -24,6 +24,7 @@ export * from './person-ratings.js';
 export * from './criteria.js';
 export * from './native.js';
 export * from './verification.js';
+export * from './quick-search.js';
 import { episodeMark, type EpisodeMark, type SpoilerGate } from './spoilers.js';
 import { companionsInput, libraryTag, type PlanPriority } from './watch-tools.js';
 import type {

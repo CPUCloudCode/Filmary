@@ -23,6 +23,7 @@ import {
   catalogSorts,
   type CatalogQuery,
   type MediaRelations,
+  type PersonResult,
   type PersonSearchPage,
   type CompanyDetail,
   type Discovery,
@@ -147,6 +148,41 @@ export class CatalogService {
         'Die Filmmetadaten sind gerade nicht verfügbar. Bitte später erneut versuchen.',
       );
     }
+  }
+  /**
+   * Films, series and people for the quick search from one TMDB multi search, cached like the
+   * other searches (15 minutes, stale-while-revalidate). Titles are stored like search results.
+   */
+  async quickSearch(
+    q: string,
+    language: string,
+  ): Promise<{
+    configured: boolean;
+    lead: 'titles' | 'people';
+    titles: MediaCard[];
+    /** `notable`: has a photo or some popularity; obscure namesakes stay out of the preview. */
+    people: (PersonResult & { notable: boolean })[];
+  }> {
+    if (!this.configured) return { configured: false, lead: 'titles', titles: [], people: [] };
+    return this.cached('tmdb:quick:v2:' + JSON.stringify([language, q]), 900, async () => {
+      const result = await this.provider(language).searchMulti(q);
+      return {
+        configured: true,
+        lead: result.lead,
+        titles: await this.persistMany(result.titles, 'MOVIE', language, 12),
+        people: result.people.slice(0, 12).map((item) => ({
+          notable: !!item.profile_path || (item.popularity ?? 0) >= 2,
+          id: item.id,
+          name: item.name,
+          profilePath: item.profile_path,
+          department: item.known_for_department ?? null,
+          knownFor: (item.known_for ?? [])
+            .map((title) => title.title ?? title.name ?? '')
+            .filter(Boolean)
+            .slice(0, 3),
+        })),
+      };
+    });
   }
   /** Regional streaming services in TMDB's display order; `limit` keeps filter menus short. */
   async watchProviders(

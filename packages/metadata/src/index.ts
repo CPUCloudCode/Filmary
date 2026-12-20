@@ -303,6 +303,7 @@ const personResult = z.object({
   name: z.string(),
   profile_path: z.string().nullable().default(null),
   known_for_department: z.string().nullable().optional(),
+  popularity: z.number().optional(),
   known_for: z
     .array(z.object({ title: z.string().optional(), name: z.string().optional() }))
     .optional(),
@@ -429,6 +430,30 @@ export class TmdbProvider implements MetadataProvider {
       results: result.results.filter(
         (item) => item.media_type === 'movie' || item.media_type === 'tv',
       ),
+    };
+  }
+  /**
+   * One multi search for the quick search: films, series and people from the same request, in
+   * TMDB's relevance order, so people cost no request of their own.
+   */
+  async searchMulti(query: string) {
+    const data = listPage.parse(
+      await this.request('search/multi', { page: '1', query, include_adult: 'false' }),
+    );
+    const kindOf = (item: unknown) =>
+      item && typeof item === 'object' ? (item as { media_type?: unknown }).media_type : null;
+    return {
+      titles: parseResults(
+        titleSchema,
+        data.results.filter((item) => kindOf(item) === 'movie' || kindOf(item) === 'tv'),
+      ),
+      people: parseResults(
+        personResult,
+        data.results.filter((item) => kindOf(item) === 'person'),
+      ),
+      /** What TMDB ranks first overall, so the quick search can lead with people for a name. */
+      lead: kindOf(data.results[0]) === 'person' ? ('people' as const) : ('titles' as const),
+      totalResults: data.total_results ?? null,
     };
   }
   async list(type: 'MOVIE' | 'TV', list: CatalogList, page: number) {
