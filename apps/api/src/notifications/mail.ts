@@ -7,6 +7,8 @@ export interface MailJob {
   commentId?: string;
   /** Personal invitation for someone without an account (job name PARTY_INVITE). */
   inviteeId?: string;
+  /** Code mail of a verification request (job name VERIFICATION_CODE). */
+  verificationId?: string;
   to: string;
   subject: string;
   text: string;
@@ -28,6 +30,7 @@ export type MailType = Exclude<
   | 'WATCH_CIRCLE'
   | 'WATCH_TAG'
   | 'SHARED_LIST'
+  | 'VERIFICATION'
 >;
 type Copy = {
   subject: Record<MailType, string>;
@@ -593,6 +596,103 @@ export function renderPartyGuestMail(input: {
 <tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
 <tr><td style="padding-top:22px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta[input.kind])}</a></td></tr>
 <tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(footer)}${stopLine}</td></tr>
+</table></td></tr></table></body></html>`,
+  };
+}
+
+type VerificationCopy = {
+  subject: string;
+  intro: string;
+  code: string;
+  expires: string;
+  ignore: string;
+};
+const verificationCopy: Record<Locale, VerificationCopy> = {
+  de: {
+    subject: 'Dein Filmary-Bestätigungscode: {code}',
+    intro:
+      'Das Filmary-Konto @{handle} möchte als offizielles Konto von {domain} verifiziert werden und hat diese Adresse als Nachweis angegeben.',
+    code: 'Gib diesen Code auf Filmary ein, um zu bestätigen, dass die Adresse zu euch gehört:',
+    expires: 'Der Code gilt {minutes} Minuten.',
+    ignore:
+      'Wenn ihr das nicht wart, ignoriert diese E-Mail einfach. Ohne den Code wird nichts bestätigt.',
+  },
+  en: {
+    subject: 'Your Filmary confirmation code: {code}',
+    intro:
+      'The Filmary account @{handle} asked to be verified as the official account of {domain} and gave this address as proof.',
+    code: 'Enter this code on Filmary to confirm that the address belongs to you:',
+    expires: 'The code is valid for {minutes} minutes.',
+    ignore:
+      'If this was not you, simply ignore this e-mail. Nothing is confirmed without the code.',
+  },
+  fr: {
+    subject: 'Ton code de confirmation Filmary : {code}',
+    intro:
+      'Le compte Filmary @{handle} demande à être vérifié comme compte officiel de {domain} et a indiqué cette adresse comme preuve.',
+    code: 'Saisis ce code sur Filmary pour confirmer que l’adresse vous appartient :',
+    expires: 'Le code est valable {minutes} minutes.',
+    ignore:
+      'Si ce n’était pas vous, ignorez simplement cet e-mail. Rien n’est confirmé sans le code.',
+  },
+  es: {
+    subject: 'Tu código de confirmación de Filmary: {code}',
+    intro:
+      'La cuenta de Filmary @{handle} ha pedido ser verificada como cuenta oficial de {domain} y ha indicado esta dirección como prueba.',
+    code: 'Introduce este código en Filmary para confirmar que la dirección es vuestra:',
+    expires: 'El código es válido durante {minutes} minutos.',
+    ignore: 'Si no habéis sido vosotros, ignorad este correo. Sin el código no se confirma nada.',
+  },
+  it: {
+    subject: 'Il tuo codice di conferma Filmary: {code}',
+    intro:
+      'L’account Filmary @{handle} ha chiesto di essere verificato come account ufficiale di {domain} e ha indicato questo indirizzo come prova.',
+    code: 'Inserisci questo codice su Filmary per confermare che l’indirizzo è vostro:',
+    expires: 'Il codice è valido per {minutes} minuti.',
+    ignore:
+      'Se non siete stati voi, ignorate questa e-mail. Senza il codice non viene confermato nulla.',
+  },
+};
+
+/**
+ * Code mail for the verification mail proof. Only the requester's handle, the domain and the
+ * code go into it (no free text such as the public name), so it cannot carry arbitrary content.
+ */
+export function renderVerificationCodeMail(input: {
+  to: string;
+  locale: Locale;
+  handle: string;
+  domain: string;
+  code: string;
+  minutes: number;
+  origin: string;
+}): MailJob {
+  const text = verificationCopy[input.locale] ?? verificationCopy.de;
+  const fill = (template: string) =>
+    template
+      .replaceAll('{handle}', input.handle)
+      .replaceAll('{domain}', input.domain)
+      .replaceAll('{code}', input.code)
+      .replaceAll('{minutes}', String(input.minutes));
+  const subject = fill(text.subject);
+  const intro = fill(text.intro);
+  const expires = fill(text.expires);
+  const link = input.origin + '/verification';
+  return {
+    to: input.to,
+    subject,
+    text: [intro, '', text.code, '', input.code, '', expires, link, '', '—', text.ignore].join(
+      '\n',
+    ),
+    html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.02em">filmary<span style="color:#6e5bf0">.</span></td></tr>
+<tr><td style="padding-top:18px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(intro)}</td></tr>
+<tr><td style="padding-top:14px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(text.code)}</td></tr>
+<tr><td style="padding-top:14px"><span style="display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em;background:#f1f2f6;border-radius:10px;padding:10px 16px">${escapeHtml(input.code)}</span></td></tr>
+<tr><td style="padding-top:12px;font-size:13.5px;color:#6b6e7b">${escapeHtml(expires)}</td></tr>
+<tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(text.ignore)}</td></tr>
 </table></td></tr></table></body></html>`,
   };
 }

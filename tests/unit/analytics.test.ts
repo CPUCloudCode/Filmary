@@ -8,6 +8,7 @@ import {
   computeUserRankingRows,
   nextNightlyRefresh,
 } from '../../packages/utils/src/index.js';
+import { runningTotals } from '../../apps/web/src/lib/running-totals.js';
 
 describe('Analytical Site-Stats & User Rankings', () => {
   it('computes the next nightly 02:00 UTC refresh timestamp', () => {
@@ -213,5 +214,12 @@ describe('Analytical Site-Stats & User Rankings', () => {
       category: 'episodes',
       page: 2,
     });
+  });
+
+  it('reconstructs running totals backwards from the current total', () => {
+    expect(runningTotals([2, 0, 3], 10)).toEqual([7, 7, 10]);
+    // Periods counted differently than the overall total never push it below zero.
+    expect(runningTotals([5, 5, 5], 8)).toEqual([0, 3, 8]);
+    expect(runningTotals([], 4)).toEqual([]);
   });
 });

@@ -77,6 +77,7 @@ import { PlaceBadge, PlaceFilter, WatchDetailsButton } from '../library/editor/w
 import { CompanionBadge, hasCompanions } from '../library/editor/companions';
 import { HardcoverBadge } from '../account/connections/hardcover-settings';
 import { EarlyAccessBadge } from '../account/early-access-badge';
+import { VerifiedBadge } from './verified-badge';
 import { TmdbBadge, TraktBadge } from '../shared/media/service-badge';
 import { BookCardView, BookCover } from '../books/books';
 import {
@@ -440,6 +441,7 @@ export function ProfileFrame({
         <div className="profile-name">
           <div className="profile-title">
             <h1>{profile.displayName}</h1>
+            <VerifiedBadge verification={profile.verification} />
             <EarlyAccessBadge value={profile.earlyAccess} />
             <ProfileBadges profile={profile} />
           </div>

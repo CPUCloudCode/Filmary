@@ -44,6 +44,7 @@ import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { requestLanguage } from '../i18n.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { privacyOf, refSelect, toRef, visibleTo } from '../users/access.js';
+import { verifiedUserIds } from '../verification/badges.js';
 
 const RANKING_PAGE_SIZE = 50;
 
@@ -75,7 +76,7 @@ function isPublicRankingEligible(user: { visibility: string; privacy: unknown })
   return privacy.library === 'PUBLIC' && privacy.stats === 'PUBLIC';
 }
 
-type RankingRecord = Omit<UserRankingItem, 'rank' | 'user'> & {
+type RankingRecord = Omit<UserRankingItem, 'rank' | 'user' | 'verified'> & {
   user: Parameters<typeof toRef>[0];
 };
 function rankingItem(row: RankingRecord, rank: number): UserRankingItem {
@@ -92,7 +93,19 @@ function rankingItem(row: RankingRecord, rank: number): UserRankingItem {
     ratingsCount: row.ratingsCount,
     meanScore: row.meanScore,
     reviewsCount: row.reviewsCount,
+    verified: false,
   };
+}
+/** Marks verified accounts among ranking items (badge next to the name). */
+async function withVerified(db: PrismaClient, items: (UserRankingItem & { userId: string })[]) {
+  const verified = await verifiedUserIds(
+    db,
+    items.map((item) => item.userId),
+  );
+  return items.map(({ userId, ...item }): UserRankingItem => ({
+    ...item,
+    verified: verified.has(userId),
+  }));
 }
 
 @Injectable()
@@ -219,10 +232,13 @@ export class AnalyticsService {
         )
       ).map((user) => user.id),
     );
-    const leaders: UserRankingItem[] = stillPublic
-      .filter((row) => allowedUsers.has(row.userId))
-      .slice(0, 5)
-      .map((row) => rankingItem(row, row.watchTimeRank!));
+    const leaders = await withVerified(
+      this.db,
+      stillPublic
+        .filter((row) => allowedUsers.has(row.userId))
+        .slice(0, 5)
+        .map((row) => ({ ...rankingItem(row, row.watchTimeRank!), userId: row.userId })),
+    );
     const rawGenres = Array.isArray(snapshot.genres)
       ? (snapshot.genres as { id: string; entries: number; meanScore: number | null }[])
       : [];
@@ -419,9 +435,9 @@ export class AnalyticsService {
         )
       ).map((user) => user.id),
     );
-    const visibleItems: UserRankingItem[] = currentlyPublic
+    const visibleItems = currentlyPublic
       .filter((row) => allowedIds.has(row.userId))
-      .map((row) => rankingItem(row, row[rankField]!));
+      .map((row) => ({ ...rankingItem(row, row[rankField]!), userId: row.userId }));
     let me: UserRankingPage['me'] = null;
     if (viewerId) {
       const viewer = await this.db.user.findUnique({
@@ -432,7 +448,13 @@ export class AnalyticsService {
       const ownRow = currentlyPublic.find((row) => row.userId === viewerId);
       me = {
         eligible,
-        item: ownRow ? rankingItem(ownRow, ownRow[rankField]!) : null,
+        item: ownRow
+          ? ((
+              await withVerified(this.db, [
+                { ...rankingItem(ownRow, ownRow[rankField]!), userId: ownRow.userId },
+              ])
+            )[0] ?? null)
+          : null,
       };
     }
     const totalRanked = visibleItems.length;
@@ -440,7 +462,10 @@ export class AnalyticsService {
     const safePage = Math.min(page, totalPages);
     return {
       category,
-      items: visibleItems.slice((safePage - 1) * RANKING_PAGE_SIZE, safePage * RANKING_PAGE_SIZE),
+      items: await withVerified(
+        this.db,
+        visibleItems.slice((safePage - 1) * RANKING_PAGE_SIZE, safePage * RANKING_PAGE_SIZE),
+      ),
       page: safePage,
       totalPages,
       totalRanked,

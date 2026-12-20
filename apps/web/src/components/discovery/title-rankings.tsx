@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { ArrowRight, Eye, Film, Heart, Library, Star, Trophy, Tv, Users } from 'lucide-react';
+import { ArrowRight, Eye, Film, Trophy, Tv, Users } from 'lucide-react';
 import { Button } from '@filmary/ui';
 import {
   titleRankingCategories,
@@ -19,13 +19,6 @@ import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { mediaHref } from '../../lib/links';
 
 export type RankingKind = 'members' | 'movies' | 'shows';
-
-const categoryIcons: Record<TitleRankingCategory, typeof Eye> = {
-  watched: Eye,
-  score: Star,
-  favorites: Heart,
-  members: Library,
-};
 
 /** Switch between member, film and series rankings. */
 export function RankingKinds({ active }: { active: RankingKind }) {
@@ -55,10 +48,6 @@ export function RankingKinds({ active }: { active: RankingKind }) {
       ))}
     </nav>
   );
-}
-
-function medalClass(rank: number) {
-  return rank <= 3 ? ' medal-' + rank : '';
 }
 
 function useTitleMetric() {
@@ -120,7 +109,7 @@ function TitlePodium({
         const value = metric(item, category);
         return (
           <li key={item.media.id}>
-            <Link href={mediaHref(item.media)} className={'podium-spot' + medalClass(item.rank)}>
+            <Link href={mediaHref(item.media)} className="podium-spot">
               <span className="title-podium-poster">
                 <PosterImage
                   path={item.media.posterPath}
@@ -206,21 +195,17 @@ export function TitleRankings({
       <div className="rank-filter">
         <RankingKinds active={kind} />
         <nav className="rank-tabs" aria-label={t('titleRankings.categories')}>
-          {titleRankingCategories.map((cat) => {
-            const Icon = categoryIcons[cat];
-            return (
-              <Link
-                key={cat}
-                href={href(cat)}
-                className="rank-tab"
-                aria-current={cat === category ? 'page' : undefined}
-                scroll={false}
-              >
-                <Icon size={15} aria-hidden="true" />
-                {label(cat)}
-              </Link>
-            );
-          })}
+          {titleRankingCategories.map((cat) => (
+            <Link
+              key={cat}
+              href={href(cat)}
+              className="rank-tab"
+              aria-current={cat === category ? 'page' : undefined}
+              scroll={false}
+            >
+              {label(cat)}
+            </Link>
+          ))}
         </nav>
         <p className="rank-hint">
           {t(('titleRankings.hint.' + category) as MessageKey)}
@@ -264,7 +249,7 @@ export function TitleRankings({
                     return (
                       <tr key={item.media.id}>
                         <td className="col-rank">
-                          <span className={'rank-num' + medalClass(item.rank)}>{item.rank}</span>
+                          <span className="rank-num">{item.rank}</span>
                         </td>
                         <td>
                           <Link href={mediaHref(item.media)} className="rank-user rank-title">

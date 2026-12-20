@@ -32,6 +32,7 @@ import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
 import { circleExtraMessages } from './circle-extras';
 import { sharedListMessages } from './shared-lists';
+import { verificationMessages } from './verification';
 import { entryExtrasMessages } from './entry-extras';
 import { bookDedupeMessages } from './book-dedupe';
 import { libraryFilterMessages } from './library-filters';
@@ -142,6 +143,7 @@ export const de = {
   ...circleMessages.de,
   ...circleExtraMessages.de,
   ...sharedListMessages.de,
+  ...verificationMessages.de,
   ...entryExtrasMessages.de,
   ...bookDedupeMessages.de,
   ...libraryFilterMessages.de,

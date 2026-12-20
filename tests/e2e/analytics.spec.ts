@@ -14,15 +14,26 @@ test('site statistics and public rankings render the nightly snapshot and switch
   await expect(page.locator('.stats-freshness')).toContainText('nächste Aktualisierung');
   await expect(page.locator('.site-figure')).toHaveCount(4);
 
-  // Switch metric and period of the activity chart.
+  // Switch metric and period of the activity chart: every metric starts as the running total.
   const year = page.getByRole('button', { name: '12 Monate', exact: true });
   await year.click();
   await expect(year).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.line-chart .line-point')).toHaveCount(12);
+  await expect(page.locator('.activity-total')).toContainText('Sichtungen insgesamt');
   const hours = page.getByRole('button', { name: 'Stunden', exact: true });
   await hours.click();
   await expect(hours).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.activity-total')).toContainText('Stunden insgesamt geschaut');
+
+  // "Neu" shows what was added per period as bars, for whichever metric is selected.
+  await page.getByRole('button', { name: 'Neu', exact: true }).click();
   await expect(page.locator('.activity-total')).toContainText('in den letzten 12 Monaten');
   await expect(page.locator('.activity-chart .bar-col')).toHaveCount(12);
+  await page.getByRole('button', { name: 'Mitglieder', exact: true }).click();
+  await expect(page.locator('.activity-total')).toContainText('neue Mitglieder');
+  await page.getByRole('button', { name: 'Gesamt', exact: true }).click();
+  await expect(page.locator('.activity-total')).toContainText('Mitglieder insgesamt');
+  await expect(page.locator('.line-chart .line-point')).toHaveCount(12);
 
   // From the leaders preview to the full rankings.
   await page.locator('#site-leaders-title + a').click();
@@ -57,8 +68,9 @@ test(
     await page.setViewportSize({ width: 1440, height: 1000 });
 
     await page.goto('/rankings');
-    // Member rankings explain that rewatches do not count.
-    await expect(page.locator('.rank-note')).toContainText(
+    // Member rankings explain that rewatches do not count (behind the info button).
+    await page.getByRole('button', { name: 'Wie gezählt wird', exact: true }).click();
+    await expect(page.locator('.info-pop')).toContainText(
       'Rewatches zählen in den Ranglisten nicht',
     );
     await page.screenshot({ path: 'test-results/rankings-note.png', animations: 'disabled' });
