@@ -926,7 +926,7 @@ export const it: Messages = {
   'lists.updated': 'aggiornata {date}',
   'lists.added': 'Aggiunto',
   'nav.browse': 'Cerca',
-  'profile.tabLists': 'Lista',
+  'profile.tabLists': 'Film e serie',
   'profile.tabFavorites': 'Preferiti',
   'profile.tabSocial': 'Social',
   'profile.edit': 'Modifica profilo',

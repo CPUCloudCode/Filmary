@@ -115,6 +115,8 @@ fc ps && fc logs --since 10m api worker migrate
 
 Vor jedem Update ein Backup (unten). Rollback = vorherige Version eintragen und erneut `pull`/`up`, aber nur, wenn das alte Release das neue Schema lesen kann; Migrationen werden nicht zurückgedreht. Destruktive Migrationen separat planen.
 
+Die öffentliche Roadmap erhält ihre Startinhalte über die Datenmigrationen (`202611120003_support_staff` und `202612260003_roadmap_refresh`). Sie steht nach einem Erstdeployment ohne manuelle Einrichtung bereit. Bei Updates bleibt die produktive Roadmap in der App-Datenbank erhalten. Redaktionelle Änderungen im lokalen Staff-Panel gehören zur lokalen Datenbank und werden mit dem Image-Release nicht übertragen. Neue allgemeine Startinhalte lassen sich mit einer gezielten Datenmigration ausliefern, weitere Änderungen nimmt das Team im produktiven Staff-Panel vor. Details: [Support und Staff](SUPPORT.md#faq-roadmap-und-versionen).
+
 ## Backups und Überwachung
 
 - Nächtlich `pg_dump -Fc` von App-DB (`filmary`, inkl. Bilder) und Identity-DB (`keycloak`) per Cron, verschlüsselt außerhalb des Servers ablegen (z. B. Storage Box/Objektspeicher in der EU), Aufbewahrung rotieren. Restore regelmäßig in einer isolierten Kopie testen ([OPERATIONS.md](OPERATIONS.md)).

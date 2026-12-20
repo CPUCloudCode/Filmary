@@ -18,7 +18,6 @@ const de = {
   'profile.copyHandle': 'Klicken, um den Benutzernamen zu kopieren',
   'profile.handleCopied': 'Benutzername kopiert',
   'profile.copyFailed': 'Kopieren ist hier nicht möglich.',
-  'profile.onlyYou': 'Nur du siehst diese Angabe.',
   'trakt.showBadge': 'Trakt-Abzeichen auf meinem Profil anzeigen',
   'trakt.badgeHint':
     'Zeigt das Trakt-Logo mit deiner Stufe neben deinem Namen. Die Stufe wird bei jedem Abgleich aktualisiert.',
@@ -43,7 +42,6 @@ const en: Record<Keys, string> = {
   'profile.copyHandle': 'Click to copy the username',
   'profile.handleCopied': 'Username copied',
   'profile.copyFailed': 'Copying is not possible here.',
-  'profile.onlyYou': 'Only you see this label.',
   'trakt.showBadge': 'Show the Trakt badge on my profile',
   'trakt.badgeHint':
     'Shows the Trakt logo with your tier next to your name. The tier is refreshed with every sync.',
@@ -67,7 +65,6 @@ const fr: Record<Keys, string> = {
   'profile.copyHandle': 'Clique pour copier le nom d’utilisateur',
   'profile.handleCopied': 'Nom d’utilisateur copié',
   'profile.copyFailed': 'La copie n’est pas possible ici.',
-  'profile.onlyYou': 'Toi seul vois cette indication.',
   'trakt.showBadge': 'Afficher le badge Trakt sur mon profil',
   'trakt.badgeHint':
     'Affiche le logo Trakt avec ton niveau à côté de ton nom. Le niveau est mis à jour à chaque synchronisation.',
@@ -91,7 +88,6 @@ const es: Record<Keys, string> = {
   'profile.copyHandle': 'Haz clic para copiar el nombre de usuario',
   'profile.handleCopied': 'Nombre de usuario copiado',
   'profile.copyFailed': 'Aquí no se puede copiar.',
-  'profile.onlyYou': 'Solo tú ves esta indicación.',
   'trakt.showBadge': 'Mostrar la insignia de Trakt en mi perfil',
   'trakt.badgeHint':
     'Muestra el logo de Trakt con tu nivel junto a tu nombre. El nivel se actualiza en cada sincronización.',
@@ -115,7 +111,6 @@ const it: Record<Keys, string> = {
   'profile.copyHandle': 'Clicca per copiare il nome utente',
   'profile.handleCopied': 'Nome utente copiato',
   'profile.copyFailed': 'Qui non è possibile copiare.',
-  'profile.onlyYou': 'Solo tu vedi questa indicazione.',
   'trakt.showBadge': 'Mostra il badge Trakt sul mio profilo',
   'trakt.badgeHint':
     'Mostra il logo Trakt con il tuo livello accanto al tuo nome. Il livello si aggiorna a ogni sincronizzazione.',
