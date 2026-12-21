@@ -2,6 +2,7 @@ import {
   Module,
   Controller,
   Get,
+  Delete,
   Post,
   Put,
   Req,
@@ -40,6 +41,18 @@ class AuthController {
   /** Stored sign-in methods (password, authenticator app, passkeys, recovery codes). */
   @Get('security') security(@Req() req: Request) {
     return this.auth.security(req);
+  }
+  @Post('security/providers/:provider') @HttpCode(200) prepareLoginLink(
+    @Req() req: Request,
+    @Param('provider') provider: string,
+  ) {
+    return this.auth.prepareLoginLink(req, provider);
+  }
+  @Delete('security/providers/:provider') unlinkLoginProvider(
+    @Req() req: Request,
+    @Param('provider') provider: string,
+  ) {
+    return this.auth.unlinkLoginProvider(req, provider);
   }
   /** Renames a passkey, security key or authenticator app. */
   @Put('security/credentials/:id/label') renameCredential(

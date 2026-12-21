@@ -13,6 +13,10 @@ The `filmary` login theme replaces Keycloak's page layout (`template.ftl`) and s
 
 ## Sign-in security
 
+External sign-in and account linking for Google, Hardcover and Trakt are configured through the
+same realm. See [Identity providers](../../docs/IDENTITY_PROVIDERS.md) for registrations, scopes,
+private Trakt broker endpoints and account recovery.
+
 Keycloak's generic account console is disabled; people manage e-mail, password, passkeys, authenticator app, security keys and recovery codes in TaleShelf's settings. The API reads the stored methods from Keycloak's account API with the person's own access token (refreshed on demand, never stored) and starts every change as an application-initiated action (`kc_action`). Those pages are Keycloak's base templates in the TaleShelf layout; their texts live in `messages_*.properties`. Removing a method uses `delete_credential:<id>`, which Keycloak confirms and restricts to the person's own credentials. The browser flow accepts an authenticator app, a security key or a recovery code as second factor; passkeys are offered on the sign-in form. Passkeys and security keys are registered by a TaleShelf override (`webauthn-register.ftl`, `resources/js/taleshelf-passkey-register.js`) instead of Keycloak's `window.prompt`: the optional name is asked before the browser dialog, an empty name becomes "Browser · System", a closed browser dialog or an already registered device stays on the page with a message, and a passkey created while offline is submitted once the connection returns. "Avoid same authenticator registration" is enabled, so one device cannot hold two TaleShelf passkeys. Names are changed in the app through the account API (`PUT /account/credentials/{id}/label` with the person's own token). `scripts/configure-identity.mjs` applies all of this to an existing realm.
 
 ## Sessions

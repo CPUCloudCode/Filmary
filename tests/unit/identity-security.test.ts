@@ -19,6 +19,7 @@ describe('security self-service actions', () => {
     expect(keycloakAction('security-key')).toBe('webauthn-register');
     expect(keycloakAction('recovery-codes')).toBe('CONFIGURE_RECOVERY_AUTHN_CODES');
     expect(keycloakAction('remove', id)).toBe('delete_credential:' + id);
+    expect(keycloakAction('link', 'hardcover')).toBe('idp_link:hardcover');
   });
   it('refuses unknown steps and malformed credential ids', () => {
     expect(keycloakAction('delete_account')).toBeNull();
@@ -26,6 +27,8 @@ describe('security self-service actions', () => {
     expect(keycloakAction('remove')).toBeNull();
     expect(keycloakAction('remove', id + '&kc_action=delete_account')).toBeNull();
     expect(keycloakAction('remove', ['a'])).toBeNull();
+    expect(keycloakAction('link', 'trakt&kc_action=delete_account')).toBeNull();
+    expect(keycloakAction('link', ['google'])).toBeNull();
   });
   it('enables every action in fresh realms', () => {
     const realm = JSON.parse(readFileSync('apps/identity/realm.json', 'utf8')) as {
@@ -39,6 +42,7 @@ describe('security self-service actions', () => {
       'webauthn-register-passwordless',
       'CONFIGURE_RECOVERY_AUTHN_CODES',
       'delete_credential',
+      'idp_link',
     ])
       expect(realm.requiredActions).toContainEqual(
         expect.objectContaining({ alias: action, enabled: true, defaultAction: false }),
@@ -117,6 +121,32 @@ describe('account security overview', () => {
       twoFactor: false,
     });
     expect(accountSecurity({}, null).totp).toEqual([]);
+  });
+  it('only allows unlinking when another active provider or password remains', () => {
+    const trakt = { providerAlias: 'trakt', connected: true, linkedUsername: 'reader' };
+    const hardcover = { providerAlias: 'hardcover', connected: false };
+    const result = accountSecurity(
+      {},
+      [],
+      [trakt, { providerAlias: 'unknown', connected: true }],
+      [hardcover],
+    );
+    expect(result.loginProviders).toEqual([
+      { provider: 'google', available: false, connected: false, username: null, removable: false },
+      {
+        provider: 'hardcover',
+        available: true,
+        connected: false,
+        username: null,
+        removable: false,
+      },
+      { provider: 'trakt', available: true, connected: true, username: 'reader', removable: false },
+    ]);
+    expect(accountSecurity({}, credentials, [trakt]).loginProviders[2]?.removable).toBe(true);
+    expect(
+      accountSecurity({}, [], [trakt, { ...hardcover, connected: true }]).loginProviders[2]
+        ?.removable,
+    ).toBe(true);
   });
 });
 

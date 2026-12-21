@@ -1,7 +1,13 @@
-import type { AccountSecurity, SecurityAction, SecurityCredential } from '@taleshelf/contracts';
+import {
+  loginProviders,
+  type AccountSecurity,
+  type LoginProvider,
+  type SecurityAction,
+  type SecurityCredential,
+} from '@taleshelf/contracts';
 
 /** Keycloak application-initiated action (`kc_action`) behind each self-service step. */
-const KEYCLOAK_ACTIONS: Record<Exclude<SecurityAction, 'remove'>, string> = {
+const KEYCLOAK_ACTIONS: Record<Exclude<SecurityAction, 'remove' | 'link'>, string> = {
   password: 'UPDATE_PASSWORD',
   email: 'UPDATE_EMAIL',
   totp: 'CONFIGURE_TOTP',
@@ -12,6 +18,8 @@ const KEYCLOAK_ACTIONS: Record<Exclude<SecurityAction, 'remove'>, string> = {
 const CREDENTIAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const isCredentialId = (value: unknown): value is string =>
   typeof value === 'string' && CREDENTIAL_ID.test(value);
+export const isLoginProvider = (value: unknown): value is LoginProvider =>
+  typeof value === 'string' && loginProviders.includes(value as LoginProvider);
 
 /**
  * The `kc_action` value for a step, or null for unknown input. Removing asks Keycloak to delete
@@ -20,6 +28,7 @@ export const isCredentialId = (value: unknown): value is string =>
 export function keycloakAction(action: string, credential?: unknown): string | null {
   if (action === 'remove')
     return isCredentialId(credential) ? 'delete_credential:' + credential : null;
+  if (action === 'link') return isLoginProvider(credential) ? 'idp_link:' + credential : null;
   return Object.hasOwn(KEYCLOAK_ACTIONS, action)
     ? KEYCLOAK_ACTIONS[action as keyof typeof KEYCLOAK_ACTIONS]
     : null;
@@ -61,7 +70,12 @@ function codeCounts(raw: KeycloakCredential | undefined) {
 }
 
 /** Maps Keycloak's account API (`/account` and `/account/credentials`) to the app contract. */
-export function accountSecurity(account: KeycloakAccount, types: unknown): AccountSecurity {
+export function accountSecurity(
+  account: KeycloakAccount,
+  types: unknown,
+  linkedAccounts: unknown = [],
+  availableAccounts: unknown = [],
+): AccountSecurity {
   const list = Array.isArray(types) ? (types as KeycloakCredentialType[]) : [];
   const byType = (type: string) => list.find((item) => item.type === type);
   const stored = (type: string) =>
@@ -73,12 +87,33 @@ export function accountSecurity(account: KeycloakAccount, types: unknown): Accou
   const recovery = credential(recoveryRaw);
   const totp = stored('otp');
   const securityKeys = stored('webauthn');
+  const providerRows = (value: unknown) =>
+    Array.isArray(value)
+      ? (
+          value as { providerAlias?: unknown; linkedUsername?: unknown; connected?: unknown }[]
+        ).filter((row) => row && isLoginProvider(row.providerAlias))
+      : [];
+  const linked = providerRows(linkedAccounts).filter((row) => row.connected === true);
+  const available = providerRows(availableAccounts).filter((row) => row.connected === false);
+  // Keycloak's account API protects the final federation link. It accepts a password or another
+  // federated identity as a fallback (even when passwordless WebAuthn is configured).
+  const canUnlink = !!password || linked.length > 1;
   return {
     email: typeof account.email === 'string' ? account.email : null,
     emailVerified: account.emailVerified === true,
     password: password ? { createdAt: password.createdAt } : null,
     totp,
     passkeys: stored('webauthn-passwordless'),
+    loginProviders: loginProviders.map((provider) => {
+      const connection = linked.find((row) => row.providerAlias === provider);
+      return {
+        provider,
+        available: !!connection || available.some((row) => row.providerAlias === provider),
+        connected: !!connection,
+        username: typeof connection?.linkedUsername === 'string' ? connection.linkedUsername : null,
+        removable: !!connection && canUnlink,
+      };
+    }),
     securityKeys,
     recoveryCodes: recovery ? { ...recovery, ...codeCounts(recoveryRaw) } : null,
     available: {

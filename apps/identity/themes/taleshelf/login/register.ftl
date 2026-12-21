@@ -1,4 +1,5 @@
 <#import "template.ftl" as layout>
+<#import "social-login.ftl" as socialLogin>
 <#import "user-profile-commons.ftl" as userProfileCommons>
 <#import "register-commons.ftl" as registerCommons>
 <@layout.registrationLayout displayMessage=messagesPerField.exists('global') displayInfo=true; section>
@@ -72,6 +73,8 @@
       </div>
     </form>
     <script type="module" src="${url.resourcesPath}/js/passwordVisibility.js"></script>
+  <#elseif section = "socialProviders">
+    <@socialLogin.buttons/>
   <#elseif section = "info">
     <p>${msg("rlHaveAccount")} <a href="${url.loginUrl}">${msg("doLogIn")}</a></p>
   </#if>

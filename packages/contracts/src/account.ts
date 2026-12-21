@@ -36,9 +36,21 @@ export const securityActions = [
   'security-key',
   'recovery-codes',
   'remove',
+  'link',
 ] as const;
 export type SecurityAction = (typeof securityActions)[number];
 export type SecurityResult = 'success' | 'cancelled' | 'error';
+
+export const loginProviders = ['google', 'hardcover', 'trakt'] as const;
+export type LoginProvider = (typeof loginProviders)[number];
+
+export interface LoginProviderStatus {
+  provider: LoginProvider;
+  available: boolean;
+  connected: boolean;
+  username: string | null;
+  removable: boolean;
+}
 
 /** One stored sign-in method; never contains secrets or hash parameters. */
 export interface SecurityCredential {
@@ -55,6 +67,8 @@ export interface AccountSecurity {
   password: { createdAt: string | null } | null;
   totp: SecurityCredential[];
   passkeys: SecurityCredential[];
+  /** Enabled identity providers and their links to this Keycloak account. */
+  loginProviders: LoginProviderStatus[];
   securityKeys: SecurityCredential[];
   recoveryCodes: (SecurityCredential & { remaining: number | null; total: number | null }) | null;
   /** Methods the identity provider currently offers. */
