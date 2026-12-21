@@ -364,9 +364,9 @@ export const en: Messages = {
   'palette.scopeAll': 'All',
   'palette.scope': 'Scope',
 
-  'welcome.title': 'Keep track of everything you watch.',
+  'welcome.title': 'Keep track of everything you watch and read.',
   'welcome.text':
-    'TaleShelf is your private film and series list: discover titles, record status and ratings, tick off episodes and see what you have really watched. A community project with the best of the trackers you know, without the clutter.',
+    'TaleShelf is your list for films, series and books: discover titles, record status and ratings, tick off episodes, follow your reading progress and see what you have really watched and read. A community project with the best of the trackers you know, without the clutter.',
   'welcome.cta': 'Sign up for free',
   'welcome.catalog': 'Browse the catalogue',
   'welcome.p1Title': 'Lists you already know',

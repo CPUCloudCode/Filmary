@@ -365,9 +365,9 @@ export const de = {
   'palette.scopeAll': 'Alle',
   'palette.scope': 'Bereich',
 
-  'welcome.title': 'Behalte den Überblick über alles, was du schaust.',
+  'welcome.title': 'Behalte den Überblick über alles, was du schaust und liest.',
   'welcome.text':
-    'TaleShelf ist deine private Film- und Serienliste: Titel entdecken, Status und Bewertung festhalten, Episoden abhaken und sehen, was du wirklich geschaut hast. Ein Community-Projekt mit dem Besten aus bekannten Trackern, ohne Ballast.',
+    'TaleShelf ist deine Liste für Filme, Serien und Bücher: Titel entdecken, Status und Bewertung festhalten, Episoden abhaken, den Lesefortschritt verfolgen und sehen, was du wirklich geschaut und gelesen hast. Ein Community-Projekt mit dem Besten aus bekannten Trackern, ohne Ballast.',
   'welcome.cta': 'Kostenlos registrieren',
   'welcome.catalog': 'Katalog ansehen',
   'welcome.p1Title': 'Listen wie du sie kennst',

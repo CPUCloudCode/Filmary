@@ -85,7 +85,9 @@ test('anonymous boundaries and responsive discovery shell', async ({ page, reque
   expect((await request.get('/api/auth/callback?code=invalid&state=invalid')).status()).toBe(401);
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Behalte den Überblick über alles, was du schaust.' }),
+    page.getByRole('heading', {
+      name: 'Behalte den Überblick über alles, was du schaust und liest.',
+    }),
   ).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -116,7 +118,7 @@ test('interface and catalogue follow the chosen language', async ({ page, contex
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(
-    page.getByRole('heading', { name: 'Keep track of everything you watch.' }),
+    page.getByRole('heading', { name: 'Keep track of everything you watch and read.' }),
   ).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
   const genres = await (await page.request.get('/api/catalog/genres?type=MOVIE')).json();

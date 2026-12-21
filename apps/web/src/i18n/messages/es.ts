@@ -366,9 +366,9 @@ export const es: Messages = {
   'palette.scopeAll': 'Todo',
   'palette.scope': 'Ámbito',
 
-  'welcome.title': 'No pierdas de vista nada de lo que ves.',
+  'welcome.title': 'No pierdas de vista nada de lo que ves y lees.',
   'welcome.text':
-    'TaleShelf es tu lista privada de películas y series: descubre títulos, guarda estado y valoración, marca episodios y comprueba lo que de verdad has visto. Un proyecto de la comunidad con lo mejor de los trackers que ya conoces, sin complicaciones.',
+    'TaleShelf es tu lista de películas, series y libros: descubre títulos, guarda estado y valoración, marca episodios, sigue tu progreso de lectura y comprueba lo que de verdad has visto y leído. Un proyecto de la comunidad con lo mejor de los trackers que ya conoces, sin complicaciones.',
   'welcome.cta': 'Regístrate gratis',
   'welcome.catalog': 'Ver el catálogo',
   'welcome.p1Title': 'Listas que ya conoces',
