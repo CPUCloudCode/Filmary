@@ -81,6 +81,11 @@ const schema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
   SMTP_FROM: z.string().trim().default('TaleShelf <hello@taleshelf.local>'),
+  /** Where replies to automatic mails go (e.g. the support inbox); empty = no Reply-To. */
+  SMTP_REPLY_TO: z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim() : value),
+    z.union([z.literal(''), z.email()]).default(''),
+  ),
   /**
    * Optional second source for exact episode air times (TVmaze, no key, CC BY-SA). Only show
    * ids are sent, never personal data. "false" keeps the calendar on TMDB dates only.
@@ -195,6 +200,7 @@ const workerSchema = schema.pick({
   SMTP_USER: true,
   SMTP_PASSWORD: true,
   SMTP_FROM: true,
+  SMTP_REPLY_TO: true,
   TVMAZE_ENABLED: true,
 });
 export function parseWorkerEnvironment(input: Record<string, unknown>) {

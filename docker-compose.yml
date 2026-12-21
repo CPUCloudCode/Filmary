@@ -270,6 +270,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-TaleShelf <hello@taleshelf.local>}
+      SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       TVMAZE_ENABLED: ${TVMAZE_ENABLED:-true}
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
       DATABASE_URL: postgresql://filmary_worker:${WORKER_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
@@ -429,6 +430,7 @@ services:
       TALESHELF_SMTP_HOST: mailpit
       TALESHELF_SMTP_PORT: '1025'
       TALESHELF_SMTP_FROM: hello@taleshelf.local
+      TALESHELF_SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       TALESHELF_SMTP_AUTH: 'false'
       TALESHELF_SMTP_USER: ''
       TALESHELF_SMTP_PASSWORD: ''

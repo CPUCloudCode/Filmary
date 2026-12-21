@@ -36,6 +36,7 @@
     "port": "${TALESHELF_SMTP_PORT}",
     "from": "${TALESHELF_SMTP_FROM}",
     "fromDisplayName": "TaleShelf",
+    "replyTo": "${TALESHELF_SMTP_REPLY_TO}",
     "auth": "${TALESHELF_SMTP_AUTH}",
     "user": "${TALESHELF_SMTP_USER}",
     "password": "${TALESHELF_SMTP_PASSWORD}",

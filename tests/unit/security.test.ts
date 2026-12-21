@@ -105,5 +105,9 @@ describe('production configuration', () => {
     expect(() => parseEnvironment({ ...config, SMTP_FROM: 'TaleShelf' })).toThrow();
     expect(() => parseEnvironment({ ...config, SMTP_FROM: '@'.repeat(50_000) })).toThrow();
     expect(() => parseWorkerEnvironment({ ...config, SMTP_PASSWORD: '' })).toThrow();
+    expect(() => parseEnvironment({ ...config, SMTP_REPLY_TO: 'support' })).toThrow();
+    expect(
+      parseWorkerEnvironment({ ...config, SMTP_REPLY_TO: ' support@taleshelf.app ' }),
+    ).toMatchObject({ SMTP_REPLY_TO: 'support@taleshelf.app' });
   });
 });

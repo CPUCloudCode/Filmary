@@ -118,6 +118,8 @@ const transport = env.SMTP_HOST
       socketTimeout: 20_000,
     })
   : null;
+/** Replies to notification mails reach a person instead of the sending-only address. */
+const replyTo = env.SMTP_REPLY_TO || undefined;
 const mailer = transport
   ? new Worker<MailJob>(
       'notification-mail',
@@ -135,7 +137,7 @@ const mailer = transport
               ${job.data.guestMail.startsAt}::timestamptz
             ) AS open`;
           if (open?.open)
-            await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
+            await transport.sendMail({ from: env.SMTP_FROM, replyTo, to, subject, text, html });
           return;
         }
         if (job.name === 'VERIFICATION_CODE') {
@@ -144,7 +146,7 @@ const mailer = transport
           const [open] = await db.$queryRaw<{ open: boolean }[]>`
             SELECT filmary_verification_mail_open(${job.data.verificationId}::uuid, ${to}) AS open`;
           if (open?.open)
-            await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
+            await transport.sendMail({ from: env.SMTP_FROM, replyTo, to, subject, text, html });
           return;
         }
         if (job.name === 'PARTY_INVITE') {
@@ -153,7 +155,7 @@ const mailer = transport
           const [open] = await db.$queryRaw<{ open: boolean }[]>`
             SELECT filmary_party_invite_open(${job.data.inviteeId}::uuid) AS open`;
           if (open?.open)
-            await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
+            await transport.sendMail({ from: env.SMTP_FROM, replyTo, to, subject, text, html });
           return;
         }
         if (!job.data.recipientId) return; // Legacy unbound jobs must not disclose private content.
@@ -178,7 +180,7 @@ const mailer = transport
             ) AS allowed`;
           if (!thread?.allowed) return;
         }
-        await transport.sendMail({ from: env.SMTP_FROM, to, subject, text, html });
+        await transport.sendMail({ from: env.SMTP_FROM, replyTo, to, subject, text, html });
       },
       { connection, concurrency: 2, limiter: { max: 20, duration: 1000 } },
     )
