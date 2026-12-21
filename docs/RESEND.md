@@ -11,7 +11,7 @@ Rechne mit etwa 30 Minuten Arbeit. Dazu kommt die Wartezeit, bis sich die DNS-Ei
 
 ## Voraussetzungen
 
-- Zugriff auf die DNS-Verwaltung der Domain, im Beispiel `filmary.net`.
+- Zugriff auf die DNS-Verwaltung der Domain, im Beispiel `taleshelf.app`.
 - Ein laufender VPS mit dem `fc`-Alias aus [DEPLOYMENT.md](DEPLOYMENT.md).
 - Die private `.env.production`, auf dem Server und als private Kopie auf deinem Rechner.
 - Lokal ein Checkout des Repositorys auf dem Stand des Releases und Node 22 oder neuer.
@@ -20,17 +20,17 @@ Rechne mit etwa 30 Minuten Arbeit. Dazu kommt die Wartezeit, bis sich die DNS-Ei
 
 1. Ein Konto auf [resend.com](https://resend.com) anlegen. Als Privatperson echten Namen und echte Anschrift angeben, also dieselben Angaben wie `LEGAL_*`.
 2. **Domains → Add Domain:**
-   - Domain: eine eigene Sende-Subdomain, z. B. `mail.filmary.net`. So bleibt der Ruf der Hauptdomain getrennt, und andere Mail-Dienste auf `filmary.net` stören nicht.
+   - Domain: eine eigene Sende-Subdomain, z. B. `mail.taleshelf.app`. So bleibt der Ruf der Hauptdomain getrennt, und andere Mail-Dienste auf `taleshelf.app` stören nicht.
    - Region: **Ireland (eu-west-1)**.
 3. Resend zeigt jetzt mehrere DNS-Einträge an. Lege sie beim DNS-Anbieter **genau so** an. Kopiere Namen und Werte, statt sie abzutippen. Üblich sind:
    - **TXT `resend._domainkey.mail`:** der DKIM-Schlüssel.
    - **MX `send.mail`:** die Bounce-Adresse von Resend, Priorität wie angezeigt.
    - **TXT `send.mail`:** der SPF-Eintrag (`v=spf1 include:… ~all`).
 
-   Manche DNS-Anbieter hängen die Domain automatisch an. Trage dort also nur den Teil vor `filmary.net` ein.
+   Manche DNS-Anbieter hängen die Domain automatisch an. Trage dort also nur den Teil vor `taleshelf.app` ein.
 
 4. Einen DMARC-Eintrag für die Hauptdomain setzen, falls es noch keinen gibt:
-   `TXT _dmarc` → `v=DMARC1; p=none; rua=mailto:dmarc@filmary.net`
+   `TXT _dmarc` → `v=DMARC1; p=none; rua=mailto:dmarc@taleshelf.app`
    Wenn die Berichte nach ein paar Wochen sauber sind, auf `p=quarantine` erhöhen.
 5. In Resend **Verify DNS Records** klicken und warten, bis die Domain auf **Verified** steht. Das dauert meist Minuten, selten bis zu 48 Stunden.
 
@@ -39,7 +39,7 @@ Rechne mit etwa 30 Minuten Arbeit. Dazu kommt die Wartezeit, bis sich die DNS-Ei
 1. **API Keys → Create API Key:**
    - Name: `taleshelf-production`
    - Permission: **Sending access**, auf keinen Fall Full access.
-   - Domain: nur `mail.filmary.net`.
+   - Domain: nur `mail.taleshelf.app`.
 2. Den Key sofort kopieren. Resend zeigt ihn nur einmal an.
 3. Der Key gehört ausschließlich in `.env.production` und deine private Kopie. Niemals in Git, Tickets oder Chats.
 
@@ -52,7 +52,7 @@ SMTP_HOST=smtp.resend.com
 SMTP_PORT=587
 SMTP_USER=resend
 SMTP_PASSWORD=re_…            # der API-Key aus Schritt 2
-SMTP_FROM=hello@mail.filmary.net
+SMTP_FROM=hello@mail.taleshelf.app
 ```
 
 - `SMTP_USER` lautet wörtlich `resend`. Das ist nicht die Konto-E-Mail.
