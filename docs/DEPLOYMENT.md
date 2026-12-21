@@ -71,12 +71,44 @@ Für den Browserlauf mit echten Metadaten den Workflow „TaleShelf checks“ ma
 
 Die nativen Hüllen haben eine eigene Versionslinie (`apps-v<version>`, Version in `apps/native.app.json`). Sie werden über den Workflow „Publish TaleShelf apps“ als Draft-Release mit Installern, APK, Updater-Signaturen und `SHA256SUMS.txt` gebaut und nach dem Test manuell veröffentlicht. Server-Releases brauchen dafür kein neues Image: Download-Seite und Desktop-Updater lesen die GitHub-Releases über die API (`APP_RELEASES_REPO`, 15 min Cache). Ablauf, Secrets, Signierung und Store-Checklisten: [Native Apps](APPS.md).
 
+## Domain und DNS
+
+Produktionsdomain ist `taleshelf.app`, registriert bei OVHcloud. Die Endung `.app` ist fest auf HTTPS eingestellt (HSTS-Preload): Browser öffnen sie nie über HTTP. Das Gateway holt die Zertifikate für alle Hosts automatisch bei Let's Encrypt. Ein Zertifikat oder Hosting beim Registrar ist nicht nötig.
+
+| Name in der Zone | Typ                      | Ziel                                                    | Zweck                                                                          |
+| ---------------- | ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| (leer)           | A, ggf. AAAA             | IP des VPS                                              | `APP_HOST`: App, Browser-API unter `/api`, Entwickler-API unter `/api/v1`      |
+| `www`            | A, ggf. AAAA, oder CNAME | IP des VPS bzw. `taleshelf.app.`                        | Leitet dauerhaft auf `https://taleshelf.app` um                                |
+| `auth`           | A, ggf. AAAA             | IP des VPS                                              | `IDENTITY_HOST`: Anmeldung, Registrierung und Konto-Sicherheit (Keycloak)      |
+| `support`        | A, ggf. AAAA             | IP des VPS                                              | `SUPPORT_HOST`: Hilfe-Center, Tickets und Staff-Bereich unter `/staff`         |
+| `mail`           | TXT/MX laut Resend       | Werte aus dem Resend-Dashboard                          | Absenderdomain für Mails, kein Webdienst ([RESEND.md](RESEND.md))              |
+| (leer)           | CAA (optional)           | `0 issue "letsencrypt.org"` und `0 issue "sectigo.com"` | Nur Let's Encrypt und Caddys Ausweich-CA ZeroSSL dürfen Zertifikate ausstellen |
+
+Eine eigene `api.`-Subdomain gibt es bewusst nicht. Die Browser-API läuft unter derselben Adresse wie die App, damit HttpOnly-Sitzungscookies und der CSRF-Schutz ohne Cross-Origin-Freigaben auskommen. Entwickler-API und OAuth-Metadaten liegen ebenfalls dort.
+
+AAAA-Einträge nur setzen, wenn der VPS über IPv6 erreichbar ist und die Firewall 80/443 auch für IPv6 öffnet. Let's Encrypt prüft bevorzugt über IPv6, ein toter AAAA-Eintrag lässt die Zertifikatsausstellung scheitern.
+
+**Einträge bei OVHcloud anlegen:** Control Panel → Web Cloud → Domainnamen → `taleshelf.app` → Reiter „DNS-Zone“. Subdomains werden nicht gekauft oder separat angelegt: Jeder Eintrag in der Zone ist eine.
+
+1. Vorhandene Standardeinträge der Domain selbst und von `www` (A/AAAA auf eine OVH-Parkseite) über das Stift-Symbol auf die IP des VPS ändern oder löschen. Ein CNAME von `www` auf `taleshelf.app.` kann bleiben. MX- und SPF-Einträge für OVH-Mail stören nicht, Resend nutzt die eigene Subdomain `mail`.
+2. „Eintrag hinzufügen“ → Typ „A“ → bei „Subdomain“ `auth` eintragen (für die Domain selbst das Feld leer lassen) → bei „Ziel“ die IPv4-Adresse des VPS → Weiter → Bestätigen. Für `support` und `www` wiederholen, bei IPv6 dasselbe mit Typ „AAAA“.
+3. Der Reiter „DNS-Server“ bleibt auf den OVH-Servern. DNSSEC lässt sich dort optional aktivieren.
+4. Änderungen sind meist nach wenigen Minuten sichtbar, spätestens nach der angezeigten TTL. Prüfen: `nslookup auth.taleshelf.app 1.1.1.1`.
+
+Das Gateway erst starten, wenn alle Namen auf den VPS zeigen. Sonst schlägt die Zertifikatsausstellung fehl, und Let's Encrypt sperrt nach fünf Fehlversuchen pro Name und Stunde weitere Versuche.
+
+**Callback-Adressen in Produktion** (bei den Anbietern zusätzlich zu den lokalen eintragen, Details in [IDENTITY_PROVIDERS.md](IDENTITY_PROVIDERS.md)):
+
+- Anmeldung: `https://auth.taleshelf.app/realms/filmary/broker/google/endpoint`, ebenso `…/broker/hardcover/endpoint` und `…/broker/trakt/endpoint`
+- Hardcover-Kontoverbindung: `https://taleshelf.app/api/books/hardcover/callback`
+- Trakt-Import und -Abgleich: `https://taleshelf.app/api/me/trakt/callback`
+
 ## VPS einrichten (einmalig)
 
 1. **System:** Ubuntu 24.04 LTS. Deploy-Benutzer mit SSH-Schlüssel anlegen; in `/etc/ssh/sshd_config` `PasswordAuthentication no` und `PermitRootLogin no`. `unattended-upgrades` aktivieren. 2 GB Swap anlegen, `vm.overcommit_memory=1` in `/etc/sysctl.d/` setzen.
 2. **Firewall:** `ufw` nur 22, 80, 443. Docker umgeht `ufw` für veröffentlichte Ports; deshalb veröffentlicht in Produktion nur das Gateway (Caddy) 80/443, alle anderen Dienste sind intern (`docker ps` nach dem Start prüfen).
 3. **Docker:** Docker Engine + Compose-Plugin aus dem offiziellen Docker-Repository. Die Gruppe `docker` ist root-gleich: nur der Deploy-Benutzer.
-4. **DNS:** A/AAAA-Records für `APP_HOST`, `IDENTITY_HOST` (z. B. `auth.`) und `SUPPORT_HOST` auf den VPS. Caddy holt TLS-Zertifikate automatisch (`ACME_EMAIL`).
+4. **DNS:** Einträge laut [Domain und DNS](#domain-und-dns) auf den VPS setzen und warten, bis sie öffentlich sichtbar sind. Caddy holt TLS-Zertifikate automatisch (`ACME_EMAIL`).
 5. **Konfiguration:** Repository auf dem Server klonen (es liefert Compose-Dateien, Caddyfile, Realm-Import und DB-Init), Release-Tag auschecken. `.env.production` aus `.env.production.example` anlegen, `chmod 600`. Jedes Secret einzeln mit `openssl rand -hex 32` erzeugen (`SESSION_ENCRYPTION_KEY` exakt 64 Hexzeichen), keine Werte aus der Entwicklung übernehmen. `TALESHELF_VERSION`, Hosts, SMTP, TMDB, `BETA_PASSWORD_HASH` (siehe Geschlossene Beta) und Betreiberangaben (`LEGAL_*`) ausfüllen.
 6. **Registry:** `docker login ghcr.io` mit einem Token, das nur `read:packages` darf.
 7. **Erststart:**
