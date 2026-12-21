@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Fingerprint,
   KeyRound,
+  Link2,
   LifeBuoy,
   Loader2,
   Mail,
@@ -19,6 +20,7 @@ import { api } from '@taleshelf/ui/api';
 import {
   securityActions,
   type AccountSecurity,
+  type LoginProviderStatus,
   type SecurityAction,
   type SecurityCredential,
 } from '@taleshelf/contracts';
@@ -26,6 +28,8 @@ import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
 import { ErrorState } from '../shared/feedback/states';
+import { useAppShell } from '../../lib/native/shell-context';
+import { startAppAuth } from '../../lib/native/bridge';
 
 /** Every change is a page navigation into Keycloak's own action, rendered in the TaleShelf theme. */
 const stepHref = (step: SecurityAction, credential?: string) =>
@@ -61,6 +65,7 @@ export function SecuritySections() {
   return (
     <>
       <LoginSection data={query.data} />
+      <LoginProviders methods={query.data.loginProviders ?? []} />
       <TwoFactorSection data={query.data} />
     </>
   );
@@ -144,6 +149,131 @@ function LoginSection({ data }: { data: AccountSecurity }) {
         </div>
         <CredentialList items={data.passkeys} fallback={t('security.passkeyName')} />
       </div>
+    </section>
+  );
+}
+
+const providerNames = { google: 'Google', hardcover: 'Hardcover', trakt: 'Trakt' };
+
+function LoginProviders({ methods }: { methods: LoginProviderStatus[] }) {
+  const { t, error } = useI18n();
+  const { session } = useSession();
+  const shell = useAppShell();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<LoginProviderStatus | null>(null);
+  async function connect(method: LoginProviderStatus) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { next } = await api<{ next: string }>(
+        '/auth/security/providers/' + method.provider,
+        { method: 'POST' },
+        session.csrfToken,
+      );
+      if (shell) await startAppAuth(next, shell);
+      else window.location.assign(next);
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove() {
+    if (!removing || busy) return;
+    setBusy(true);
+    try {
+      await api(
+        '/auth/security/providers/' + removing.provider,
+        { method: 'DELETE' },
+        session.csrfToken,
+      );
+      await client.invalidateQueries({ queryKey: ['account-security'] });
+      toast(t('security.done.remove'));
+      setRemoving(null);
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section
+      className="panel settings-section is-stacked"
+      aria-labelledby="security-providers-title"
+    >
+      <div className="settings-intro">
+        <h2 id="security-providers-title">{t('security.providers')}</h2>
+        <p>
+          {t('security.providersText')}{' '}
+          <a href="/settings?section=connections">{t('settings.connections')}</a>
+        </p>
+      </div>
+      <ul className="session-list security-list">
+        {methods.map((method) => (
+          <MethodRow
+            key={method.provider}
+            icon={Link2}
+            title={providerNames[method.provider]}
+            badge={
+              method.connected ? (
+                <span className="security-badge is-on">{t('security.providerLinked')}</span>
+              ) : null
+            }
+            detail={
+              method.connected
+                ? (method.username ?? t('security.providerLinked'))
+                : t(method.available ? 'security.providerUnlinked' : 'security.unavailable')
+            }
+            action={
+              method.connected ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={busy || !method.removable}
+                  onClick={() => setRemoving(method)}
+                  title={!method.removable ? t('security.providerLast') : undefined}
+                >
+                  {t('security.remove')}
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy || !method.available}
+                  onClick={() => void connect(method)}
+                >
+                  {t('security.providerLink')}
+                </Button>
+              )
+            }
+          />
+        ))}
+      </ul>
+      {methods.some((method) => method.connected && !method.removable) && (
+        <p className="field-hint">{t('security.providerLast')}</p>
+      )}
+      {removing && (
+        <Dialog
+          open
+          title={t('security.providerRemoveTitle', { name: providerNames[removing.provider] })}
+          onOpenChange={(open) => !open && !busy && setRemoving(null)}
+          size="sm"
+          dismissible={!busy}
+          closeLabel={t('common.cancel')}
+        >
+          <p>{t('security.providerRemoveText')}</p>
+          <div className="button-row end">
+            <Button variant="ghost" disabled={busy} onClick={() => setRemoving(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="danger" disabled={busy} onClick={() => void remove()}>
+              {t('security.remove')}
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }

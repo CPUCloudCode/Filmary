@@ -248,6 +248,15 @@
       "defaultAction": false,
       "priority": 140,
       "config": {}
+    },
+    {
+      "alias": "idp_link",
+      "name": "Link Identity Provider",
+      "providerId": "idp_link",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 150,
+      "config": {}
     }
   ]
 }

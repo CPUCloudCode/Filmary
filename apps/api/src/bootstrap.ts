@@ -54,7 +54,7 @@ export async function startApi(module: Type<unknown>) {
     }
     // Avatars and banners are cached immutably; they get their own, larger budget.
     const bucket =
-      /^\/api\/auth\/(?:login|callback|delete-login|staff-verify|backchannel|app\/exchange)(?:\/|$)/.test(
+      /^(?:\/api\/auth\/(?:login|callback|delete-login|staff-verify|backchannel|app\/exchange|security\/link|security\/providers)|\/internal\/identity\/trakt)(?:\/|$)/.test(
         req.path,
       )
         ? 'auth'
@@ -150,7 +150,11 @@ export async function startApi(module: Type<unknown>) {
   });
   app.useGlobalFilters(new ErrorFilter(logger));
   app.setGlobalPrefix('api', {
-    exclude: [{ path: '.well-known/oauth-authorization-server', method: RequestMethod.ALL }],
+    exclude: [
+      { path: '.well-known/oauth-authorization-server', method: RequestMethod.ALL },
+      { path: 'internal/identity/trakt/token', method: RequestMethod.POST },
+      { path: 'internal/identity/trakt/userinfo', method: RequestMethod.GET },
+    ],
   });
   const document = SwaggerModule.createDocument(
     app,

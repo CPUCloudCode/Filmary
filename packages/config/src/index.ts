@@ -53,6 +53,9 @@ const schema = z.object({
    */
   TRAKT_CLIENT_ID: z.string().trim().max(200).default(''),
   TRAKT_CLIENT_SECRET: z.string().trim().max(500).default(''),
+  // The Keycloak broker uses its own OAuth registration and private adapter.
+  TRAKT_LOGIN_CLIENT_ID: z.string().trim().max(200).default(''),
+  TRAKT_LOGIN_CLIENT_SECRET: z.string().trim().max(500).default(''),
   TRAKT_REDIRECT_URI: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z.url().optional(),

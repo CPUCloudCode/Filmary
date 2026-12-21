@@ -225,6 +225,15 @@ export function SettingsPage() {
           )}
           {section === 'connections' && (
             <>
+              <section className="panel settings-section">
+                <div className="settings-intro">
+                  <h2>{t('security.providers')}</h2>
+                  <p>{t('security.connectionsLoginText')}</p>
+                </div>
+                <Button asChild variant="secondary">
+                  <a href="/settings?section=account">{t('security.providers')}</a>
+                </Button>
+              </section>
               <TmdbSettingsSection />
               <HardcoverSettingsSection />
               <TraktSettingsSection />
