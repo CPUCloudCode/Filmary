@@ -192,9 +192,9 @@ export const es: Messages = {
   ...privacyPolicyMessages.es,
   ...searchMessages.es,
   'editor.pendingWatch': 'El visionado del {date} se añadirá al guardar.',
-  'meta.default': 'Taleshelf – Sigue películas y series',
+  'meta.default': 'Taleshelf – Sigue películas, series y libros',
   'meta.description':
-    'Descubre, colecciona y valora películas, series y libros y síguelos episodio a episodio o página a página. Privado y con datos reales.',
+    'Descubre, colecciona y valora películas, series y libros y síguelos episodio a episodio o página a página. Con datos reales y sin lastre.',
   'meta.movies': 'Películas',
   'auth.continueTitle': 'Continuar el inicio de sesión',
   'auth.continueText':

@@ -192,9 +192,9 @@ export const fr: Messages = {
   ...privacyPolicyMessages.fr,
   ...searchMessages.fr,
   'editor.pendingWatch': 'Le visionnage du {date} sera ajouté à l’enregistrement.',
-  'meta.default': 'Taleshelf – Suivez vos films et séries',
+  'meta.default': 'Taleshelf – Suivez vos films, séries et livres',
   'meta.description':
-    'Découvrez, collectionnez et notez films, séries et livres, et suivez-les épisode par épisode ou page par page. Privé, avec de vraies données.',
+    'Découvrez, collectionnez et notez films, séries et livres, et suivez-les épisode par épisode ou page par page. Avec de vraies données, sans superflu.',
   'meta.movies': 'Films',
   'auth.continueTitle': 'Poursuivre la connexion',
   'auth.continueText':

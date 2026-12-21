@@ -191,9 +191,9 @@ export const en: Messages = {
   ...privacyPolicyMessages.en,
   ...searchMessages.en,
   'editor.pendingWatch': 'Viewing on {date} will be added when you save.',
-  'meta.default': 'Taleshelf – Track films and series',
+  'meta.default': 'Taleshelf – Track films, series and books',
   'meta.description':
-    'Discover, collect and rate films, series and books and track them episode by episode or page by page. Private, with real data.',
+    'Discover, collect and rate films, series and books and track them episode by episode or page by page. With real data, without the clutter.',
   'meta.movies': 'Films',
   'auth.continueTitle': 'Continue signing in',
   'auth.continueText':

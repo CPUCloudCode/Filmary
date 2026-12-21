@@ -190,9 +190,9 @@ export const de = {
   ...privacyPolicyMessages.de,
   ...searchMessages.de,
   'editor.pendingWatch': 'Sichtung am {date} wird beim Speichern eingetragen.',
-  'meta.default': 'Taleshelf – Filme und Serien verfolgen',
+  'meta.default': 'Taleshelf – Filme, Serien und Bücher verfolgen',
   'meta.description':
-    'Filme, Serien und Bücher entdecken, sammeln, bewerten und Episode für Episode oder Seite für Seite verfolgen. Privat und mit echten Daten.',
+    'Filme, Serien und Bücher entdecken, sammeln, bewerten und Episode für Episode oder Seite für Seite verfolgen. Mit echten Daten, ohne Ballast.',
   'meta.movies': 'Filme',
   'auth.continueTitle': 'Anmeldung fortsetzen',
   'auth.continueText':

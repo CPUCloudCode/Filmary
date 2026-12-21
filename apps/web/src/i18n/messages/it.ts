@@ -192,9 +192,9 @@ export const it: Messages = {
   ...privacyPolicyMessages.it,
   ...searchMessages.it,
   'editor.pendingWatch': 'La visione del {date} verrà aggiunta al salvataggio.',
-  'meta.default': 'Taleshelf – Segui film e serie',
+  'meta.default': 'Taleshelf – Segui film, serie e libri',
   'meta.description':
-    'Scopri, colleziona e valuta film, serie e libri e seguili episodio per episodio o pagina per pagina. Privato e con dati reali.',
+    'Scopri, colleziona e valuta film, serie e libri e seguili episodio per episodio o pagina per pagina. Con dati reali e senza fronzoli.',
   'meta.movies': 'Film',
   'auth.continueTitle': 'Continua l’accesso',
   'auth.continueText':
