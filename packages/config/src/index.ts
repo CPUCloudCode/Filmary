@@ -171,10 +171,8 @@ function checkMail(config: {
   if (config.NODE_ENV !== 'production') return;
   if (!config.SMTP_HOST || config.SMTP_HOST === 'mailpit' || config.SMTP_TLS === 'none')
     throw new Error('Production mail requires an SMTP relay with STARTTLS or SSL');
-  if (
-    !config.SMTP_FROM ||
-    /@[^>\s]*(?:\.local|\.test|example\.(?:com|org|net))\b/i.test(config.SMTP_FROM)
-  )
+  const domain = /@([^>\s@]+)/.exec(config.SMTP_FROM)?.[1] ?? '';
+  if (!config.SMTP_FROM || !domain || /(?:\.local|\.test|example\.(?:com|org|net))\b/i.test(domain))
     throw new Error('Production mail requires an explicit real sender address');
 }
 

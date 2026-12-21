@@ -100,20 +100,40 @@ export function boundedList(
     ),
   ].slice(0, count);
 }
-/** Plain text from provider HTML (Google descriptions contain <p>, <br>, <b> …). */
+const namedEntities: Record<string, string> = {
+  nbsp: ' ',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+};
+/**
+ * Decodes the common HTML/XML entities in one pass, so "&amp;lt;" stays "&lt;" instead of
+ * turning into "<". Code points outside Unicode (or NUL) are dropped instead of throwing.
+ */
+export function decodeEntities(value: string): string {
+  return value.replace(
+    /&(?:#x([0-9a-f]+)|#(\d+)|(nbsp|amp|lt|gt|quot|apos));/gi,
+    (entity, hex?: string, decimal?: string, name?: string) => {
+      if (name) return namedEntities[name.toLowerCase()] ?? entity;
+      const code = hex ? parseInt(hex, 16) : Number(decimal);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    },
+  );
+}
+/**
+ * Plain text from provider HTML (Google descriptions contain <p>, <br>, <b> …). The result is
+ * text, not markup: it is always rendered escaped and never as HTML.
+ */
 export function plainText(value: string | null | undefined, max = 20000): string {
   if (!value) return '';
-  return value
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>\s*/gi, '\n\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+  return decodeEntities(
+    value
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/p>\s*/gi, '\n\n')
+      .replace(/<[^>]+>/g, ''),
+  )
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
