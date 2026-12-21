@@ -130,7 +130,7 @@ export function plainText(value: string | null | undefined, max = 20000): string
   if (!value) return '';
   let text = value.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*/gi, '\n\n');
   // Repeated until stable, so no removal can leave a new tag behind.
-  for (let previous = ''; previous !== text; ) {
+  for (let previous = ''; previous !== text;) {
     previous = text;
     text = text.replace(/<[^>]+>/g, '');
   }
