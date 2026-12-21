@@ -48,7 +48,7 @@ function build(locale: PortalLocale) {
 }
 type PortalI18n = ReturnType<typeof build> & { setLocale: (value: PortalLocale) => void };
 const Context = createContext<PortalI18n | null>(null);
-// Portal components also render inside the TaleShelf app, which has its own i18n; there they
+// Portal components also render inside the Taleshelf app, which has its own i18n; there they
 // keep the German source texts.
 const fallback: PortalI18n = { ...build('de'), setLocale: () => undefined };
 
@@ -61,7 +61,7 @@ export function PortalI18nProvider({
 }) {
   const [locale, setState] = useState(initial);
   const setLocale = useCallback((value: PortalLocale) => {
-    // The cookie is shared with the TaleShelf app on the same host.
+    // The cookie is shared with the Taleshelf app on the same host.
     document.cookie = localeCookie + '=' + value + '; path=/; max-age=31536000; samesite=lax';
     document.documentElement.lang = value;
     setState(value);

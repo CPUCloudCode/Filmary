@@ -44,7 +44,7 @@ export const exportOptions = z
 export type ExportOptions = z.output<typeof exportOptions>;
 
 /**
- * Import sources: Letterboxd ZIP/CSV, own spreadsheets, Trakt JSON exports, TaleShelf archives and
+ * Import sources: Letterboxd ZIP/CSV, own spreadsheets, Trakt JSON exports, Taleshelf archives and
  * the Netflix viewing history (CSV with title and date).
  */
 export const transferSources = [
@@ -167,7 +167,7 @@ export interface ImportPayload {
   providedFields?: ('status' | 'favorite')[];
   reviews: { body: string; date: string | null }[];
   watches: ImportWatch[];
-  /** TV only: episode-level history (Trakt, TaleShelf archive). */
+  /** TV only: episode-level history (Trakt, Taleshelf archive). */
   episodes?: ImportEpisodeWatch[];
   /** TV only: own episode ratings (1–100). */
   episodeRatings?: ImportEpisodeRating[];

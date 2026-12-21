@@ -8,4 +8,4 @@
 
 ---
 
-Mit diesem Pull Request stelle ich meinen Beitrag unter die [Elastic License 2.0](https://github.com/CPUCloudCode/TaleShelf/blob/main/LICENSE) und versichere, dass ich ihn unter diesen Bedingungen einreichen darf. Fremdmaterial ist gekennzeichnet und erforderliche Lizenzhinweise sind beigefügt.
+Mit diesem Pull Request stelle ich meinen Beitrag unter die [Elastic License 2.0](https://github.com/CPUCloudCode/Taleshelf/blob/main/LICENSE) und versichere, dass ich ihn unter diesen Bedingungen einreichen darf. Fremdmaterial ist gekennzeichnet und erforderliche Lizenzhinweise sind beigefügt.

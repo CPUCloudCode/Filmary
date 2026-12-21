@@ -159,7 +159,7 @@ export async function startApi(module: Type<unknown>) {
   const document = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
-      .setTitle('TaleShelf API')
+      .setTitle('Taleshelf API')
       .setDescription(
         'Same-origin BFF. Schreibzugriffe: Sitzung + Origin + X-CSRF-Token aus /auth/session.',
       )
@@ -173,5 +173,5 @@ export async function startApi(module: Type<unknown>) {
   });
   app.enableShutdownHooks();
   await app.listen(env.PORT, '0.0.0.0');
-  logger.info({ port: env.PORT }, 'TaleShelf API ready');
+  logger.info({ port: env.PORT }, 'Taleshelf API ready');
 }

@@ -1,10 +1,10 @@
-# TaleShelf · Übergabe an den Design-Agenten
+# Taleshelf · Übergabe an den Design-Agenten
 
 ## Auftrag
 
-Überarbeite die bestehende TaleShelf-App zu einem eigenständigen, hochwertigen und konsistenten Produkt. Implementiere das neue Design im vorhandenen Monorepo. Die funktionierende Anwendung mit echten Daten, Anmeldung und gespeicherter Bibliothek ist die Grundlage.
+Überarbeite die bestehende Taleshelf-App zu einem eigenständigen, hochwertigen und konsistenten Produkt. Implementiere das neue Design im vorhandenen Monorepo. Die funktionierende Anwendung mit echten Daten, Anmeldung und gespeicherter Bibliothek ist die Grundlage.
 
-TaleShelf ist eine persönliche und perspektivisch soziale Plattform zum Entdecken, Sammeln, Bewerten und Verfolgen von Filmen und Serien. Leitidee: **Your Stories. Your Universe.** AniList inspiriert Informationsarchitektur, Tracking, Bibliothek und spätere Profile/Statistiken; Letterboxd inspiriert Tagebuch, Reviews und Filmkultur; TMDB liefert Metadaten. Eine Streaming-Wiedergabe gehört nicht zum Produkt.
+Taleshelf ist eine persönliche und perspektivisch soziale Plattform zum Entdecken, Sammeln, Bewerten und Verfolgen von Filmen und Serien. Leitidee: **Your Stories. Your Universe.** AniList inspiriert Informationsarchitektur, Tracking, Bibliothek und spätere Profile/Statistiken; Letterboxd inspiriert Tagebuch, Reviews und Filmkultur; TMDB liefert Metadaten. Eine Streaming-Wiedergabe gehört nicht zum Produkt.
 
 ## Aktueller Stand
 

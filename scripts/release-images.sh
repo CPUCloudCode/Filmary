@@ -22,7 +22,7 @@ if [ -n "$tree_status" ]; then
   exit 1
 fi
 revision=$(git rev-parse HEAD)
-labels="--label org.opencontainers.image.source=https://github.com/CPUCloudCode/TaleShelf
+labels="--label org.opencontainers.image.source=https://github.com/CPUCloudCode/Taleshelf
   --label org.opencontainers.image.version=$version
   --label org.opencontainers.image.revision=$revision"
 
@@ -47,5 +47,5 @@ for target in database migrate api worker web support-api support staff identity
 done
 echo
 echo "Released $version ($revision) to $prefix-*."
-echo "Tag it: git tag -a v$version -m \"TaleShelf $version\" && git push origin v$version"
+echo "Tag it: git tag -a v$version -m \"Taleshelf $version\" && git push origin v$version"
 echo "Server: set TALESHELF_VERSION=$version in .env.production, then follow docs/DEPLOYMENT.md (Update)."

@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 const origin = process.env.APP_ORIGIN ?? 'http://localhost:4180';
 const identity = process.env.IDENTITY_ORIGIN ?? 'http://localhost:4181';
-const desktopApp = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) TaleShelfApp/0.1.0 (windows; direct)';
+const desktopApp = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) TaleshelfApp/0.1.0 (windows; direct)';
 
 test('the download page states honestly what exists and links from the footer', async ({
   page,

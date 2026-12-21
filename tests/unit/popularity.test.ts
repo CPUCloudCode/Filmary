@@ -7,7 +7,7 @@ import {
   windowDays,
 } from '../../packages/utils/src/index.js';
 
-describe('TaleShelf popularity', () => {
+describe('Taleshelf popularity', () => {
   it('lets recent visitors count more than old ones', () => {
     expect(popularityScore(0, [10])).toBe(10);
     expect(popularityScore(0, [0, 0, 0, 0, 0, 0, 0, 10])).toBe(5);

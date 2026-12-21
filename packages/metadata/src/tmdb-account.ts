@@ -198,7 +198,7 @@ export class TmdbAccountClient {
       }),
     );
   }
-  /** Own lists of the account (v3, read-only for TaleShelf). */
+  /** Own lists of the account (v3, read-only for Taleshelf). */
   async lists(accountId: number, session: string, page: number) {
     return tmdbOwnListsSchema.parse(
       await this.request(`account/${accountId}/lists`, 'GET', undefined, {

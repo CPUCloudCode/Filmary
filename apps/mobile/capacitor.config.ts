@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 import app from '../native.app.json' with { type: 'json' };
 
 /**
- * Remote-URL shell: the WebView loads the live TaleShelf origin, so cookies, CSRF checks and web
+ * Remote-URL shell: the WebView loads the live Taleshelf origin, so cookies, CSRF checks and web
  * updates work exactly as in the browser. Only the offline/error page is bundled (www/).
  *
  * TALESHELF_APP_ORIGIN selects the server: unset → production; http://localhost:4180 for the local
@@ -26,15 +26,15 @@ const config: CapacitorConfig = {
     allowNavigation: [],
     errorPath: 'offline.html',
   },
-  // Both platforms append `TaleShelfApp/<version> (<platform>; <channel>)`; the web app switches to
+  // Both platforms append `TaleshelfApp/<version> (<platform>; <channel>)`; the web app switches to
   // app mode when it sees it (parseAppShell in packages/contracts).
   android: {
-    appendUserAgent: `TaleShelfApp/${app.shellVersion} (android; ${channel})`,
+    appendUserAgent: `TaleshelfApp/${app.shellVersion} (android; ${channel})`,
     allowMixedContent: false,
     webContentsDebuggingEnabled: local,
   },
   ios: {
-    appendUserAgent: `TaleShelfApp/${app.shellVersion} (ios; ${channel})`,
+    appendUserAgent: `TaleshelfApp/${app.shellVersion} (ios; ${channel})`,
     contentInset: 'never',
     limitsNavigationsToAppBoundDomains: true,
   },

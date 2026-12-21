@@ -1,4 +1,4 @@
-/* TaleShelf identity theme — mirrors the app's tokens (apps/web/src/app/globals.css). */
+/* Taleshelf identity theme — mirrors the app's tokens (apps/web/src/app/globals.css). */
 @font-face {
   font-family: 'Figtree';
   font-style: normal;
@@ -897,7 +897,7 @@ p {
   color: var(--text-2);
 }
 
-/* Keycloak base pages without a dedicated TaleShelf template */
+/* Keycloak base pages without a dedicated Taleshelf template */
 .rl-card .instruction,
 .rl-card #kc-info-message p,
 .rl-card #kc-error-message p {

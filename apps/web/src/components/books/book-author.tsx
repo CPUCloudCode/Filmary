@@ -400,7 +400,7 @@ export function AuthorPage({ id }: { id: string }) {
   const bio = author.translations[locale]?.bio || author.bio;
   const catalog = hardcover.data;
   const series = catalog?.series ?? [];
-  // TaleShelf books Hardcover does not list for this author stay visible next to its list.
+  // Taleshelf books Hardcover does not list for this author stay visible next to its list.
   const known = new Set(
     (catalog?.books ?? []).flatMap((item) => (item.bookId ? [item.bookId] : [])),
   );

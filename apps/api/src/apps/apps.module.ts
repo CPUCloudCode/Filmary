@@ -40,7 +40,7 @@ export class AppReleases {
 
   private async fetchText(url: string, accept = 'application/octet-stream') {
     const response = await fetch(url, {
-      headers: { accept, 'user-agent': 'TaleShelf-App-Releases' },
+      headers: { accept, 'user-agent': 'Taleshelf-App-Releases' },
       redirect: 'follow',
       signal: AbortSignal.timeout(8000),
     });

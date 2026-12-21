@@ -4,12 +4,12 @@ import { parseRelease } from '../../packages/portal/src/releases';
 import { safeMarkdownHref } from '../../packages/portal/src/markdown';
 import { sessionMatchesClient } from '../../apps/api/src/auth/session-lifecycle';
 
-describe('separate TaleShelf support application', () => {
+describe('separate Taleshelf support application', () => {
   const origins = {
     appOrigin: 'https://taleshelf.example',
     supportOrigin: 'https://support.taleshelf.example',
   };
-  it('routes support and staff links to the portal and content links to TaleShelf', () => {
+  it('routes support and staff links to the portal and content links to Taleshelf', () => {
     expect(portalHref('/support', origins)).toBe(origins.supportOrigin + '/');
     expect(portalHref('/support/ideas/123?view=all', origins)).toBe(
       origins.supportOrigin + '/ideas/123?view=all',

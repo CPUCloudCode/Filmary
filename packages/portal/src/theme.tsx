@@ -4,7 +4,7 @@ import type { ThemePreference } from '@taleshelf/ui/theme';
 import { portalAccentKey } from './theme-boot';
 export { useTheme, type ThemePreference } from '@taleshelf/ui/theme';
 
-/** Adopt the signed-in member's TaleShelf accent colour, remembered for the next visit. */
+/** Adopt the signed-in member's Taleshelf accent colour, remembered for the next visit. */
 export function useAccent(accent: string | undefined) {
   useEffect(() => {
     if (!accent || !/^[a-z]{3,10}$/.test(accent)) return;

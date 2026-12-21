@@ -6,7 +6,7 @@ type Database = ReturnType<typeof createDatabase>;
 type Signal = { mediaId: string; activity: number; members: number };
 
 /**
- * Recomputes TaleShelf's popularity for every title with recent activity or visits. Reads only the
+ * Recomputes Taleshelf's popularity for every title with recent activity or visits. Reads only the
  * aggregate view (no user ids) and the anonymous per-day visitor counters.
  */
 export async function refreshPopularity(db: Database, redis: Redis, now = Date.now()) {

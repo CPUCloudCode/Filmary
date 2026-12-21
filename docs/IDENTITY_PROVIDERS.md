@@ -1,15 +1,15 @@
-# TaleShelf · Anmeldung über externe Dienste
+# Taleshelf · Anmeldung über externe Dienste
 
 Keycloak verwaltet weiterhin alle Anmeldeidentitäten. Jede externe Anmeldung führt zu einem
-Keycloak-Konto und damit zur bestehenden eindeutigen `(issuer, subject)`-Zuordnung in TaleShelf.
+Keycloak-Konto und damit zur bestehenden eindeutigen `(issuer, subject)`-Zuordnung in Taleshelf.
 Der Provider muss sich beim ersten Login eindeutig identifizieren. Keycloak verlangt eine
 E-Mail-Adresse, verifiziert sie und fragt bei einer bestehenden E-Mail oder einem bestehenden
 Benutzernamen ausdrücklich nach der Bestätigung bzw. erneuten Anmeldung am bestehenden Konto.
 Es findet keine automatische Übernahme einer bestehenden Bibliothek anhand der E-Mail statt.
 
-Wer bereits ein TaleShelf-Konto besitzt, meldet sich zuerst dort an und fügt unter
+Wer bereits ein Taleshelf-Konto besitzt, meldet sich zuerst dort an und fügt unter
 **Einstellungen → Konto → Verknüpfte Anmeldemethoden** weitere Anbieter hinzu. Keycloak bestätigt
-die externe Identität per `idp_link`; TaleShelf startet die Aktion mit einer einmaligen,
+die externe Identität per `idp_link`; Taleshelf startet die Aktion mit einer einmaligen,
 sitzungsgebundenen Transaktion und prüft beim Rückweg den ursprünglichen Keycloak-Subject.
 Die Anmeldung über weitere Dienste ist auch in den nativen Apps im Systembrowser möglich.
 Eingerichtete zweite Faktoren werden über den Post-Broker-Flow geprüft.
@@ -19,7 +19,7 @@ Eingerichtete zweite Faktoren werden über den Post-Broker-Flow geprüft.
 Für die Anmeldung werden eigene Callback-Adressen bei den Anbietern registriert. Die öffentlichen
 Adressen müssen in Produktion HTTPS verwenden. `IDENTITY_ORIGIN` ist der öffentliche Keycloak-Origin.
 Der Realm-Alias `filmary` ist aus Kompatibilitätsgründen weiterhin Teil des Issuers und der Callback-
-Adressen. Die öffentliche Anwendung heißt TaleShelf.
+Adressen. Die öffentliche Anwendung heißt Taleshelf.
 
 | Anbieter  | Registrierung                                  | Callback                                                     | Variablen                                                  |
 | --------- | ---------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -72,7 +72,7 @@ den Login. Hardcover verifiziert die signierten ID-Tokens per JWKS, Issuer und C
   Passkeys aktuell nicht als Ersatz. Passkeys bleiben als reguläre Anmeldeoption verfügbar.
 - Bei der Löschung oder einer Sperre des externen Kontos kann die nächste externe Anmeldung nicht
   mehr erfolgreich sein. Ein bereits bestehender Keycloak-Login kann bis zum Sitzungsablauf
-  weiterlaufen. TaleShelf-Konto, persönliche Daten und Wiederherstellung über bestätigte E-Mail
+  weiterlaufen. Taleshelf-Konto, persönliche Daten und Wiederherstellung über bestätigte E-Mail
   bleiben unabhängig davon verfügbar. Eine abgelaufene oder widerrufene Sync-Berechtigung wird
   beim nächsten Abgleich als Verbindungsfehler behandelt.
 

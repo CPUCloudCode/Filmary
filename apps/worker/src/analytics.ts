@@ -19,7 +19,7 @@ export async function refreshAnalytics(db: Database, now = Date.now()) {
     db.$queryRaw<SiteStatsSignalRow[]>`SELECT * FROM "SiteStatsSignal"`,
     db.$queryRaw<RawDailySignalPoint[]>`SELECT * FROM "SiteStatsDailySignal"`,
     db.$queryRaw<UserRankingSignalRow[]>`SELECT * FROM "UserRankingSignal"`,
-    // Anonymous percentile limits for "compared with TaleShelf members" (no user ids).
+    // Anonymous percentile limits for "compared with Taleshelf members" (no user ids).
     db.$queryRaw<DistributionRow[]>`SELECT * FROM "StatsDistributionSignal"`,
   ]);
   const { snapshot, history, ranked, day, updatedAt } = buildAnalyticsRefresh(

@@ -1,7 +1,7 @@
 [package]
 name = "taleshelf-desktop"
 version = "0.1.0"
-description = "TaleShelf desktop app (Tauri shell around the live web app)"
+description = "Taleshelf desktop app (Tauri shell around the live web app)"
 license-file = "../../../LICENSE"
 edition = "2021"
 publish = false

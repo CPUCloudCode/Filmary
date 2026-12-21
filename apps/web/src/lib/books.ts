@@ -76,7 +76,7 @@ export const providerNames: Record<BookProvider | 'nyt' | 'local', string> = {
   hardcover: 'Hardcover',
   googlebooks: 'Google Books',
   nyt: 'The New York Times',
-  local: 'TaleShelf',
+  local: 'Taleshelf',
 };
 /** Short badges for result cards. */
 export const providerShort: Record<BookProvider, string> = {
@@ -165,7 +165,7 @@ export function useBookActions() {
   }, [csrf, client]);
 }
 /**
- * TaleShelf id of a book behind a search hit or series volume; books TaleShelf does not know yet are
+ * Taleshelf id of a book behind a search hit or series volume; books Taleshelf does not know yet are
  * stored once from their source (the same path as opening them).
  */
 export async function resolveBook(bookId: string | null, seed: ImportSeed | null) {

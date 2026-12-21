@@ -183,7 +183,7 @@ function RunPanel({
                     .join(' · ')}
                 </span>
                 <span className="small">
-                  <b>TaleShelf:</b> {stateText(sample.local)}
+                  <b>Taleshelf:</b> {stateText(sample.local)}
                   {!sample.conflicts.length && <> → {stateText(sample.nextLocal)}</>}
                 </span>
                 <span className="small">

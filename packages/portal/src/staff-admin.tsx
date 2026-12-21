@@ -90,8 +90,8 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
         }}
       >
         <Field
-          label={t('TaleShelf-Benutzername')}
-          hint={t('Das Konto muss sich bereits bei TaleShelf angemeldet haben.')}
+          label={t('Taleshelf-Benutzername')}
+          hint={t('Das Konto muss sich bereits bei Taleshelf angemeldet haben.')}
         >
           <input
             value={handle}
@@ -150,7 +150,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
           { userId: member.id, previousRoles: member.roles, roles },
           {
             method: 'PUT',
-            success: t('TaleShelf-Rollen gespeichert'),
+            success: t('Taleshelf-Rollen gespeichert'),
             done: onClose,
           },
         );
@@ -213,7 +213,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
             className={cx('sp-btn', roles.length ? 'sp-btn-primary' : 'sp-btn-danger-solid')}
             disabled={!roles.length && !member.roles.length}
           >
-            {roles.length ? t('Rollen speichern') : t('TaleShelf-Rollen entfernen')}
+            {roles.length ? t('Rollen speichern') : t('Taleshelf-Rollen entfernen')}
           </button>
         </div>
       </fieldset>
@@ -236,7 +236,7 @@ export function TeamPage() {
         eyebrow={t('Verwaltung')}
         title={t('Team & Rollen')}
         description={t(
-          'Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im TaleShelf-Profil.',
+          'Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im Taleshelf-Profil.',
         )}
         actions={
           <button type="button" className="sp-btn sp-btn-primary" onClick={() => setEditing('new')}>
@@ -365,7 +365,7 @@ export function TeamPage() {
         }
         description={
           editing === 'new'
-            ? t('Vergib einem bestehenden TaleShelf-Konto eine oder mehrere Rollen.')
+            ? t('Vergib einem bestehenden Taleshelf-Konto eine oder mehrere Rollen.')
             : undefined
         }
         size="lg"
@@ -719,7 +719,7 @@ function ActorCard({ actor }: { actor: StaffAuditActor }) {
               rel="noreferrer"
               className="sp-btn sp-btn-secondary sp-btn-sm"
             >
-              <ArrowUpRight size={14} /> {t('Profil in TaleShelf')}
+              <ArrowUpRight size={14} /> {t('Profil in Taleshelf')}
             </PortalLink>
             <button
               type="button"

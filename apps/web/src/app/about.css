@@ -178,7 +178,7 @@
   transform: rotate(-6deg) scale(1.06);
 }
 
-/* Data sources: everything flows into TaleShelf, and from there to you. */
+/* Data sources: everything flows into Taleshelf, and from there to you. */
 .flow {
   --wire: 64px;
   --flow-speed: 2.8s;

@@ -16,7 +16,7 @@ import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
 import { BrandIcon, brands, type BrandId } from '../shell/brand-icons';
 
-/** Copy the link, open the system share sheet or a messenger, or send it to friends in TaleShelf. */
+/** Copy the link, open the system share sheet or a messenger, or send it to friends in Taleshelf. */
 export function ShareButton({
   kind,
   target,

@@ -584,7 +584,7 @@ try {
   assert(!('UserMediaEntry' in selected.data));
   assert(!('WatchParty' in selected.data));
   assert(!('Media' in selected.data));
-  // Episode-level imports (Trakt, TaleShelf archive): viewings, progress, ratings, undo.
+  // Episode-level imports (Trakt, Taleshelf archive): viewings, progress, ratings, undo.
   const show = await db.media.create({
     data: {
       type: 'TV',

@@ -134,7 +134,7 @@ export async function prepareRun(
   }
   const summary = emptySummary();
   if (extras) summary.extras = extras;
-  // What the account holds on TMDB; titles known only in TaleShelf carry an empty state.
+  // What the account holds on TMDB; titles known only in Taleshelf carry an empty state.
   for (const item of items.values()) {
     if (item.state.rating !== null) summary.remote!.rating++;
     if (item.state.favorite) summary.remote!.favorite++;

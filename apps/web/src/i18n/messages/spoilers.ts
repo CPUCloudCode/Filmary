@@ -5,7 +5,7 @@ const de = {
   'spoiler.gateTitleMany': 'Setzt Folgen aus {count} Serien voraus',
   'spoiler.progress': 'Du bist bei {code}.',
   'spoiler.progressNone': 'Du hast davon noch keine Folge gesehen.',
-  'spoiler.guest': 'Melde dich an, damit TaleShelf deinen Fortschritt berücksichtigt.',
+  'spoiler.guest': 'Melde dich an, damit Taleshelf deinen Fortschritt berücksichtigt.',
   'spoiler.gateText':
     'Titel und Text bleiben verborgen, bis du so weit bist – auch in Vorschauen und Benachrichtigungen.',
   'spoiler.reveal': 'Trotzdem anzeigen',
@@ -52,7 +52,7 @@ const en: Messages = {
   'spoiler.gateTitleMany': 'Presupposes episodes from {count} series',
   'spoiler.progress': 'You are at {code}.',
   'spoiler.progressNone': 'You have not seen an episode of it yet.',
-  'spoiler.guest': 'Sign in so TaleShelf can take your progress into account.',
+  'spoiler.guest': 'Sign in so Taleshelf can take your progress into account.',
   'spoiler.gateText':
     'Title and text stay hidden until you get there – in previews and notifications too.',
   'spoiler.reveal': 'Show anyway',
@@ -98,7 +98,7 @@ const fr: Messages = {
   'spoiler.gateTitleMany': 'Suppose d’avoir vu des épisodes de {count} séries',
   'spoiler.progress': 'Tu en es à {code}.',
   'spoiler.progressNone': 'Tu n’en as encore vu aucun épisode.',
-  'spoiler.guest': 'Connecte-toi pour que TaleShelf tienne compte de ta progression.',
+  'spoiler.guest': 'Connecte-toi pour que Taleshelf tienne compte de ta progression.',
   'spoiler.gateText':
     'Le titre et le texte restent masqués jusqu’à ce que tu y sois – aussi dans les aperçus et les notifications.',
   'spoiler.reveal': 'Afficher quand même',
@@ -144,7 +144,7 @@ const es: Messages = {
   'spoiler.gateTitleMany': 'Presupone episodios de {count} series',
   'spoiler.progress': 'Vas por {code}.',
   'spoiler.progressNone': 'Todavía no has visto ningún episodio.',
-  'spoiler.guest': 'Inicia sesión para que TaleShelf tenga en cuenta tu progreso.',
+  'spoiler.guest': 'Inicia sesión para que Taleshelf tenga en cuenta tu progreso.',
   'spoiler.gateText':
     'El título y el texto permanecen ocultos hasta que llegues ahí, también en vistas previas y notificaciones.',
   'spoiler.reveal': 'Mostrar de todos modos',
@@ -190,7 +190,7 @@ const it: Messages = {
   'spoiler.gateTitleMany': 'Presuppone episodi di {count} serie',
   'spoiler.progress': 'Sei a {code}.',
   'spoiler.progressNone': 'Non ne hai ancora visto nessun episodio.',
-  'spoiler.guest': 'Accedi perché TaleShelf tenga conto dei tuoi progressi.',
+  'spoiler.guest': 'Accedi perché Taleshelf tenga conto dei tuoi progressi.',
   'spoiler.gateText':
     'Titolo e testo restano nascosti finché non ci arrivi, anche nelle anteprime e nelle notifiche.',
   'spoiler.reveal': 'Mostra comunque',

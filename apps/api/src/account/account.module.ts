@@ -77,7 +77,7 @@ export class AccountService {
   }
 
   /**
-   * Deletes every piece of TaleShelf data of the account in one transaction (database cascades and
+   * Deletes every piece of Taleshelf data of the account in one transaction (database cascades and
    * triggers keep other people's replies intact), then ends all its sessions and removes the
    * account's cache entries. The sign-in identity is deleted afterwards by Keycloak itself.
    */

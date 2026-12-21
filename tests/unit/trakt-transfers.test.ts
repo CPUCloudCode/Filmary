@@ -231,7 +231,7 @@ describe('Trakt export round trip', () => {
   });
 });
 
-describe('TaleShelf archive restore', () => {
+describe('Taleshelf archive restore', () => {
   it('restores entries, exact viewings, episode history, ratings, reviews and lists', async () => {
     const archive = zipSync({
       'taleshelf.json': json({
@@ -256,11 +256,11 @@ describe('TaleShelf archive restore', () => {
     expect(dark.seasonRatings).toEqual([{ season: 1, rating: 75 }]);
     await expect(
       parseUpload(json({ format: 'other' }), 'taleshelf.json', options('filmary')),
-    ).rejects.toThrow('Keine TaleShelf-Archivdatei');
+    ).rejects.toThrow('Keine Taleshelf-Archivdatei');
   });
 });
 
-describe('TaleShelf archive extras', () => {
+describe('Taleshelf archive extras', () => {
   it('collects settings, books, social and planning without privacy fields', async () => {
     const data = {
       ...snapshot,

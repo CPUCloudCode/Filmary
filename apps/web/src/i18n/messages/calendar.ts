@@ -48,7 +48,7 @@ const de = {
   'calendar.sort.title': 'Titel',
   'calendar.seasonPreparing': 'Die Saison wird vorbereitet',
   'calendar.seasonPreparingText':
-    'TaleShelf stellt die Serien der Saison gerade im Hintergrund zusammen. Schau in ein paar Minuten wieder vorbei.',
+    'Taleshelf stellt die Serien der Saison gerade im Hintergrund zusammen. Schau in ein paar Minuten wieder vorbei.',
   'calendar.seasonEmpty': 'Keine passenden Serien',
   'calendar.seasonEmptyText': 'Probiere andere Filter.',
   'calendar.seasonMissingText': 'Für diese Saison liegen noch keine Daten vor.',
@@ -67,7 +67,7 @@ const de = {
   'calendar.changeCountry': 'Land ändern',
   'calendar.releasesPreparing': 'Filmstarts werden geladen',
   'calendar.releasesPreparingText':
-    'TaleShelf sammelt die Filmstarts für {country} gerade im Hintergrund. Das dauert meist nur wenige Minuten.',
+    'Taleshelf sammelt die Filmstarts für {country} gerade im Hintergrund. Das dauert meist nur wenige Minuten.',
   'calendar.releasesEmpty': 'Keine Filmstarts gefunden',
   'calendar.releasesEmptyText': 'Für diese Auswahl stehen gerade keine Starts an.',
   'calendar.releasesSource': 'Veröffentlichungstermine laut TMDB · Stand {date}',
@@ -136,7 +136,7 @@ const en: typeof de = {
   'calendar.sort.title': 'Title',
   'calendar.seasonPreparing': 'The season is being prepared',
   'calendar.seasonPreparingText':
-    'TaleShelf is putting this season’s shows together in the background. Check back in a few minutes.',
+    'Taleshelf is putting this season’s shows together in the background. Check back in a few minutes.',
   'calendar.seasonEmpty': 'No matching shows',
   'calendar.seasonEmptyText': 'Try other filters.',
   'calendar.seasonMissingText': 'There is no data for this season yet.',
@@ -155,7 +155,7 @@ const en: typeof de = {
   'calendar.changeCountry': 'Change country',
   'calendar.releasesPreparing': 'Loading movie releases',
   'calendar.releasesPreparingText':
-    'TaleShelf is collecting the releases for {country} in the background. This usually takes only a few minutes.',
+    'Taleshelf is collecting the releases for {country} in the background. This usually takes only a few minutes.',
   'calendar.releasesEmpty': 'No releases found',
   'calendar.releasesEmptyText': 'Nothing is coming up for this selection right now.',
   'calendar.releasesSource': 'Release dates according to TMDB · updated {date}',
@@ -225,7 +225,7 @@ const fr: typeof de = {
   'calendar.sort.title': 'Titre',
   'calendar.seasonPreparing': 'La saison est en préparation',
   'calendar.seasonPreparingText':
-    'TaleShelf rassemble les séries de la saison en arrière-plan. Reviens dans quelques minutes.',
+    'Taleshelf rassemble les séries de la saison en arrière-plan. Reviens dans quelques minutes.',
   'calendar.seasonEmpty': 'Aucune série correspondante',
   'calendar.seasonEmptyText': 'Essaie d’autres filtres.',
   'calendar.seasonMissingText': 'Pas encore de données pour cette saison.',
@@ -244,7 +244,7 @@ const fr: typeof de = {
   'calendar.changeCountry': 'Changer de pays',
   'calendar.releasesPreparing': 'Chargement des sorties',
   'calendar.releasesPreparingText':
-    'TaleShelf rassemble les sorties pour {country} en arrière-plan. Cela ne prend généralement que quelques minutes.',
+    'Taleshelf rassemble les sorties pour {country} en arrière-plan. Cela ne prend généralement que quelques minutes.',
   'calendar.releasesEmpty': 'Aucune sortie trouvée',
   'calendar.releasesEmptyText': 'Rien de prévu pour cette sélection pour le moment.',
   'calendar.releasesSource': 'Dates de sortie selon TMDB · mis à jour {date}',
@@ -314,7 +314,7 @@ const es: typeof de = {
   'calendar.sort.title': 'Título',
   'calendar.seasonPreparing': 'Preparando la temporada',
   'calendar.seasonPreparingText':
-    'TaleShelf está reuniendo las series de la temporada en segundo plano. Vuelve en unos minutos.',
+    'Taleshelf está reuniendo las series de la temporada en segundo plano. Vuelve en unos minutos.',
   'calendar.seasonEmpty': 'No hay series que coincidan',
   'calendar.seasonEmptyText': 'Prueba otros filtros.',
   'calendar.seasonMissingText': 'Aún no hay datos de esta temporada.',
@@ -333,7 +333,7 @@ const es: typeof de = {
   'calendar.changeCountry': 'Cambiar país',
   'calendar.releasesPreparing': 'Cargando estrenos',
   'calendar.releasesPreparingText':
-    'TaleShelf está reuniendo los estrenos de {country} en segundo plano. Suele tardar solo unos minutos.',
+    'Taleshelf está reuniendo los estrenos de {country} en segundo plano. Suele tardar solo unos minutos.',
   'calendar.releasesEmpty': 'No se encontraron estrenos',
   'calendar.releasesEmptyText': 'Ahora mismo no hay nada previsto para esta selección.',
   'calendar.releasesSource': 'Fechas de estreno según TMDB · actualizado {date}',
@@ -403,7 +403,7 @@ const it: typeof de = {
   'calendar.sort.title': 'Titolo',
   'calendar.seasonPreparing': 'Stagione in preparazione',
   'calendar.seasonPreparingText':
-    'TaleShelf sta raccogliendo le serie della stagione in background. Ricontrolla tra qualche minuto.',
+    'Taleshelf sta raccogliendo le serie della stagione in background. Ricontrolla tra qualche minuto.',
   'calendar.seasonEmpty': 'Nessuna serie corrispondente',
   'calendar.seasonEmptyText': 'Prova altri filtri.',
   'calendar.seasonMissingText': 'Non ci sono ancora dati per questa stagione.',
@@ -422,7 +422,7 @@ const it: typeof de = {
   'calendar.changeCountry': 'Cambia paese',
   'calendar.releasesPreparing': 'Caricamento delle uscite',
   'calendar.releasesPreparingText':
-    'TaleShelf sta raccogliendo le uscite per {country} in background. Di solito bastano pochi minuti.',
+    'Taleshelf sta raccogliendo le uscite per {country} in background. Di solito bastano pochi minuti.',
   'calendar.releasesEmpty': 'Nessuna uscita trovata',
   'calendar.releasesEmptyText': 'Al momento non è previsto nulla per questa selezione.',
   'calendar.releasesSource': 'Date di uscita secondo TMDB · aggiornato {date}',

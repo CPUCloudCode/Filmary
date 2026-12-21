@@ -1,4 +1,4 @@
-const desktopShell = /\b(?:TaleShelf|Filmary)App\/\d+\.\d+\.\d+\S* \((?:windows|macos|linux);/;
+const desktopShell = /\b(?:Taleshelf|Filmary)App\/\d+\.\d+\.\d+\S* \((?:windows|macos|linux);/;
 
 /** Render and send the same policy so Next can attach the nonce to framework scripts. */
 export function pageSecurity(
@@ -9,7 +9,7 @@ export function pageSecurity(
   const scripts = [`'nonce-${nonce}'`, "'strict-dynamic'", "'self'"];
   if (process.env.NODE_ENV === 'development') scripts.push("'unsafe-eval'");
   const images = ["'self'", 'https:', 'data:'];
-  // The TaleShelf desktop app (Tauri) talks to its shell over the ipc: protocol; nothing else
+  // The Taleshelf desktop app (Tauri) talks to its shell over the ipc: protocol; nothing else
   // gets these sources (apps/desktop, docs/APPS.md).
   const connect = ["'self'"];
   if (options.web && desktopShell.test(incoming.get('user-agent') ?? ''))

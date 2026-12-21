@@ -41,7 +41,7 @@ const HOURLY_RECIPIENTS = 100;
 const username = z.string().regex(/^[a-z][a-z0-9_]{2,23}$/);
 
 /**
- * Sharing inside TaleShelf: a title, a community or a profile goes to accepted friends as an in-app
+ * Sharing inside Taleshelf: a title, a community or a profile goes to accepted friends as an in-app
  * notice with an optional note. Blocks are respected both ways; switched-off notices are skipped.
  * A title shared with `recommend` also lands in the recipients' "Recommended by friends" list.
  */

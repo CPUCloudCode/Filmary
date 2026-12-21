@@ -1,6 +1,6 @@
 # Mailversand mit Resend in Produktion einrichten
 
-TaleShelf verschickt Mails aus zwei Prozessen:
+Taleshelf verschickt Mails aus zwei Prozessen:
 
 - **Keycloak:** Bestätigung der E-Mail-Adresse und Passwort-Reset.
 - **Worker:** Benachrichtigungen, Digests und Einladungen.
@@ -57,8 +57,8 @@ SMTP_REPLY_TO=support@taleshelf.app
 ```
 
 - `SMTP_USER` lautet wörtlich `resend`. Das ist nicht die Konto-E-Mail.
-- `SMTP_FROM` ist nur die Adresse, ohne `TaleShelf <…>`. Den Anzeigenamen setzt Keycloak selbst. Die Adresse muss zur verifizierten Domain gehören. Ein echtes Postfach braucht sie nicht.
-- `SMTP_REPLY_TO` ist das Postfach, in dem Antworten auf automatische Mails landen, bei TaleShelf `support@taleshelf.app` bei OVHcloud. Worker und Keycloak setzen es als `Reply-To`. Für einen bestehenden Realm übernimmt `scripts/configure-identity.mjs --smtp` den Wert.
+- `SMTP_FROM` ist nur die Adresse, ohne `Taleshelf <…>`. Den Anzeigenamen setzt Keycloak selbst. Die Adresse muss zur verifizierten Domain gehören. Ein echtes Postfach braucht sie nicht.
+- `SMTP_REPLY_TO` ist das Postfach, in dem Antworten auf automatische Mails landen, bei Taleshelf `support@taleshelf.app` bei OVHcloud. Worker und Keycloak setzen es als `Reply-To`. Für einen bestehenden Realm übernimmt `scripts/configure-identity.mjs --smtp` den Wert.
 - STARTTLS auf Port 587 ist in `docker-compose.prod.yml` fest eingestellt. Die Ports 25 und 465 sperren viele Hoster, darunter Hetzner; 587 funktioniert.
 
 ## 4. Konfiguration prüfen

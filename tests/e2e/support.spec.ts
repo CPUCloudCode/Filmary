@@ -791,7 +791,7 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
       .first()
       .click();
     await staff.page.locator('.sp-audit-actor').first().hover();
-    await expect(staff.page.getByRole('link', { name: 'Profil in TaleShelf' })).toBeVisible();
+    await expect(staff.page.getByRole('link', { name: 'Profil in Taleshelf' })).toBeVisible();
     await staff.page.screenshot({ path: 'test-results/staff-audit-actor.png' });
     await staff.page.mouse.move(0, 0);
     // Interface language: shared cookie, switches without reload.

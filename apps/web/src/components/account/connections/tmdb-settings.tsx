@@ -251,7 +251,7 @@ function RunPanel({
   );
 }
 
-/** Per data type: totals on TMDB and in TaleShelf, plus the reviewable import of the rest. */
+/** Per data type: totals on TMDB and in Taleshelf, plus the reviewable import of the rest. */
 function OverviewPanel({ disabled }: { disabled: boolean }) {
   const { t, f, error } = useI18n();
   const { session } = useSession();
@@ -309,7 +309,7 @@ function OverviewPanel({ disabled }: { disabled: boolean }) {
                 <tr>
                   <th scope="col">{t('tmdb.overview.kind')}</th>
                   <th scope="col">TMDB</th>
-                  <th scope="col">TaleShelf</th>
+                  <th scope="col">Taleshelf</th>
                   <th scope="col">{t('tmdb.overview.direction')}</th>
                 </tr>
               </thead>

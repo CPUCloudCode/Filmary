@@ -25,12 +25,12 @@ export const APP_TAG = /^apps-v(\d+\.\d+\.\d+)$/;
  * else in a release (AAB, MSIX, signatures, latest.json) is not offered for download.
  */
 const assetKinds: [RegExp, DownloadKind][] = [
-  [/^TaleShelf-\d+\.\d+\.\d+\.apk$/, 'android-apk'],
-  [/^TaleShelf_\d+\.\d+\.\d+_x64-setup\.exe$/, 'windows-exe'],
-  [/^TaleShelf_\d+\.\d+\.\d+_universal\.dmg$/, 'macos-dmg'],
-  [/^TaleShelf_\d+\.\d+\.\d+_amd64\.AppImage$/, 'linux-appimage'],
-  [/^TaleShelf_\d+\.\d+\.\d+_amd64\.deb$/, 'linux-deb'],
-  [/^TaleShelf-\d+\.\d+\.\d+-1\.x86_64\.rpm$/, 'linux-rpm'],
+  [/^Taleshelf-\d+\.\d+\.\d+\.apk$/, 'android-apk'],
+  [/^Taleshelf_\d+\.\d+\.\d+_x64-setup\.exe$/, 'windows-exe'],
+  [/^Taleshelf_\d+\.\d+\.\d+_universal\.dmg$/, 'macos-dmg'],
+  [/^Taleshelf_\d+\.\d+\.\d+_amd64\.AppImage$/, 'linux-appimage'],
+  [/^Taleshelf_\d+\.\d+\.\d+_amd64\.deb$/, 'linux-deb'],
+  [/^Taleshelf-\d+\.\d+\.\d+-1\.x86_64\.rpm$/, 'linux-rpm'],
 ];
 
 export function assetKind(name: string): DownloadKind | null {
@@ -84,10 +84,10 @@ export function downloadRelease(
 
 /** Tauri targets (`{{target}}-{{arch}}`) and the self-updating bundle each one installs. */
 const updateBundles: Record<string, RegExp> = {
-  'windows-x86_64': /^TaleShelf_\d+\.\d+\.\d+_x64-setup\.exe$/,
-  'darwin-x86_64': /^TaleShelf_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
-  'darwin-aarch64': /^TaleShelf_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
-  'linux-x86_64': /^TaleShelf_\d+\.\d+\.\d+_amd64\.AppImage$/,
+  'windows-x86_64': /^Taleshelf_\d+\.\d+\.\d+_x64-setup\.exe$/,
+  'darwin-x86_64': /^Taleshelf_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
+  'darwin-aarch64': /^Taleshelf_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
+  'linux-x86_64': /^Taleshelf_\d+\.\d+\.\d+_amd64\.AppImage$/,
 };
 
 export function updateBundle(release: GithubRelease, target: string, arch: string) {

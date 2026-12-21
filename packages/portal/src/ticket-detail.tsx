@@ -109,7 +109,7 @@ function Message({
           <strong>{m.author?.displayName ?? t('Gelöschtes Konto')}</strong>
           {!fromRequester && !m.internal && (
             <span className="sp-team-tag">
-              <ShieldCheck size={12} /> {t('TaleShelf-Team')}
+              <ShieldCheck size={12} /> {t('Taleshelf-Team')}
             </span>
           )}
           {m.internal && (
@@ -524,7 +524,7 @@ function SanctionHistory({ subject }: { subject: NonNullable<SupportTicketDetail
   );
 }
 
-/** One picture of a book proposal, loaded from the TaleShelf app (moderation may see uploads). */
+/** One picture of a book proposal, loaded from the Taleshelf app (moderation may see uploads). */
 function ProposalImage({ path }: { path: string }) {
   const src = useAppAsset(path);
   if (!src) return null;
@@ -534,7 +534,7 @@ function ProposalImage({ path }: { path: string }) {
     </a>
   );
 }
-/** Book proposals are reviewed in the TaleShelf app; the ticket shows what and links there. */
+/** Book proposals are reviewed in the Taleshelf app; the ticket shows what and links there. */
 function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
   const t = useT();
   const images = ticket.target?.images ?? [];
@@ -575,7 +575,7 @@ function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
           )}
           <p className="sp-muted">
             {t(
-              'Geprüft und freigegeben wird in TaleShelf: zwei Zustimmungen aus der Moderation oder eine eines Admins. Der Status dieses Tickets folgt dem Vorschlag.',
+              'Geprüft und freigegeben wird in Taleshelf: zwei Zustimmungen aus der Moderation oder eine eines Admins. Der Status dieses Tickets folgt dem Vorschlag.',
             )}
           </p>
           <PortalLink
@@ -1026,14 +1026,14 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
               <RequesterProgress status={d.status} />
               {d.targetKind === 'BOOK_PROPOSAL' && d.target && (
                 <PortalLink href={d.target.href} className="sp-btn sp-btn-secondary sp-btn-sm">
-                  {t('Vorschlag in TaleShelf öffnen')} <ArrowUpRight size={14} />
+                  {t('Vorschlag in Taleshelf öffnen')} <ArrowUpRight size={14} />
                 </PortalLink>
               )}
               {d.status === 'WAITING' && (
                 <p className="sp-callout is-accent">
                   {t(
                     d.targetKind === 'BOOK_PROPOSAL'
-                      ? 'Die Moderation bittet um Änderungen. In TaleShelf findest du die Begründung und kannst deinen Vorschlag erneut einreichen.'
+                      ? 'Die Moderation bittet um Änderungen. In Taleshelf findest du die Begründung und kannst deinen Vorschlag erneut einreichen.'
                       : 'Das Team wartet auf deine Antwort. Schreib einfach unten weiter.',
                   )}
                 </p>
@@ -1048,9 +1048,9 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
                   <span className="sp-muted">
                     {t(
                       d.kind === 'REPORT'
-                        ? 'TaleShelf-Moderation'
+                        ? 'Taleshelf-Moderation'
                         : ['RESOLVED', 'CLOSED'].includes(d.status)
-                          ? 'TaleShelf-Team'
+                          ? 'Taleshelf-Team'
                           : 'Wird zugeteilt',
                     )}
                   </span>

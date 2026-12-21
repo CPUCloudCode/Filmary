@@ -87,7 +87,7 @@
   justify-content: flex-end;
 }
 
-/* Discovery: TMDB, TaleShelf or combined */
+/* Discovery: TMDB, Taleshelf or combined */
 .catalog-source {
   display: flex;
   flex-wrap: wrap;

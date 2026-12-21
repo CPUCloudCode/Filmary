@@ -4,7 +4,7 @@
   "private": true,
   "license": "Elastic-2.0",
   "type": "module",
-  "description": "Tauri shell for Windows, macOS and Linux; loads the live TaleShelf origin (docs/APPS.md).",
+  "description": "Tauri shell for Windows, macOS and Linux; loads the live Taleshelf origin (docs/APPS.md).",
   "scripts": {
     "native:dev": "node scripts/run.mjs dev --local",
     "native:build": "node scripts/run.mjs build",

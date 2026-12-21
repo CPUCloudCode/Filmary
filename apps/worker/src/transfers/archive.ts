@@ -17,14 +17,14 @@ const rating = (value: unknown) =>
     : undefined;
 
 /**
- * Restores the film/TV library from a TaleShelf archive (`taleshelf.json`, or `filmary.json` from before the rename): entries, exact viewing
+ * Restores the film/TV library from a Taleshelf archive (`taleshelf.json`, or `filmary.json` from before the rename): entries, exact viewing
  * times, episode history, episode and season ratings, review drafts and lists. It runs through
  * the normal preview, merge rules and undo; everything else in the archive stays archived.
  */
-/** Archives written before the rename to TaleShelf say `filmary`. */
+/** Archives written before the rename to Taleshelf say `filmary`. */
 const archiveFormats = ['taleshelf', 'filmary'];
 
-export function parseTaleShelfArchive(data: Uint8Array) {
+export function parseTaleshelfArchive(data: Uint8Array) {
   let archive: unknown;
   try {
     archive = JSON.parse(strFromU8(data).replace(/^\uFEFF/, ''));
@@ -37,7 +37,7 @@ export function parseTaleShelfArchive(data: Uint8Array) {
     root.version !== 1 ||
     typeof root.data !== 'object'
   )
-    throw new Error('Keine TaleShelf-Archivdatei (taleshelf.json, Version 1).');
+    throw new Error('Keine Taleshelf-Archivdatei (taleshelf.json, Version 1).');
   const snapshot = root.data as Record<string, unknown>;
   const all = (key: string) =>
     (Array.isArray(snapshot[key]) ? snapshot[key] : []).filter(
@@ -169,7 +169,7 @@ export function parseTaleShelfArchive(data: Uint8Array) {
     throw new Error('Das Archiv enthält keine wiederherstellbaren Daten.');
   const warnings = collector.warnings;
   warnings.unshift(
-    'TaleShelf-Archiv: Filme, Serien, Sichtungen, Episodenverlauf, Wertungen, Rezensionsentwürfe und Listen werden wiederhergestellt; Einstellungen, Bücher, Social-Verbindungen und Planung sind vor dem Import einzeln wählbar. Freundschaften, Community-Inhalte, Theorie-Zeitkapseln und Watch-Abende bleiben im Archiv.',
+    'Taleshelf-Archiv: Filme, Serien, Sichtungen, Episodenverlauf, Wertungen, Rezensionsentwürfe und Listen werden wiederhergestellt; Einstellungen, Bücher, Social-Verbindungen und Planung sind vor dem Import einzeln wählbar. Freundschaften, Community-Inhalte, Theorie-Zeitkapseln und Watch-Abende bleiben im Archiv.',
   );
   return {
     rows,

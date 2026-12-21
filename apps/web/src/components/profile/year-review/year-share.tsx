@@ -220,7 +220,7 @@ function ImageShare({ data }: { data: YearReview }) {
     const accent = styles.getPropertyValue('--accent').trim() || '#8b5cf6';
     const font = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
     const text: CardText = {
-      kicker: 'TaleShelf · ' + t('year.nav'),
+      kicker: 'Taleshelf · ' + t('year.nav'),
       year: String(data.year),
       hours: f.number(hours(data.totals.minutes), 1),
       hoursUnit: tp('year.hoursUnit', hours(data.totals.minutes)),
@@ -245,7 +245,7 @@ function ImageShare({ data }: { data: YearReview }) {
       monthLabels: data.months.map((month) =>
         monthName.format(new Date(Date.UTC(2024, month.month - 1, 1))),
       ),
-      footer: session.user ? '@' + session.user.username : 'TaleShelf',
+      footer: session.user ? '@' + session.user.username : 'Taleshelf',
       partial: data.partial ? t('share.cardPartial') : null,
     };
     let cancelled = false;
@@ -539,7 +539,7 @@ export function SharedYearPage({ token }: { token: string }) {
         >
           <p>{closed ? t('year.sharedClosed') : t('share.goneText')}</p>
           <Button asChild>
-            <Link href="/">{t('share.toTaleShelf')}</Link>
+            <Link href="/">{t('share.toTaleshelf')}</Link>
           </Button>
         </EmptyState>
       </div>

@@ -168,7 +168,7 @@ export class TraktReviewsService {
         });
         if (!review || !(await visibleReviews(this.db, null, [review])).length)
           throw new ConflictException(
-            'Nur die aktuelle, öffentlich sichtbare TaleShelf-Rezension kann an Trakt gesendet werden.',
+            'Nur die aktuelle, öffentlich sichtbare Taleshelf-Rezension kann an Trakt gesendet werden.',
           );
         if (review.body.trim().split(/\s+/u).length < 200)
           throw new BadRequestException('Trakt verlangt mindestens 200 Wörter für eine Rezension.');
@@ -193,7 +193,7 @@ export class TraktReviewsService {
           }))
         )
           throw new ConflictException(
-            'Die TaleShelf-Rezension hat sich während des Abgleichs geändert.',
+            'Die Taleshelf-Rezension hat sich während des Abgleichs geändert.',
           );
         const result = reviewSchema.safeParse(
           await client.writeReview(

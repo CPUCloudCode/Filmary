@@ -175,7 +175,7 @@ export class PersonRatingsService {
   }
 
   /**
-   * TaleShelf mean and own status/score for every title of the filmography. The credits come from
+   * Taleshelf mean and own status/score for every title of the filmography. The credits come from
    * the cached person detail, so this needs no extra TMDB request.
    */
   async insights(id: string, viewerId: string | null, language: string): Promise<PersonInsights> {

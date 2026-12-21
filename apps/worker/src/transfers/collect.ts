@@ -81,7 +81,7 @@ export function finalizeEpisodes(title: ImportPayload) {
 }
 
 /**
- * Collects titles from structured sources (Trakt, TaleShelf archive). Watches are appended raw and
+ * Collects titles from structured sources (Trakt, Taleshelf archive). Watches are appended raw and
  * receive their occurrence keys in `finish`, so repeated uploads produce the same keys.
  */
 export class TitleCollector {

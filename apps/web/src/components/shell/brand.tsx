@@ -11,7 +11,7 @@ import {
 } from '@taleshelf/ui/brand';
 
 /**
- * TaleShelf mark without a tile: two books on a shelf in the text colour, the leaning one in the
+ * Taleshelf mark without a tile: two books on a shelf in the text colour, the leaning one in the
  * accent. Height is the given size; the mark is a little wider than tall.
  */
 export function LogoMark({ size = 24 }: { size?: number }) {
@@ -68,7 +68,7 @@ export function Logo() {
   return (
     <span className="logo">
       <LogoMark />
-      <span className="logo-word">TaleShelf</span>
+      <span className="logo-word">Taleshelf</span>
     </span>
   );
 }

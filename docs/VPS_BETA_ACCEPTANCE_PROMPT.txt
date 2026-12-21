@@ -1,7 +1,7 @@
 SPAETERE PHASE: Nur nach ausdruecklichem Auftrag zur Beta-Abnahme ausfuehren.
 Aktuell wird ausschliesslich die Umgebung vorbereitet; siehe VPS_CODEX_PROMPT.txt.
 
-Du arbeitest direkt auf meinem VPS am TaleShelf-Deployment. Richte den Betrieb ein
+Du arbeitest direkt auf meinem VPS am Taleshelf-Deployment. Richte den Betrieb ein
 und führe die Produktionsabnahme für eine erste öffentliche Beta vollständig durch.
 Lies zuerst AGENTS.md, docs/DEPLOYMENT.md, docs/OPERATIONS.md und die zum
 ausgewählten Release gehörenden Compose-/Caddy-/Identity-Dateien.
@@ -41,7 +41,7 @@ Verwende den vorhandenen Release-Tag und prüfe dessen Commit-/Image-Zuordnung.
 Der Abnahmestand und verbleibende Herstellerbefunde stehen in docs/VALIDATION.md
 (Ergänzung vom 22. November). Prüfe die zugehörigen Release-Digests erneut; weder
 einen fehlenden Herstellerfix noch eine geringe Erreichbarkeit mit CVE-Freiheit
-gleichsetzen. Alle zehn TaleShelf-Release-Images müssen verfügbar sein, einschließlich
+gleichsetzen. Alle zehn Taleshelf-Release-Images müssen verfügbar sein, einschließlich
 database, gateway und identity mit ihren geprüften Dependency-Fixes. Keine JARs
 oder Go-Abhängigkeiten auf dem VPS von Hand austauschen.
 Kein latest, kein Tag-Überschreiben, keine Builds und keine Entwicklungstools
@@ -91,7 +91,7 @@ AAAA-Records nicht ignorieren. Caddy-Konfiguration validieren; erfolgreiche ACME
 Ausstellung und Erneuerbarkeit nachweisen. Von außen gültige Zertifikatskette,
 Hostnamen und Ablaufdatum, HTTP-zu-HTTPS-Umleitung und HSTS prüfen.
 Am Identity-Host müssen /admin, /metrics, /health und der Master-Realm gesperrt
-sein. OIDC-Discovery/Login/Registrierung für den TaleShelf-Realm bleiben erreichbar.
+sein. OIDC-Discovery/Login/Registrierung für den Taleshelf-Realm bleiben erreichbar.
 Hostnamen, Issuer, Redirect-URIs und Cookie-Eigenschaften konsistent prüfen.
 Keycloak darf ausschließlich optimiert im Production-Modus laufen. Administration
 über Tunnel/VPN oder internen CLI-Zugang, ohne öffentliche Admin-Ports. Bootstrap-
@@ -104,7 +104,7 @@ SPF, DKIM und DMARC anhand der tatsächlichen Absenderdomain prüfen; keine
 fremden DNS-Einträge überschreiben. SMTP für Keycloak UND Worker testen.
 Testmails ausschließlich an meine ausdrücklich freigegebene Testadresse senden.
 Registrierung mit tatsächlich zugestellter Verifikationsmail, Passwort-Reset
-und eine aktivierte TaleShelf-Benachrichtigung testen. Keine Secrets in Logs.
+und eine aktivierte Taleshelf-Benachrichtigung testen. Keine Secrets in Logs.
 Bei existierendem Realm dessen SMTP- und Löschkonfiguration gezielt aktualisieren;
 ein erneuter JSON-Import ändert einen existierenden Realm nicht. Insbesondere
 delete_account und die Account-Rolle delete-account prüfen. Der komplette

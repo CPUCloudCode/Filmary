@@ -134,7 +134,7 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
       run,
     };
   }
-  /** A single-use state bound to the precise TaleShelf session, valid for ten minutes. */
+  /** A single-use state bound to the precise Taleshelf session, valid for ten minutes. */
   async start(userId: string, sessionId: string) {
     if (!this.configured)
       throw new ServiceUnavailableException('Die TMDB-Verbindung ist nicht eingerichtet.');
@@ -441,7 +441,7 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
     });
     const series = row?.episode.media.references[0]?.externalId;
     if (!row?.rating || !series || !/^\d{1,9}$/.test(series) || row.episode.season.number < 1)
-      throw new NotFoundException('Keine übertragbare TaleShelf-Folgenbewertung gefunden.');
+      throw new NotFoundException('Keine übertragbare Taleshelf-Folgenbewertung gefunden.');
     return {
       position: [Number(series), row.episode.season.number, row.episode.number] as const,
       local: row.rating,
@@ -470,7 +470,7 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
       const episode = await this.episodeToRate(userId, episodeId);
       const target = tmdbRating(episode.local)!;
       if (episode.local !== preview.local || target !== preview.target)
-        throw new ConflictException('Die TaleShelf-Bewertung wurde geändert. Bitte erneut prüfen.');
+        throw new ConflictException('Die Taleshelf-Bewertung wurde geändert. Bitte erneut prüfen.');
       const client = this.client();
       const remote = await this.remote(userId, () =>
         client.episodeRating(session, ...episode.position),
@@ -479,7 +479,7 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
       if (remote !== preview.remote)
         throw new ConflictException('Die TMDB-Bewertung wurde geändert. Bitte erneut prüfen.');
       if ((await this.episodeToRate(userId, episodeId)).local !== episode.local)
-        throw new ConflictException('Die TaleShelf-Bewertung wurde geändert. Bitte erneut prüfen.');
+        throw new ConflictException('Die Taleshelf-Bewertung wurde geändert. Bitte erneut prüfen.');
       await this.remote(userId, () =>
         client.writeEpisodeRating(session, ...episode.position, target),
       );
@@ -488,7 +488,7 @@ export class TmdbService implements OnModuleInit, OnModuleDestroy {
       await this.unlock(userId, lock);
     }
   }
-  /** Per data type: totals on TMDB and in TaleShelf (cached for five minutes). */
+  /** Per data type: totals on TMDB and in Taleshelf (cached for five minutes). */
   async overview(userId: string): Promise<TmdbOverview> {
     const cached = await this.redis.get('tmdb:overview:' + userId).catch(() => null);
     if (cached) return JSON.parse(cached) as TmdbOverview;

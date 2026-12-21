@@ -1,8 +1,8 @@
-# Project: TaleShelf — Your Stories. Your Universe.
+# Project: Taleshelf — Your Stories. Your Universe.
 
 ## 1. Vision
 
-Build **TaleShelf**, a premium, modern, full-stack social entertainment tracking platform for movies and TV shows.
+Build **Taleshelf**, a premium, modern, full-stack social entertainment tracking platform for movies and TV shows.
 
 The primary inspiration is **AniList.co**, especially its user experience, information architecture, list management, profile customization, statistics, and tracking capabilities.
 

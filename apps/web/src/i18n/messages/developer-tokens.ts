@@ -14,7 +14,7 @@ const de = {
   'dt.create': 'Token erstellen',
   'dt.created': 'Token erstellt',
   'dt.createdHint':
-    'Kopiere den Token jetzt. TaleShelf speichert nur einen Hash und kann ihn dir nicht erneut zeigen.',
+    'Kopiere den Token jetzt. Taleshelf speichert nur einen Hash und kann ihn dir nicht erneut zeigen.',
   'dt.token': 'Zugriffstoken',
   'dt.revoke': 'Widerrufen',
   'dt.revokeConfirm': '„{name}“ funktioniert danach sofort nicht mehr.',
@@ -39,7 +39,7 @@ const en: Messages = {
   'dt.create': 'Create token',
   'dt.created': 'Token created',
   'dt.createdHint':
-    'Copy the token now. TaleShelf only stores a hash and can’t show it to you again.',
+    'Copy the token now. Taleshelf only stores a hash and can’t show it to you again.',
   'dt.token': 'Access token',
   'dt.revoke': 'Revoke',
   'dt.revokeConfirm': '“{name}” stops working immediately.',
@@ -63,7 +63,7 @@ const fr: Messages = {
   'dt.create': 'Créer le jeton',
   'dt.created': 'Jeton créé',
   'dt.createdHint':
-    'Copiez le jeton maintenant. TaleShelf n’en conserve qu’une empreinte et ne peut plus l’afficher.',
+    'Copiez le jeton maintenant. Taleshelf n’en conserve qu’une empreinte et ne peut plus l’afficher.',
   'dt.token': 'Jeton d’accès',
   'dt.revoke': 'Révoquer',
   'dt.revokeConfirm': '« {name} » cessera immédiatement de fonctionner.',
@@ -87,7 +87,7 @@ const es: Messages = {
   'dt.create': 'Crear token',
   'dt.created': 'Token creado',
   'dt.createdHint':
-    'Copia el token ahora. TaleShelf solo guarda un hash y no puede volver a mostrártelo.',
+    'Copia el token ahora. Taleshelf solo guarda un hash y no puede volver a mostrártelo.',
   'dt.token': 'Token de acceso',
   'dt.revoke': 'Revocar',
   'dt.revokeConfirm': '«{name}» dejará de funcionar de inmediato.',
@@ -111,7 +111,7 @@ const it: Messages = {
   'dt.create': 'Crea token',
   'dt.created': 'Token creato',
   'dt.createdHint':
-    'Copia il token ora. TaleShelf conserva solo un hash e non può mostrartelo di nuovo.',
+    'Copia il token ora. Taleshelf conserva solo un hash e non può mostrartelo di nuovo.',
   'dt.token': 'Token di accesso',
   'dt.revoke': 'Revoca',
   'dt.revokeConfirm': '«{name}» smetterà subito di funzionare.',

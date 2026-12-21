@@ -283,7 +283,7 @@ export class OAuthService {
     )?.[1];
     if (personal) return this.personal(personal, scope);
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(req.get('authorization') ?? '')?.[1];
-    if (!token) throw new OAuthError('invalid_token', 401, 'Bearer realm="TaleShelf API"');
+    if (!token) throw new OAuthError('invalid_token', 401, 'Bearer realm="Taleshelf API"');
     const grant = await this.db.developerGrant.findUnique({
       where: { accessHash: digest(token) },
       select: {
@@ -304,7 +304,7 @@ export class OAuthService {
       throw new OAuthError(
         'invalid_token',
         401,
-        'Bearer realm="TaleShelf API", error="invalid_token"',
+        'Bearer realm="Taleshelf API", error="invalid_token"',
       );
     if (!grant.scopes.includes(scope))
       throw new OAuthError(
@@ -332,7 +332,7 @@ export class OAuthService {
       throw new OAuthError(
         'invalid_token',
         401,
-        'Bearer realm="TaleShelf API", error="invalid_token"',
+        'Bearer realm="Taleshelf API", error="invalid_token"',
       );
     if (!token.scopes.includes(scope))
       throw new OAuthError(
@@ -476,7 +476,7 @@ export class OAuthService {
         ? secret !== undefined
         : !client.secretHash || !parsed.success || !matches(client.secretHash, digest(parsed.data)))
     )
-      throw new OAuthError('invalid_client', 401, 'Basic realm="TaleShelf OAuth"');
+      throw new OAuthError('invalid_client', 401, 'Basic realm="Taleshelf OAuth"');
   }
 
   private get cookieName() {

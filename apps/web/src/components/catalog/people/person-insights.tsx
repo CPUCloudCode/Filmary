@@ -284,7 +284,7 @@ function Timeline({ items, source, name }: { items: Item[]; source: Source; name
             {current.item.tmdb !== null && current.item.votes >= CHART_VOTES && (
               <span>TMDB {current.item.tmdb}%</span>
             )}
-            {current.item.filmary !== null && <span>TaleShelf {current.item.filmary}%</span>}
+            {current.item.filmary !== null && <span>Taleshelf {current.item.filmary}%</span>}
             {current.item.rating !== null && (
               <span>{t('pi.yourScore', { value: score.show(current.item.rating) })}</span>
             )}
@@ -339,7 +339,7 @@ function Tile({
   );
 }
 
-/** "Statistics & timeline" tab: the filmography in numbers, TMDB and TaleShelf side by side. */
+/** "Statistics & timeline" tab: the filmography in numbers, TMDB and Taleshelf side by side. */
 export function PersonInsights({ person }: { person: PersonDetail }) {
   const { t, tp } = useI18n();
   const { session } = useSession();
@@ -440,7 +440,7 @@ export function PersonInsights({ person }: { person: PersonDetail }) {
             filmary.map((item) => item.filmary!),
             (value) => value + '%',
           )}
-          detail={t('pi.basisTaleShelf', {
+          detail={t('pi.basisTaleshelf', {
             count: filmary.length,
             min: query.data?.threshold ?? 5,
           })}
@@ -539,7 +539,7 @@ export function PersonInsights({ person }: { person: PersonDetail }) {
                 <th scope="col">{t('pi.colTitle')}</th>
                 <th scope="col">{t('pi.colRole')}</th>
                 <th scope="col">TMDB</th>
-                <th scope="col">TaleShelf</th>
+                <th scope="col">Taleshelf</th>
                 {session.user && <th scope="col">{t('pi.colMine')}</th>}
               </tr>
             </thead>

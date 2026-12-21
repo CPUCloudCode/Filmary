@@ -152,7 +152,7 @@ export class QuickSearchService {
       }));
   }
 
-  /** Only the TaleShelf book catalog: external book sources have daily quotas. */
+  /** Only the Taleshelf book catalog: external book sources have daily quotas. */
   private async bookResults(q: string, locale: string, take: number): Promise<QuickBook[]> {
     const result = await this.books.search({
       q,

@@ -69,7 +69,7 @@ const de = {
   'circle.noRegion': 'Keine Angabe',
   'circle.services': 'Dienste des Kreises',
   'circle.servicesHint':
-    'Wählt die Dienste, die ihr gemeinsam nutzt. TaleShelf liest dafür keine Abos der Mitglieder aus.',
+    'Wählt die Dienste, die ihr gemeinsam nutzt. Taleshelf liest dafür keine Abos der Mitglieder aus.',
   'circle.saved': 'Einstellungen gespeichert',
   'circle.delete': 'Kreis löschen',
   'circle.deleteConfirm':
@@ -85,7 +85,7 @@ const de = {
   'circle.sessionCancelled': 'abgesagt',
   'circle.noCandidates': 'Noch keine Vorschläge',
   'circle.noCandidatesText':
-    'Schlagt Filme und Serien vor und stimmt ab. TaleShelf zeigt euch dann, worauf ihr euch einigen könnt.',
+    'Schlagt Filme und Serien vor und stimmt ab. Taleshelf zeigt euch dann, worauf ihr euch einigen könnt.',
   'circle.pick': 'Eure Auswahl',
   'circle.pickHint':
     'Titel mit Ja-Stimmen und ohne „Heute nicht“, die zu Zeitbudget und Diensten passen.',
@@ -200,7 +200,7 @@ const en: Messages = {
   'circle.noRegion': 'Not set',
   'circle.services': 'The circle’s services',
   'circle.servicesHint':
-    'Choose the services you share. TaleShelf does not read members’ subscriptions for this.',
+    'Choose the services you share. Taleshelf does not read members’ subscriptions for this.',
   'circle.saved': 'Settings saved',
   'circle.delete': 'Delete circle',
   'circle.deleteConfirm':
@@ -216,7 +216,7 @@ const en: Messages = {
   'circle.sessionCancelled': 'cancelled',
   'circle.noCandidates': 'No proposals yet',
   'circle.noCandidatesText':
-    'Propose movies and series and vote. TaleShelf then shows you what you can agree on.',
+    'Propose movies and series and vote. Taleshelf then shows you what you can agree on.',
   'circle.pick': 'Your pick',
   'circle.pickHint':
     'Titles with yes votes and no “not tonight” that fit the time budget and services.',
@@ -331,7 +331,7 @@ const fr: Messages = {
   'circle.noRegion': 'Non indiqué',
   'circle.services': 'Services du cercle',
   'circle.servicesHint':
-    'Choisissez les services que vous partagez. TaleShelf ne lit pas les abonnements des membres pour cela.',
+    'Choisissez les services que vous partagez. Taleshelf ne lit pas les abonnements des membres pour cela.',
   'circle.saved': 'Réglages enregistrés',
   'circle.delete': 'Supprimer le cercle',
   'circle.deleteConfirm':
@@ -347,7 +347,7 @@ const fr: Messages = {
   'circle.sessionCancelled': 'annulée',
   'circle.noCandidates': 'Pas encore de propositions',
   'circle.noCandidatesText':
-    'Proposez des films et des séries et votez. TaleShelf vous montre ensuite sur quoi vous pouvez vous mettre d’accord.',
+    'Proposez des films et des séries et votez. Taleshelf vous montre ensuite sur quoi vous pouvez vous mettre d’accord.',
   'circle.pick': 'Votre sélection',
   'circle.pickHint':
     'Des titres avec des « oui » et sans « pas ce soir », adaptés au temps disponible et aux services.',
@@ -461,7 +461,7 @@ const es: Messages = {
   'circle.noRegion': 'Sin indicar',
   'circle.services': 'Servicios del círculo',
   'circle.servicesHint':
-    'Elegid los servicios que compartís. TaleShelf no lee las suscripciones de los miembros para esto.',
+    'Elegid los servicios que compartís. Taleshelf no lee las suscripciones de los miembros para esto.',
   'circle.saved': 'Ajustes guardados',
   'circle.delete': 'Eliminar círculo',
   'circle.deleteConfirm':
@@ -477,7 +477,7 @@ const es: Messages = {
   'circle.sessionCancelled': 'cancelada',
   'circle.noCandidates': 'Aún no hay propuestas',
   'circle.noCandidatesText':
-    'Proponed películas y series y votad. TaleShelf os muestra después en qué podéis poneros de acuerdo.',
+    'Proponed películas y series y votad. Taleshelf os muestra después en qué podéis poneros de acuerdo.',
   'circle.pick': 'Vuestra selección',
   'circle.pickHint':
     'Títulos con votos a favor y sin «hoy no» que encajan con el tiempo y los servicios.',
@@ -591,7 +591,7 @@ const it: Messages = {
   'circle.noRegion': 'Non indicato',
   'circle.services': 'Servizi della cerchia',
   'circle.servicesHint':
-    'Scegliete i servizi che condividete. TaleShelf non legge gli abbonamenti dei membri per questo.',
+    'Scegliete i servizi che condividete. Taleshelf non legge gli abbonamenti dei membri per questo.',
   'circle.saved': 'Impostazioni salvate',
   'circle.delete': 'Elimina cerchia',
   'circle.deleteConfirm':
@@ -607,7 +607,7 @@ const it: Messages = {
   'circle.sessionCancelled': 'annullata',
   'circle.noCandidates': 'Ancora nessuna proposta',
   'circle.noCandidatesText':
-    'Proponete film e serie e votate. TaleShelf vi mostra poi su cosa potete mettervi d’accordo.',
+    'Proponete film e serie e votate. Taleshelf vi mostra poi su cosa potete mettervi d’accordo.',
   'circle.pick': 'La vostra scelta',
   'circle.pickHint': 'Titoli con voti a favore e senza «stasera no», adatti al tempo e ai servizi.',
   'circle.noPick':

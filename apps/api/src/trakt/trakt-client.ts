@@ -54,7 +54,7 @@ export async function traktToken(
 ): Promise<TraktTokens> {
   const response = await fetcher(TRAKT.token, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'user-agent': 'TaleShelf' },
+    headers: { 'content-type': 'application/json', 'user-agent': 'Taleshelf' },
     body: JSON.stringify({ ...body, ...credentials(client) }),
     signal: AbortSignal.timeout(15000),
   });
@@ -80,7 +80,7 @@ export async function traktRevoke(
 ) {
   await fetcher(TRAKT.revoke, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'user-agent': 'TaleShelf' },
+    headers: { 'content-type': 'application/json', 'user-agent': 'Taleshelf' },
     body: JSON.stringify({ token, ...credentials(client) }),
     signal: AbortSignal.timeout(10000),
   }).catch(() => undefined);
@@ -144,7 +144,7 @@ export class TraktUserClient {
         method,
         headers: {
           'content-type': 'application/json',
-          'user-agent': 'TaleShelf',
+          'user-agent': 'Taleshelf',
           'trakt-api-version': '2',
           'trakt-api-key': this.clientId,
           authorization: 'Bearer ' + this.token,

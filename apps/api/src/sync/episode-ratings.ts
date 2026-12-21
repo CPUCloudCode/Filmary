@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { TmdbAccountClient } from '@taleshelf/metadata';
 
-/** Episode ratings as the providers list them (show TMDB id, TaleShelf scale 1–100). */
+/** Episode ratings as the providers list them (show TMDB id, Taleshelf scale 1–100). */
 type Rating = { title: string; season: number; episode: number; rating: number };
 
 export async function tmdbEpisodeRatings(

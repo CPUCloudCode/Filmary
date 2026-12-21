@@ -107,7 +107,7 @@ const progressSchema = z.object({
 type Progress = z.infer<typeof progressSchema>;
 const emptySummary = (): TraktSyncSummary => traktSyncSummarySchema.parse({});
 const has = (value: unknown) => value !== null && value !== false;
-/** What Trakt shows after a write, in TaleShelf's scale (whole points). */
+/** What Trakt shows after a write, in Taleshelf's scale (whole points). */
 const remoteValue = (field: Field, value: number | boolean | null) =>
   field === 'rating'
     ? value === null
@@ -127,7 +127,7 @@ interface Context {
 /**
  * Trakt sync: a prepared plan (preview) that is applied on confirmation; automatic runs apply
  * directly. Ratings, watchlist and favourites follow the TMDB merge rules with the state of the
- * last sync as baseline. History is additive: Trakt plays become an undoable transfer, TaleShelf
+ * last sync as baseline. History is additive: Trakt plays become an undoable transfer, Taleshelf
  * viewings are written to Trakt once and remembered. Every step is resumable after a restart.
  */
 @Injectable()
@@ -558,7 +558,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Reads Trakt and TaleShelf and stores the plan; writes nothing to either side. */
+  /** Reads Trakt and Taleshelf and stores the plan; writes nothing to either side. */
   private async readStates(client: TraktUserClient, rules: ReturnType<typeof traktRules>) {
     const wanted = (field: Field) => direction(rules, field) !== 'OFF';
     return remoteStates({
@@ -758,7 +758,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       });
     }
   }
-  /** TaleShelf viewings with TMDB ids and episode numbers, and whether Trakt already knows them. */
+  /** Taleshelf viewings with TMDB ids and episode numbers, and whether Trakt already knows them. */
   private async viewings(userId: string): Promise<LocalViewing[]> {
     const rows = await this.db.watchEvent.findMany({
       where: { userId },
@@ -796,7 +796,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  /** Applies a prepared plan: Trakt writes first (idempotent), then TaleShelf, then history. */
+  /** Applies a prepared plan: Trakt writes first (idempotent), then Taleshelf, then history. */
   private async apply(context: Context) {
     const { run, progress } = context;
     const save = async () => {
@@ -1005,7 +1005,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       sameState(localState(row), plan.local)
     );
   }
-  /** TaleShelf side of one title plus its new baseline, in one transaction with a CAS check. */
+  /** Taleshelf side of one title plus its new baseline, in one transaction with a CAS check. */
   private async commit(context: Context, task: Task) {
     const { run, settings, progress } = context;
     const plan = planSchema.parse(task.plan);
@@ -1078,7 +1078,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       });
     });
   }
-  /** Sends unsent TaleShelf viewings once; remembers sent, present and unknown ones. */
+  /** Sends unsent Taleshelf viewings once; remembers sent, present and unknown ones. */
   private async pushHistory(context: Context) {
     const { run, client } = context;
     const toSend = new Set(run.historyExport);
@@ -1226,7 +1226,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     const partial =
       summary.conflicts > 0 || summary.skipped > 0 || extrasConflicts > 0 || notes.length > 0;
     const error = notes.join(' ') || null;
-    // The cursor moves only when the plays read in this run are on their way into TaleShelf.
+    // The cursor moves only when the plays read in this run are on their way into Taleshelf.
     const cursor =
       run.historyReadAt && progress.transfer !== 'DEFERRED' ? run.historyReadAt : undefined;
     await this.db.$transaction(async (tx) => {

@@ -29,7 +29,7 @@ import {
 const roots = new Set(['/', '/movies', '/shows', '/community', '/library']);
 
 /**
- * Connects the page to the TaleShelf app around it (renders nothing on the normal web): hides the
+ * Connects the page to the Taleshelf app around it (renders nothing on the normal web): hides the
  * splash screen once the first real view is there, keeps the status bar in the page theme, sends
  * sign-in and Keycloak account steps to the system browser and redeems the hand-off on return,
  * maps the Android back button and offers desktop shell updates.

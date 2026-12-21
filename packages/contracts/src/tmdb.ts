@@ -35,7 +35,7 @@ const tmdbTypeCounts = z.object({
   pushed: z.number().default(0),
 });
 const tmdbFieldCounts = z.object({
-  /** Titles where this field changes in TaleShelf (from TMDB). */
+  /** Titles where this field changes in Taleshelf (from TMDB). */
   pull: z.number().default(0),
   /** Titles where this field is sent to TMDB. */
   push: z.number().default(0),
@@ -118,7 +118,7 @@ export interface TmdbRunInfo {
   }[];
 }
 export type TmdbDataKind = 'ratings' | 'favorites' | 'watchlist' | 'lists' | 'episodeRatings';
-/** Per data type: what the TMDB account holds, what TaleShelf holds and how it is aligned. */
+/** Per data type: what the TMDB account holds, what Taleshelf holds and how it is aligned. */
 export interface TmdbOverview {
   items: {
     kind: TmdbDataKind;

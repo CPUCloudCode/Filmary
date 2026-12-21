@@ -16,7 +16,7 @@ import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
 import { useBookEditor } from './book-editor-context';
 
-/** A book as covers know it: TaleShelf books have an id, others only a seed to import them. */
+/** A book as covers know it: Taleshelf books have an id, others only a seed to import them. */
 export interface QuickBook {
   bookId: string | null;
   seed?: ImportSeed | null;
@@ -94,7 +94,7 @@ export function useBookHeart() {
 }
 /**
  * Hover shortcuts on a book cover (pointer devices): planned, reading, read and the editor in a
- * column, the heart top right. Books TaleShelf does not store yet are imported on the first click.
+ * column, the heart top right. Books Taleshelf does not store yet are imported on the first click.
  * `compact` fits the narrow cover strips (series, similar books).
  */
 export function BookQuickActions({

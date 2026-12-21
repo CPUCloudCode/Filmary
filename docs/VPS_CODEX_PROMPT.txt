@@ -1,4 +1,4 @@
-Du arbeitest direkt auf meinem VPS per SSH. Bereite ausschließlich die Umgebung für TaleShelf vor. Wir sind noch NICHT in der Release- oder Deployment-Phase.
+Du arbeitest direkt auf meinem VPS per SSH. Bereite ausschließlich die Umgebung für Taleshelf vor. Wir sind noch NICHT in der Release- oder Deployment-Phase.
 
 Es gibt noch keinen freigegebenen Release. Ein fehlender Tag oder ein fehlendes Image ist in dieser Phase kein Fehler und kein Auftrag, einen Release anzulegen.
 
@@ -34,9 +34,9 @@ Verwende bereits bereitgestellte Ausgaben aus der regulären Host-SSH-Shell als 
 
 Kennzeichne übermittelte Betreiber-Nachweise als solche; behaupte keine eigene Messung. Wiederhole eine bereits belegte Abfrage nur bei einer relevanten zwischenzeitlichen Änderung, widersprüchlichen Ergebnissen oder einem konkret begründeten Aktualitätsbedarf. Ein erneut blockierter Codex-Befehl ist allein kein Grund für eine weitere manuelle Gesamtinventur. Hostbezogene Inventuren und Fortsetzungsberichte bleiben in geschützten lokalen Artefakten; für eine neue Sitzung die benötigten bereinigten Nachweise gezielt bereitstellen.
 
-Prüfe insbesondere, ob ein nativer Reverse Proxy bereits Port 80 oder 443 belegt. TaleShelfs derzeitige Produktions-Compose-Konfiguration sieht diese Ports für das Container-Gateway vor. Erfasse bei einem bestehenden Proxy dessen Zweck, Version, Dienstzustand und Konfigurationspfad; prüfe die Konfiguration vertraulich und fasse nur ihre Funktion zusammen. Keine vollständigen Konfigurationen, Zugangsdaten oder Authentifizierungs-Header ausgeben. Bereite eine Empfehlung zur späteren Portübergabe oder Einbindung als vorgeschaltetem Proxy vor. Keine Variante jetzt umsetzen und den bestehenden Proxy nicht stoppen oder deaktivieren.
+Prüfe insbesondere, ob ein nativer Reverse Proxy bereits Port 80 oder 443 belegt. Taleshelfs derzeitige Produktions-Compose-Konfiguration sieht diese Ports für das Container-Gateway vor. Erfasse bei einem bestehenden Proxy dessen Zweck, Version, Dienstzustand und Konfigurationspfad; prüfe die Konfiguration vertraulich und fasse nur ihre Funktion zusammen. Keine vollständigen Konfigurationen, Zugangsdaten oder Authentifizierungs-Header ausgeben. Bereite eine Empfehlung zur späteren Portübergabe oder Einbindung als vorgeschaltetem Proxy vor. Keine Variante jetzt umsetzen und den bestehenden Proxy nicht stoppen oder deaktivieren.
 
-Suche einen vorhandenen TaleShelf-Checkout nur in zugänglichen, plausiblen Pfaden. Wenn keiner existiert, dokumentiere das. Die Hostvorbereitung ist auch ohne Checkout möglich. Ein fehlender Checkout darf keine Beta-Abnahme vortäuschen. Kein beliebiges Repository, keinen fremden Branch oder Release-Tag auschecken.
+Suche einen vorhandenen Taleshelf-Checkout nur in zugänglichen, plausiblen Pfaden. Wenn keiner existiert, dokumentiere das. Die Hostvorbereitung ist auch ohne Checkout möglich. Ein fehlender Checkout darf keine Beta-Abnahme vortäuschen. Kein beliebiges Repository, keinen fremden Branch oder Release-Tag auschecken.
 
 3. Sichere Voraussetzungen vorbereiten
 

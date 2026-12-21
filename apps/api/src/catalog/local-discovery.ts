@@ -5,10 +5,10 @@ export const LOCAL_PAGE_SIZE = 20;
 /** Bayesian prior for TMDB ratings in the combined score: 50 votes at 6.5/10. */
 const TMDB_PRIOR_VOTES = 50;
 const TMDB_PRIOR_MEAN = 65;
-/** TaleShelf ratings count at most half; with five ratings they reach a quarter. */
+/** Taleshelf ratings count at most half; with five ratings they reach a quarter. */
 const TALESHELF_WEIGHT_MAX = 0.5;
 const TALESHELF_WEIGHT_HALF = 5;
-/** Share of TMDB in the combined popularity; TaleShelf activity fills the rest. */
+/** Share of TMDB in the combined popularity; Taleshelf activity fills the rest. */
 const TMDB_POPULARITY_SHARE = 0.6;
 
 const tvStatusNames = {
@@ -26,9 +26,9 @@ export function ignoredLocalFilters(input: CatalogQuery) {
 }
 
 /**
- * Ordered ids (and the total) of TaleShelf's known catalog for the TaleShelf or combined source.
- * "taleshelf" keeps titles with public TaleShelf activity or a visible TaleShelf popularity; "combined"
- * ranks every stored title by TMDB and TaleShelf figures together. Filters use stored metadata.
+ * Ordered ids (and the total) of Taleshelf's known catalog for the Taleshelf or combined source.
+ * "taleshelf" keeps titles with public Taleshelf activity or a visible Taleshelf popularity; "combined"
+ * ranks every stored title by TMDB and Taleshelf figures together. Filters use stored metadata.
  */
 /** SQL: the snapshot column lists one of `ids` as subscription/free offer in `region`. */
 export function subscriptionCondition(

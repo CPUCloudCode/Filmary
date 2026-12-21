@@ -1,7 +1,7 @@
 /** Public roadmap page, in all five locales. Only shipped features appear as available. */
 const de = {
   'roadmapPage.lead':
-    'Was TaleShelf heute kann, woran wir gerade arbeiten und was danach kommt. Geplantes steht erst unter „Verfügbar“, wenn es wirklich funktioniert.',
+    'Was Taleshelf heute kann, woran wir gerade arbeiten und was danach kommt. Geplantes steht erst unter „Verfügbar“, wenn es wirklich funktioniert.',
   'roadmapPage.updated': 'Stand: {date}',
   'roadmapPage.summaryAvailable': '{count} Bereiche verfügbar',
   'roadmapPage.summaryNext': '{count} als Nächstes',
@@ -17,7 +17,7 @@ const de = {
   'roadmapPage.ctaText':
     'Wünsche, Ideen und Fehler sammeln wir offen in der Feedback-Community. Jede Stimme hilft bei der Reihenfolge.',
   'roadmapPage.ctaButton': 'Zur Feedback-Community',
-  'roadmapPage.ctaAbout': 'Mehr über TaleShelf',
+  'roadmapPage.ctaAbout': 'Mehr über Taleshelf',
 
   'roadmapPage.a.discover.title': 'Entdecken & Suchen',
   'roadmapPage.a.discover.text': 'Live-Metadaten von TMDB, in fünf Sprachen.',
@@ -25,7 +25,7 @@ const de = {
   'roadmapPage.a.discover.2':
     'Filter für Genres, Jahr, Laufzeit, Wertung, Herkunft, Sprache, Anbieter und Serienstatus',
   'roadmapPage.a.discover.3': 'Seiten für Personen, Studios und Sender – mit Trailern in der App',
-  'roadmapPage.a.discover.4': 'Entdecken nach TMDB-, TaleShelf- oder kombinierten Daten',
+  'roadmapPage.a.discover.4': 'Entdecken nach TMDB-, Taleshelf- oder kombinierten Daten',
   'roadmapPage.a.library.title': 'Bibliothek & Tracking',
   'roadmapPage.a.library.text': 'Alles, was du schaust, an einem Ort.',
   'roadmapPage.a.library.1':
@@ -43,7 +43,7 @@ const de = {
   'roadmapPage.a.stats.text': 'Deine Sehgewohnheiten, sichtbar gemacht.',
   'roadmapPage.a.stats.1': 'Watchtime, Aktivitäts-Heatmap über ein Jahr und Genre-Übersicht',
   'roadmapPage.a.stats.2': 'Meilensteine in sieben Stufen, bis zu drei am Profil angeheftet',
-  'roadmapPage.a.stats.3': '„TaleShelf in Zahlen“ und Ranglisten für Mitglieder, Filme und Serien',
+  'roadmapPage.a.stats.3': '„Taleshelf in Zahlen“ und Ranglisten für Mitglieder, Filme und Serien',
   'roadmapPage.a.stats.4': 'Box-Office-Bilanz und Statistiken zu Personen',
   'roadmapPage.a.community.title': 'Community & Rezensionen',
   'roadmapPage.a.community.text': 'Austausch mit Menschen, die gern schauen.',
@@ -52,7 +52,7 @@ const de = {
   'roadmapPage.a.community.3': 'Folgen, Freundschaften, Blockieren und Aktivitätsfeed',
   'roadmapPage.a.community.4': 'Benachrichtigungen in der App und optional per E-Mail',
   'roadmapPage.a.tools.title': 'Besondere Werkzeuge',
-  'roadmapPage.a.tools.text': 'Kleine Ideen, die TaleShelf eigen machen.',
+  'roadmapPage.a.tools.text': 'Kleine Ideen, die Taleshelf eigen machen.',
   'roadmapPage.a.tools.1':
     'Theorie-Zeitkapseln: Vermutung versiegeln, nach einer späteren Folge öffnen',
   'roadmapPage.a.tools.2': 'Blind bewerten: Community-Wertungen erst nach deiner eigenen',
@@ -68,7 +68,7 @@ const de = {
   'roadmapPage.a.privacy.3': 'Sichere Anmeldung, auf Wunsch bis zu 30 Tage angemeldet bleiben',
   'roadmapPage.a.privacy.4': 'Profil mit Bild, Banner, Markdown-Bio und Akzentfarbe',
   'roadmapPage.a.languages.title': 'Sprachen & Darstellung',
-  'roadmapPage.a.languages.text': 'TaleShelf passt sich dir an.',
+  'roadmapPage.a.languages.text': 'Taleshelf passt sich dir an.',
   'roadmapPage.a.languages.1':
     'Oberfläche auf Deutsch, Englisch, Französisch, Spanisch und Italienisch',
   'roadmapPage.a.languages.2': 'Titel, Beschreibungen und Episoden in deiner Sprache',
@@ -104,13 +104,13 @@ const de = {
   'roadmapPage.l.organize.title': 'Besser organisieren',
   'roadmapPage.l.organize.text': 'Prioritäten, Wiedervorlagen, Tags und Mehrfachbearbeitung.',
   'roadmapPage.l.offline.title': 'Offline-App',
-  'roadmapPage.l.offline.text': 'TaleShelf als installierbare App, auch unterwegs.',
+  'roadmapPage.l.offline.text': 'Taleshelf als installierbare App, auch unterwegs.',
   'roadmapPage.l.books.title': 'Weitere Medien',
   'roadmapPage.l.books.text': 'Zum Beispiel Bücher – sauber getrennt von Filmen und Serien.',
 };
 const en: typeof de = {
   'roadmapPage.lead':
-    'What TaleShelf can do today, what we are working on and what comes next. Planned features only move to “Available” once they actually work.',
+    'What Taleshelf can do today, what we are working on and what comes next. Planned features only move to “Available” once they actually work.',
   'roadmapPage.updated': 'Updated: {date}',
   'roadmapPage.summaryAvailable': '{count} areas available',
   'roadmapPage.summaryNext': '{count} up next',
@@ -126,7 +126,7 @@ const en: typeof de = {
   'roadmapPage.ctaText':
     'We collect wishes, ideas and bugs openly in the feedback community. Every voice helps shape the order.',
   'roadmapPage.ctaButton': 'Go to the feedback community',
-  'roadmapPage.ctaAbout': 'More about TaleShelf',
+  'roadmapPage.ctaAbout': 'More about Taleshelf',
 
   'roadmapPage.a.discover.title': 'Discover & search',
   'roadmapPage.a.discover.text': 'Live metadata from TMDB, in five languages.',
@@ -134,7 +134,7 @@ const en: typeof de = {
   'roadmapPage.a.discover.2':
     'Filters for genres, year, runtime, rating, origin, language, provider and series status',
   'roadmapPage.a.discover.3': 'Pages for people, studios and networks – with in-app trailers',
-  'roadmapPage.a.discover.4': 'Discover by TMDB, TaleShelf or combined data',
+  'roadmapPage.a.discover.4': 'Discover by TMDB, Taleshelf or combined data',
   'roadmapPage.a.library.title': 'Library & tracking',
   'roadmapPage.a.library.text': 'Everything you watch, in one place.',
   'roadmapPage.a.library.1': 'Status, rating on one of five scales, notes, start and end date',
@@ -151,7 +151,7 @@ const en: typeof de = {
   'roadmapPage.a.stats.text': 'Your viewing habits, made visible.',
   'roadmapPage.a.stats.1': 'Watch time, a one-year activity heatmap and genre overview',
   'roadmapPage.a.stats.2': 'Milestones in seven tiers, up to three pinned to your profile',
-  'roadmapPage.a.stats.3': '“TaleShelf in numbers” and rankings for members, movies and shows',
+  'roadmapPage.a.stats.3': '“Taleshelf in numbers” and rankings for members, movies and shows',
   'roadmapPage.a.stats.4': 'Box office balance and people statistics',
   'roadmapPage.a.community.title': 'Community & reviews',
   'roadmapPage.a.community.text': 'Talk with people who love watching.',
@@ -160,7 +160,7 @@ const en: typeof de = {
   'roadmapPage.a.community.3': 'Following, friendships, blocking and an activity feed',
   'roadmapPage.a.community.4': 'Notifications in the app and optionally by e-mail',
   'roadmapPage.a.tools.title': 'Special tools',
-  'roadmapPage.a.tools.text': 'Small ideas that make TaleShelf its own.',
+  'roadmapPage.a.tools.text': 'Small ideas that make Taleshelf its own.',
   'roadmapPage.a.tools.1': 'Theory time capsules: seal a guess, open it after a later episode',
   'roadmapPage.a.tools.2': 'Blind rating: community scores only after your own',
   'roadmapPage.a.tools.3':
@@ -175,7 +175,7 @@ const en: typeof de = {
   'roadmapPage.a.privacy.3': 'Secure sign-in, stay signed in for up to 30 days if you like',
   'roadmapPage.a.privacy.4': 'Profile with picture, banner, Markdown bio and accent colour',
   'roadmapPage.a.languages.title': 'Languages & appearance',
-  'roadmapPage.a.languages.text': 'TaleShelf adapts to you.',
+  'roadmapPage.a.languages.text': 'Taleshelf adapts to you.',
   'roadmapPage.a.languages.1': 'Interface in German, English, French, Spanish and Italian',
   'roadmapPage.a.languages.2': 'Titles, overviews and episodes in your language',
   'roadmapPage.a.languages.3': 'Your own time zone for dates and times',
@@ -211,13 +211,13 @@ const en: typeof de = {
   'roadmapPage.l.organize.title': 'Better organising',
   'roadmapPage.l.organize.text': 'Priorities, reminders, tags and bulk editing.',
   'roadmapPage.l.offline.title': 'Offline app',
-  'roadmapPage.l.offline.text': 'TaleShelf as an installable app, also on the go.',
+  'roadmapPage.l.offline.text': 'Taleshelf as an installable app, also on the go.',
   'roadmapPage.l.books.title': 'More media',
   'roadmapPage.l.books.text': 'Books, for example – kept cleanly apart from movies and shows.',
 };
 const fr: typeof de = {
   'roadmapPage.lead':
-    'Ce que TaleShelf sait faire aujourd’hui, ce sur quoi nous travaillons et ce qui vient ensuite. Une fonction prévue n’apparaît dans « Disponible » que lorsqu’elle fonctionne vraiment.',
+    'Ce que Taleshelf sait faire aujourd’hui, ce sur quoi nous travaillons et ce qui vient ensuite. Une fonction prévue n’apparaît dans « Disponible » que lorsqu’elle fonctionne vraiment.',
   'roadmapPage.updated': 'Mis à jour : {date}',
   'roadmapPage.summaryAvailable': '{count} domaines disponibles',
   'roadmapPage.summaryNext': '{count} à venir',
@@ -233,7 +233,7 @@ const fr: typeof de = {
   'roadmapPage.ctaText':
     'Nous recueillons souhaits, idées et bugs ouvertement dans la communauté feedback. Chaque voix aide à fixer l’ordre.',
   'roadmapPage.ctaButton': 'Vers la communauté feedback',
-  'roadmapPage.ctaAbout': 'En savoir plus sur TaleShelf',
+  'roadmapPage.ctaAbout': 'En savoir plus sur Taleshelf',
 
   'roadmapPage.a.discover.title': 'Découvrir & rechercher',
   'roadmapPage.a.discover.text': 'Métadonnées TMDB en direct, en cinq langues.',
@@ -242,7 +242,7 @@ const fr: typeof de = {
     'Filtres par genre, année, durée, note, origine, langue, plateforme et statut de série',
   'roadmapPage.a.discover.3':
     'Pages pour personnes, studios et chaînes – avec bandes-annonces dans l’app',
-  'roadmapPage.a.discover.4': 'Découvrir selon les données TMDB, TaleShelf ou combinées',
+  'roadmapPage.a.discover.4': 'Découvrir selon les données TMDB, Taleshelf ou combinées',
   'roadmapPage.a.library.title': 'Bibliothèque & suivi',
   'roadmapPage.a.library.text': 'Tout ce que tu regardes, au même endroit.',
   'roadmapPage.a.library.1':
@@ -260,7 +260,7 @@ const fr: typeof de = {
   'roadmapPage.a.stats.text': 'Tes habitudes de visionnage, rendues visibles.',
   'roadmapPage.a.stats.1': 'Temps de visionnage, carte d’activité sur un an et aperçu des genres',
   'roadmapPage.a.stats.2': 'Paliers en sept niveaux, jusqu’à trois épinglés sur ton profil',
-  'roadmapPage.a.stats.3': '« TaleShelf en chiffres » et classements de membres, films et séries',
+  'roadmapPage.a.stats.3': '« Taleshelf en chiffres » et classements de membres, films et séries',
   'roadmapPage.a.stats.4': 'Bilan box-office et statistiques sur les personnes',
   'roadmapPage.a.community.title': 'Communauté & critiques',
   'roadmapPage.a.community.text': 'Échanger avec des gens qui aiment regarder.',
@@ -269,7 +269,7 @@ const fr: typeof de = {
   'roadmapPage.a.community.3': 'Abonnements, amitiés, blocage et fil d’activité',
   'roadmapPage.a.community.4': 'Notifications dans l’app et, si tu veux, par e-mail',
   'roadmapPage.a.tools.title': 'Outils particuliers',
-  'roadmapPage.a.tools.text': 'De petites idées qui font l’identité de TaleShelf.',
+  'roadmapPage.a.tools.text': 'De petites idées qui font l’identité de Taleshelf.',
   'roadmapPage.a.tools.1':
     'Capsules à théories : scelle une hypothèse, ouvre-la après un épisode ultérieur',
   'roadmapPage.a.tools.2': 'Notation à l’aveugle : notes de la communauté après la tienne',
@@ -285,7 +285,7 @@ const fr: typeof de = {
   'roadmapPage.a.privacy.3': 'Connexion sécurisée, rester connecté jusqu’à 30 jours si tu veux',
   'roadmapPage.a.privacy.4': 'Profil avec photo, bannière, bio Markdown et couleur d’accent',
   'roadmapPage.a.languages.title': 'Langues & apparence',
-  'roadmapPage.a.languages.text': 'TaleShelf s’adapte à toi.',
+  'roadmapPage.a.languages.text': 'Taleshelf s’adapte à toi.',
   'roadmapPage.a.languages.1': 'Interface en allemand, anglais, français, espagnol et italien',
   'roadmapPage.a.languages.2': 'Titres, résumés et épisodes dans ta langue',
   'roadmapPage.a.languages.3': 'Ton propre fuseau horaire pour les dates et heures',
@@ -320,13 +320,13 @@ const fr: typeof de = {
   'roadmapPage.l.organize.title': 'Mieux s’organiser',
   'roadmapPage.l.organize.text': 'Priorités, rappels, tags et modification groupée.',
   'roadmapPage.l.offline.title': 'App hors ligne',
-  'roadmapPage.l.offline.text': 'TaleShelf en app installable, aussi en déplacement.',
+  'roadmapPage.l.offline.text': 'Taleshelf en app installable, aussi en déplacement.',
   'roadmapPage.l.books.title': 'Autres médias',
   'roadmapPage.l.books.text': 'Les livres, par exemple – bien séparés des films et séries.',
 };
 const es: typeof de = {
   'roadmapPage.lead':
-    'Lo que TaleShelf ya sabe hacer, en qué estamos trabajando y qué viene después. Lo planificado solo pasa a «Disponible» cuando funciona de verdad.',
+    'Lo que Taleshelf ya sabe hacer, en qué estamos trabajando y qué viene después. Lo planificado solo pasa a «Disponible» cuando funciona de verdad.',
   'roadmapPage.updated': 'Actualizado: {date}',
   'roadmapPage.summaryAvailable': '{count} áreas disponibles',
   'roadmapPage.summaryNext': '{count} a continuación',
@@ -342,7 +342,7 @@ const es: typeof de = {
   'roadmapPage.ctaText':
     'Recogemos deseos, ideas y errores abiertamente en la comunidad de feedback. Cada voz ayuda a decidir el orden.',
   'roadmapPage.ctaButton': 'Ir a la comunidad de feedback',
-  'roadmapPage.ctaAbout': 'Más sobre TaleShelf',
+  'roadmapPage.ctaAbout': 'Más sobre Taleshelf',
 
   'roadmapPage.a.discover.title': 'Descubrir y buscar',
   'roadmapPage.a.discover.text': 'Metadatos de TMDB en directo, en cinco idiomas.',
@@ -350,7 +350,7 @@ const es: typeof de = {
   'roadmapPage.a.discover.2':
     'Filtros por género, año, duración, nota, origen, idioma, plataforma y estado de la serie',
   'roadmapPage.a.discover.3': 'Páginas de personas, estudios y cadenas, con tráileres en la app',
-  'roadmapPage.a.discover.4': 'Descubrir según datos de TMDB, de TaleShelf o combinados',
+  'roadmapPage.a.discover.4': 'Descubrir según datos de TMDB, de Taleshelf o combinados',
   'roadmapPage.a.library.title': 'Biblioteca y seguimiento',
   'roadmapPage.a.library.text': 'Todo lo que ves, en un solo lugar.',
   'roadmapPage.a.library.1': 'Estado, nota en una de cinco escalas, notas, fecha de inicio y fin',
@@ -368,7 +368,7 @@ const es: typeof de = {
   'roadmapPage.a.stats.1': 'Tiempo visto, mapa de actividad de un año y resumen de géneros',
   'roadmapPage.a.stats.2': 'Hitos en siete niveles, hasta tres fijados en tu perfil',
   'roadmapPage.a.stats.3':
-    '«TaleShelf en cifras» y clasificaciones de miembros, películas y series',
+    '«Taleshelf en cifras» y clasificaciones de miembros, películas y series',
   'roadmapPage.a.stats.4': 'Balance de taquilla y estadísticas de personas',
   'roadmapPage.a.community.title': 'Comunidad y reseñas',
   'roadmapPage.a.community.text': 'Habla con gente a la que le encanta ver.',
@@ -377,7 +377,7 @@ const es: typeof de = {
   'roadmapPage.a.community.3': 'Seguir, amistades, bloqueo y feed de actividad',
   'roadmapPage.a.community.4': 'Notificaciones en la app y, si quieres, por correo',
   'roadmapPage.a.tools.title': 'Herramientas especiales',
-  'roadmapPage.a.tools.text': 'Pequeñas ideas que hacen único a TaleShelf.',
+  'roadmapPage.a.tools.text': 'Pequeñas ideas que hacen único a Taleshelf.',
   'roadmapPage.a.tools.1':
     'Cápsulas de teorías: sella una hipótesis y ábrela tras un episodio posterior',
   'roadmapPage.a.tools.2': 'Valoración a ciegas: notas de la comunidad después de la tuya',
@@ -393,7 +393,7 @@ const es: typeof de = {
   'roadmapPage.a.privacy.3': 'Inicio de sesión seguro; si quieres, sigue conectado hasta 30 días',
   'roadmapPage.a.privacy.4': 'Perfil con foto, banner, bio en Markdown y color de acento',
   'roadmapPage.a.languages.title': 'Idiomas y apariencia',
-  'roadmapPage.a.languages.text': 'TaleShelf se adapta a ti.',
+  'roadmapPage.a.languages.text': 'Taleshelf se adapta a ti.',
   'roadmapPage.a.languages.1': 'Interfaz en alemán, inglés, francés, español e italiano',
   'roadmapPage.a.languages.2': 'Títulos, sinopsis y episodios en tu idioma',
   'roadmapPage.a.languages.3': 'Tu propia zona horaria para fechas y horas',
@@ -428,13 +428,13 @@ const es: typeof de = {
   'roadmapPage.l.organize.title': 'Organizar mejor',
   'roadmapPage.l.organize.text': 'Prioridades, recordatorios, etiquetas y edición múltiple.',
   'roadmapPage.l.offline.title': 'App sin conexión',
-  'roadmapPage.l.offline.text': 'TaleShelf como app instalable, también fuera de casa.',
+  'roadmapPage.l.offline.text': 'Taleshelf como app instalable, también fuera de casa.',
   'roadmapPage.l.books.title': 'Más medios',
   'roadmapPage.l.books.text': 'Por ejemplo libros, bien separados de películas y series.',
 };
 const it: typeof de = {
   'roadmapPage.lead':
-    'Cosa sa fare TaleShelf oggi, a cosa stiamo lavorando e cosa arriverà dopo. Le funzioni previste passano a «Disponibile» solo quando funzionano davvero.',
+    'Cosa sa fare Taleshelf oggi, a cosa stiamo lavorando e cosa arriverà dopo. Le funzioni previste passano a «Disponibile» solo quando funzionano davvero.',
   'roadmapPage.updated': 'Aggiornato: {date}',
   'roadmapPage.summaryAvailable': '{count} aree disponibili',
   'roadmapPage.summaryNext': '{count} in arrivo',
@@ -450,7 +450,7 @@ const it: typeof de = {
   'roadmapPage.ctaText':
     'Raccogliamo desideri, idee ed errori apertamente nella community feedback. Ogni voce aiuta a decidere l’ordine.',
   'roadmapPage.ctaButton': 'Vai alla community feedback',
-  'roadmapPage.ctaAbout': 'Scopri di più su TaleShelf',
+  'roadmapPage.ctaAbout': 'Scopri di più su Taleshelf',
 
   'roadmapPage.a.discover.title': 'Scoprire e cercare',
   'roadmapPage.a.discover.text': 'Metadati TMDB in tempo reale, in cinque lingue.',
@@ -458,7 +458,7 @@ const it: typeof de = {
   'roadmapPage.a.discover.2':
     'Filtri per genere, anno, durata, voto, origine, lingua, servizio e stato della serie',
   'roadmapPage.a.discover.3': 'Pagine di persone, studi e reti, con trailer nell’app',
-  'roadmapPage.a.discover.4': 'Scoprire in base a dati TMDB, TaleShelf o combinati',
+  'roadmapPage.a.discover.4': 'Scoprire in base a dati TMDB, Taleshelf o combinati',
   'roadmapPage.a.library.title': 'Libreria e tracking',
   'roadmapPage.a.library.text': 'Tutto ciò che guardi, in un unico posto.',
   'roadmapPage.a.library.1': 'Stato, voto su una di cinque scale, note, data di inizio e fine',
@@ -477,7 +477,7 @@ const it: typeof de = {
   'roadmapPage.a.stats.1':
     'Tempo di visione, heatmap di attività su un anno e panoramica dei generi',
   'roadmapPage.a.stats.2': 'Traguardi in sette livelli, fino a tre fissati sul profilo',
-  'roadmapPage.a.stats.3': '«TaleShelf in numeri» e classifiche di membri, film e serie',
+  'roadmapPage.a.stats.3': '«Taleshelf in numeri» e classifiche di membri, film e serie',
   'roadmapPage.a.stats.4': 'Bilancio al botteghino e statistiche sulle persone',
   'roadmapPage.a.community.title': 'Community e recensioni',
   'roadmapPage.a.community.text': 'Confrontati con chi ama guardare.',
@@ -486,7 +486,7 @@ const it: typeof de = {
   'roadmapPage.a.community.3': 'Seguire, amicizie, blocco e feed delle attività',
   'roadmapPage.a.community.4': 'Notifiche nell’app e, se vuoi, via e-mail',
   'roadmapPage.a.tools.title': 'Strumenti speciali',
-  'roadmapPage.a.tools.text': 'Piccole idee che rendono TaleShelf unico.',
+  'roadmapPage.a.tools.text': 'Piccole idee che rendono Taleshelf unico.',
   'roadmapPage.a.tools.1':
     'Capsule delle teorie: sigilla un’ipotesi e aprila dopo un episodio successivo',
   'roadmapPage.a.tools.2': 'Valutazione alla cieca: voti della community dopo il tuo',
@@ -502,7 +502,7 @@ const it: typeof de = {
   'roadmapPage.a.privacy.3': 'Accesso sicuro; se vuoi resti connesso fino a 30 giorni',
   'roadmapPage.a.privacy.4': 'Profilo con foto, banner, bio in Markdown e colore d’accento',
   'roadmapPage.a.languages.title': 'Lingue e aspetto',
-  'roadmapPage.a.languages.text': 'TaleShelf si adatta a te.',
+  'roadmapPage.a.languages.text': 'Taleshelf si adatta a te.',
   'roadmapPage.a.languages.1': 'Interfaccia in tedesco, inglese, francese, spagnolo e italiano',
   'roadmapPage.a.languages.2': 'Titoli, trame ed episodi nella tua lingua',
   'roadmapPage.a.languages.3': 'Il tuo fuso orario per date e orari',
@@ -537,7 +537,7 @@ const it: typeof de = {
   'roadmapPage.l.organize.title': 'Organizzarsi meglio',
   'roadmapPage.l.organize.text': 'Priorità, promemoria, tag e modifica multipla.',
   'roadmapPage.l.offline.title': 'App offline',
-  'roadmapPage.l.offline.text': 'TaleShelf come app installabile, anche in movimento.',
+  'roadmapPage.l.offline.text': 'Taleshelf come app installabile, anche in movimento.',
   'roadmapPage.l.books.title': 'Altri media',
   'roadmapPage.l.books.text': 'Ad esempio i libri, ben separati da film e serie.',
 };

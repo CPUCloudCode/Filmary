@@ -43,7 +43,7 @@ function ScoreCard({
     </div>
   );
 }
-/** AniList-style rating overview: TMDB, TaleShelf community (k-anonymous), you, your episodes. */
+/** AniList-style rating overview: TMDB, Taleshelf community (k-anonymous), you, your episodes. */
 export function RatingsPanel({
   media,
   tracking,

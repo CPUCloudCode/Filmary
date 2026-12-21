@@ -355,7 +355,7 @@ function traktSlug(name: string, taken: Set<string>) {
 
 /**
  * Trakt export in the object shapes of the Trakt API (history, watched, ratings, watchlist,
- * favourites, dropped shows, lists). TaleShelf's Trakt import reads it back unchanged.
+ * favourites, dropped shows, lists). Taleshelf's Trakt import reads it back unchanged.
  */
 function trakt(files: Files, lib: Library, options: ExportOptions) {
   const json = (name: string, value: unknown) => {
@@ -639,17 +639,17 @@ function goodreads(files: Files, lib: Library) {
 const instructions: Record<ExportOptions['format'], string> = {
   archive:
     'taleshelf.json contains the selected sections and their catalog references. It preserves exact values, but there is currently no full account restore from JSON.\n' +
-    'If present, library.csv can be imported into TaleShelf using Spreadsheet, rating scale 100. It covers basic film/TV tracking and list membership for library entries.',
+    'If present, library.csv can be imported into Taleshelf using Spreadsheet, rating scale 100. It covers basic film/TV tracking and list membership for library entries.',
   spreadsheet:
-    'library.csv covers film/TV status, ratings, favourites, notes, reviews and dated title-level viewings. Import into TaleShelf using Spreadsheet, rating scale 100. Use the JSON archive for episode-level history and other account data.',
+    'library.csv covers film/TV status, ratings, favourites, notes, reviews and dated title-level viewings. Import into Taleshelf using Spreadsheet, rating scale 100. Use the JSON archive for episode-level history and other account data.',
   letterboxd:
     'Import activity CSVs to your profile, watchlist CSVs to your watchlist and each list CSV to its own list. Use the same target list for numbered parts. See https://letterboxd.com/about/importing-data/\n' +
-    'Profile imports mark films as watched. Ratings are rounded to half stars. Only public, published reviews without spoilers are included, as undated reviews. Same-day viewings are combined. Series, private notes and standalone ratings for unwatched films stay in TaleShelf.',
+    'Profile imports mark films as watched. Ratings are rounded to half stars. Only public, published reviews without spoilers are included, as undated reviews. Same-day viewings are combined. Series, private notes and standalone ratings for unwatched films stay in Taleshelf.',
   simkl:
     'Upload each CSV at https://simkl.com/apps/import/csv/ and choose “Use .csv data”. Ratings are rounded to 1–10. This format carries the highest regular episode watched and the latest known viewing date per title. Individual episode gaps and repeat viewings are available in the JSON archive.',
   trakt:
-    'The trakt folder holds JSON files in the object shapes of the Trakt API (history, watched, ratings, watchlist, favourites, dropped shows, lists), with TMDB and IMDb IDs. TaleShelf reads it back with the Trakt import. Trakt itself documents no file import for these files; tools that use the Trakt sync API (sync/history, sync/ratings, sync/watchlist) accept the same item shapes.\n' +
-    'Ratings are rounded to 1–10. Catch-up viewings without a real date appear in watched files only, not in history. Reviews, notes and tags stay in TaleShelf.',
+    'The trakt folder holds JSON files in the object shapes of the Trakt API (history, watched, ratings, watchlist, favourites, dropped shows, lists), with TMDB and IMDb IDs. Taleshelf reads it back with the Trakt import. Trakt itself documents no file import for these files; tools that use the Trakt sync API (sync/history, sync/ratings, sync/watchlist) accept the same item shapes.\n' +
+    'Ratings are rounded to 1–10. Catch-up viewings without a real date appear in watched files only, not in history. Reviews, notes and tags stay in Taleshelf.',
   goodreads:
     'Upload goodreads.csv in the Goodreads import (https://www.goodreads.com/review/import) or choose the Goodreads importer on The StoryGraph or Hardcover. Check title/edition matches and how the target handles custom shelves and did-not-finish.\n' +
     'The CSV includes tracked books, ratings rounded to whole stars, dates and shelf tags. Notes, reviews, goals, page progress and books that only appear on a custom list are available in the JSON archive.',
@@ -696,7 +696,7 @@ export function exportArchive(data: ExportSnapshot, options = exportOptions.pars
       break;
   }
   files['README.txt'] = strToU8(
-    'TaleShelf export\n' +
+    'Taleshelf export\n' +
       'Selected sections: ' +
       options.sections.join(', ') +
       '\n\n' +

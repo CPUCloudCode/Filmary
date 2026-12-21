@@ -119,7 +119,7 @@ export function SessionsSection() {
 }
 
 /**
- * Deletes the account in two steps: TaleShelf data immediately (after typing the handle), then
+ * Deletes the account in two steps: Taleshelf data immediately (after typing the handle), then
  * the sign-in identity through Keycloak's own confirmation page.
  */
 export function DeleteAccountSection() {
@@ -139,7 +139,7 @@ export function DeleteAccountSection() {
         { method: 'POST', body: JSON.stringify({ confirm: typed }) },
         session.csrfToken,
       );
-      // Full navigation: the TaleShelf session is gone, Keycloak asks for its own confirmation.
+      // Full navigation: the Taleshelf session is gone, Keycloak asks for its own confirmation.
       window.location.assign(result.next);
     } catch (failure) {
       toast(error(failure), 'error');

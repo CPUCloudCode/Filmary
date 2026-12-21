@@ -1,4 +1,4 @@
-//! TaleShelf desktop shell. The window shows the live web app (TALESHELF_APP_ORIGIN at build time,
+//! Taleshelf desktop shell. The window shows the live web app (TALESHELF_APP_ORIGIN at build time,
 //! production by default), so content and features update without a new app release. The shell
 //! adds what a browser tab cannot: its own window and icon, sign-in through the system browser with
 //! a return via `app.taleshelf:` deep links, and signed self-updates of the shell (direct builds).
@@ -183,7 +183,7 @@ fn restart_to_update(app: AppHandle) -> Result<(), String> {
 
 fn open_window(app: &AppHandle) -> tauri::Result<()> {
     let user_agent = format!(
-        "{} TaleShelfApp/{} ({}; {})",
+        "{} TaleshelfApp/{} ({}; {})",
         PLATFORM.1,
         app.package_info().version,
         PLATFORM.0,
@@ -191,7 +191,7 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
     );
     // The bundled start page checks the connection, then opens the live origin (or offline.html).
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .title("TaleShelf")
+        .title("Taleshelf")
         .inner_size(1280.0, 820.0)
         .min_inner_size(380.0, 560.0)
         .background_color(DARK_BACKGROUND)
@@ -275,5 +275,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running TaleShelf");
+        .expect("error while running Taleshelf");
 }

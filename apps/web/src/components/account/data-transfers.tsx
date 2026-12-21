@@ -164,7 +164,7 @@ const fileHints = {
   netflix: 'transfer.fileHintNetflix',
   spreadsheet: 'transfer.fileHintSpreadsheet',
   trakt: 'transfer.fileHintTrakt',
-  filmary: 'transfer.fileHintTaleShelf',
+  filmary: 'transfer.fileHintTaleshelf',
 } as const satisfies Record<TransferOptions['source'], MessageKey>;
 type Source = TransferOptions['source'];
 const sourceOrder: Source[] = ['letterboxd', 'netflix', 'trakt', 'spreadsheet', 'filmary'];
@@ -187,7 +187,7 @@ function useSourceName() {
         : { letterboxd: 'Letterboxd', netflix: 'Netflix', trakt: 'Trakt' }[source];
 }
 /**
- * Unmodified service logos where TaleShelf has them: Trakt from the brand folder, Netflix as the
+ * Unmodified service logos where Taleshelf has them: Trakt from the brand folder, Netflix as the
  * provider logo TMDB serves for streaming. Letterboxd has no local asset, so it stays a neutral
  * monogram instead of a redrawn mark; own formats use icons.
  */

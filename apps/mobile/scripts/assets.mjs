@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the icon and splash sources from the TaleShelf mark (packages/ui/src/brand.ts) and lets
+ * Builds the icon and splash sources from the Taleshelf mark (packages/ui/src/brand.ts) and lets
  * @capacitor/assets render every Android/iOS density from them. The sources are generated, not
  * committed by hand, so a logo change is one command: pnpm --dir apps/mobile native:assets
  */

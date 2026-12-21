@@ -1,6 +1,6 @@
 import { LEAN_TRANSFORM, MARK_INK_SMALL, MARK_LEAN, MARK_VIEWBOX } from '@taleshelf/ui/brand';
 
-/** Same mark as the TaleShelf app: books in the text colour, the leaning one in the accent. */
+/** Same mark as the Taleshelf app: books in the text colour, the leaning one in the accent. */
 export function LogoMark({ size = 24 }: { size?: number }) {
   return (
     <svg
@@ -17,12 +17,12 @@ export function LogoMark({ size = 24 }: { size?: number }) {
   );
 }
 
-/** TaleShelf wordmark with a product suffix such as "Support" or "Staff". */
+/** Taleshelf wordmark with a product suffix such as "Support" or "Staff". */
 export function Logo({ product }: { product: string }) {
   return (
     <span className="sp-logo">
       <LogoMark />
-      <span className="sp-logo-word">TaleShelf</span>
+      <span className="sp-logo-word">Taleshelf</span>
       <span className="sp-logo-product">{product}</span>
     </span>
   );

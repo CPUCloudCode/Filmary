@@ -31,14 +31,14 @@ import { ErrorState } from '../shared/feedback/states';
 import { useAppShell } from '../../lib/native/shell-context';
 import { startAppAuth } from '../../lib/native/bridge';
 
-/** Every change is a page navigation into Keycloak's own action, rendered in the TaleShelf theme. */
+/** Every change is a page navigation into Keycloak's own action, rendered in the Taleshelf theme. */
 const stepHref = (step: SecurityAction, credential?: string) =>
   '/api/auth/security/' +
   step +
   (credential ? '?credential=' + encodeURIComponent(credential) : '');
 
 /**
- * Sign-in security: e-mail, password, passkeys and the second factor. TaleShelf shows the state;
+ * Sign-in security: e-mail, password, passkeys and the second factor. Taleshelf shows the state;
  * Keycloak carries out each change (and asks for the password again where needed).
  */
 export function SecuritySections() {

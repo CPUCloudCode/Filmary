@@ -7,7 +7,7 @@ import { profileRecognition } from './recognition.js';
 import { ReleasesController } from './releases.controller.js';
 
 /**
- * Main TaleShelf exposes public roadmap/FAQ, privacy-checked profile recognition and the
+ * Main Taleshelf exposes public roadmap/FAQ, privacy-checked profile recognition and the
  * profile report, so members can report a profile without leaving the app.
  */
 @Controller('support')

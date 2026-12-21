@@ -26,7 +26,7 @@ export function summarizeWatches(
   };
 }
 
-/* ───────────── TaleShelf popularity (shared by API and worker) ───────────── */
+/* ───────────── Taleshelf popularity (shared by API and worker) ───────────── */
 
 /** Shown (and ranked) only from this much activity on, like the other community values. */
 export const POPULARITY_MIN_MEMBERS = 5;

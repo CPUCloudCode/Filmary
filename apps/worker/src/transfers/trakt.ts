@@ -3,7 +3,7 @@ import type { ImportPayload } from '@taleshelf/contracts';
 import { TitleCollector, instant, type TitleRef } from './collect.js';
 
 /**
- * Trakt exports (the official data export, API backups and TaleShelf's own Trakt export) all use
+ * Trakt exports (the official data export, API backups and Taleshelf's own Trakt export) all use
  * the object shapes of the Trakt API. Files are recognised by those shapes, the file name only
  * decides between watchlist, favourites, dropped shows and custom lists, which share a shape.
  */

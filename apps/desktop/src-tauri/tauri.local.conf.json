@@ -1,6 +1,6 @@
 {
   "identifier": "app.taleshelf.local",
-  "productName": "TaleShelf Local",
+  "productName": "Taleshelf Local",
   "app": {
     "security": { "capabilities": ["app", "app-local", "start"] }
   },

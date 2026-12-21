@@ -24,7 +24,7 @@ const de = {
   'transfer.guide.spreadsheet.2':
     'Eigene Spaltennamen ordnest du unten unter „Eigene Spalten zuordnen“ zu.',
   'transfer.guide.filmary.1':
-    'Fordere unten unter „Daten exportieren“ ein TaleShelf-Archiv an und lade es herunter.',
+    'Fordere unten unter „Daten exportieren“ ein Taleshelf-Archiv an und lade es herunter.',
   'transfer.guide.filmary.2':
     'Lade die ZIP oder die taleshelf.json hier hoch; was wiederhergestellt wird, wählst du in der Vorschau.',
   'transfer.fileHintNetflix':
@@ -78,7 +78,7 @@ const en: Messages = {
     'One row per title or episode; columns such as title, year, rating and watched date are recognised.',
   'transfer.guide.spreadsheet.2': 'Map your own column names below under “Map custom columns”.',
   'transfer.guide.filmary.1':
-    'Request a TaleShelf archive below under “Export data” and download it.',
+    'Request a Taleshelf archive below under “Export data” and download it.',
   'transfer.guide.filmary.2':
     'Upload the ZIP or taleshelf.json here; choose what to restore in the preview.',
   'transfer.fileHintNetflix':
@@ -131,7 +131,7 @@ const fr: Messages = {
   'transfer.guide.spreadsheet.2':
     'Associe tes propres colonnes plus bas dans « Associer vos colonnes ».',
   'transfer.guide.filmary.1':
-    'Demande une archive TaleShelf plus bas dans « Exporter les données » et télécharge-la.',
+    'Demande une archive Taleshelf plus bas dans « Exporter les données » et télécharge-la.',
   'transfer.guide.filmary.2':
     'Importe le ZIP ou taleshelf.json ici ; choisis ce qui est restauré dans l’aperçu.',
   'transfer.fileHintNetflix':
@@ -182,7 +182,7 @@ const es: Messages = {
   'transfer.guide.spreadsheet.2':
     'Asigna tus propios nombres de columna abajo en «Asignar columnas propias».',
   'transfer.guide.filmary.1':
-    'Solicita un archivo de TaleShelf abajo en «Exportar datos» y descárgalo.',
+    'Solicita un archivo de Taleshelf abajo en «Exportar datos» y descárgalo.',
   'transfer.guide.filmary.2':
     'Sube el ZIP o taleshelf.json aquí; en la vista previa eliges qué se restaura.',
   'transfer.fileHintNetflix':
@@ -233,7 +233,7 @@ const it: Messages = {
   'transfer.guide.spreadsheet.2':
     'Abbina i nomi delle tue colonne più sotto in «Associa colonne personalizzate».',
   'transfer.guide.filmary.1':
-    'Richiedi un archivio TaleShelf più sotto in «Esporta dati» e scaricalo.',
+    'Richiedi un archivio Taleshelf più sotto in «Esporta dati» e scaricalo.',
   'transfer.guide.filmary.2':
     'Carica qui lo ZIP o taleshelf.json; nell’anteprima scegli cosa ripristinare.',
   'transfer.fileHintNetflix':

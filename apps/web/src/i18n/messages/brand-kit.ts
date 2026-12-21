@@ -4,7 +4,7 @@ const de = {
   'meta.brandKit': 'Medienpaket',
   'brandKit.title': 'Medienpaket',
   'brandKit.lead':
-    'Logo, App-Icon, Farben und Schrift von TaleShelf – für Presse, Partner und alle, die über TaleShelf schreiben oder darauf verlinken.',
+    'Logo, App-Icon, Farben und Schrift von Taleshelf – für Presse, Partner und alle, die über Taleshelf schreiben oder darauf verlinken.',
   'brandKit.downloadAll': 'Alles herunterladen (ZIP)',
   'brandKit.downloadMeta': 'SVG und PNG · {count} Dateien',
   'brandKit.toc': 'Inhalt',
@@ -46,7 +46,7 @@ const de = {
   'brandKit.color.nightUse': 'Dunkle Hintergründe',
   'brandKit.type.title': 'Schrift',
   'brandKit.type.text':
-    'TaleShelf nutzt Figtree, eine freie Schrift unter der SIL Open Font License. Der Schriftzug ist Figtree in Strichstärke 760 mit leicht engerer Laufweite (−0,03 em).',
+    'Taleshelf nutzt Figtree, eine freie Schrift unter der SIL Open Font License. Der Schriftzug ist Figtree in Strichstärke 760 mit leicht engerer Laufweite (−0,03 em).',
   'brandKit.type.weights': 'Regular 400 · Medium 550 · Bold 760',
   'brandKit.type.link': 'Figtree bei Google Fonts',
   'brandKit.usage.title': 'Verwendung',
@@ -54,19 +54,19 @@ const de = {
     'Schutzraum::Rund um das Logo mindestens die Breite des großen Buchs frei lassen.\nMindestgröße::Bildmarke ab 16 px Höhe, Logo ab 96 px Breite.\nHintergrund::Ruhige Flächen mit genug Kontrast; auf Fotos die einfarbig weiße oder schwarze Fassung.',
   'brandKit.dont.title': 'Bitte nicht',
   'brandKit.dont.points':
-    'Farben ändern oder Verläufe einsetzen\nDas Logo verzerren, drehen oder neu anordnen\nKonturen, Schatten oder andere Effekte hinzufügen\nDas lehnende Buch gerade stellen oder weglassen\nTaleShelf als Namen für ein eigenes Produkt verwenden',
+    'Farben ändern oder Verläufe einsetzen\nDas Logo verzerren, drehen oder neu anordnen\nKonturen, Schatten oder andere Effekte hinzufügen\nDas lehnende Buch gerade stellen oder weglassen\nTaleshelf als Namen für ein eigenes Produkt verwenden',
   'brandKit.name.title': 'Name',
   'brandKit.name.text':
-    'TaleShelf schreibt sich in einem Wort, mit großem T und großem S – auch am Satzanfang und in Überschriften.',
+    'Taleshelf schreibt sich in einem Wort, mit großem T und kleinem s – auch am Satzanfang und in Überschriften.',
   'brandKit.name.right': 'Richtig',
   'brandKit.name.wrong': 'Nicht so',
-  'brandKit.about.title': 'Über TaleShelf',
+  'brandKit.about.title': 'Über Taleshelf',
   'brandKit.about.short': 'Kurz',
   'brandKit.about.shortText':
-    'TaleShelf ist eine Community-Plattform, um Filme, Serien und Bücher zu entdecken, zu sammeln, zu bewerten und den eigenen Fortschritt zu verfolgen – ohne Werbung und mit echten Daten von TMDB und Buchkatalogen wie Open Library.',
+    'Taleshelf ist eine Community-Plattform, um Filme, Serien und Bücher zu entdecken, zu sammeln, zu bewerten und den eigenen Fortschritt zu verfolgen – ohne Werbung und mit echten Daten von TMDB und Buchkatalogen wie Open Library.',
   'brandKit.about.long': 'Ausführlich',
   'brandKit.about.longText':
-    'TaleShelf bringt Filme, Serien und Bücher an einen Ort: Titel entdecken, in die eigene Bibliothek aufnehmen, bewerten, Episode für Episode oder Seite für Seite verfolgen und mit Freund:innen teilen. Profile starten privat; was öffentlich wird, entscheidet jede Person selbst. Die Metadaten stammen von TMDB sowie von Buchquellen wie Hardcover und Open Library.',
+    'Taleshelf bringt Filme, Serien und Bücher an einen Ort: Titel entdecken, in die eigene Bibliothek aufnehmen, bewerten, Episode für Episode oder Seite für Seite verfolgen und mit Freund:innen teilen. Profile starten privat; was öffentlich wird, entscheidet jede Person selbst. Die Metadaten stammen von TMDB sowie von Buchquellen wie Hardcover und Open Library.',
   'brandKit.contact': 'Fragen zur Verwendung?',
   'brandKit.contactLink': 'Schreib uns über den Support',
 };
@@ -76,7 +76,7 @@ const en: Record<Keys, string> = {
   'meta.brandKit': 'Media kit',
   'brandKit.title': 'Media kit',
   'brandKit.lead':
-    'The TaleShelf logo, app icon, colours and typeface – for press, partners and anyone writing about or linking to TaleShelf.',
+    'The Taleshelf logo, app icon, colours and typeface – for press, partners and anyone writing about or linking to Taleshelf.',
   'brandKit.downloadAll': 'Download everything (ZIP)',
   'brandKit.downloadMeta': 'SVG and PNG · {count} files',
   'brandKit.toc': 'Contents',
@@ -117,7 +117,7 @@ const en: Record<Keys, string> = {
   'brandKit.color.nightUse': 'Dark backgrounds',
   'brandKit.type.title': 'Typeface',
   'brandKit.type.text':
-    'TaleShelf uses Figtree, a free typeface under the SIL Open Font License. The wordmark is Figtree at weight 760 with slightly tighter tracking (−0.03 em).',
+    'Taleshelf uses Figtree, a free typeface under the SIL Open Font License. The wordmark is Figtree at weight 760 with slightly tighter tracking (−0.03 em).',
   'brandKit.type.weights': 'Regular 400 · Medium 550 · Bold 760',
   'brandKit.type.link': 'Figtree on Google Fonts',
   'brandKit.usage.title': 'Usage',
@@ -125,19 +125,19 @@ const en: Record<Keys, string> = {
     'Clear space::Keep at least the width of the tall book free around the logo.\nMinimum size::Mark from 16 px high, logo from 96 px wide.\nBackground::Calm surfaces with enough contrast; on photos use the white or black one-colour version.',
   'brandKit.dont.title': 'Please don’t',
   'brandKit.dont.points':
-    'Change the colours or add gradients\nStretch, rotate or rearrange the logo\nAdd outlines, shadows or other effects\nStraighten or remove the leaning book\nUse TaleShelf as the name of your own product',
+    'Change the colours or add gradients\nStretch, rotate or rearrange the logo\nAdd outlines, shadows or other effects\nStraighten or remove the leaning book\nUse Taleshelf as the name of your own product',
   'brandKit.name.title': 'Name',
   'brandKit.name.text':
-    'TaleShelf is one word with a capital T and a capital S – also at the start of a sentence and in headlines.',
+    'Taleshelf is one word with a capital T and a lowercase s – also at the start of a sentence and in headlines.',
   'brandKit.name.right': 'Correct',
   'brandKit.name.wrong': 'Not like this',
-  'brandKit.about.title': 'About TaleShelf',
+  'brandKit.about.title': 'About Taleshelf',
   'brandKit.about.short': 'Short',
   'brandKit.about.shortText':
-    'TaleShelf is a community platform to discover, collect and rate films, series and books and to track your progress – without ads, with real data from TMDB and book catalogues such as Open Library.',
+    'Taleshelf is a community platform to discover, collect and rate films, series and books and to track your progress – without ads, with real data from TMDB and book catalogues such as Open Library.',
   'brandKit.about.long': 'Long',
   'brandKit.about.longText':
-    'TaleShelf brings films, series and books together: discover titles, add them to your library, rate them, follow them episode by episode or page by page and share them with friends. Profiles start private; everyone decides for themselves what becomes public. Metadata comes from TMDB and from book sources such as Hardcover and Open Library.',
+    'Taleshelf brings films, series and books together: discover titles, add them to your library, rate them, follow them episode by episode or page by page and share them with friends. Profiles start private; everyone decides for themselves what becomes public. Metadata comes from TMDB and from book sources such as Hardcover and Open Library.',
   'brandKit.contact': 'Questions about usage?',
   'brandKit.contactLink': 'Write to us via support',
 };
@@ -146,7 +146,7 @@ const fr: Record<Keys, string> = {
   'meta.brandKit': 'Kit média',
   'brandKit.title': 'Kit média',
   'brandKit.lead':
-    'Le logo, l’icône d’application, les couleurs et la police de TaleShelf – pour la presse, les partenaires et toutes celles et ceux qui écrivent sur TaleShelf ou y renvoient.',
+    'Le logo, l’icône d’application, les couleurs et la police de Taleshelf – pour la presse, les partenaires et toutes celles et ceux qui écrivent sur Taleshelf ou y renvoient.',
   'brandKit.downloadAll': 'Tout télécharger (ZIP)',
   'brandKit.downloadMeta': 'SVG et PNG · {count} fichiers',
   'brandKit.toc': 'Sommaire',
@@ -187,7 +187,7 @@ const fr: Record<Keys, string> = {
   'brandKit.color.nightUse': 'Fonds sombres',
   'brandKit.type.title': 'Police',
   'brandKit.type.text':
-    'TaleShelf utilise Figtree, une police libre sous SIL Open Font License. Le nom est composé en Figtree, graisse 760, avec une approche légèrement resserrée (−0,03 em).',
+    'Taleshelf utilise Figtree, une police libre sous SIL Open Font License. Le nom est composé en Figtree, graisse 760, avec une approche légèrement resserrée (−0,03 em).',
   'brandKit.type.weights': 'Regular 400 · Medium 550 · Bold 760',
   'brandKit.type.link': 'Figtree sur Google Fonts',
   'brandKit.usage.title': 'Utilisation',
@@ -195,19 +195,19 @@ const fr: Record<Keys, string> = {
     'Zone de protection::Laisse autour du logo au moins la largeur du grand livre.\nTaille minimale::Symbole à partir de 16 px de haut, logo à partir de 96 px de large.\nFond::Des surfaces calmes et assez contrastées ; sur une photo, la version monochrome blanche ou noire.',
   'brandKit.dont.title': 'À éviter',
   'brandKit.dont.points':
-    'Changer les couleurs ou ajouter des dégradés\nDéformer, faire pivoter ou réorganiser le logo\nAjouter des contours, des ombres ou d’autres effets\nRedresser ou supprimer le livre penché\nUtiliser TaleShelf comme nom de ton propre produit',
+    'Changer les couleurs ou ajouter des dégradés\nDéformer, faire pivoter ou réorganiser le logo\nAjouter des contours, des ombres ou d’autres effets\nRedresser ou supprimer le livre penché\nUtiliser Taleshelf comme nom de ton propre produit',
   'brandKit.name.title': 'Nom',
   'brandKit.name.text':
-    'TaleShelf s’écrit en un seul mot, avec un T et un S majuscules – aussi en début de phrase et dans les titres.',
+    'Taleshelf s’écrit en un seul mot, avec un T majuscule et un s minuscule – aussi en début de phrase et dans les titres.',
   'brandKit.name.right': 'Correct',
   'brandKit.name.wrong': 'À éviter',
-  'brandKit.about.title': 'À propos de TaleShelf',
+  'brandKit.about.title': 'À propos de Taleshelf',
   'brandKit.about.short': 'Court',
   'brandKit.about.shortText':
-    'TaleShelf est une plateforme communautaire pour découvrir, collectionner et noter films, séries et livres et suivre sa progression – sans publicité, avec de vraies données de TMDB et de catalogues de livres comme Open Library.',
+    'Taleshelf est une plateforme communautaire pour découvrir, collectionner et noter films, séries et livres et suivre sa progression – sans publicité, avec de vraies données de TMDB et de catalogues de livres comme Open Library.',
   'brandKit.about.long': 'Détaillé',
   'brandKit.about.longText':
-    'TaleShelf réunit films, séries et livres : découvrir des titres, les ajouter à sa bibliothèque, les noter, les suivre épisode par épisode ou page par page et les partager avec ses ami·e·s. Les profils sont privés au départ ; chacun·e décide de ce qui devient public. Les métadonnées viennent de TMDB et de sources de livres comme Hardcover et Open Library.',
+    'Taleshelf réunit films, séries et livres : découvrir des titres, les ajouter à sa bibliothèque, les noter, les suivre épisode par épisode ou page par page et les partager avec ses ami·e·s. Les profils sont privés au départ ; chacun·e décide de ce qui devient public. Les métadonnées viennent de TMDB et de sources de livres comme Hardcover et Open Library.',
   'brandKit.contact': 'Une question sur l’utilisation ?',
   'brandKit.contactLink': 'Écris-nous via le support',
 };
@@ -216,7 +216,7 @@ const es: Record<Keys, string> = {
   'meta.brandKit': 'Kit de prensa',
   'brandKit.title': 'Kit de prensa',
   'brandKit.lead':
-    'Logotipo, icono de la app, colores y tipografía de TaleShelf: para prensa, socios y cualquiera que escriba sobre TaleShelf o enlace a él.',
+    'Logotipo, icono de la app, colores y tipografía de Taleshelf: para prensa, socios y cualquiera que escriba sobre Taleshelf o enlace a él.',
   'brandKit.downloadAll': 'Descargar todo (ZIP)',
   'brandKit.downloadMeta': 'SVG y PNG · {count} archivos',
   'brandKit.toc': 'Contenido',
@@ -257,7 +257,7 @@ const es: Record<Keys, string> = {
   'brandKit.color.nightUse': 'Fondos oscuros',
   'brandKit.type.title': 'Tipografía',
   'brandKit.type.text':
-    'TaleShelf usa Figtree, una tipografía libre bajo la SIL Open Font License. El nombre está compuesto en Figtree con grosor 760 y un espaciado algo más estrecho (−0,03 em).',
+    'Taleshelf usa Figtree, una tipografía libre bajo la SIL Open Font License. El nombre está compuesto en Figtree con grosor 760 y un espaciado algo más estrecho (−0,03 em).',
   'brandKit.type.weights': 'Regular 400 · Medium 550 · Bold 760',
   'brandKit.type.link': 'Figtree en Google Fonts',
   'brandKit.usage.title': 'Uso',
@@ -265,19 +265,19 @@ const es: Record<Keys, string> = {
     'Espacio de protección::Deja libre alrededor del logotipo al menos el ancho del libro alto.\nTamaño mínimo::Símbolo desde 16 px de alto, logotipo desde 96 px de ancho.\nFondo::Superficies tranquilas con contraste suficiente; sobre fotos, la versión monocroma blanca o negra.',
   'brandKit.dont.title': 'Por favor, no',
   'brandKit.dont.points':
-    'Cambiar los colores ni añadir degradados\nDeformar, girar ni reordenar el logotipo\nAñadir contornos, sombras u otros efectos\nEnderezar o quitar el libro inclinado\nUsar TaleShelf como nombre de tu propio producto',
+    'Cambiar los colores ni añadir degradados\nDeformar, girar ni reordenar el logotipo\nAñadir contornos, sombras u otros efectos\nEnderezar o quitar el libro inclinado\nUsar Taleshelf como nombre de tu propio producto',
   'brandKit.name.title': 'Nombre',
   'brandKit.name.text':
-    'TaleShelf se escribe en una sola palabra, con T y S mayúsculas, también al principio de una frase y en titulares.',
+    'Taleshelf se escribe en una sola palabra, con T mayúscula y s minúscula, también al principio de una frase y en titulares.',
   'brandKit.name.right': 'Correcto',
   'brandKit.name.wrong': 'Así no',
-  'brandKit.about.title': 'Acerca de TaleShelf',
+  'brandKit.about.title': 'Acerca de Taleshelf',
   'brandKit.about.short': 'Breve',
   'brandKit.about.shortText':
-    'TaleShelf es una plataforma comunitaria para descubrir, coleccionar y valorar películas, series y libros y seguir tu progreso, sin publicidad y con datos reales de TMDB y de catálogos de libros como Open Library.',
+    'Taleshelf es una plataforma comunitaria para descubrir, coleccionar y valorar películas, series y libros y seguir tu progreso, sin publicidad y con datos reales de TMDB y de catálogos de libros como Open Library.',
   'brandKit.about.long': 'Extenso',
   'brandKit.about.longText':
-    'TaleShelf reúne películas, series y libros: descubre títulos, añádelos a tu biblioteca, valóralos, síguelos episodio a episodio o página a página y compártelos con tus amistades. Los perfiles empiezan siendo privados; cada persona decide qué se hace público. Los metadatos proceden de TMDB y de fuentes de libros como Hardcover y Open Library.',
+    'Taleshelf reúne películas, series y libros: descubre títulos, añádelos a tu biblioteca, valóralos, síguelos episodio a episodio o página a página y compártelos con tus amistades. Los perfiles empiezan siendo privados; cada persona decide qué se hace público. Los metadatos proceden de TMDB y de fuentes de libros como Hardcover y Open Library.',
   'brandKit.contact': '¿Preguntas sobre el uso?',
   'brandKit.contactLink': 'Escríbenos a través del soporte',
 };
@@ -286,7 +286,7 @@ const it: Record<Keys, string> = {
   'meta.brandKit': 'Kit stampa',
   'brandKit.title': 'Kit stampa',
   'brandKit.lead':
-    'Logo, icona dell’app, colori e carattere di TaleShelf: per la stampa, i partner e chiunque scriva di TaleShelf o vi rimandi.',
+    'Logo, icona dell’app, colori e carattere di Taleshelf: per la stampa, i partner e chiunque scriva di Taleshelf o vi rimandi.',
   'brandKit.downloadAll': 'Scarica tutto (ZIP)',
   'brandKit.downloadMeta': 'SVG e PNG · {count} file',
   'brandKit.toc': 'Contenuti',
@@ -327,7 +327,7 @@ const it: Record<Keys, string> = {
   'brandKit.color.nightUse': 'Sfondi scuri',
   'brandKit.type.title': 'Carattere',
   'brandKit.type.text':
-    'TaleShelf usa Figtree, un carattere libero con SIL Open Font License. Il nome è composto in Figtree con peso 760 e spaziatura leggermente più stretta (−0,03 em).',
+    'Taleshelf usa Figtree, un carattere libero con SIL Open Font License. Il nome è composto in Figtree con peso 760 e spaziatura leggermente più stretta (−0,03 em).',
   'brandKit.type.weights': 'Regular 400 · Medium 550 · Bold 760',
   'brandKit.type.link': 'Figtree su Google Fonts',
   'brandKit.usage.title': 'Utilizzo',
@@ -335,19 +335,19 @@ const it: Record<Keys, string> = {
     'Area di rispetto::Lascia libera intorno al logo almeno la larghezza del libro alto.\nDimensione minima::Simbolo da 16 px di altezza, logo da 96 px di larghezza.\nSfondo::Superfici tranquille con contrasto sufficiente; sulle foto la versione monocroma bianca o nera.',
   'brandKit.dont.title': 'Per favore, no',
   'brandKit.dont.points':
-    'Cambiare i colori o aggiungere sfumature\nDeformare, ruotare o riorganizzare il logo\nAggiungere contorni, ombre o altri effetti\nRaddrizzare o togliere il libro inclinato\nUsare TaleShelf come nome di un tuo prodotto',
+    'Cambiare i colori o aggiungere sfumature\nDeformare, ruotare o riorganizzare il logo\nAggiungere contorni, ombre o altri effetti\nRaddrizzare o togliere il libro inclinato\nUsare Taleshelf come nome di un tuo prodotto',
   'brandKit.name.title': 'Nome',
   'brandKit.name.text':
-    'TaleShelf si scrive in una sola parola, con la T e la S maiuscole, anche a inizio frase e nei titoli.',
+    'Taleshelf si scrive in una sola parola, con la T maiuscola e la s minuscola, anche a inizio frase e nei titoli.',
   'brandKit.name.right': 'Corretto',
   'brandKit.name.wrong': 'Non così',
-  'brandKit.about.title': 'Informazioni su TaleShelf',
+  'brandKit.about.title': 'Informazioni su Taleshelf',
   'brandKit.about.short': 'Breve',
   'brandKit.about.shortText':
-    'TaleShelf è una piattaforma della community per scoprire, collezionare e valutare film, serie e libri e seguire i propri progressi, senza pubblicità e con dati reali di TMDB e di cataloghi di libri come Open Library.',
+    'Taleshelf è una piattaforma della community per scoprire, collezionare e valutare film, serie e libri e seguire i propri progressi, senza pubblicità e con dati reali di TMDB e di cataloghi di libri come Open Library.',
   'brandKit.about.long': 'Esteso',
   'brandKit.about.longText':
-    'TaleShelf riunisce film, serie e libri: scopri titoli, aggiungili alla tua libreria, valutali, seguili episodio per episodio o pagina per pagina e condividili con gli amici. I profili partono privati; ognuno decide cosa rendere pubblico. I metadati provengono da TMDB e da fonti di libri come Hardcover e Open Library.',
+    'Taleshelf riunisce film, serie e libri: scopri titoli, aggiungili alla tua libreria, valutali, seguili episodio per episodio o pagina per pagina e condividili con gli amici. I profili partono privati; ognuno decide cosa rendere pubblico. I metadati provengono da TMDB e da fonti di libri come Hardcover e Open Library.',
   'brandKit.contact': 'Domande sull’utilizzo?',
   'brandKit.contactLink': 'Scrivici tramite il supporto',
 };

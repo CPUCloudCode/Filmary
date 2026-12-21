@@ -96,9 +96,9 @@ test('anonymous boundaries and responsive discovery shell', async ({ page, reque
     fullPage: true,
     animations: 'disabled',
   });
-  await page.getByRole('button', { name: 'TaleShelf durchsuchen' }).click();
+  await page.getByRole('button', { name: 'Taleshelf durchsuchen' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'TaleShelf durchsuchen' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Taleshelf durchsuchen' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -667,11 +667,11 @@ for (const { optionalFirstName, verification } of [
       await verificationPage.locator('[type="submit"]').click();
       if (verification === 'new-browser') {
         // Keycloak intentionally ends a verification completed in a different browser.
-        // Return to TaleShelf and start a fresh login with the credentials just chosen.
+        // Return to Taleshelf and start a fresh login with the credentials just chosen.
         await expect(verificationPage.locator('main')).toContainText(/aktualisiert|updated/i);
         await verificationPage
           .getByRole('main')
-          .getByRole('link', { name: 'Zurück zu TaleShelf', exact: true })
+          .getByRole('link', { name: 'Zurück zu Taleshelf', exact: true })
           .click();
         await verificationPage.goto(appOrigin + '/api/auth/login?returnTo=/settings');
         await verificationPage.locator('#username').fill(registrationUsername);

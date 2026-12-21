@@ -14,7 +14,7 @@ const appSystems: Record<AppPlatform, string> = {
 export function deviceLabel(userAgent: string | undefined | null): string {
   const ua = (userAgent ?? '').slice(0, 1024);
   const app = parseAppShell(ua);
-  if (app) return 'TaleShelf App · ' + appSystems[app.platform];
+  if (app) return 'Taleshelf App · ' + appSystems[app.platform];
   const browser = /Edg(e|A|iOS)?\//.test(ua)
     ? 'Edge'
     : /OPR\/|Opera/.test(ua)

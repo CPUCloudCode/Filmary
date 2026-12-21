@@ -224,7 +224,7 @@ export class CircleLinksController {
     },
   })
   vote(@Req() req: Request, @Param('token') token: string, @Body() body: unknown) {
-    // No session to protect, but votes only come from TaleShelf's own page.
+    // No session to protect, but votes only come from Taleshelf's own page.
     if (req.get('origin') !== this.env.APP_ORIGIN)
       throw new ForbiddenException('Ungültige Herkunft.');
     return this.links.vote(token, body, req.ip ?? 'unknown', requestLanguage(req));

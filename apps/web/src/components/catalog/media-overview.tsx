@@ -28,7 +28,7 @@ function useCommunity(mediaId: string) {
   });
 }
 
-/** Counts one anonymous visit for TaleShelf's popularity (deduplicated per visitor and day). */
+/** Counts one anonymous visit for Taleshelf's popularity (deduplicated per visitor and day). */
 export function useViewBeacon(mediaId: string) {
   useEffect(() => {
     const url = '/api/catalog/' + mediaId + '/view';
@@ -73,7 +73,7 @@ function ScoreFact({
     </div>
   );
 }
-/** TMDB and TaleShelf scores, popularity and favourites, in the fact list (AniList order). */
+/** TMDB and Taleshelf scores, popularity and favourites, in the fact list (AniList order). */
 export function ScoreFacts({ media }: { media: MediaDetail }) {
   const { t, tp, f } = useI18n();
   const community = useCommunity(media.id).data;

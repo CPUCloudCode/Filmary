@@ -88,7 +88,7 @@ const statusTo: Record<Status, number> = {
   DROPPED: 5,
 };
 const privacyTo = { PUBLIC: 1, FOLLOWERS: 2, PRIVATE: 3 } as const;
-/** Hardcover rates 0.5–5 stars; TaleShelf 1–100 (one star = 20 points, rounded to half stars). */
+/** Hardcover rates 0.5–5 stars; Taleshelf 1–100 (one star = 20 points, rounded to half stars). */
 export const ratingFrom = (value: number | null | undefined) =>
   value && value > 0 ? Math.max(1, Math.min(100, Math.round(value * 20))) : null;
 export const ratingTo = (value: number | null) =>
@@ -208,7 +208,7 @@ const settingsOf = (row: Connection): HardcoverSettings => ({
 
 /**
  * Connected Hardcover accounts: OAuth (confidential client with PKCE, issuer check), encrypted
- * tokens, and field snapshots for library and review changes. Private notes never leave TaleShelf.
+ * tokens, and field snapshots for library and review changes. Private notes never leave Taleshelf.
  */
 @Injectable()
 export class HardcoverService implements OnModuleInit, OnModuleDestroy {
@@ -428,7 +428,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     });
     return this.info(userId);
   }
-  /** Revokes the tokens at Hardcover; synced TaleShelf data stays, only the links are removed. */
+  /** Revokes the tokens at Hardcover; synced Taleshelf data stays, only the links are removed. */
   async disconnect(userId: string) {
     await this.changeConnection(userId, async () => {
       const row = await this.db.hardcoverConnection.findUnique({ where: { userId } });
@@ -899,7 +899,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         },
         unchanged,
       );
-      if (!updated) throw new Error('TaleShelf changed during Hardcover sync');
+      if (!updated) throw new Error('Taleshelf changed during Hardcover sync');
       if (readAction === 'PUSH') await this.pushReading(client, item.id, entry, unchanged);
       const confirmed = await this.readUserBook(row, client, item.id);
       if (
@@ -1413,7 +1413,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
           ownerId: row.userId,
           name: list.name.trim().slice(0, 120) || 'Hardcover',
           description: (list.description ?? '').slice(0, 2000),
-          // Imported lists start private, like everything new in TaleShelf.
+          // Imported lists start private, like everything new in Taleshelf.
           visibility: 'PRIVATE',
           ranked: !!list.ranked,
           hardcoverListId: list.id,
@@ -1516,7 +1516,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
       summary.lists++;
     }
   }
-  /** Goals: books and pages (Hardcover's hour goals have no TaleShelf counterpart). */
+  /** Goals: books and pages (Hardcover's hour goals have no Taleshelf counterpart). */
   private async syncGoals(
     row: Connection,
     client: HardcoverUserClient,

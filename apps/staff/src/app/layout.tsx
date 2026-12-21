@@ -8,7 +8,7 @@ import '@taleshelf/portal/base.css';
 import '@taleshelf/portal/styles.css';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: { default: 'TaleShelf Staff', template: '%s · TaleShelf Staff' },
+  title: { default: 'Taleshelf Staff', template: '%s · Taleshelf Staff' },
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = {

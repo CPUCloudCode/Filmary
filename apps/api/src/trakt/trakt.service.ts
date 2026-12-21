@@ -316,7 +316,7 @@ export class TraktService {
     });
     return transfer;
   }
-  /** Revokes the token; sync state goes with the connection, TaleShelf data stays. */
+  /** Revokes the token; sync state goes with the connection, Taleshelf data stays. */
   async disconnect(userId: string) {
     const lease = await acquireLease(this.redis, 'trakt:sync:' + userId);
     if (!lease) throw new ConflictException('Bitte warte, bis der Trakt-Abgleich beendet ist.');

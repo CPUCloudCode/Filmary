@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "app",
-  "description": "What the live TaleShelf origin and the bundled start/offline pages may ask of the shell: events, opening links in the browser, the splash hand-off and shell updates. Nothing else (no file system, no shell).",
+  "description": "What the live Taleshelf origin and the bundled start/offline pages may ask of the shell: events, opening links in the browser, the splash hand-off and shell updates. Nothing else (no file system, no shell).",
   "windows": ["main"],
   "remote": { "urls": ["https://taleshelf.app/*"] },
   "permissions": [

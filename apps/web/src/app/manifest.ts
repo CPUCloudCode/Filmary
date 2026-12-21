@@ -2,14 +2,14 @@ import type { MetadataRoute } from 'next';
 import { createTranslator } from '../i18n/core';
 import { getLocale } from '../i18n/server';
 
-/** Web app manifest: makes TaleShelf installable (desktop and mobile) and feeds store wrappers. */
+/** Web app manifest: makes Taleshelf installable (desktop and mobile) and feeds store wrappers. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const locale = await getLocale();
   const { t } = createTranslator(locale);
   return {
     id: '/',
-    name: 'TaleShelf',
-    short_name: 'TaleShelf',
+    name: 'Taleshelf',
+    short_name: 'Taleshelf',
     description: t('meta.description'),
     lang: locale,
     start_url: '/?source=pwa',
