@@ -106,6 +106,16 @@ describe('production configuration', () => {
     expect(() => parseEnvironment({ ...config, SMTP_FROM: '@'.repeat(50_000) })).toThrow();
     expect(() => parseWorkerEnvironment({ ...config, SMTP_PASSWORD: '' })).toThrow();
     expect(() => parseEnvironment({ ...config, SMTP_REPLY_TO: 'support' })).toThrow();
+    expect(() =>
+      parseEnvironment({ ...config, SOCIAL_DISCORD_URL: 'http://discord.gg/taleshelf' }),
+    ).toThrow();
+    expect(
+      parseEnvironment({
+        ...config,
+        SOCIAL_DISCORD_URL: '',
+        SOCIAL_GITHUB_URL: 'https://github.com/x/y',
+      }),
+    ).toMatchObject({ SOCIAL_DISCORD_URL: undefined, SOCIAL_GITHUB_URL: 'https://github.com/x/y' });
     expect(
       parseWorkerEnvironment({ ...config, SMTP_REPLY_TO: ' support@taleshelf.app ' }),
     ).toMatchObject({ SMTP_REPLY_TO: 'support@taleshelf.app' });

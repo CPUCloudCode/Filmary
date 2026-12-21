@@ -43,6 +43,7 @@ import {
 import { APP_VERSION, isLocale, locales, type Discovery } from '@taleshelf/contracts';
 import { useSession } from './providers';
 import { Logo } from './brand';
+import { SocialLinks } from './social-links';
 import { SearchPalette } from '../catalog/search/search-palette';
 import { FloatingTips } from '../shared/feedback/floating-tip';
 import { NavigationProgress } from './navigation-progress';
@@ -360,6 +361,7 @@ function Footer() {
             <Logo />
             <p className="footer-tagline">{t('footer.tagline')}</p>
             <p>{t('footer.description')}</p>
+            <SocialLinks />
             <label className="footer-language">
               <Globe size={15} aria-hidden="true" />
               <span className="sr-only">{t('nav.language')}</span>

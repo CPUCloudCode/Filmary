@@ -28,6 +28,7 @@ import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
 import { brandKitMessages } from './brand-kit';
+import { socialLinkMessages } from './social-links';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
@@ -141,6 +142,7 @@ export const en: Messages = {
   ...profileStatsMessages.en,
   ...copyrightMessages.en,
   ...brandKitMessages.en,
+  ...socialLinkMessages.en,
   ...modlogMessages.en,
   ...communityBanMessages.en,
   ...circleMessages.en,

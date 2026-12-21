@@ -34,6 +34,14 @@ x-app-env: &app-env
   LEGAL_NAME: ${LEGAL_NAME:-}
   LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
   LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+  # Public profiles shown as icons in the footer; empty = hidden.
+  SOCIAL_DISCORD_URL: ${SOCIAL_DISCORD_URL:-}
+  SOCIAL_GITHUB_URL: ${SOCIAL_GITHUB_URL-https://github.com/CPUCloudCode/TaleShelf}
+  SOCIAL_REDDIT_URL: ${SOCIAL_REDDIT_URL:-}
+  SOCIAL_BLUESKY_URL: ${SOCIAL_BLUESKY_URL:-}
+  SOCIAL_MASTODON_URL: ${SOCIAL_MASTODON_URL:-}
+  SOCIAL_INSTAGRAM_URL: ${SOCIAL_INSTAGRAM_URL:-}
+  SOCIAL_YOUTUBE_URL: ${SOCIAL_YOUTUBE_URL:-}
   # Native apps (docs/APPS.md): GitHub releases `apps-v*` and store listings; empty = hidden.
   APP_RELEASES_REPO: ${APP_RELEASES_REPO-CPUCloudCode/Taleshelf}
   APP_STORE_URL: ${APP_STORE_URL:-}

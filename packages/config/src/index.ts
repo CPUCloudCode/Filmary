@@ -3,6 +3,11 @@ export { checkRedisWritable, MAIL_RETENTION_SECONDS, mailRetention } from './hea
 export const SUPPORT_REDIS_PREFIX = 'filmary-support:';
 
 const secret = z.string().min(32);
+/** Optional public profile link: empty means not shown, otherwise an HTTPS address. */
+const socialUrl = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.url({ protocol: /^https$/ }).optional(),
+);
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -127,6 +132,14 @@ const schema = z.object({
   PLAY_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   MS_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   FLATHUB_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
+  /** Public profiles shown as icons in the footer; empty values hide the network. */
+  SOCIAL_DISCORD_URL: socialUrl,
+  SOCIAL_GITHUB_URL: socialUrl,
+  SOCIAL_REDDIT_URL: socialUrl,
+  SOCIAL_BLUESKY_URL: socialUrl,
+  SOCIAL_MASTODON_URL: socialUrl,
+  SOCIAL_INSTAGRAM_URL: socialUrl,
+  SOCIAL_YOUTUBE_URL: socialUrl,
   /** Older desktop shells are asked to update (bridge contract changes); empty = no minimum. */
   APP_MIN_SHELL_VERSION: z
     .string()

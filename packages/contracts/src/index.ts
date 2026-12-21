@@ -2174,6 +2174,20 @@ export interface LegalInfo {
   email: string | null;
 }
 
+/** Social networks the footer can link to; only those with a configured address appear. */
+export const socialNetworks = [
+  'discord',
+  'github',
+  'reddit',
+  'bluesky',
+  'mastodon',
+  'instagram',
+  'youtube',
+] as const;
+export type SocialNetwork = (typeof socialNetworks)[number];
+/** Public profiles of this Taleshelf instance (`SOCIAL_<NETWORK>_URL`), HTTPS only. */
+export type SocialLinks = Partial<Record<SocialNetwork, string>>;
+
 /** Title rankings from public libraries: most watched, best rated, most favourited, most listed. */
 export const titleRankingCategories = ['watched', 'score', 'favorites', 'members'] as const;
 export type TitleRankingCategory = (typeof titleRankingCategories)[number];
