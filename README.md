@@ -7,8 +7,8 @@
 <p align="center">
   <a href="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml"><img alt="TaleShelf checks" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/CPUCloudCode/TaleShelf/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-6e5bf0?labelColor=1e2026"></a>
-  <img alt="Source-available" src="https://img.shields.io/badge/source-available-a497ff?labelColor=1e2026">
+  <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-5a46e0?labelColor=1e2026"></a>
+  <img alt="Source-available" src="https://img.shields.io/badge/source-available-9d90ff?labelColor=1e2026">
 </p>
 
 <p align="center">
@@ -33,6 +33,7 @@
   <a href="#funktionen">Funktionen</a> ·
   <a href="#architektur">Architektur</a> ·
   <a href="#lokal-starten">Lokal starten</a> ·
+  <a href="#marke-und-medienpaket">Marke</a> ·
   <a href="#entwicklung-und-qualität">Entwicklung</a> ·
   <a href="#dokumentation">Dokumentation</a> ·
   <a href="#lizenz">Lizenz</a>
@@ -41,6 +42,8 @@
 ---
 
 TaleShelf ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das TaleShelf-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
+
+> **Früher Filmary.** Seit Dezember 2026 heißt die App TaleShelf, weil sie neben Filmen und Serien auch Bücher abdeckt. Das Repository hieß vorher `CPUCloudCode/Filmary`; alte Links leiten weiter. Bestehende Installationen ziehen mit der Anleitung unter [Umzug vom früheren Namen](docs/OPERATIONS.md#umzug-einer-installation-vom-früheren-namen-filmary) um, ohne Daten oder Sitzungen zu verlieren.
 
 ## Funktionen
 
@@ -141,7 +144,7 @@ packages/
   database/       Prisma-Schema, Migrationen und Client (nur serverseitig)
   metadata/       TMDB- und Buchquellen-Adapter, gemeinsamer Rate-Limiter
   config/         Validierung der Umgebung und Health-Checks
-  ui/             Zugängliche Design-Primitiven
+  ui/             Zugängliche Design-Primitiven und die Markenquelle (brand.ts)
   portal/         Gemeinsame Bausteine für Support und Staff
   utils/          Reine Domänenfunktionen
 infrastructure/   Dockerfile, Caddy, Datenbank-Init und Deployment
@@ -188,7 +191,26 @@ node --env-file=.env scripts/configure-identity.mjs
 - **Bestehender Realm:** Den Support-Client einmalig mit `node --env-file=.env scripts/configure-support-identity.mjs` ergänzen. Neue Realms importieren ihn automatisch.
 - **Öffentlicher Betrieb:** Vorher die Betreiberangaben `LEGAL_NAME`, `LEGAL_ADDRESS` und `LEGAL_EMAIL` setzen. Fehlen sie, zeigen `/privacy` und `/copyright` das offen an.
 
+**Installation aus der Filmary-Zeit:** Compose heißt jetzt `taleshelf` und würde mit leeren Volumes starten. Bis zum Umzug der Volumes mit `sh scripts/rename-volumes-to-taleshelf.sh` den alten Projektnamen angeben: `docker compose -p filmary up -d --build --wait`. Danach einmal `configure-identity.mjs` ausführen, es setzt Login-Theme und Anzeigenamen im bestehenden Realm.
+
 `docker compose stop` hält die Dienste ohne Datenverlust an. Nach Codeänderungen nur die betroffenen Dienste neu bauen, etwa `docker compose up -d --build web` oder `docker compose up -d --build api worker`.
+
+## Marke und Medienpaket
+
+Das Zeichen zeigt zwei Bücher im Regal und ein drittes, das sich anlehnt – die Geschichte, an der du gerade dran bist. Der Name schreibt sich **TaleShelf**, in einem Wort mit großem T und großem S.
+
+Alle Logo-Varianten, App-Icons, Farben und Verwendungsregeln stehen im Medienpaket der App unter `/brand` (lokal http://localhost:4180/brand), samt ZIP zum Herunterladen. Die Dateien liegen auch unter [`apps/web/public/brand/taleshelf`](apps/web/public/brand/taleshelf).
+
+| Farbe          | Wert      | Einsatz                                       |
+| -------------- | --------- | --------------------------------------------- |
+| Violett        | `#5a46e0` | Akzent, lehnendes Buch, App-Icon              |
+| Violett dunkel | `#9d90ff` | Akzent auf dunklen Flächen                    |
+| Helles Violett | `#cfc8ff` | Lehnendes Buch auf dem violetten App-Icon     |
+| Tinte          | `#15161b` | Bücher, Regal und Schrift auf hellen Flächen  |
+| Papier         | `#ecedf2` | Bücher, Regal und Schrift auf dunklen Flächen |
+| Nacht          | `#0e0f12` | Dunkle Hintergründe                           |
+
+Einzige Quelle für Zeichen, Schriftzug und Farben ist [`packages/ui/src/brand.ts`](packages/ui/src/brand.ts). Nach einer Änderung erzeugt `node scripts/brand-assets.mjs` Favicons, PWA-Icons, die Login-Logos und das Medienpaket neu. Die nativen Icons folgen mit `pnpm --dir apps/mobile native:assets` und `pnpm --dir apps/desktop native:icons`.
 
 ## Entwicklung und Qualität
 
@@ -261,4 +283,4 @@ Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherh
 
 TaleShelfs Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, TaleShelf Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
 
-Die Lizenz gewährt keine Rechte an TaleShelf- oder Drittanbietermarken. Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).
+Die Lizenz gewährt keine Rechte an TaleShelf- oder Drittanbietermarken; wie Name und Logo verwendet werden dürfen, steht im [Medienpaket](#marke-und-medienpaket). Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).
