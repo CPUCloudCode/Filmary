@@ -128,12 +128,13 @@ export function decodeEntities(value: string): string {
  */
 export function plainText(value: string | null | undefined, max = 20000): string {
   if (!value) return '';
-  return decodeEntities(
-    value
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/p>\s*/gi, '\n\n')
-      .replace(/<[^>]+>/g, ''),
-  )
+  let text = value.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*/gi, '\n\n');
+  // Repeated until stable, so no removal can leave a new tag behind.
+  for (let previous = ''; previous !== text; ) {
+    previous = text;
+    text = text.replace(/<[^>]+>/g, '');
+  }
+  return decodeEntities(text)
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
