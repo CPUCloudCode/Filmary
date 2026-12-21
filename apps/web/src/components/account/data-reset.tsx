@@ -2,9 +2,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import type { DataSummary } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog } from '@taleshelf/ui';
+import type { DataSummary } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';

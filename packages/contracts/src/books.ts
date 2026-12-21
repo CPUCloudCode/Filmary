@@ -1002,7 +1002,7 @@ export interface BookProviderInfo {
   missing: string | null;
   url: string;
   licence: string;
-  /** persist = stored in the Filmary catalog; expiring = cached for a limited time only. */
+  /** persist = stored in the TaleShelf catalog; expiring = cached for a limited time only. */
   storage: 'persist' | 'expiring' | 'transient';
   uses: string[];
 }
@@ -1031,7 +1031,7 @@ export interface BookSeriesSummary {
 export interface BookSeriesDetail extends BookSeriesSummary {
   url: string | null;
   description: string;
-  /** Author page in Filmary, when the author is known here. */
+  /** Author page in TaleShelf, when the author is known here. */
   author: BookAuthorRef | null;
   authorName: string | null;
   books: BookSeriesBook[];
@@ -1052,7 +1052,7 @@ export interface BookDetail extends BookCard {
   lastChangedAt: string | null;
   editions: BookEdition[];
   nextEditionPage: number | null;
-  /** Hardcover's default (physical) edition of the work, if Filmary stores it. */
+  /** Hardcover's default (physical) edition of the work, if TaleShelf stores it. */
   referenceEditionId: string | null;
   metadataUpdatedAt: string | null;
   provenance: {
@@ -1078,7 +1078,7 @@ export interface BookExternalStats {
   readers: number | null;
   url: string | null;
 }
-/** Filmary's own figures; like films, shown only from five people on (privacy). */
+/** TaleShelf's own figures; like films, shown only from five people on (privacy). */
 export interface BookCommunityStats {
   threshold: number;
   available: boolean;
@@ -1113,7 +1113,7 @@ export interface BookRelatedItem {
   coverUrl: string | null;
   seriesPosition: string | null;
 }
-/** Books from the Filmary catalog in the same series or by the same first author. */
+/** Books from the TaleShelf catalog in the same series or by the same first author. */
 export interface BookRelated {
   series: BookRelatedItem[];
   author: BookRelatedItem[];

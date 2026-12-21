@@ -28,8 +28,8 @@ import {
   type ForYouPage,
   type ForYouSteering,
   type RatingHistory,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';

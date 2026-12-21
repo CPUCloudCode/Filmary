@@ -1,4 +1,4 @@
-name: Filmary checks
+name: TaleShelf checks
 on:
   push:
     branches: [main]
@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: filmary-${{ github.ref }}
+  group: taleshelf-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   foundation:
@@ -47,9 +47,9 @@ jobs:
         run: docker compose --parallel 1 --profile tools build
       - name: Types, lint, unit tests and dependency security
         run: |
-          docker build --target checks -t filmary-checks:local -f infrastructure/docker/Dockerfile .
+          docker build --target checks -t taleshelf-checks:local -f infrastructure/docker/Dockerfile .
           docker run --rm --memory=5g --cpus=2 -e NODE_OPTIONS=--max-old-space-size=2048 \
-            filmary-checks:local sh -c 'pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low'
+            taleshelf-checks:local sh -c 'pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low'
       - name: Start and migrate isolated stack
         env:
           REQUIRE_PROVIDERS: ${{ inputs.provider_e2e && 'true' || 'false' }}
@@ -58,7 +58,7 @@ jobs:
           YEAR_REVIEW_ALWAYS_OPEN: 'true'
         run: |
           if [ "$REQUIRE_PROVIDERS" = "true" ] && [ -z "$TMDB_ACCESS_TOKEN" ]; then
-            echo '::error::Provider E2E requires the FILMARY_TMDB_ACCESS_TOKEN Actions secret.'
+            echo '::error::Provider E2E requires the TALESHELF_TMDB_ACCESS_TOKEN Actions secret.'
             exit 1
           fi
           docker compose up -d --wait --wait-timeout 240
@@ -78,7 +78,7 @@ jobs:
             docker compose exec -T postgres psql -X -q -v ON_ERROR_STOP=1 -U postgres -d filmary < "$file"
           done
       - name: Build browser test image
-        run: docker build --target test -t filmary-test:local -f infrastructure/docker/Dockerfile .
+        run: docker build --target test -t taleshelf-test:local -f infrastructure/docker/Dockerfile .
       - name: Real OIDC browser journey
         env:
           E2E_REQUIRE_METADATA: ${{ inputs.provider_e2e && 'true' || 'false' }}
@@ -91,7 +91,7 @@ jobs:
           docker run --rm --memory=1536m --cpus=2 --network host \
             -e E2E_REQUIRE_METADATA -e E2E_EXTERNAL_PROVIDERS \
             -v "$PWD/.env:/app/.env:ro" -v "$PWD/test-results:/app/test-results" \
-            filmary-test:local pnpm test:e2e "${args[@]}"
+            taleshelf-test:local pnpm test:e2e "${args[@]}"
       - name: Service diagnostics on failure
         if: failure()
         run: docker compose ps && docker compose logs --tail=100 api web worker identity

@@ -16,14 +16,14 @@ import {
   Trash2,
   Tv,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import type {
   SharedYearReview,
   SharedYearTitle,
   YearReview,
   YearShareStatus,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { tmdbImage } from '../../../lib/format';
 import { useI18n } from '../../../i18n';
 import { intlLocales } from '../../../i18n/core';
@@ -220,7 +220,7 @@ function ImageShare({ data }: { data: YearReview }) {
     const accent = styles.getPropertyValue('--accent').trim() || '#8b5cf6';
     const font = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
     const text: CardText = {
-      kicker: 'Filmary · ' + t('year.nav'),
+      kicker: 'TaleShelf · ' + t('year.nav'),
       year: String(data.year),
       hours: f.number(hours(data.totals.minutes), 1),
       hoursUnit: tp('year.hoursUnit', hours(data.totals.minutes)),
@@ -245,7 +245,7 @@ function ImageShare({ data }: { data: YearReview }) {
       monthLabels: data.months.map((month) =>
         monthName.format(new Date(Date.UTC(2024, month.month - 1, 1))),
       ),
-      footer: session.user ? '@' + session.user.username : 'Filmary',
+      footer: session.user ? '@' + session.user.username : 'TaleShelf',
       partial: data.partial ? t('share.cardPartial') : null,
     };
     let cancelled = false;
@@ -266,7 +266,7 @@ function ImageShare({ data }: { data: YearReview }) {
     };
   }, [data, t, tp, f, monthName, session.user]);
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
-  const name = 'filmary-' + data.year + '.png';
+  const name = 'taleshelf-' + data.year + '.png';
   const file = blob ? new File([blob], name, { type: 'image/png' }) : null;
   const canShareFile =
     !!file && typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] });
@@ -539,7 +539,7 @@ export function SharedYearPage({ token }: { token: string }) {
         >
           <p>{closed ? t('year.sharedClosed') : t('share.goneText')}</p>
           <Button asChild>
-            <Link href="/">{t('share.toFilmary')}</Link>
+            <Link href="/">{t('share.toTaleShelf')}</Link>
           </Button>
         </EmptyState>
       </div>

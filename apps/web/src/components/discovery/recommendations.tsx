@@ -4,15 +4,15 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ArrowRight, BookmarkPlus, Check, Gift, Lightbulb, Loader2, Users, X } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import type {
   LibraryEntry,
   MediaNetworkPage,
   RecommendationFriend,
   RecommendationItem,
   RecommendationPage,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { statusTone } from '../../lib/format';
 import { useActions } from '../../lib/hooks';
 import { useScore } from '../../lib/score';

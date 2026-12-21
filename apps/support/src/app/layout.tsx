@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
-import { localeCookie } from '@filmary/contracts';
-import { PortalProviders, SupportShell } from '@filmary/portal';
-import { portalBootScript } from '@filmary/portal/theme-boot';
-import { resolvePortalLocale } from '@filmary/portal/locale';
-import '@filmary/portal/base.css';
-import '@filmary/portal/styles.css';
+import { localeCookie } from '@taleshelf/contracts';
+import { PortalProviders, SupportShell } from '@taleshelf/portal';
+import { portalBootScript } from '@taleshelf/portal/theme-boot';
+import { resolvePortalLocale } from '@taleshelf/portal/locale';
+import '@taleshelf/portal/base.css';
+import '@taleshelf/portal/styles.css';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: { default: 'Filmary Support', template: '%s · Filmary Support' },
-  description: 'Hilfe, Supportanfragen, Ideen, Roadmap und Versionshinweise für Filmary.',
+  title: { default: 'TaleShelf Support', template: '%s · TaleShelf Support' },
+  description: 'Hilfe, Supportanfragen, Ideen, Roadmap und Versionshinweise für TaleShelf.',
 };
 export const viewport: Viewport = {
   themeColor: [
@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 };
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const [list, store] = await Promise.all([headers(), cookies()]);
-  const nonce = list.get('x-filmary-nonce') ?? undefined;
+  const nonce = list.get('x-taleshelf-nonce') ?? undefined;
   const locale = resolvePortalLocale(store.get(localeCookie)?.value, list.get('accept-language'));
   return (
     <html lang={locale} data-theme="dark" suppressHydrationWarning>

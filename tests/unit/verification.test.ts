@@ -90,7 +90,7 @@ describe('verification helpers', () => {
   });
   it('gives each request of an account its own stable code', () => {
     const id = '7d0f6c1e-1c47-4c55-9a51-0d6c1f7c9a10';
-    expect(proofCode(id, 0)).toMatch(/^filmary-[0-9a-z]{8}$/);
+    expect(proofCode(id, 0)).toMatch(/^taleshelf-[0-9a-z]{8}$/);
     expect(proofCode(id, 0)).toBe(proofCode(id, 0));
     expect(proofCode(id, 1)).not.toBe(proofCode(id, 0));
   });

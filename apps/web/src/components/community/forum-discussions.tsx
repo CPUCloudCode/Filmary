@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { MessagesSquare, PenSquare } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import { useI18n } from '../../i18n';
 import { FlairChip, threadHref } from './forum-shared';
 import { usePosts } from './forum-queries';

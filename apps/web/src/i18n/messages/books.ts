@@ -10,23 +10,23 @@ const de = {
   'books.searchLabel': 'Bücher suchen',
   'books.searchPlaceholder': 'Titel, Autor:in oder ISBN',
   'books.source': 'Quelle',
-  'books.sourceLocal': 'Filmary-Katalog',
+  'books.sourceLocal': 'TaleShelf-Katalog',
   'books.sourceRemote': 'Alle Quellen',
   'books.sourceLocalHint':
-    'Durchsucht bereits übernommene Bücher, Ausgaben, Autor:innen und ISBNs in Filmary.',
+    'Durchsucht bereits übernommene Bücher, Ausgaben, Autor:innen und ISBNs in TaleShelf.',
   'books.sourceRemoteHint':
     'Sucht bei Hardcover – mit Land Deutschland auch in der Deutschen Nationalbibliothek – und führt Treffer zusammen. Gespeichert wird ein Buch erst, wenn du es öffnest.',
   'books.results': 'Suchergebnisse',
   'books.tooShort': 'Bitte mindestens zwei Zeichen eingeben.',
   'books.noResults': 'Keine Bücher gefunden',
   'books.noLocalResults':
-    'Dieses Buch ist noch nicht im Filmary-Katalog. Suche in allen Quellen und übernimm es.',
+    'Dieses Buch ist noch nicht im TaleShelf-Katalog. Suche in allen Quellen und übernimm es.',
   'books.noRemoteResults':
     'Keine Quelle kennt diese Suche. Prüfe die Schreibweise, suche nach ISBN oder schlage das Buch selbst vor.',
   'books.missingBook': 'Nicht dabei?',
   'books.searchRemote': 'In allen Quellen suchen',
   'books.autoRemote':
-    'Im Filmary-Katalog gab es keinen Treffer, deshalb siehst du Ergebnisse aus allen Quellen.',
+    'Im TaleShelf-Katalog gab es keinen Treffer, deshalb siehst du Ergebnisse aus allen Quellen.',
   'books.staleResults':
     'Nicht jede Quelle ist gerade erreichbar. Du siehst teilweise zwischengespeicherte Ergebnisse.',
   'books.import': 'Übernehmen',
@@ -103,7 +103,7 @@ const de = {
   'books.newEntry': 'Neuer Eintrag in deiner Lesebibliothek',
   'books.notFound': 'Buch nicht gefunden',
   'books.notFoundText':
-    'Dieses Buch gibt es im Filmary-Katalog nicht. Suche es und übernimm es aus Open Library.',
+    'Dieses Buch gibt es im TaleShelf-Katalog nicht. Suche es und übernimm es aus Open Library.',
   'books.sourceOpenLibrary': 'Open Library',
   'books.sourceCommunity': 'Von der Community ergänzt',
   'books.about': 'Über das Buch',
@@ -259,11 +259,11 @@ const de = {
   'hardcover.feature.library':
     'Import deiner Hardcover-Bibliothek mit Status, Wertung, Fortschritt und Lesedaten',
   'hardcover.feature.twoWay':
-    'Wahlweise in beide Richtungen – Änderungen in Filmary landen auch auf Hardcover',
+    'Wahlweise in beide Richtungen – Änderungen in TaleShelf landen auch auf Hardcover',
   'hardcover.feature.extras': 'Rezensionen, Listen, Leseziele und gegenseitige Follows',
   'hardcover.connect': 'Mit Hardcover verbinden',
   'hardcover.connectHint':
-    'Du bestätigst den Zugriff auf hardcover.app. Filmary speichert die Zugangsdaten verschlüsselt und nie dein Passwort.',
+    'Du bestätigst den Zugriff auf hardcover.app. TaleShelf speichert die Zugangsdaten verschlüsselt und nie dein Passwort.',
   'hardcover.syncing': 'Gleicht gerade ab …',
   'hardcover.lastSync': 'Zuletzt abgeglichen: {date} ({status})',
   'hardcover.neverSynced': 'Noch nicht abgeglichen',
@@ -280,7 +280,7 @@ const de = {
   'hardcover.mode.TWO_WAY': 'In beide Richtungen',
   'hardcover.modeHint.OFF': 'Die Verbindung bleibt bestehen, es wird aber nichts abgeglichen.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Filmary. In Filmary bleibt alles privat, bis du es freigibst.',
+    'Hardcover → TaleShelf. In TaleShelf bleibt alles privat, bis du es freigibst.',
   'hardcover.modeHint.TWO_WAY':
     'Einseitige Änderungen folgen der gewählten Richtung. Bei unterschiedlichen Ständen gilt deine Konfliktregel.',
   'hardcover.schedule': 'Zeitpunkt',
@@ -293,15 +293,15 @@ const de = {
   'hardcover.sync.lists': 'Listen',
   'hardcover.sync.goals': 'Leseziele',
   'hardcover.sync.goalsHint':
-    'Bücher- und Seitenziele; Stundenziele für Hörbücher gibt es in Filmary nicht.',
+    'Bücher- und Seitenziele; Stundenziele für Hörbücher gibt es in TaleShelf nicht.',
   'hardcover.sync.follows': 'Follows',
   'hardcover.sync.followsHint': 'Nur zwischen Personen, die beide Hardcover verbunden haben.',
   'hardcover.privacyNote':
-    'Filmary übernimmt nur deine eigenen Hardcover-Daten, nie Status oder Rezensionen anderer.',
+    'TaleShelf übernimmt nur deine eigenen Hardcover-Daten, nie Status oder Rezensionen anderer.',
   'hardcover.saved': 'Einstellungen gespeichert',
   'hardcover.disconnect': 'Verbindung trennen',
   'hardcover.disconnectConfirm':
-    'Hardcover trennen? Deine Daten in Filmary bleiben, nur der Abgleich endet und der Zugriff wird bei Hardcover widerrufen.',
+    'Hardcover trennen? Deine Daten in TaleShelf bleiben, nur der Abgleich endet und der Zugriff wird bei Hardcover widerrufen.',
   'hardcover.disconnected': 'Hardcover getrennt',
   'hardcover.result.connected': 'Hardcover ist verbunden. Der erste Abgleich läuft im Hintergrund.',
   'hardcover.result.denied': 'Du hast den Zugriff auf Hardcover abgelehnt.',
@@ -310,7 +310,7 @@ const de = {
   'hardcover.result.failed':
     'Die Verbindung mit Hardcover ist fehlgeschlagen. Bitte später erneut versuchen.',
   'hardcover.result.taken':
-    'Dieses Hardcover-Konto ist bereits mit einem anderen Filmary-Konto verbunden.',
+    'Dieses Hardcover-Konto ist bereits mit einem anderen TaleShelf-Konto verbunden.',
   'books.characterDetails': 'Details',
   'books.addCharacters': 'Charaktere ergänzen',
   'books.filterCharacters': 'Charaktere filtern',
@@ -323,14 +323,14 @@ const de = {
     '{name} und {count} weitere Freund:in haben das Buch|{name} und {count} weitere Freund:innen haben das Buch',
   'books.friends': 'Freund:innen mit diesem Buch',
   'books.friendReview': 'Rezension',
-  'books.filmaryStats': 'Auf Filmary',
+  'books.filmaryStats': 'Auf TaleShelf',
   'books.fewRatings': 'Wertung ab {count} Bewertungen',
   'books.ratingsCount': 'Bewertungen',
   'books.readersCount': 'Leser:innen',
   'books.favoritesCount': 'Favoriten',
   'books.reviewsCount': 'Rezensionen',
   'books.communityHidden':
-    'Filmary-Werte erscheinen ab {count} Leser:innen – zum Schutz einzelner Einträge.',
+    'TaleShelf-Werte erscheinen ab {count} Leser:innen – zum Schutz einzelner Einträge.',
   'books.externalRatings': '{count} Bewertungen',
   'books.externalReaders': '{count} Leser:innen',
   'books.externalCredit': 'Daten von {source}',
@@ -727,7 +727,7 @@ const de = {
     'Zu dieser Person liefern die Quellen nur den Namen. Bild, Biografie und Lebensdaten kann die Community ergänzen.',
   'books.author.sentText':
     'Eingereicht. Sobald zwei Moderator:innen oder ein Admin zugestimmt haben und veröffentlicht wurde, erscheint es auf der Seite. Du wirst benachrichtigt.',
-  'books.author.works': '{count} Werke bei Filmary',
+  'books.author.works': '{count} Werke bei TaleShelf',
   'books.author.worksTab': 'Werke',
   'books.byPrefix': 'von',
   'books.char.image': 'Bild',
@@ -759,7 +759,7 @@ const de = {
   'books.history.restoreRequested':
     'Wiederherstellung beantragt – sie wird wie ein Vorschlag geprüft.',
   'books.history.restoreText':
-    'Stellt den Stand vor dieser Änderung wieder her. Filmary hält immer eine Version zurück; veröffentlicht wird nach zwei Moderator:innen oder einem Admin.',
+    'Stellt den Stand vor dieser Änderung wieder her. TaleShelf hält immer eine Version zurück; veröffentlicht wird nach zwei Moderator:innen oder einem Admin.',
   'books.history.restoreTitle': 'Änderung zurücknehmen',
   'books.history.reverted': 'zurückgenommen am {date}',
   'books.history.title': 'Verlauf',
@@ -793,7 +793,7 @@ const de = {
   'books.charGroup.mentioned': 'Nur erwähnt',
   'panel.favAuthors': 'Lieblingsautor:innen',
   'books.author.fromHardcover':
-    'Alle Bücher dieser Person bei Hardcover. Bücher, die Filmary schon kennt, öffnen direkt; die anderen werden beim Öffnen übernommen.',
+    'Alle Bücher dieser Person bei Hardcover. Bücher, die TaleShelf schon kennt, öffnen direkt; die anderen werden beim Öffnen übernommen.',
   'books.author.seriesTab': 'Reihen',
   'books.series.all': 'Ganze Reihe',
   'books.series.allBooks': '{count} Bücher insgesamt',
@@ -835,22 +835,23 @@ const en: Record<Keys, string> = {
   'books.searchLabel': 'Search books',
   'books.searchPlaceholder': 'Title, author or ISBN',
   'books.source': 'Source',
-  'books.sourceLocal': 'Filmary catalogue',
+  'books.sourceLocal': 'TaleShelf catalogue',
   'books.sourceRemote': 'All sources',
-  'books.sourceLocalHint': 'Searches books, editions, authors and ISBNs already added to Filmary.',
+  'books.sourceLocalHint':
+    'Searches books, editions, authors and ISBNs already added to TaleShelf.',
   'books.sourceRemoteHint':
     'Searches Hardcover – with Germany as your country also the German National Library – and merges the hits. A book is only stored once you open it.',
   'books.results': 'Search results',
   'books.tooShort': 'Please enter at least two characters.',
   'books.noResults': 'No books found',
   'books.noLocalResults':
-    'This book is not in the Filmary catalog yet. Search all sources and take it over.',
+    'This book is not in the TaleShelf catalog yet. Search all sources and take it over.',
   'books.noRemoteResults':
     'No source knows this search. Check the spelling, search by ISBN or propose the book yourself.',
   'books.missingBook': 'Not listed?',
   'books.searchRemote': 'Search all sources',
   'books.autoRemote':
-    'Nothing matched in the Filmary catalog, so these are results from all sources.',
+    'Nothing matched in the TaleShelf catalog, so these are results from all sources.',
   'books.staleResults':
     'Not every source is reachable right now. Some results come from the cache.',
   'books.import': 'Add',
@@ -925,7 +926,7 @@ const en: Record<Keys, string> = {
   'books.newEntry': 'New entry in your reading library',
   'books.notFound': 'Book not found',
   'books.notFoundText':
-    'This book is not in the Filmary catalogue. Search for it and add it from Open Library.',
+    'This book is not in the TaleShelf catalogue. Search for it and add it from Open Library.',
   'books.sourceOpenLibrary': 'Open Library',
   'books.sourceCommunity': 'Added by the community',
   'books.about': 'About the book',
@@ -1076,11 +1077,11 @@ const en: Record<Keys, string> = {
   'hardcover.unavailable': 'The Hardcover connection is not set up on this server.',
   'hardcover.feature.library':
     'Import your Hardcover library with status, rating, progress and reading dates',
-  'hardcover.feature.twoWay': 'Optionally both ways – changes in Filmary reach Hardcover too',
+  'hardcover.feature.twoWay': 'Optionally both ways – changes in TaleShelf reach Hardcover too',
   'hardcover.feature.extras': 'Reviews, lists, reading goals and mutual follows',
   'hardcover.connect': 'Connect Hardcover',
   'hardcover.connectHint':
-    'You approve access on hardcover.app. Filmary stores the tokens encrypted and never your password.',
+    'You approve access on hardcover.app. TaleShelf stores the tokens encrypted and never your password.',
   'hardcover.syncing': 'Syncing …',
   'hardcover.lastSync': 'Last sync: {date} ({status})',
   'hardcover.neverSynced': 'Not synced yet',
@@ -1097,7 +1098,7 @@ const en: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'Both ways',
   'hardcover.modeHint.OFF': 'The connection stays, but nothing is synced.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Filmary. Everything stays private in Filmary until you share it.',
+    'Hardcover → TaleShelf. Everything stays private in TaleShelf until you share it.',
   'hardcover.modeHint.TWO_WAY':
     'One-sided changes follow the selected direction. Your conflict rule handles differences.',
   'hardcover.schedule': 'When',
@@ -1110,22 +1111,23 @@ const en: Record<Keys, string> = {
   'hardcover.sync.lists': 'Lists',
   'hardcover.sync.goals': 'Reading goals',
   'hardcover.sync.goalsHint':
-    'Book and page goals; hour goals for audiobooks do not exist in Filmary.',
+    'Book and page goals; hour goals for audiobooks do not exist in TaleShelf.',
   'hardcover.sync.follows': 'Follows',
   'hardcover.sync.followsHint': 'Only between people who both connected Hardcover.',
   'hardcover.privacyNote':
-    'Filmary only takes your own Hardcover data, never other people’s statuses or reviews.',
+    'TaleShelf only takes your own Hardcover data, never other people’s statuses or reviews.',
   'hardcover.saved': 'Settings saved',
   'hardcover.disconnect': 'Disconnect',
   'hardcover.disconnectConfirm':
-    'Disconnect Hardcover? Your Filmary data stays; syncing ends and access is revoked at Hardcover.',
+    'Disconnect Hardcover? Your TaleShelf data stays; syncing ends and access is revoked at Hardcover.',
   'hardcover.disconnected': 'Hardcover disconnected',
   'hardcover.result.connected': 'Hardcover is connected. The first sync runs in the background.',
   'hardcover.result.denied': 'You declined access on Hardcover.',
   'hardcover.result.expired':
     'The request expired or belonged to another session. Please connect again.',
   'hardcover.result.failed': 'Connecting to Hardcover failed. Please try again later.',
-  'hardcover.result.taken': 'This Hardcover account is already linked to another Filmary account.',
+  'hardcover.result.taken':
+    'This Hardcover account is already linked to another TaleShelf account.',
   'books.characterDetails': 'Details',
   'books.addCharacters': 'Add characters',
   'books.filterCharacters': 'Filter characters',
@@ -1138,14 +1140,14 @@ const en: Record<Keys, string> = {
     '{name} and {count} other friend have this book|{name} and {count} other friends have this book',
   'books.friends': 'Friends with this book',
   'books.friendReview': 'Review',
-  'books.filmaryStats': 'On Filmary',
+  'books.filmaryStats': 'On TaleShelf',
   'books.fewRatings': 'Score from {count} ratings',
   'books.ratingsCount': 'Ratings',
   'books.readersCount': 'Readers',
   'books.favoritesCount': 'Favorites',
   'books.reviewsCount': 'Reviews',
   'books.communityHidden':
-    'Filmary figures appear from {count} readers on – to protect individual entries.',
+    'TaleShelf figures appear from {count} readers on – to protect individual entries.',
   'books.externalRatings': '{count} ratings',
   'books.externalReaders': '{count} readers',
   'books.externalCredit': 'Data from {source}',
@@ -1533,7 +1535,7 @@ const en: Record<Keys, string> = {
     'The sources only know this person’s name. The community can add a picture, biography and dates.',
   'books.author.sentText':
     'Submitted. Once two moderators or one admin approved and it was published, it appears on the page. You will be notified.',
-  'books.author.works': '{count} works on Filmary',
+  'books.author.works': '{count} works on TaleShelf',
   'books.author.worksTab': 'Works',
   'books.byPrefix': 'by',
   'books.char.image': 'Picture',
@@ -1563,7 +1565,7 @@ const en: Record<Keys, string> = {
   'books.history.restoreReason': 'Why should this change be undone?',
   'books.history.restoreRequested': 'Restore requested – it is reviewed like a proposal.',
   'books.history.restoreText':
-    'Brings back the state before this change. Filmary keeps one version back; it is published after two moderators or one admin.',
+    'Brings back the state before this change. TaleShelf keeps one version back; it is published after two moderators or one admin.',
   'books.history.restoreTitle': 'Undo change',
   'books.history.reverted': 'undone on {date}',
   'books.history.title': 'History',
@@ -1597,7 +1599,7 @@ const en: Record<Keys, string> = {
   'books.charGroup.mentioned': 'Mentioned',
   'panel.favAuthors': 'Favourite authors',
   'books.author.fromHardcover':
-    'All books by this person at Hardcover. Books Filmary already knows open directly; the others are added when opened.',
+    'All books by this person at Hardcover. Books TaleShelf already knows open directly; the others are added when opened.',
   'books.author.seriesTab': 'Series',
   'books.series.all': 'Whole series',
   'books.series.allBooks': '{count} books in total',
@@ -1638,23 +1640,23 @@ const fr: Record<Keys, string> = {
   'books.searchLabel': 'Rechercher des livres',
   'books.searchPlaceholder': 'Titre, auteur·rice ou ISBN',
   'books.source': 'Source',
-  'books.sourceLocal': 'Catalogue Filmary',
+  'books.sourceLocal': 'Catalogue TaleShelf',
   'books.sourceRemote': 'Toutes les sources',
   'books.sourceLocalHint':
-    'Recherche parmi les livres, éditions, auteur·rices et ISBN déjà ajoutés à Filmary.',
+    'Recherche parmi les livres, éditions, auteur·rices et ISBN déjà ajoutés à TaleShelf.',
   'books.sourceRemoteHint':
     'Cherche sur Hardcover – avec l’Allemagne comme pays, aussi dans la Bibliothèque nationale allemande – et fusionne les résultats. Un livre n’est enregistré que lorsque tu l’ouvres.',
   'books.results': 'Résultats',
   'books.tooShort': 'Saisis au moins deux caractères.',
   'books.noResults': 'Aucun livre trouvé',
   'books.noLocalResults':
-    'Ce livre n’est pas encore dans le catalogue Filmary. Cherche dans toutes les sources et reprends-le.',
+    'Ce livre n’est pas encore dans le catalogue TaleShelf. Cherche dans toutes les sources et reprends-le.',
   'books.noRemoteResults':
     'Aucune source ne connaît cette recherche. Vérifie l’orthographe, cherche par ISBN ou propose le livre toi-même.',
   'books.missingBook': 'Introuvable ?',
   'books.searchRemote': 'Chercher dans toutes les sources',
   'books.autoRemote':
-    'Aucun résultat dans le catalogue Filmary : voici les résultats de toutes les sources.',
+    'Aucun résultat dans le catalogue TaleShelf : voici les résultats de toutes les sources.',
   'books.staleResults':
     'Toutes les sources ne sont pas joignables. Certains résultats viennent du cache.',
   'books.import': 'Ajouter',
@@ -1730,7 +1732,7 @@ const fr: Record<Keys, string> = {
   'books.newEntry': 'Nouvelle entrée dans ta bibliothèque',
   'books.notFound': 'Livre introuvable',
   'books.notFoundText':
-    'Ce livre n’est pas dans le catalogue Filmary. Cherche-le et ajoute-le depuis Open Library.',
+    'Ce livre n’est pas dans le catalogue TaleShelf. Cherche-le et ajoute-le depuis Open Library.',
   'books.sourceOpenLibrary': 'Open Library',
   'books.sourceCommunity': 'Ajouté par la communauté',
   'books.about': 'À propos du livre',
@@ -1883,11 +1885,11 @@ const fr: Record<Keys, string> = {
   'hardcover.feature.library':
     'Import de ta bibliothèque Hardcover avec statut, note, progression et dates',
   'hardcover.feature.twoWay':
-    'Au choix dans les deux sens – les changements Filmary vont aussi sur Hardcover',
+    'Au choix dans les deux sens – les changements TaleShelf vont aussi sur Hardcover',
   'hardcover.feature.extras': 'Critiques, listes, objectifs et abonnements',
   'hardcover.connect': 'Connecter Hardcover',
   'hardcover.connectHint':
-    'Tu autorises l’accès sur hardcover.app. Filmary chiffre les jetons et ne stocke jamais ton mot de passe.',
+    'Tu autorises l’accès sur hardcover.app. TaleShelf chiffre les jetons et ne stocke jamais ton mot de passe.',
   'hardcover.syncing': 'Synchronisation …',
   'hardcover.lastSync': 'Dernière synchro : {date} ({status})',
   'hardcover.neverSynced': 'Pas encore synchronisé',
@@ -1904,7 +1906,7 @@ const fr: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'Dans les deux sens',
   'hardcover.modeHint.OFF': 'La connexion reste, mais rien n’est synchronisé.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Filmary. Tout reste privé dans Filmary jusqu’au partage.',
+    'Hardcover → TaleShelf. Tout reste privé dans TaleShelf jusqu’au partage.',
   'hardcover.modeHint.TWO_WAY':
     'Les modifications d’un seul côté suivent le sens choisi. Votre règle s’applique en cas de conflit.',
   'hardcover.schedule': 'Quand',
@@ -1919,18 +1921,18 @@ const fr: Record<Keys, string> = {
   'hardcover.sync.goalsHint': 'Objectifs en livres et pages ; pas d’objectifs en heures.',
   'hardcover.sync.follows': 'Abonnements',
   'hardcover.sync.followsHint': 'Seulement entre personnes ayant toutes deux connecté Hardcover.',
-  'hardcover.privacyNote': 'Filmary ne reprend que tes propres données Hardcover.',
+  'hardcover.privacyNote': 'TaleShelf ne reprend que tes propres données Hardcover.',
   'hardcover.saved': 'Réglages enregistrés',
   'hardcover.disconnect': 'Déconnecter',
   'hardcover.disconnectConfirm':
-    'Déconnecter Hardcover ? Tes données Filmary restent ; l’accès est révoqué.',
+    'Déconnecter Hardcover ? Tes données TaleShelf restent ; l’accès est révoqué.',
   'hardcover.disconnected': 'Hardcover déconnecté',
   'hardcover.result.connected':
     'Hardcover est connecté. La première synchro tourne en arrière-plan.',
   'hardcover.result.denied': 'Tu as refusé l’accès sur Hardcover.',
   'hardcover.result.expired': 'La demande a expiré. Merci de reconnecter.',
   'hardcover.result.failed': 'La connexion à Hardcover a échoué. Réessaie plus tard.',
-  'hardcover.result.taken': 'Ce compte Hardcover est déjà lié à un autre compte Filmary.',
+  'hardcover.result.taken': 'Ce compte Hardcover est déjà lié à un autre compte TaleShelf.',
   'books.characterDetails': 'Détails',
   'books.addCharacters': 'Ajouter des personnages',
   'books.filterCharacters': 'Filtrer les personnages',
@@ -1943,14 +1945,14 @@ const fr: Record<Keys, string> = {
     '{name} et {count} autre ami·e ont ce livre|{name} et {count} autres ami·es ont ce livre',
   'books.friends': 'Ami·es avec ce livre',
   'books.friendReview': 'Critique',
-  'books.filmaryStats': 'Sur Filmary',
+  'books.filmaryStats': 'Sur TaleShelf',
   'books.fewRatings': 'Note dès {count} évaluations',
   'books.ratingsCount': 'Notes',
   'books.readersCount': 'Lecteur·ices',
   'books.favoritesCount': 'Favoris',
   'books.reviewsCount': 'Critiques',
   'books.communityHidden':
-    'Les chiffres Filmary apparaissent dès {count} lecteur·ices – pour protéger chaque entrée.',
+    'Les chiffres TaleShelf apparaissent dès {count} lecteur·ices – pour protéger chaque entrée.',
   'books.externalRatings': '{count} notes',
   'books.externalReaders': '{count} lecteur·ices',
   'books.externalCredit': 'Données de {source}',
@@ -2346,7 +2348,7 @@ const fr: Record<Keys, string> = {
     'Les sources ne connaissent que le nom de cette personne. La communauté peut ajouter photo, biographie et dates.',
   'books.author.sentText':
     'Soumis. Dès que deux modérateurs ou un admin ont approuvé et publié, cela apparaît sur la page. Tu seras notifié·e.',
-  'books.author.works': '{count} œuvres sur Filmary',
+  'books.author.works': '{count} œuvres sur TaleShelf',
   'books.author.worksTab': 'Œuvres',
   'books.byPrefix': 'de',
   'books.char.image': 'Image',
@@ -2378,7 +2380,7 @@ const fr: Record<Keys, string> = {
   'books.history.restoreRequested':
     'Restauration demandée – elle est vérifiée comme une proposition.',
   'books.history.restoreText':
-    'Rétablit l’état avant cette modification. Filmary garde une version précédente ; publication après deux modérateurs ou un admin.',
+    'Rétablit l’état avant cette modification. TaleShelf garde une version précédente ; publication après deux modérateurs ou un admin.',
   'books.history.restoreTitle': 'Annuler la modification',
   'books.history.reverted': 'annulé le {date}',
   'books.history.title': 'Historique',
@@ -2412,7 +2414,7 @@ const fr: Record<Keys, string> = {
   'books.charGroup.mentioned': 'Mentionnés',
   'panel.favAuthors': 'Auteur·rices préféré·es',
   'books.author.fromHardcover':
-    'Tous les livres de cette personne sur Hardcover. Ceux que Filmary connaît s’ouvrent directement ; les autres sont ajoutés à l’ouverture.',
+    'Tous les livres de cette personne sur Hardcover. Ceux que TaleShelf connaît s’ouvrent directement ; les autres sont ajoutés à l’ouverture.',
   'books.author.seriesTab': 'Séries',
   'books.series.all': 'Toute la série',
   'books.series.allBooks': '{count} livres au total',
@@ -2454,22 +2456,22 @@ const es: Record<Keys, string> = {
   'books.searchLabel': 'Buscar libros',
   'books.searchPlaceholder': 'Título, autor/a o ISBN',
   'books.source': 'Fuente',
-  'books.sourceLocal': 'Catálogo de Filmary',
+  'books.sourceLocal': 'Catálogo de TaleShelf',
   'books.sourceRemote': 'Todas las fuentes',
-  'books.sourceLocalHint': 'Busca libros, ediciones, autores e ISBN ya añadidos a Filmary.',
+  'books.sourceLocalHint': 'Busca libros, ediciones, autores e ISBN ya añadidos a TaleShelf.',
   'books.sourceRemoteHint':
     'Busca en Hardcover –con Alemania como país, también en la Biblioteca Nacional de Alemania– y une los resultados. Un libro solo se guarda cuando lo abres.',
   'books.results': 'Resultados',
   'books.tooShort': 'Introduce al menos dos caracteres.',
   'books.noResults': 'No se encontraron libros',
   'books.noLocalResults':
-    'Este libro aún no está en el catálogo de Filmary. Busca en todas las fuentes y adóptalo.',
+    'Este libro aún no está en el catálogo de TaleShelf. Busca en todas las fuentes y adóptalo.',
   'books.noRemoteResults':
     'Ninguna fuente conoce esta búsqueda. Revisa la ortografía, busca por ISBN o propón el libro tú.',
   'books.missingBook': '¿No aparece?',
   'books.searchRemote': 'Buscar en todas las fuentes',
   'books.autoRemote':
-    'No hubo resultados en el catálogo de Filmary, así que ves resultados de todas las fuentes.',
+    'No hubo resultados en el catálogo de TaleShelf, así que ves resultados de todas las fuentes.',
   'books.staleResults':
     'No todas las fuentes responden ahora. Algunos resultados vienen de la caché.',
   'books.import': 'Añadir',
@@ -2544,7 +2546,7 @@ const es: Record<Keys, string> = {
   'books.newEntry': 'Nueva entrada en tu biblioteca',
   'books.notFound': 'Libro no encontrado',
   'books.notFoundText':
-    'Este libro no está en el catálogo de Filmary. Búscalo y añádelo desde Open Library.',
+    'Este libro no está en el catálogo de TaleShelf. Búscalo y añádelo desde Open Library.',
   'books.sourceOpenLibrary': 'Open Library',
   'books.sourceCommunity': 'Añadido por la comunidad',
   'books.about': 'Sobre el libro',
@@ -2695,11 +2697,11 @@ const es: Record<Keys, string> = {
   'hardcover.feature.library':
     'Importa tu biblioteca de Hardcover con estado, valoración, progreso y fechas',
   'hardcover.feature.twoWay':
-    'Opcionalmente en ambos sentidos: los cambios en Filmary llegan a Hardcover',
+    'Opcionalmente en ambos sentidos: los cambios en TaleShelf llegan a Hardcover',
   'hardcover.feature.extras': 'Reseñas, listas, objetivos y seguimientos',
   'hardcover.connect': 'Conectar Hardcover',
   'hardcover.connectHint':
-    'Apruebas el acceso en hardcover.app. Filmary guarda los tokens cifrados y nunca tu contraseña.',
+    'Apruebas el acceso en hardcover.app. TaleShelf guarda los tokens cifrados y nunca tu contraseña.',
   'hardcover.syncing': 'Sincronizando …',
   'hardcover.lastSync': 'Última sincronización: {date} ({status})',
   'hardcover.neverSynced': 'Aún sin sincronizar',
@@ -2716,7 +2718,7 @@ const es: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'En ambos sentidos',
   'hardcover.modeHint.OFF': 'La conexión se mantiene, pero no se sincroniza nada.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Filmary. Todo queda privado en Filmary hasta que lo compartas.',
+    'Hardcover → TaleShelf. Todo queda privado en TaleShelf hasta que lo compartas.',
   'hardcover.modeHint.TWO_WAY':
     'Los cambios en un solo lado siguen la dirección seleccionada. Tu regla se aplica en caso de conflicto.',
   'hardcover.schedule': 'Cuándo',
@@ -2731,18 +2733,19 @@ const es: Record<Keys, string> = {
   'hardcover.sync.goalsHint': 'Objetivos de libros y páginas; no hay objetivos por horas.',
   'hardcover.sync.follows': 'Seguimientos',
   'hardcover.sync.followsHint': 'Solo entre personas que han conectado Hardcover.',
-  'hardcover.privacyNote': 'Filmary solo toma tus propios datos de Hardcover.',
+  'hardcover.privacyNote': 'TaleShelf solo toma tus propios datos de Hardcover.',
   'hardcover.saved': 'Ajustes guardados',
   'hardcover.disconnect': 'Desconectar',
   'hardcover.disconnectConfirm':
-    '¿Desconectar Hardcover? Tus datos en Filmary se quedan; el acceso se revoca.',
+    '¿Desconectar Hardcover? Tus datos en TaleShelf se quedan; el acceso se revoca.',
   'hardcover.disconnected': 'Hardcover desconectado',
   'hardcover.result.connected':
     'Hardcover está conectado. La primera sincronización se ejecuta en segundo plano.',
   'hardcover.result.denied': 'Rechazaste el acceso en Hardcover.',
   'hardcover.result.expired': 'La solicitud caducó. Vuelve a conectar.',
   'hardcover.result.failed': 'La conexión con Hardcover falló. Inténtalo más tarde.',
-  'hardcover.result.taken': 'Esta cuenta de Hardcover ya está vinculada a otra cuenta de Filmary.',
+  'hardcover.result.taken':
+    'Esta cuenta de Hardcover ya está vinculada a otra cuenta de TaleShelf.',
   'books.characterDetails': 'Detalles',
   'books.addCharacters': 'Añadir personajes',
   'books.filterCharacters': 'Filtrar personajes',
@@ -2755,14 +2758,14 @@ const es: Record<Keys, string> = {
     '{name} y {count} amistad más tienen este libro|{name} y {count} amistades más tienen este libro',
   'books.friends': 'Amistades con este libro',
   'books.friendReview': 'Reseña',
-  'books.filmaryStats': 'En Filmary',
+  'books.filmaryStats': 'En TaleShelf',
   'books.fewRatings': 'Puntuación desde {count} valoraciones',
   'books.ratingsCount': 'Valoraciones',
   'books.readersCount': 'Lectores',
   'books.favoritesCount': 'Favoritos',
   'books.reviewsCount': 'Reseñas',
   'books.communityHidden':
-    'Las cifras de Filmary aparecen desde {count} lectores, para proteger cada entrada.',
+    'Las cifras de TaleShelf aparecen desde {count} lectores, para proteger cada entrada.',
   'books.externalRatings': '{count} valoraciones',
   'books.externalReaders': '{count} lectores',
   'books.externalCredit': 'Datos de {source}',
@@ -3155,7 +3158,7 @@ const es: Record<Keys, string> = {
     'Las fuentes solo conocen el nombre de esta persona. La comunidad puede añadir foto, biografía y fechas.',
   'books.author.sentText':
     'Enviado. Cuando dos moderadores o un admin lo aprueben y se publique, aparecerá en la página. Recibirás un aviso.',
-  'books.author.works': '{count} obras en Filmary',
+  'books.author.works': '{count} obras en TaleShelf',
   'books.author.worksTab': 'Obras',
   'books.byPrefix': 'de',
   'books.char.image': 'Imagen',
@@ -3184,7 +3187,7 @@ const es: Record<Keys, string> = {
   'books.history.restoreReason': '¿Por qué deshacer este cambio?',
   'books.history.restoreRequested': 'Restauración solicitada: se revisa como una propuesta.',
   'books.history.restoreText':
-    'Recupera el estado anterior a este cambio. Filmary guarda una versión anterior; se publica tras dos moderadores o un admin.',
+    'Recupera el estado anterior a este cambio. TaleShelf guarda una versión anterior; se publica tras dos moderadores o un admin.',
   'books.history.restoreTitle': 'Deshacer cambio',
   'books.history.reverted': 'deshecho el {date}',
   'books.history.title': 'Historial',
@@ -3218,7 +3221,7 @@ const es: Record<Keys, string> = {
   'books.charGroup.mentioned': 'Mencionados',
   'panel.favAuthors': 'Autores favoritos',
   'books.author.fromHardcover':
-    'Todos los libros de esta persona en Hardcover. Los que Filmary ya conoce se abren directamente; los demás se añaden al abrirlos.',
+    'Todos los libros de esta persona en Hardcover. Los que TaleShelf ya conoce se abren directamente; los demás se añaden al abrirlos.',
   'books.author.seriesTab': 'Series',
   'books.series.all': 'Serie completa',
   'books.series.allBooks': '{count} libros en total',
@@ -3259,22 +3262,22 @@ const it: Record<Keys, string> = {
   'books.searchLabel': 'Cerca libri',
   'books.searchPlaceholder': 'Titolo, autore o ISBN',
   'books.source': 'Fonte',
-  'books.sourceLocal': 'Catalogo Filmary',
+  'books.sourceLocal': 'Catalogo TaleShelf',
   'books.sourceRemote': 'Tutte le fonti',
-  'books.sourceLocalHint': 'Cerca tra libri, edizioni, autori e ISBN già aggiunti a Filmary.',
+  'books.sourceLocalHint': 'Cerca tra libri, edizioni, autori e ISBN già aggiunti a TaleShelf.',
   'books.sourceRemoteHint':
     'Cerca su Hardcover – con la Germania come paese anche nella Biblioteca nazionale tedesca – e unisce i risultati. Un libro viene salvato solo quando lo apri.',
   'books.results': 'Risultati',
   'books.tooShort': 'Inserisci almeno due caratteri.',
   'books.noResults': 'Nessun libro trovato',
   'books.noLocalResults':
-    'Questo libro non è ancora nel catalogo Filmary. Cerca in tutte le fonti e riprendilo.',
+    'Questo libro non è ancora nel catalogo TaleShelf. Cerca in tutte le fonti e riprendilo.',
   'books.noRemoteResults':
     'Nessuna fonte conosce questa ricerca. Controlla l’ortografia, cerca per ISBN o proponi tu il libro.',
   'books.missingBook': 'Non c’è?',
   'books.searchRemote': 'Cerca in tutte le fonti',
   'books.autoRemote':
-    'Nessun risultato nel catalogo Filmary, quindi vedi i risultati di tutte le fonti.',
+    'Nessun risultato nel catalogo TaleShelf, quindi vedi i risultati di tutte le fonti.',
   'books.staleResults':
     'Non tutte le fonti sono raggiungibili. Alcuni risultati provengono dalla cache.',
   'books.import': 'Aggiungi',
@@ -3348,7 +3351,7 @@ const it: Record<Keys, string> = {
   'books.newEntry': 'Nuova voce nella tua libreria',
   'books.notFound': 'Libro non trovato',
   'books.notFoundText':
-    'Questo libro non è nel catalogo Filmary. Cercalo e aggiungilo da Open Library.',
+    'Questo libro non è nel catalogo TaleShelf. Cercalo e aggiungilo da Open Library.',
   'books.sourceOpenLibrary': 'Open Library',
   'books.sourceCommunity': 'Aggiunto dalla community',
   'books.about': 'Il libro',
@@ -3499,11 +3502,11 @@ const it: Record<Keys, string> = {
   'hardcover.unavailable': 'La connessione Hardcover non è configurata su questo server.',
   'hardcover.feature.library': 'Importa la libreria Hardcover con stato, voto, progressi e date',
   'hardcover.feature.twoWay':
-    'Anche in entrambe le direzioni – le modifiche su Filmary arrivano su Hardcover',
+    'Anche in entrambe le direzioni – le modifiche su TaleShelf arrivano su Hardcover',
   'hardcover.feature.extras': 'Recensioni, liste, obiettivi e follow',
   'hardcover.connect': 'Collega Hardcover',
   'hardcover.connectHint':
-    'Approvi l’accesso su hardcover.app. Filmary salva i token cifrati e mai la password.',
+    'Approvi l’accesso su hardcover.app. TaleShelf salva i token cifrati e mai la password.',
   'hardcover.syncing': 'Sincronizzazione …',
   'hardcover.lastSync': 'Ultima sincronizzazione: {date} ({status})',
   'hardcover.neverSynced': 'Non ancora sincronizzato',
@@ -3520,7 +3523,7 @@ const it: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'In entrambe le direzioni',
   'hardcover.modeHint.OFF': 'La connessione resta, ma nulla viene sincronizzato.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Filmary. Tutto resta privato su Filmary finché non lo condividi.',
+    'Hardcover → TaleShelf. Tutto resta privato su TaleShelf finché non lo condividi.',
   'hardcover.modeHint.TWO_WAY':
     'Le modifiche da un solo lato seguono la direzione scelta. In caso di conflitto si applica la tua regola.',
   'hardcover.schedule': 'Quando',
@@ -3535,17 +3538,18 @@ const it: Record<Keys, string> = {
   'hardcover.sync.goalsHint': 'Obiettivi di libri e pagine; niente obiettivi in ore.',
   'hardcover.sync.follows': 'Follow',
   'hardcover.sync.followsHint': 'Solo tra persone che hanno collegato entrambe Hardcover.',
-  'hardcover.privacyNote': 'Filmary prende solo i tuoi dati Hardcover.',
+  'hardcover.privacyNote': 'TaleShelf prende solo i tuoi dati Hardcover.',
   'hardcover.saved': 'Impostazioni salvate',
   'hardcover.disconnect': 'Scollega',
   'hardcover.disconnectConfirm':
-    'Scollegare Hardcover? I dati su Filmary restano; l’accesso viene revocato.',
+    'Scollegare Hardcover? I dati su TaleShelf restano; l’accesso viene revocato.',
   'hardcover.disconnected': 'Hardcover scollegato',
   'hardcover.result.connected': 'Hardcover è collegato. La prima sincronizzazione è in corso.',
   'hardcover.result.denied': 'Hai rifiutato l’accesso su Hardcover.',
   'hardcover.result.expired': 'La richiesta è scaduta. Ricollega.',
   'hardcover.result.failed': 'La connessione a Hardcover non è riuscita. Riprova più tardi.',
-  'hardcover.result.taken': 'Questo account Hardcover è già collegato a un altro account Filmary.',
+  'hardcover.result.taken':
+    'Questo account Hardcover è già collegato a un altro account TaleShelf.',
   'books.characterDetails': 'Dettagli',
   'books.addCharacters': 'Aggiungi personaggi',
   'books.filterCharacters': 'Filtra personaggi',
@@ -3558,14 +3562,14 @@ const it: Record<Keys, string> = {
     '{name} e {count} altro amico hanno questo libro|{name} e altri {count} amici hanno questo libro',
   'books.friends': 'Amici con questo libro',
   'books.friendReview': 'Recensione',
-  'books.filmaryStats': 'Su Filmary',
+  'books.filmaryStats': 'Su TaleShelf',
   'books.fewRatings': 'Voto da {count} valutazioni',
   'books.ratingsCount': 'Valutazioni',
   'books.readersCount': 'Lettori',
   'books.favoritesCount': 'Preferiti',
   'books.reviewsCount': 'Recensioni',
   'books.communityHidden':
-    'I dati Filmary compaiono da {count} lettori – per proteggere le singole voci.',
+    'I dati TaleShelf compaiono da {count} lettori – per proteggere le singole voci.',
   'books.externalRatings': '{count} valutazioni',
   'books.externalReaders': '{count} lettori',
   'books.externalCredit': 'Dati di {source}',
@@ -3960,7 +3964,7 @@ const it: Record<Keys, string> = {
     'Le fonti conoscono solo il nome di questa persona. La community può aggiungere foto, biografia e date.',
   'books.author.sentText':
     'Inviato. Quando due moderatori o un admin avranno approvato e pubblicato, comparirà sulla pagina. Riceverai una notifica.',
-  'books.author.works': '{count} opere su Filmary',
+  'books.author.works': '{count} opere su TaleShelf',
   'books.author.worksTab': 'Opere',
   'books.byPrefix': 'di',
   'books.char.image': 'Immagine',
@@ -3990,7 +3994,7 @@ const it: Record<Keys, string> = {
   'books.history.restoreReason': 'Perché annullare questa modifica?',
   'books.history.restoreRequested': 'Ripristino richiesto: viene verificato come una proposta.',
   'books.history.restoreText':
-    'Ripristina lo stato prima di questa modifica. Filmary conserva una versione precedente; si pubblica dopo due moderatori o un admin.',
+    'Ripristina lo stato prima di questa modifica. TaleShelf conserva una versione precedente; si pubblica dopo due moderatori o un admin.',
   'books.history.restoreTitle': 'Annulla modifica',
   'books.history.reverted': 'annullato il {date}',
   'books.history.title': 'Cronologia',
@@ -4024,7 +4028,7 @@ const it: Record<Keys, string> = {
   'books.charGroup.mentioned': 'Menzionati',
   'panel.favAuthors': 'Autori preferiti',
   'books.author.fromHardcover':
-    'Tutti i libri di questa persona su Hardcover. Quelli già presenti su Filmary si aprono subito; gli altri vengono aggiunti all’apertura.',
+    'Tutti i libri di questa persona su Hardcover. Quelli già presenti su TaleShelf si aprono subito; gli altri vengono aggiunti all’apertura.',
   'books.author.seriesTab': 'Serie',
   'books.series.all': 'Serie completa',
   'books.series.allBooks': '{count} libri in totale',

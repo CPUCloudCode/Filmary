@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PageContainer, IdeasPage } from '@filmary/portal';
+import { PageContainer, IdeasPage } from '@taleshelf/portal';
 export const metadata: Metadata = { title: 'Ideen' };
 export default function Page() {
   return (

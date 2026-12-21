@@ -2,14 +2,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
-import { Select } from '@filmary/ui';
+import { Select } from '@taleshelf/ui';
 import {
   episodeCode,
   type EpisodeMark,
   type MediaDetail,
   type SpoilerGate,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { tmdbImage } from '../../lib/format';
 import { useI18n } from '../../i18n';

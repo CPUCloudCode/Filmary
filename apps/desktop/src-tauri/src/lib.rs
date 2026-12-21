@@ -1,7 +1,7 @@
-//! Filmary desktop shell. The window shows the live web app (FILMARY_APP_ORIGIN at build time,
+//! TaleShelf desktop shell. The window shows the live web app (TALESHELF_APP_ORIGIN at build time,
 //! production by default), so content and features update without a new app release. The shell
 //! adds what a browser tab cannot: its own window and icon, sign-in through the system browser with
-//! a return via `app.filmary:` deep links, and signed self-updates of the shell (direct builds).
+//! a return via `app.taleshelf:` deep links, and signed self-updates of the shell (direct builds).
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -12,12 +12,12 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindo
 use tauri_plugin_deep_link::DeepLinkExt;
 use url::Url;
 
-/// Live origin the window loads. Local builds pass `FILMARY_APP_ORIGIN=http://localhost:4180`.
-const ORIGIN: &str = match option_env!("FILMARY_APP_ORIGIN") {
+/// Live origin the window loads. Local builds pass `TALESHELF_APP_ORIGIN=http://localhost:4180`.
+const ORIGIN: &str = match option_env!("TALESHELF_APP_ORIGIN") {
     Some(origin) => origin,
-    None => "https://filmary.app",
+    None => "https://taleshelf.app",
 };
-const SCHEME: &str = "app.filmary";
+const SCHEME: &str = "app.taleshelf";
 const DARK_BACKGROUND: tauri::window::Color = tauri::window::Color(0x0e, 0x0f, 0x12, 0xff);
 #[cfg(feature = "updater")]
 const CHANNEL: &str = "direct";
@@ -41,7 +41,7 @@ const PLATFORM: (&str, &str) = (
 );
 
 fn origin() -> Url {
-    Url::parse(ORIGIN).expect("FILMARY_APP_ORIGIN must be a URL")
+    Url::parse(ORIGIN).expect("TALESHELF_APP_ORIGIN must be a URL")
 }
 
 /// Pages of the live origin and the bundled start/offline pages stay in the window.
@@ -64,7 +64,7 @@ fn reveal(app: &AppHandle) {
     }
 }
 
-/// Deep link back from the system browser (`app.filmary:/auth/callback?…`): handed to the page.
+/// Deep link back from the system browser (`app.taleshelf:/auth/callback?…`): handed to the page.
 fn forward_link(app: &AppHandle, link: &str) {
     if !link.starts_with(&format!("{SCHEME}:")) {
         return;
@@ -183,7 +183,7 @@ fn restart_to_update(app: AppHandle) -> Result<(), String> {
 
 fn open_window(app: &AppHandle) -> tauri::Result<()> {
     let user_agent = format!(
-        "{} FilmaryApp/{} ({}; {})",
+        "{} TaleShelfApp/{} ({}; {})",
         PLATFORM.1,
         app.package_info().version,
         PLATFORM.0,
@@ -191,7 +191,7 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
     );
     // The bundled start page checks the connection, then opens the live origin (or offline.html).
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .title("Filmary")
+        .title("TaleShelf")
         .inner_size(1280.0, 820.0)
         .min_inner_size(380.0, 560.0)
         .background_color(DARK_BACKGROUND)
@@ -275,5 +275,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Filmary");
+        .expect("error while running TaleShelf");
 }

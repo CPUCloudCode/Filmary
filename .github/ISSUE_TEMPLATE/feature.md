@@ -1,6 +1,6 @@
 ---
 name: Funktion vorschlagen
-about: Einen Vorschlag zur Weiterentwicklung von Filmary einreichen
+about: Einen Vorschlag zur Weiterentwicklung von TaleShelf einreichen
 ---
 
 ## Anwendungsfall
@@ -9,4 +9,4 @@ about: Einen Vorschlag zur Weiterentwicklung von Filmary einreichen
 
 ## Vorschlag
 
-<!-- Wie sollte Filmary dabei unterstützen? -->
+<!-- Wie sollte TaleShelf dabei unterstützen? -->

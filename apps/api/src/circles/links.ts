@@ -23,8 +23,8 @@ import {
   circleGuestVoteInput,
   type CircleLinkView,
   type CircleVote,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { CACHE, DB, ENV, type Environment, type PrismaClient } from '../platform.js';
 import { SessionlessWrite } from '../auth/session-write.guard.js';
 import { CatalogService } from '../catalog/catalog.module.js';
@@ -224,7 +224,7 @@ export class CircleLinksController {
     },
   })
   vote(@Req() req: Request, @Param('token') token: string, @Body() body: unknown) {
-    // No session to protect, but votes only come from Filmary's own page.
+    // No session to protect, but votes only come from TaleShelf's own page.
     if (req.get('origin') !== this.env.APP_ORIGIN)
       throw new ForbiddenException('Ungültige Herkunft.');
     return this.links.vote(token, body, req.ip ?? 'unknown', requestLanguage(req));

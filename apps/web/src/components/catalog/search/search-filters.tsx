@@ -11,9 +11,9 @@ import {
   PopoverPortal,
   PopoverTrigger,
   Select,
-} from '@filmary/ui';
-import { catalogQueryInput, type Genre } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/ui';
+import { catalogQueryInput, legacyCatalogSource, type Genre } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { tmdbImage } from '../../../lib/format';
 import { searchFilterKeys, type SearchKind } from '../../../lib/search';
 import { useI18n, type MessageKey } from '../../../i18n';
@@ -404,15 +404,15 @@ function AdvancedForm({
 }
 /** Sorts offered per data source; the first one is the default (no URL parameter). */
 export function sortOptions(source: string | null) {
-  return source === 'filmary'
+  return source === 'taleshelf'
     ? ['popularity', 'watched', 'rating', 'votes', 'favorites', 'newest', 'oldest', 'title']
     : source === 'combined'
       ? ['popularity', 'rating', 'votes', 'watched', 'favorites', 'newest', 'oldest', 'title']
       : ['popularity', 'rating', 'votes', 'newest', 'oldest', 'title'];
 }
-/** Filmary's own popularity, rating and votes get their own names; combined uses the plain ones. */
+/** TaleShelf's own popularity, rating and votes get their own names; combined uses the plain ones. */
 export function sortLabel(t: (key: MessageKey) => string, sort: string, source: string | null) {
-  if (source === 'filmary' && ['popularity', 'rating', 'votes'].includes(sort))
+  if (source === 'taleshelf' && ['popularity', 'rating', 'votes'].includes(sort))
     return t(('sort.filmary.' + sort) as MessageKey);
   return t(('sort.' + sort) as MessageKey);
 }
@@ -593,10 +593,16 @@ export function SearchFilters({
           options={
             params.get('q')
               ? [{ value: 'relevance', label: t('searchUi.relevance') }]
-              : sortOptions(kind === 'all' ? null : params.get('source')).map((value) => ({
-                  value: value === 'popularity' ? '' : value,
-                  label: sortLabel(t, value, kind === 'all' ? null : params.get('source')),
-                }))
+              : sortOptions(kind === 'all' ? null : legacyCatalogSource(params.get('source'))).map(
+                  (value) => ({
+                    value: value === 'popularity' ? '' : value,
+                    label: sortLabel(
+                      t,
+                      value,
+                      kind === 'all' ? null : legacyCatalogSource(params.get('source')),
+                    ),
+                  }),
+                )
           }
         />
       </div>

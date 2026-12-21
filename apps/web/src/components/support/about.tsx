@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, Mail } from 'lucide-react';
-import type { LegalInfo, SiteStats } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import type { LegalInfo, SiteStats } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 
 /** Live platform figures for the about page (precomputed site statistics). */

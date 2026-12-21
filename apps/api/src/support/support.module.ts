@@ -38,8 +38,8 @@ import {
   type IdeaPage,
   type IdeaStatus,
   type ProfileRecognition,
-} from '@filmary/contracts';
-import { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import { Prisma } from '@taleshelf/database';
 import { AuthModule } from '../auth/auth.module.js';
 import {
   parse,

@@ -17,7 +17,7 @@ import { ApiBody, ApiCookieAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
-import { mailRetention } from '@filmary/config';
+import { mailRetention } from '@taleshelf/config';
 import { z } from 'zod';
 import {
   appOnlyNotificationTypes,
@@ -35,7 +35,7 @@ import {
   type NotificationPreferences,
   type NotificationSettings,
   type NotificationType,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import {

@@ -13,13 +13,13 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   PARTY_MAILS_MAX,
   type PartyResponse,
   type WatchPartyInviteeItem,
   type WatchPartyItem,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';

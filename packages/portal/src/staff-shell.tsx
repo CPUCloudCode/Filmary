@@ -23,8 +23,8 @@ import {
   type StaffIdentity,
   type StaffOverview,
   type StaffPermission,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { Logo } from './brand';
 import { PortalLink } from './links';
 import { StaffIdentityProvider, useStaff, useSupport } from './session';
@@ -196,10 +196,10 @@ function Sidebar({ path, onNavigate }: { path: string; onNavigate: () => void })
         </PortalLink>
         <PortalLink href="/" className="sp-sidebar-link is-muted">
           <ArrowUpRight size={16} />
-          <span>{t('Zu Filmary')}</span>
+          <span>{t('Zu TaleShelf')}</span>
         </PortalLink>
         <PortalLink href="/support/changelog" className="sp-version-chip">
-          Filmary v{APP_VERSION}
+          TaleShelf v{APP_VERSION}
         </PortalLink>
       </div>
     </>
@@ -290,7 +290,7 @@ function Gate({ children }: { children: ReactNode }) {
         <LoginPrompt
           title={t('Willkommen im Staff-Panel')}
           text={t(
-            'Melde dich mit deinem Filmary-Konto an. Zugang erhalten Konten mit einer Teamrolle.',
+            'Melde dich mit deinem TaleShelf-Konto an. Zugang erhalten Konten mit einer Teamrolle.',
           )}
           returnTo="/staff"
         />

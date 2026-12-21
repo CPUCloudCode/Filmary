@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowDown, Check, Heart, Minus, Pencil, Plus, RotateCcw } from 'lucide-react';
-import type { LibraryEntry } from '@filmary/contracts';
+import type { LibraryEntry } from '@taleshelf/contracts';
 import { scoreTone, statusTone, year } from '../../lib/format';
 import { useActions } from '../../lib/hooks';
 import { useScore } from '../../lib/score';

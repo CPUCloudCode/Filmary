@@ -1,11 +1,11 @@
 'use client';
-import type { SyncConflictResolution } from '@filmary/contracts';
+import type { SyncConflictResolution } from '@taleshelf/contracts';
 import { SyncConflicts, type ConflictChoice } from './sync-conflicts';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ExternalLink, Loader2, RefreshCw, ScanEye, X } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
+import { Button, Select } from '@taleshelf/ui';
 import {
   tmdbSettingsInput,
   type TmdbConnectionInfo,
@@ -13,8 +13,8 @@ import {
   type TmdbRunInfo,
   type TmdbOverview,
   type DataTransfer,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 import { useToast } from '../../shared/feedback/toast';
@@ -251,7 +251,7 @@ function RunPanel({
   );
 }
 
-/** Per data type: totals on TMDB and in Filmary, plus the reviewable import of the rest. */
+/** Per data type: totals on TMDB and in TaleShelf, plus the reviewable import of the rest. */
 function OverviewPanel({ disabled }: { disabled: boolean }) {
   const { t, f, error } = useI18n();
   const { session } = useSession();
@@ -309,7 +309,7 @@ function OverviewPanel({ disabled }: { disabled: boolean }) {
                 <tr>
                   <th scope="col">{t('tmdb.overview.kind')}</th>
                   <th scope="col">TMDB</th>
-                  <th scope="col">Filmary</th>
+                  <th scope="col">TaleShelf</th>
                   <th scope="col">{t('tmdb.overview.direction')}</th>
                 </tr>
               </thead>

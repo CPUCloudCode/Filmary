@@ -24,7 +24,7 @@ import {
   Star,
   Users,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import type {
   BookCommunityStats,
   BookDetail as Detail,
@@ -34,8 +34,8 @@ import type {
   BookLibraryEntry,
   BookRelated,
   BookRelatedItem,
-} from '@filmary/contracts';
-import { ApiError, api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { ApiError, api } from '@taleshelf/ui/api';
 import {
   bookLanguage,
   editionLanguages,
@@ -388,7 +388,7 @@ function FriendsSection({ friends }: { friends: BookFriendEntry[] }) {
     </section>
   );
 }
-/** Filmary's own figures (from five readers on) and credited Hardcover aggregates. */
+/** TaleShelf's own figures (from five readers on) and credited Hardcover aggregates. */
 function CommunityFacts({ book, stats }: { book: Detail; stats: BookCommunityStats | undefined }) {
   const { t, f, locale } = useI18n();
   const score = useScore();

@@ -22,7 +22,7 @@ import {
   type ForumModLogPage,
   type CommunityModAction,
   type ForumReport,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthService, type AuthSession } from '../auth/auth.service.js';
 import { refSelect, toRef } from '../users/access.js';
 import { excerpt, PINNED_MAX } from './ranking.js';

@@ -17,14 +17,14 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { syncApplyRequest, syncConflictsQuery } from '@filmary/contracts';
+import { syncApplyRequest, syncConflictsQuery } from '@taleshelf/contracts';
 import {
   tmdbSettingsInput,
   tmdbRunRequest,
   tmdbBadgeInput,
   tmdbExtrasInput,
   tmdbEpisodeRatingPreview,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { TmdbService } from './tmdb.service.js';

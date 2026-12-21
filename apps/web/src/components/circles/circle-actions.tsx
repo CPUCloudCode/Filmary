@@ -1,8 +1,8 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import type { WatchCircleDetail, WatchCirclePage } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import type { WatchCircleDetail, WatchCirclePage } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useSession } from '../shell/providers';
 
 export function useCircles() {

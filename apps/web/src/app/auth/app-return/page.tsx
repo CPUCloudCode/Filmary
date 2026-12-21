@@ -1,5 +1,5 @@
-import { NATIVE_APP } from '@filmary/contracts';
-import { LogoMark } from '../../../components/shell/brand';
+import { NATIVE_APP } from '@taleshelf/contracts';
+import { AppIcon } from '../../../components/shell/brand';
 import { OpenApp } from '../../../components/apps/open-app';
 import { createTranslator } from '../../../i18n/core';
 import { getLocale, pageTitle } from '../../../i18n/server';
@@ -32,7 +32,7 @@ export default async function Page({
   return (
     <div className="container page narrow app-return">
       <span style={{ color: 'var(--accent)' }}>
-        <LogoMark size={52} />
+        <AppIcon size={52} />
       </span>
       <h1>{t('appReturn.title')}</h1>
       <p>{valid ? t('appReturn.text') : t('appReturn.missing')}</p>

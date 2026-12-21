@@ -10,7 +10,7 @@ import {
   type TmdbRunInfo,
   type TmdbSettings,
   type TmdbSyncSummary,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import {
   persistTitle,
   TmdbAccountClient,
@@ -18,7 +18,7 @@ import {
   TmdbListClient,
   TmdbProvider,
   tmdbGate,
-} from '@filmary/metadata';
+} from '@taleshelf/metadata';
 import { decrypt } from '../auth/auth.service.js';
 import {
   CACHE,

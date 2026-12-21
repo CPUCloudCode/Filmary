@@ -195,13 +195,18 @@ it('passes advanced discovery filters to TMDB and enriches search without credit
   expect(detailUrl.pathname).toBe('/3/tv/7');
   expect(detailUrl.searchParams.get('append_to_response')).toBe('watch/providers');
 });
-it('keeps the discovery source for browsing and requires Filmary data for Filmary sorts', () => {
+it('keeps the discovery source for browsing and requires TaleShelf data for TaleShelf sorts', () => {
   expect(catalogQueryInput.safeParse({ sort: 'watched' }).success).toBe(false);
   expect(catalogQueryInput.safeParse({ sort: 'favorites', source: 'tmdb' }).success).toBe(false);
-  expect(filters({ sort: 'watched', source: 'filmary' })).toMatchObject({
+  expect(filters({ sort: 'watched', source: 'taleshelf' })).toMatchObject({
     sort: 'watched',
-    source: 'filmary',
+    source: 'taleshelf',
   });
+  // Links from before the rename keep working.
+  expect(filters({ sort: 'watched', source: 'filmary' })).toMatchObject({ source: 'taleshelf' });
+  expect(
+    Object.fromEntries(normalizeSearchParams(new URLSearchParams('source=filmary&sort=watched'))),
+  ).toEqual({ source: 'taleshelf', sort: 'watched' });
   expect(catalogQueryInput.safeParse({ source: 'everything' }).success).toBe(false);
   expect(
     Object.fromEntries(normalizeSearchParams(new URLSearchParams('source=tmdb&sort=watched'))),

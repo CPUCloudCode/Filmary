@@ -1,4 +1,4 @@
-import { defaultTimeZone } from '@filmary/contracts';
+import { defaultTimeZone } from '@taleshelf/contracts';
 
 /** Include UTC and stored aliases, which supportedValuesOf deliberately omits. */
 export function timeZoneOptions(locale: string, current: string) {

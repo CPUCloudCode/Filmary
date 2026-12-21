@@ -23,7 +23,7 @@ import {
   parseCharacterFavoriteId,
   type FavoriteEntityItem,
   type FavoriteKind,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -37,8 +37,8 @@ const authorId = z.uuid();
 const characterId = z.string().regex(favoriteCharacterId);
 const seriesId = z.string().regex(/^s[1-9][0-9]{0,9}$/);
 /**
- * TMDB ids for people, studios and networks; author pages use their Filmary id, characters the
- * Filmary title id plus the TMDB id of the actor, book series their Hardcover id ("s<id>").
+ * TMDB ids for people, studios and networks; author pages use their TaleShelf id, characters the
+ * TaleShelf title id plus the TMDB id of the actor, book series their Hardcover id ("s<id>").
  */
 function parse(kindParam: string, idParam: string): { kind: FavoriteKind; externalId: string } {
   const kind = favoriteKind.safeParse(kindParam.toUpperCase());

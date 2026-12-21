@@ -1,7 +1,7 @@
 'use client';
 import { StickyNote } from 'lucide-react';
-import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
-import type { SharedEntryExtras } from '@filmary/contracts';
+import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
+import type { SharedEntryExtras } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { ReviewCriteriaList } from './editor/rating-criteria';
 

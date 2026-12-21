@@ -1,5 +1,5 @@
 import { cookies, headers } from 'next/headers';
-import { localeCookie } from '@filmary/contracts';
+import { localeCookie } from '@taleshelf/contracts';
 import { createTranslator, resolveLocale, type MessageKey } from './core';
 
 export async function getLocale() {

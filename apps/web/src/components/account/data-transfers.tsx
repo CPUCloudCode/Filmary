@@ -15,7 +15,7 @@ import {
   Undo2,
   Upload,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   archiveAreas,
   exportFormat,
@@ -23,15 +23,15 @@ import {
   type ArchiveArea,
   type ExportOptions,
   type ExportSection,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import type {
   DataTransfer,
   ImportPreviewRow,
   TransferExtra,
   TransferOptions,
   TransferState,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { useSession } from '../shell/providers';
 import { useI18n, type MessageKey } from '../../i18n';
 import { ImportFileInput } from '../shared/forms/import-file-input';
@@ -39,7 +39,7 @@ import { ProgressBar } from '../shared/feedback/progress-bar';
 import { Disclosure } from '../shared/feedback/disclosure';
 import { VisibilityPicker } from '../shared/forms/fields';
 import { useScore } from '../../lib/score';
-import { LogoMark } from '../shell/brand';
+import { AppIcon } from '../shell/brand';
 
 const running = ['QUEUED', 'MATCHING', 'IMPORTING', 'UNDOING'];
 /** Colour of the job state: accent while working, amber when waiting for you, green when done. */
@@ -164,7 +164,7 @@ const fileHints = {
   netflix: 'transfer.fileHintNetflix',
   spreadsheet: 'transfer.fileHintSpreadsheet',
   trakt: 'transfer.fileHintTrakt',
-  filmary: 'transfer.fileHintFilmary',
+  filmary: 'transfer.fileHintTaleShelf',
 } as const satisfies Record<TransferOptions['source'], MessageKey>;
 type Source = TransferOptions['source'];
 const sourceOrder: Source[] = ['letterboxd', 'netflix', 'trakt', 'spreadsheet', 'filmary'];
@@ -187,7 +187,7 @@ function useSourceName() {
         : { letterboxd: 'Letterboxd', netflix: 'Netflix', trakt: 'Trakt' }[source];
 }
 /**
- * Unmodified service logos where Filmary has them: Trakt from the brand folder, Netflix as the
+ * Unmodified service logos where TaleShelf has them: Trakt from the brand folder, Netflix as the
  * provider logo TMDB serves for streaming. Letterboxd has no local asset, so it stays a neutral
  * monogram instead of a redrawn mark; own formats use icons.
  */
@@ -210,7 +210,7 @@ function SourceMark({ source }: { source: Source }) {
       ) : source === 'spreadsheet' ? (
         <FileSpreadsheet size={18} />
       ) : source === 'filmary' ? (
-        <LogoMark size={36} />
+        <AppIcon size={36} />
       ) : (
         { letterboxd: 'Lb', netflix: 'N', trakt: 'Tr' }[source]
       )}
@@ -921,7 +921,7 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
                 setFile(chosen);
                 setError('');
                 if (chosen && /\.xlsx$/i.test(chosen.name)) setSource('spreadsheet');
-                else if (chosen && /^filmary(-export)?\.(zip|json)$/i.test(chosen.name))
+                else if (chosen && /^(taleshelf|filmary)(-export)?\.(zip|json)$/i.test(chosen.name))
                   setSource('filmary');
                 else if (chosen && /^NetflixViewingHistory.*\.csv$/i.test(chosen.name)) {
                   setSource('netflix');

@@ -20,7 +20,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import type {
   BookGoalItem,
   BookLibraryEntry,
@@ -29,8 +29,8 @@ import type {
   BookListSummary,
   PublicProfile,
   Visibility,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { readingOrder, readingTone, useBookActions, type ReadingStatus } from '../../lib/books';
 import { scoreTone, todayIso } from '../../lib/format';
 import { useScore } from '../../lib/score';
@@ -63,7 +63,7 @@ const sorts = [
 const pageLimits = ['150', '300', '500'];
 function readView(): View {
   try {
-    return localStorage.getItem('filmary-book-shelf-view') === 'grid' ? 'grid' : 'list';
+    return localStorage.getItem('taleshelf-book-shelf-view') === 'grid' ? 'grid' : 'list';
   } catch {
     return 'list';
   }
@@ -821,7 +821,7 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
   function changeView(value: View) {
     setView(value);
     try {
-      localStorage.setItem('filmary-book-shelf-view', value);
+      localStorage.setItem('taleshelf-book-shelf-view', value);
     } catch {
       /* Per-browser convenience only. */
     }
@@ -959,7 +959,7 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
       {!readOnly && !embedded && (
         <>
           <Button asChild variant="secondary" size="sm">
-            <a href="/api/books/export" download="filmary-books.json">
+            <a href="/api/books/export" download="taleshelf-books.json">
               <Download size={15} /> {t('books.export')}
             </a>
           </Button>

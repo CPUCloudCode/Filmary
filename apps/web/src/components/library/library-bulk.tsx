@@ -22,15 +22,15 @@ import {
   MenuLabel,
   MenuSeparator,
   MenuTrigger,
-} from '@filmary/ui';
+} from '@taleshelf/ui';
 import {
   planPriorities,
   type CustomListSummary,
   type LibraryBulkAction,
   type LibraryBulkResult,
   type TrackingStatus,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { statusOrder, todayIso } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';

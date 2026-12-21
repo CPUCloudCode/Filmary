@@ -18,7 +18,7 @@ export interface ForYouTitleRef {
 }
 /**
  * Why a title is suggested. Every reason comes from stored data: own library entries (personal
- * signal), TMDB's own recommendations, director credits, genres, TMDB/Filmary scores (popularity
+ * signal), TMDB's own recommendations, director credits, genres, TMDB/TaleShelf scores (popularity
  * signal) and the stored availability snapshot against own subscriptions (availability signal).
  */
 export type ForYouReason =

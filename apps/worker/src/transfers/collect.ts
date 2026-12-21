@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ImportPayload } from '@filmary/contracts';
+import type { ImportPayload } from '@taleshelf/contracts';
 
 export const MAX_TITLES = 10000;
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -81,7 +81,7 @@ export function finalizeEpisodes(title: ImportPayload) {
 }
 
 /**
- * Collects titles from structured sources (Trakt, Filmary archive). Watches are appended raw and
+ * Collects titles from structured sources (Trakt, TaleShelf archive). Watches are appended raw and
  * receive their occurrence keys in `finish`, so repeated uploads produce the same keys.
  */
 export class TitleCollector {

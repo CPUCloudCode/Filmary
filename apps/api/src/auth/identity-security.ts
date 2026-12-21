@@ -1,4 +1,4 @@
-import type { AccountSecurity, SecurityAction, SecurityCredential } from '@filmary/contracts';
+import type { AccountSecurity, SecurityAction, SecurityCredential } from '@taleshelf/contracts';
 
 /** Keycloak application-initiated action (`kc_action`) behind each self-service step. */
 const KEYCLOAK_ACTIONS: Record<Exclude<SecurityAction, 'remove'>, string> = {

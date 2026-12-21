@@ -219,7 +219,7 @@ test(
       expect(ics.headers()['content-type']).toContain('text/calendar');
       const body = await ics.text();
       expect(body.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
-      expect(body).toContain('X-WR-CALNAME:Filmary · Watch-Kalender');
+      expect(body).toContain('X-WR-CALNAME:TaleShelf · Watch-Kalender');
       const status = await api.get('/api/calendar/feed').then((r) => r.json());
       expect(status).toMatchObject({ active: true, includeMovies: false });
       expect(status.lastUsedAt).toBeTruthy();
@@ -291,7 +291,7 @@ test(
       await expect(replay).toBeVisible();
       expect(
         await a.page.evaluate(
-          (year) => localStorage.getItem('filmary:year-story:' + year),
+          (year) => localStorage.getItem('taleshelf:year-story:' + year),
           review.year,
         ),
       ).toBe('seen');

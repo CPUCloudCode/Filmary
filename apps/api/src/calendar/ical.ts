@@ -1,4 +1,4 @@
-import type { Locale } from '@filmary/contracts';
+import type { Locale } from '@taleshelf/contracts';
 
 /** One calendar entry: all-day (`day`) or timed (`start` + `minutes`). */
 export interface IcalEvent {
@@ -13,8 +13,8 @@ export interface IcalEvent {
 
 const labels = {
   de: {
-    name: 'Filmary · Watch-Kalender',
-    description: 'Kommende Folgen und Filmstarts aus deiner Filmary-Bibliothek',
+    name: 'TaleShelf · Watch-Kalender',
+    description: 'Kommende Folgen und Filmstarts aus deiner TaleShelf-Bibliothek',
     premiere: 'Serienpremiere',
     seasonPremiere: 'Staffelpremiere',
     finale: 'Staffelfinale',
@@ -29,8 +29,8 @@ const labels = {
     planned: 'Geplant',
   },
   en: {
-    name: 'Filmary · Watch calendar',
-    description: 'Upcoming episodes and film releases from your Filmary library',
+    name: 'TaleShelf · Watch calendar',
+    description: 'Upcoming episodes and film releases from your TaleShelf library',
     premiere: 'Series premiere',
     seasonPremiere: 'Season premiere',
     finale: 'Season finale',
@@ -45,8 +45,8 @@ const labels = {
     planned: 'Planned',
   },
   fr: {
-    name: 'Filmary · Calendrier',
-    description: 'Prochains épisodes et sorties de films de ta bibliothèque Filmary',
+    name: 'TaleShelf · Calendrier',
+    description: 'Prochains épisodes et sorties de films de ta bibliothèque TaleShelf',
     premiere: 'Première de la série',
     seasonPremiere: 'Début de saison',
     finale: 'Fin de saison',
@@ -61,8 +61,8 @@ const labels = {
     planned: 'Prévu',
   },
   es: {
-    name: 'Filmary · Calendario',
-    description: 'Próximos episodios y estrenos de películas de tu biblioteca de Filmary',
+    name: 'TaleShelf · Calendario',
+    description: 'Próximos episodios y estrenos de películas de tu biblioteca de TaleShelf',
     premiere: 'Estreno de la serie',
     seasonPremiere: 'Estreno de temporada',
     finale: 'Final de temporada',
@@ -77,8 +77,8 @@ const labels = {
     planned: 'Planeado',
   },
   it: {
-    name: 'Filmary · Calendario',
-    description: 'Prossimi episodi e uscite di film dalla tua libreria Filmary',
+    name: 'TaleShelf · Calendario',
+    description: 'Prossimi episodi e uscite di film dalla tua libreria TaleShelf',
     premiere: 'Prima della serie',
     seasonPremiere: 'Prima di stagione',
     finale: 'Finale di stagione',
@@ -141,7 +141,7 @@ export function buildCalendar(events: IcalEvent[], locale: string, now = new Dat
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Filmary//Watch calendar//' + locale.toUpperCase(),
+    'PRODID:-//TaleShelf//Watch calendar//' + locale.toUpperCase(),
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'X-WR-CALNAME:' + escapeText(text.name),

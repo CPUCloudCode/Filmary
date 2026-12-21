@@ -48,19 +48,19 @@ importers:
 
   apps/api:
     dependencies:
-      '@filmary/config':
+      '@taleshelf/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@filmary/contracts':
+      '@taleshelf/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@filmary/database':
+      '@taleshelf/database':
         specifier: workspace:*
         version: link:../../packages/database
-      '@filmary/metadata':
+      '@taleshelf/metadata':
         specifier: workspace:*
         version: link:../../packages/metadata
-      '@filmary/utils':
+      '@taleshelf/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@nestjs/common':
@@ -121,13 +121,13 @@ importers:
 
   apps/staff:
     dependencies:
-      '@filmary/contracts':
+      '@taleshelf/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@filmary/portal':
+      '@taleshelf/portal':
         specifier: workspace:*
         version: link:../../packages/portal
-      '@filmary/ui':
+      '@taleshelf/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
@@ -155,13 +155,13 @@ importers:
 
   apps/support:
     dependencies:
-      '@filmary/contracts':
+      '@taleshelf/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@filmary/portal':
+      '@taleshelf/portal':
         specifier: workspace:*
         version: link:../../packages/portal
-      '@filmary/ui':
+      '@taleshelf/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
@@ -189,13 +189,13 @@ importers:
 
   apps/web:
     dependencies:
-      '@filmary/contracts':
+      '@taleshelf/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@filmary/portal':
+      '@taleshelf/portal':
         specifier: workspace:*
         version: link:../../packages/portal
-      '@filmary/ui':
+      '@taleshelf/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@hookform/resolvers':
@@ -241,19 +241,19 @@ importers:
 
   apps/worker:
     dependencies:
-      '@filmary/config':
+      '@taleshelf/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@filmary/contracts':
+      '@taleshelf/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@filmary/database':
+      '@taleshelf/database':
         specifier: workspace:*
         version: link:../../packages/database
-      '@filmary/metadata':
+      '@taleshelf/metadata':
         specifier: workspace:*
         version: link:../../packages/metadata
-      '@filmary/utils':
+      '@taleshelf/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       bullmq:
@@ -321,10 +321,10 @@ importers:
 
   packages/metadata:
     dependencies:
-      '@filmary/contracts':
+      '@taleshelf/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@filmary/database':
+      '@taleshelf/database':
         specifier: workspace:*
         version: link:../database
       zod:
@@ -333,10 +333,10 @@ importers:
 
   packages/portal:
     dependencies:
-      '@filmary/contracts':
+      '@taleshelf/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@filmary/ui':
+      '@taleshelf/ui':
         specifier: workspace:*
         version: link:../ui
       '@tanstack/react-query':

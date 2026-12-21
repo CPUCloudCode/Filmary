@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { mediaHref } from '../../../lib/links';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   BOOK_PROPOSAL_RULE,
   canRequestBookProposalChanges,
@@ -31,8 +31,8 @@ import {
   type BookDetail,
   type BookProposalDetail,
   type BookProposalReview,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { applyChangeSet, asChangeSet, diff } from '../../../lib/book-changes';
 import { useBookActions, useBookModeration } from '../../../lib/books';
 import { useI18n, type MessageKey } from '../../../i18n';

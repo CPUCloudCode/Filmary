@@ -2,8 +2,8 @@ import {
   verificationLink,
   type ProfileVerification,
   type VerificationCategory,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import type { PrismaClient } from '../platform.js';
 
 type Db = PrismaClient | Prisma.TransactionClient;

@@ -5,26 +5,24 @@
   gap: 8px;
   color: var(--text);
 }
-/* Accent tile with a white reel; the tile keeps its contrast on banners and in both themes. */
+/* Free-standing mark: books in the text colour, the leaning book in the accent. */
 .logo-mark {
-  color: var(--accent-strong);
   flex: none;
+  color: var(--text);
+}
+.logo-mark-lean {
+  fill: var(--accent);
 }
 .logo-word {
   font-size: 20px;
-  font-weight: 750;
-  letter-spacing: -0.035em;
+  font-weight: 760;
+  letter-spacing: -0.03em;
   line-height: 1;
-  padding-bottom: 2px;
+  padding-bottom: 1px;
 }
-/* Accent full stop of the wordmark. */
-.logo-dot {
-  display: inline-block;
-  width: 0.22em;
-  height: 0.22em;
-  margin-left: 0.04em;
-  border-radius: 50%;
-  background: var(--accent);
+.app-icon {
+  flex: none;
+  display: block;
 }
 .avatar {
   display: inline-grid;

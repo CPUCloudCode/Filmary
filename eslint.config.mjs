@@ -37,10 +37,10 @@ export default ts.config(
           patterns: [
             {
               group: [
-                '@filmary/database',
-                '@filmary/database/**',
-                '@filmary/metadata',
-                '@filmary/metadata/**',
+                '@taleshelf/database',
+                '@taleshelf/database/**',
+                '@taleshelf/metadata',
+                '@taleshelf/metadata/**',
                 '@prisma/**',
                 'openid-client',
                 '**/apps/api/**',

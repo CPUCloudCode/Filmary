@@ -1,8 +1,8 @@
 'use client';
 import { useId } from 'react';
 import { Globe2, Users, Lock } from 'lucide-react';
-import { DatePicker, DateTimePicker } from '@filmary/ui';
-import type { Visibility } from '@filmary/contracts';
+import { DatePicker, DateTimePicker } from '@taleshelf/ui';
+import type { Visibility } from '@taleshelf/contracts';
 import { useI18n } from '../../../i18n';
 import { intlLocales } from '../../../i18n/core';
 

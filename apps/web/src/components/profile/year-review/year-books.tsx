@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { BookOpen } from 'lucide-react';
-import type { YearReviewBooks } from '@filmary/contracts';
+import type { YearReviewBooks } from '@taleshelf/contracts';
 import { useScore } from '../../../lib/score';
 import { useI18n } from '../../../i18n';
 import { bookHref } from '../../../lib/links';

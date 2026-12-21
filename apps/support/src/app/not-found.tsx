@@ -1,4 +1,4 @@
-import { NotFoundState, PageContainer } from '@filmary/portal';
+import { NotFoundState, PageContainer } from '@taleshelf/portal';
 export default function NotFound() {
   return (
     <PageContainer width="narrow">

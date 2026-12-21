@@ -1,4 +1,4 @@
-import type { LibraryStats, VersusRound } from '@filmary/contracts';
+import type { LibraryStats, VersusRound } from '@taleshelf/contracts';
 
 export type VersusEntry = {
   mediaId: string;
@@ -84,7 +84,7 @@ export function versusRounds(
   ];
 }
 
-export { versusWinner as roundWinner } from '@filmary/contracts';
+export { versusWinner as roundWinner } from '@taleshelf/contracts';
 
 type Entity = { kind: string; externalId: string };
 /** Favourite people, companies and networks: shared ones and a few of theirs to discover. */

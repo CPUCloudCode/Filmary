@@ -16,8 +16,8 @@ import {
   type BookProvider,
   type BookSourceRecord,
   type BookSourceRef,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { DB, LOG, type Logger, type PrismaClient } from '../platform.js';
 import { BOOK_STORAGE, BookSources, type SourceAnswer } from './sources.js';
 import { linkAuthors } from './author-links.js';

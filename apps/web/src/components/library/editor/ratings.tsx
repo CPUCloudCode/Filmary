@@ -9,8 +9,8 @@ import type {
   MediaDetail,
   RatingHistory,
   TrackingState,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { communityPercent, episodeCode, scoreTone, statusTone } from '../../../lib/format';
 import { useScore } from '../../../lib/score';
 import { useI18n } from '../../../i18n';
@@ -43,7 +43,7 @@ function ScoreCard({
     </div>
   );
 }
-/** AniList-style rating overview: TMDB, Filmary community (k-anonymous), you, your episodes. */
+/** AniList-style rating overview: TMDB, TaleShelf community (k-anonymous), you, your episodes. */
 export function RatingsPanel({
   media,
   tracking,

@@ -12,7 +12,7 @@ support_hash=$(printf '%s' "$SUPPORT_REDIS_PASSWORD" | sha256sum | cut -d ' ' -f
 printf '%s\n' \
   "user default on #$main_hash ~* &* +@all" \
   "user support on #$support_hash ~filmary-support:* -@all +ping +info +client|setinfo +get +getdel +set +expire +del +sadd +srem +smembers +eval +multi +exec +discard +incr +hset +hgetall +hdel" \
-  > /tmp/filmary-redis.acl
+  > /tmp/taleshelf-redis.acl
 
 exec redis-server --appendonly yes --appendfsync everysec --maxmemory "$REDIS_MAXMEMORY" \
-  --maxmemory-policy noeviction --aclfile /tmp/filmary-redis.acl
+  --maxmemory-policy noeviction --aclfile /tmp/taleshelf-redis.acl

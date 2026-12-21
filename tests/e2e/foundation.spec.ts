@@ -14,7 +14,7 @@ const appOrigin = process.env.APP_ORIGIN ?? 'http://localhost:4180';
 let adminToken = '';
 let userId = '';
 const fixtureSubjects: string[] = [];
-const email = 'filmary-e2e-' + randomBytes(5).toString('hex') + '@example.test';
+const email = 'taleshelf-e2e-' + randomBytes(5).toString('hex') + '@example.test';
 const password = randomBytes(24).toString('hex');
 const fixtureUsername = 'e2e_' + randomBytes(5).toString('hex');
 let adminExpiresAt = 0;
@@ -94,9 +94,9 @@ test('anonymous boundaries and responsive discovery shell', async ({ page, reque
     fullPage: true,
     animations: 'disabled',
   });
-  await page.getByRole('button', { name: 'Filmary durchsuchen' }).click();
+  await page.getByRole('button', { name: 'TaleShelf durchsuchen' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Filmary durchsuchen' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'TaleShelf durchsuchen' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -244,7 +244,7 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
   const download = await page.request.get('/api/me/transfers/' + exportJob.id + '/download');
   expect(download.headers()['content-type']).toContain('application/zip');
   const archive = unzipSync(await download.body());
-  const exported = JSON.parse(strFromU8(archive['filmary.json']!)).data.profile;
+  const exported = JSON.parse(strFromU8(archive['taleshelf.json']!)).data.profile;
   expect(exported.displayName).toBe('Filmfreund E2E');
   expect(exported).not.toHaveProperty('subject');
   expect(exported).not.toHaveProperty('password');
@@ -277,7 +277,7 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
   );
   const selectedDownload = await page.request.get('/api/me/transfers/' + bookJob.id + '/download');
   const selectedFiles = unzipSync(await selectedDownload.body());
-  const selectedExport = JSON.parse(strFromU8(selectedFiles['filmary.json']!));
+  const selectedExport = JSON.parse(strFromU8(selectedFiles['taleshelf.json']!));
   expect(selectedExport.sections).toEqual(['books']);
   expect(selectedExport.data).toHaveProperty('BookEntry');
   expect(selectedExport.data).not.toHaveProperty('profile');
@@ -605,7 +605,7 @@ for (const { optionalFirstName, verification } of [
       ' and provisions the chosen handle',
     async ({ page, request, context, browser }) => {
       const registrationEmail =
-        'filmary-registration-' + randomBytes(5).toString('hex') + '@example.test';
+        'taleshelf-registration-' + randomBytes(5).toString('hex') + '@example.test';
       await page.goto('/api/auth/login?returnTo=/settings');
       await page.getByRole('link', { name: /Register|Registrieren/i }).click();
       const registrationUsername = 'registration_' + randomBytes(4).toString('hex');
@@ -665,11 +665,11 @@ for (const { optionalFirstName, verification } of [
       await verificationPage.locator('[type="submit"]').click();
       if (verification === 'new-browser') {
         // Keycloak intentionally ends a verification completed in a different browser.
-        // Return to Filmary and start a fresh login with the credentials just chosen.
+        // Return to TaleShelf and start a fresh login with the credentials just chosen.
         await expect(verificationPage.locator('main')).toContainText(/aktualisiert|updated/i);
         await verificationPage
           .getByRole('main')
-          .getByRole('link', { name: 'Zurück zu Filmary', exact: true })
+          .getByRole('link', { name: 'Zurück zu TaleShelf', exact: true })
           .click();
         await verificationPage.goto(appOrigin + '/api/auth/login?returnTo=/settings');
         await verificationPage.locator('#username').fill(registrationUsername);

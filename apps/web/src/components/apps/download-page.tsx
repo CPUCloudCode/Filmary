@@ -10,12 +10,12 @@ import {
   ExternalLink,
   MonitorDown,
 } from 'lucide-react';
-import type { AppDownloadAsset, AppDownloads, AppStore, DownloadKind } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import type { AppDownloadAsset, AppDownloads, AppStore, DownloadKind } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { intlLocales } from '../../i18n/core';
 import { useToast } from '../shared/feedback/toast';
-import { Logo, LogoMark } from '../shell/brand';
+import { AppIcon, Logo } from '../shell/brand';
 
 type Platform = 'android' | 'ios' | 'windows' | 'macos' | 'linux';
 const platformNames: Record<Platform, string> = {
@@ -298,7 +298,7 @@ export function DownloadPage() {
 }
 
 /**
- * A phone and a desktop window drawn in CSS around the Filmary mark. Deliberately no fake
+ * A phone and a desktop window drawn in CSS around the TaleShelf mark. Deliberately no fake
  * screenshots: the frames stand for "same account on every device" without inventing content.
  */
 function DeviceComposition() {
@@ -321,7 +321,7 @@ function DeviceComposition() {
       </div>
       <div className="device-phone">
         <div className="device-phone-screen">
-          <LogoMark size={30} />
+          <AppIcon size={30} />
           <div className="device-tiles">
             <i />
             <i />

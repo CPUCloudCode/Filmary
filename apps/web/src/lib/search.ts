@@ -39,7 +39,9 @@ export function normalizeSearchParams(source: Pick<URLSearchParams, 'toString'>)
   ['genre', 'runtime', 'page'].forEach((key) => params.delete(key));
   if (params.get('sort') === 'popularity' || params.get('q')) params.delete('sort');
   if (params.get('source') === 'tmdb') params.delete('source');
-  // Filmary-only sorts need a Filmary source.
+  // Links from before the rename to TaleShelf.
+  if (params.get('source') === 'filmary') params.set('source', 'taleshelf');
+  // TaleShelf-only sorts need a TaleShelf source.
   if (!params.get('source') && ['watched', 'favorites'].includes(params.get('sort') ?? ''))
     params.delete('sort');
   return params;

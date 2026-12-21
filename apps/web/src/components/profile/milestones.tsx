@@ -26,7 +26,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
+import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
 import {
   MILESTONE_FEATURED_MAX,
   milestoneThresholds,
@@ -35,8 +35,8 @@ import {
   type MilestoneSummary,
   type MilestoneTrack,
   type PublicProfile,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';

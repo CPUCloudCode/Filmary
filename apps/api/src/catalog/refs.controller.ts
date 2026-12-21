@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Inject, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiParam } from '@nestjs/swagger';
-import { parseRef, refRange, slugify } from '@filmary/contracts';
+import { parseRef, refRange, slugify } from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 
 /**

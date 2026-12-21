@@ -18,7 +18,7 @@ import {
   type BookAuthorDetail,
   type BookAuthorFields,
   type BookSearchResult,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DB, LOG, type Logger, type PrismaClient } from '../platform.js';
 import { BookCatalogService, seriesSummary } from './catalog.js';
 import { workCard } from './serialization.js';
@@ -136,7 +136,7 @@ export class BookAuthorsService {
     };
   }
   /**
-   * The author's books and series at Hardcover (primary authorship). Books Filmary stores link to
+   * The author's books and series at Hardcover (primary authorship). Books TaleShelf stores link to
    * their page; the others open and import on click (by ISBN where known).
    */
   async hardcoverCatalog(id: string, language: string): Promise<BookAuthorCatalog> {

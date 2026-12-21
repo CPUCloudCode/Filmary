@@ -5,7 +5,7 @@ import {
   isCustomCriterion,
   type CriteriaKind,
   type TitleCriteria,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 
 /**

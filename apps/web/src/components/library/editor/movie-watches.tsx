@@ -1,8 +1,8 @@
 'use client';
 import { useId, useState } from 'react';
 import { CalendarPlus, Lock, Minus, Plus, RotateCcw, X } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import type { WatchEntry, WatchPlace, WatchPrecision } from '@filmary/contracts';
+import { Button } from '@taleshelf/ui';
+import type { WatchEntry, WatchPlace, WatchPrecision } from '@taleshelf/contracts';
 import { useI18n } from '../../../i18n';
 import { PlaceBadge, PlacePicker, ViewingDateField, WatchDetailsButton } from './watch-details';
 import { viewingDateText, watchLabel } from './watch-label';

@@ -255,7 +255,7 @@ test.describe('installable app', () => {
     const manifest = await page.request.get('/manifest.webmanifest');
     expect(manifest.ok()).toBeTruthy();
     const data = await manifest.json();
-    expect(data.name).toBe('Filmary');
+    expect(data.name).toBe('TaleShelf');
     expect(data.display).toBe('standalone');
     expect(data.icons.some((icon: { purpose?: string }) => icon.purpose === 'maskable')).toBe(true);
     for (const icon of data.icons as { src: string }[])

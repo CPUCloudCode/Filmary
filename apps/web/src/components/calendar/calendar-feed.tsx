@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Copy, ExternalLink, KeyRound } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import type { CalendarFeedCreated, CalendarFeedState } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog } from '@taleshelf/ui';
+import type { CalendarFeedCreated, CalendarFeedState } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { ErrorState } from '../shared/feedback/states';

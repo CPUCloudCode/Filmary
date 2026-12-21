@@ -8,9 +8,9 @@ import {
   type CriteriaKind,
   type ReviewCriterion,
   type TitleCriteria,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { scoreTone } from '../../../lib/format';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { useScore } from '../../../lib/score';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useSession } from '../../shell/providers';

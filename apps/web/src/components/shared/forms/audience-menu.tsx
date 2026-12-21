@@ -7,8 +7,8 @@ import {
   MenuRadioGroup,
   MenuRadioItem,
   MenuTrigger,
-} from '@filmary/ui';
-import type { Visibility } from '@filmary/contracts';
+} from '@taleshelf/ui';
+import type { Visibility } from '@taleshelf/contracts';
 import { useI18n } from '../../../i18n';
 
 const order: Visibility[] = ['PRIVATE', 'FOLLOWERS', 'PUBLIC'];

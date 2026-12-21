@@ -2,7 +2,7 @@ const de = {
   'syncextras.title': 'Listen und Folgenbewertungen',
   'syncextras.episodeRatings': 'Folgenbewertungen',
   'syncextras.episodeRatingsHint':
-    'Wertungen einzelner Folgen. Übernommen werden nur Folgen, die in Filmary als gesehen markiert sind.',
+    'Wertungen einzelner Folgen. Übernommen werden nur Folgen, die in TaleShelf als gesehen markiert sind.',
   'syncextras.lists': 'Eigene Listen',
   'syncextras.listsHint':
     'Gleichnamige Listen werden verknüpft, fehlende privat angelegt. Ganze Listen werden nie gelöscht.',
@@ -12,7 +12,7 @@ const de = {
   'syncextras.count.episodeRatingConflicts': 'Abweichende Folgenbewertungen',
   'syncextras.count.episodeRatingsSkipped': 'Folgenbewertungen ohne gesehene Folge',
   'syncextras.count.listsPaired': 'Verknüpfte Listen',
-  'syncextras.count.listsCreatedHere': 'Listen in Filmary angelegt',
+  'syncextras.count.listsCreatedHere': 'Listen in TaleShelf angelegt',
   'syncextras.count.listsCreatedThere': 'Listen bei {name} angelegt',
   'syncextras.count.listItemsIn': 'Listeneinträge übernommen',
   'syncextras.count.listItemsOut': 'Listeneinträge gesendet',
@@ -42,7 +42,7 @@ const en: Messages = {
   'syncextras.title': 'Lists and episode ratings',
   'syncextras.episodeRatings': 'Episode ratings',
   'syncextras.episodeRatingsHint':
-    'Scores for single episodes. Only episodes marked as watched in Filmary are taken over.',
+    'Scores for single episodes. Only episodes marked as watched in TaleShelf are taken over.',
   'syncextras.lists': 'Own lists',
   'syncextras.listsHint':
     'Lists with the same name are paired, missing ones are created as private. Whole lists are never deleted.',
@@ -52,7 +52,7 @@ const en: Messages = {
   'syncextras.count.episodeRatingConflicts': 'Differing episode ratings',
   'syncextras.count.episodeRatingsSkipped': 'Episode ratings without a watched episode',
   'syncextras.count.listsPaired': 'Paired lists',
-  'syncextras.count.listsCreatedHere': 'Lists created in Filmary',
+  'syncextras.count.listsCreatedHere': 'Lists created in TaleShelf',
   'syncextras.count.listsCreatedThere': 'Lists created on {name}',
   'syncextras.count.listItemsIn': 'List items taken over',
   'syncextras.count.listItemsOut': 'List items sent',
@@ -81,7 +81,7 @@ const fr: Messages = {
   'syncextras.title': 'Listes et notes d’épisodes',
   'syncextras.episodeRatings': 'Notes d’épisodes',
   'syncextras.episodeRatingsHint':
-    'Notes d’épisodes individuels. Seuls les épisodes marqués comme vus dans Filmary sont repris.',
+    'Notes d’épisodes individuels. Seuls les épisodes marqués comme vus dans TaleShelf sont repris.',
   'syncextras.lists': 'Listes personnelles',
   'syncextras.listsHint':
     'Les listes de même nom sont associées, celles qui manquent sont créées en privé. Aucune liste entière n’est jamais supprimée.',
@@ -91,7 +91,7 @@ const fr: Messages = {
   'syncextras.count.episodeRatingConflicts': 'Notes d’épisodes divergentes',
   'syncextras.count.episodeRatingsSkipped': 'Notes d’épisodes sans épisode vu',
   'syncextras.count.listsPaired': 'Listes associées',
-  'syncextras.count.listsCreatedHere': 'Listes créées dans Filmary',
+  'syncextras.count.listsCreatedHere': 'Listes créées dans TaleShelf',
   'syncextras.count.listsCreatedThere': 'Listes créées sur {name}',
   'syncextras.count.listItemsIn': 'Éléments de liste repris',
   'syncextras.count.listItemsOut': 'Éléments de liste envoyés',
@@ -120,7 +120,7 @@ const es: Messages = {
   'syncextras.title': 'Listas y valoraciones de episodios',
   'syncextras.episodeRatings': 'Valoraciones de episodios',
   'syncextras.episodeRatingsHint':
-    'Valoraciones de episodios sueltos. Solo se adoptan episodios marcados como vistos en Filmary.',
+    'Valoraciones de episodios sueltos. Solo se adoptan episodios marcados como vistos en TaleShelf.',
   'syncextras.lists': 'Listas propias',
   'syncextras.listsHint':
     'Las listas con el mismo nombre se vinculan y las que faltan se crean como privadas. Nunca se borran listas enteras.',
@@ -130,7 +130,7 @@ const es: Messages = {
   'syncextras.count.episodeRatingConflicts': 'Valoraciones de episodios distintas',
   'syncextras.count.episodeRatingsSkipped': 'Valoraciones de episodios sin episodio visto',
   'syncextras.count.listsPaired': 'Listas vinculadas',
-  'syncextras.count.listsCreatedHere': 'Listas creadas en Filmary',
+  'syncextras.count.listsCreatedHere': 'Listas creadas en TaleShelf',
   'syncextras.count.listsCreatedThere': 'Listas creadas en {name}',
   'syncextras.count.listItemsIn': 'Elementos de lista adoptados',
   'syncextras.count.listItemsOut': 'Elementos de lista enviados',
@@ -159,7 +159,7 @@ const it: Messages = {
   'syncextras.title': 'Liste e voti degli episodi',
   'syncextras.episodeRatings': 'Voti degli episodi',
   'syncextras.episodeRatingsHint':
-    'Voti dei singoli episodi. Vengono ripresi solo gli episodi segnati come visti in Filmary.',
+    'Voti dei singoli episodi. Vengono ripresi solo gli episodi segnati come visti in TaleShelf.',
   'syncextras.lists': 'Liste personali',
   'syncextras.listsHint':
     'Le liste con lo stesso nome vengono collegate, quelle mancanti create come private. Le liste intere non vengono mai eliminate.',
@@ -169,7 +169,7 @@ const it: Messages = {
   'syncextras.count.episodeRatingConflicts': 'Voti degli episodi diversi',
   'syncextras.count.episodeRatingsSkipped': 'Voti di episodi non visti',
   'syncextras.count.listsPaired': 'Liste collegate',
-  'syncextras.count.listsCreatedHere': 'Liste create in Filmary',
+  'syncextras.count.listsCreatedHere': 'Liste create in TaleShelf',
   'syncextras.count.listsCreatedThere': 'Liste create su {name}',
   'syncextras.count.listItemsIn': 'Elementi di lista ripresi',
   'syncextras.count.listItemsOut': 'Elementi di lista inviati',

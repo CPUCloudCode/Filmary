@@ -1,14 +1,14 @@
 /** Site statistics and public rankings, in all five locales. */
 const de = {
-  'meta.siteStats': 'Filmary in Zahlen',
+  'meta.siteStats': 'TaleShelf in Zahlen',
   'meta.rankings': 'Rangliste',
-  'nav.siteStats': 'Filmary in Zahlen',
+  'nav.siteStats': 'TaleShelf in Zahlen',
   'nav.rankings': 'Rangliste',
   'analytics.freshness': 'Stand {date} · nächste Aktualisierung {next}',
   'analytics.switch': 'Bereich',
   'analytics.tabSiteStats': 'Statistik',
   'analytics.tabRankings': 'Rangliste',
-  'siteStats.title': 'Filmary in Zahlen',
+  'siteStats.title': 'TaleShelf in Zahlen',
   'siteStats.lead': 'Was die Community schaut, sammelt und bewertet – über alle Mitglieder hinweg.',
   'siteStats.figuresLabel': 'Gesamtzahlen',
   'siteStats.figWatchTime': 'Geschaute Zeit',
@@ -58,7 +58,7 @@ const de = {
   'siteStats.footnote':
     'Die Zahlen werden einmal täglich um 02:00 UTC neu berechnet. Nachgetragene Sichtungen zählen zur Gesamtzeit, aber nicht zum Verlauf. In der Rangliste erscheinen nur Profile, deren Bibliothek und Statistik öffentlich sind, und nur öffentliche Einträge.',
   'rankings.title': 'Rangliste',
-  'rankings.lead': 'Die aktivsten öffentlichen Profile auf Filmary, in sechs Disziplinen.',
+  'rankings.lead': 'Die aktivsten öffentlichen Profile auf TaleShelf, in sechs Disziplinen.',
   'rankings.categories': 'Disziplin',
   'rankings.cat.watchTime': 'Geschaute Zeit',
   'rankings.cat.movies': 'Filme',
@@ -107,15 +107,15 @@ const de = {
 type AnalyticsMessages = Record<keyof typeof de, string>;
 
 const en: AnalyticsMessages = {
-  'meta.siteStats': 'Filmary in numbers',
+  'meta.siteStats': 'TaleShelf in numbers',
   'meta.rankings': 'Rankings',
-  'nav.siteStats': 'Filmary in numbers',
+  'nav.siteStats': 'TaleShelf in numbers',
   'nav.rankings': 'Rankings',
   'analytics.freshness': 'As of {date} · next update {next}',
   'analytics.switch': 'Section',
   'analytics.tabSiteStats': 'Statistics',
   'analytics.tabRankings': 'Rankings',
-  'siteStats.title': 'Filmary in numbers',
+  'siteStats.title': 'TaleShelf in numbers',
   'siteStats.lead': 'What the community watches, collects and rates – across all members.',
   'siteStats.figuresLabel': 'Totals',
   'siteStats.figWatchTime': 'Time watched',
@@ -165,7 +165,7 @@ const en: AnalyticsMessages = {
   'siteStats.footnote':
     'Figures are recalculated once a day at 02:00 UTC. Backfilled viewings count towards total time but not towards the activity chart. Rankings only include profiles whose library and statistics are public, and only public entries.',
   'rankings.title': 'Rankings',
-  'rankings.lead': 'The most active public profiles on Filmary, in six disciplines.',
+  'rankings.lead': 'The most active public profiles on TaleShelf, in six disciplines.',
   'rankings.categories': 'Discipline',
   'rankings.cat.watchTime': 'Time watched',
   'rankings.cat.movies': 'Films',
@@ -211,15 +211,15 @@ const en: AnalyticsMessages = {
 };
 
 const fr: AnalyticsMessages = {
-  'meta.siteStats': 'Filmary en chiffres',
+  'meta.siteStats': 'TaleShelf en chiffres',
   'meta.rankings': 'Classement',
-  'nav.siteStats': 'Filmary en chiffres',
+  'nav.siteStats': 'TaleShelf en chiffres',
   'nav.rankings': 'Classement',
   'analytics.freshness': 'Données du {date} · prochaine mise à jour {next}',
   'analytics.switch': 'Rubrique',
   'analytics.tabSiteStats': 'Statistiques',
   'analytics.tabRankings': 'Classement',
-  'siteStats.title': 'Filmary en chiffres',
+  'siteStats.title': 'TaleShelf en chiffres',
   'siteStats.lead': 'Ce que la communauté regarde, collectionne et note – tous membres confondus.',
   'siteStats.figuresLabel': 'Totaux',
   'siteStats.figWatchTime': 'Temps de visionnage',
@@ -269,7 +269,7 @@ const fr: AnalyticsMessages = {
   'siteStats.footnote':
     'Les chiffres sont recalculés une fois par jour à 02:00 UTC. Les visionnages ajoutés après coup comptent dans le temps total, mais pas dans l’activité. Le classement ne reprend que les profils dont la bibliothèque et les statistiques sont publiques, et uniquement les entrées publiques.',
   'rankings.title': 'Classement',
-  'rankings.lead': 'Les profils publics les plus actifs de Filmary, dans six disciplines.',
+  'rankings.lead': 'Les profils publics les plus actifs de TaleShelf, dans six disciplines.',
   'rankings.categories': 'Discipline',
   'rankings.cat.watchTime': 'Temps regardé',
   'rankings.cat.movies': 'Films',
@@ -317,15 +317,15 @@ const fr: AnalyticsMessages = {
 };
 
 const es: AnalyticsMessages = {
-  'meta.siteStats': 'Filmary en cifras',
+  'meta.siteStats': 'TaleShelf en cifras',
   'meta.rankings': 'Clasificación',
-  'nav.siteStats': 'Filmary en cifras',
+  'nav.siteStats': 'TaleShelf en cifras',
   'nav.rankings': 'Clasificación',
   'analytics.freshness': 'Datos del {date} · próxima actualización {next}',
   'analytics.switch': 'Sección',
   'analytics.tabSiteStats': 'Estadísticas',
   'analytics.tabRankings': 'Clasificación',
-  'siteStats.title': 'Filmary en cifras',
+  'siteStats.title': 'TaleShelf en cifras',
   'siteStats.lead': 'Lo que la comunidad ve, colecciona y puntúa, sumando a todos los miembros.',
   'siteStats.figuresLabel': 'Totales',
   'siteStats.figWatchTime': 'Tiempo visto',
@@ -375,7 +375,7 @@ const es: AnalyticsMessages = {
   'siteStats.footnote':
     'Las cifras se recalculan una vez al día a las 02:00 UTC. Los visionados añadidos a posteriori cuentan para el tiempo total, pero no para la actividad. La clasificación solo incluye perfiles cuya biblioteca y estadísticas son públicas, y solo entradas públicas.',
   'rankings.title': 'Clasificación',
-  'rankings.lead': 'Los perfiles públicos más activos de Filmary, en seis disciplinas.',
+  'rankings.lead': 'Los perfiles públicos más activos de TaleShelf, en seis disciplinas.',
   'rankings.categories': 'Disciplina',
   'rankings.cat.watchTime': 'Tiempo visto',
   'rankings.cat.movies': 'Películas',
@@ -421,15 +421,15 @@ const es: AnalyticsMessages = {
 };
 
 const it: AnalyticsMessages = {
-  'meta.siteStats': 'Filmary in numeri',
+  'meta.siteStats': 'TaleShelf in numeri',
   'meta.rankings': 'Classifica',
-  'nav.siteStats': 'Filmary in numeri',
+  'nav.siteStats': 'TaleShelf in numeri',
   'nav.rankings': 'Classifica',
   'analytics.freshness': 'Dati del {date} · prossimo aggiornamento {next}',
   'analytics.switch': 'Sezione',
   'analytics.tabSiteStats': 'Statistiche',
   'analytics.tabRankings': 'Classifica',
-  'siteStats.title': 'Filmary in numeri',
+  'siteStats.title': 'TaleShelf in numeri',
   'siteStats.lead': 'Cosa guarda, colleziona e valuta la community, sommando tutti i membri.',
   'siteStats.figuresLabel': 'Totali',
   'siteStats.figWatchTime': 'Tempo guardato',
@@ -479,7 +479,7 @@ const it: AnalyticsMessages = {
   'siteStats.footnote':
     'I numeri vengono ricalcolati una volta al giorno alle 02:00 UTC. Le visioni aggiunte a posteriori contano nel tempo totale, ma non nell’attività. La classifica include solo profili con libreria e statistiche pubbliche, e solo voci pubbliche.',
   'rankings.title': 'Classifica',
-  'rankings.lead': 'I profili pubblici più attivi su Filmary, in sei discipline.',
+  'rankings.lead': 'I profili pubblici più attivi su TaleShelf, in sei discipline.',
   'rankings.categories': 'Disciplina',
   'rankings.cat.watchTime': 'Tempo guardato',
   'rankings.cat.movies': 'Film',

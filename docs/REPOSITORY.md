@@ -6,7 +6,7 @@
 
 Unter **Settings → Rules → Rulesets** die Vorlage [Protect main](../.github/rulesets/main.json) für den Standardbranch importieren. Die Regeln verbieten Löschen und Force-Pushes, verlangen eine lineare Historie sowie PRs mit bestandenen Checks und erledigten Review-Diskussionen. Als Merge-Methode ist nur Squash erlaubt; in den Repository-Einstellungen sind Merge-Commits und Rebase-Merges deaktiviert und Arbeitsbranches werden nach dem Merge gelöscht. Die Bypass-Liste bleibt leer. Für die Pflege durch eine einzelne Person genügt ein PR mit CI. Sobald ein unabhängiger Maintainer regelmäßig reviews durchführen kann, eine Pflichtfreigabe einrichten.
 
-Der Pflichtcheck `foundation` aus [Filmary checks](../.github/workflows/ci.yml) prüft jeden PR nach `main` und jeden Push auf `main`. Als Check-Quelle ist **GitHub Actions** hinterlegt.
+Der Pflichtcheck `foundation` aus [TaleShelf checks](../.github/workflows/ci.yml) prüft jeden PR nach `main` und jeden Push auf `main`. Als Check-Quelle ist **GitHub Actions** hinterlegt.
 
 ## Öffentlich betreiben
 

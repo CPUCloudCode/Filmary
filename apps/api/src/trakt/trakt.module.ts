@@ -16,14 +16,14 @@ import {
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { syncApplyRequest, syncConflictsQuery, traktReviewRequest } from '@filmary/contracts';
+import { syncApplyRequest, syncConflictsQuery, traktReviewRequest } from '@taleshelf/contracts';
 import { z } from 'zod';
 import {
   traktBadgeInput,
   traktImportInput,
   traktRunRequest,
   traktSettingsInput,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { TraktSyncEngine } from './trakt-sync.js';

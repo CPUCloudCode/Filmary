@@ -22,7 +22,7 @@ import {
   accountDeletionInput,
   type AccountDeletionResult,
   type AccountSession,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { CACHE, DB, LOG, type Logger, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
@@ -77,7 +77,7 @@ export class AccountService {
   }
 
   /**
-   * Deletes every piece of Filmary data of the account in one transaction (database cascades and
+   * Deletes every piece of TaleShelf data of the account in one transaction (database cascades and
    * triggers keep other people's replies intact), then ends all its sessions and removes the
    * account's cache entries. The sign-in identity is deleted afterwards by Keycloak itself.
    */

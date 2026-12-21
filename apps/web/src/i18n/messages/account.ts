@@ -16,20 +16,20 @@ const de = {
     'Gespeichert werden nur Browser und System – keine IP-Adresse. „Dieses Gerät“ meldest du oben über das Profilmenü ab.',
   'account.deleteTitle': 'Konto löschen',
   'account.deleteText':
-    'Löscht dein Filmary-Konto mit Bibliothek, Sichtungen, Listen, Bewertungen, Rezensionen, Abos und Einstellungen. Community-Beiträge mit fremden Antworten bleiben als Platzhalter stehen, damit Gespräche lesbar bleiben. Das lässt sich nicht rückgängig machen.',
+    'Löscht dein TaleShelf-Konto mit Bibliothek, Sichtungen, Listen, Bewertungen, Rezensionen, Abos und Einstellungen. Community-Beiträge mit fremden Antworten bleiben als Platzhalter stehen, damit Gespräche lesbar bleiben. Das lässt sich nicht rückgängig machen.',
   'account.deleteButton': 'Konto löschen …',
   'account.exportFirst': 'Vorher Daten exportieren',
   'account.deleteConfirmTitle': 'Konto endgültig löschen?',
   'account.deleteConfirmText': 'Die Löschung erfolgt in zwei Schritten.',
-  'account.deleteStep1': 'Filmary löscht sofort alle deine Daten und meldet dich überall ab.',
+  'account.deleteStep1': 'TaleShelf löscht sofort alle deine Daten und meldet dich überall ab.',
   'account.deleteStep2':
     'Danach bestätigst du beim Anmeldedienst, dass auch dein Login (Nutzername, E-Mail, Passwort) gelöscht wird.',
   'account.deleteType': 'Zur Bestätigung deinen Nutzernamen eingeben: {name}',
   'account.deleteFinal': 'Endgültig löschen',
   'account.deletedTitle': 'Dein Konto wurde gelöscht',
   'account.deletedText':
-    'Deine Filmary-Daten sind entfernt und du bist überall abgemeldet. Danke, dass du Filmary genutzt hast.',
-  'account.deletedKeptTitle': 'Deine Filmary-Daten sind gelöscht',
+    'Deine TaleShelf-Daten sind entfernt und du bist überall abgemeldet. Danke, dass du TaleShelf genutzt hast.',
+  'account.deletedKeptTitle': 'Deine TaleShelf-Daten sind gelöscht',
   'account.deletedKeptText':
     'Dein Login beim Anmeldedienst besteht aber noch, weil dieser Schritt abgebrochen wurde. Du kannst ihn jetzt löschen. Meldest du dich stattdessen wieder an, beginnst du mit einem leeren Konto.',
   'account.deleteLogin': 'Login jetzt löschen',
@@ -67,20 +67,21 @@ const en: typeof de = {
     'Only browser and system are stored – no IP address. Sign out this device via the profile menu.',
   'account.deleteTitle': 'Delete account',
   'account.deleteText':
-    'Deletes your Filmary account with library, viewings, lists, ratings, reviews, subscriptions and settings. Community posts with replies from others remain as placeholders so conversations stay readable. This cannot be undone.',
+    'Deletes your TaleShelf account with library, viewings, lists, ratings, reviews, subscriptions and settings. Community posts with replies from others remain as placeholders so conversations stay readable. This cannot be undone.',
   'account.deleteButton': 'Delete account …',
   'account.exportFirst': 'Export your data first',
   'account.deleteConfirmTitle': 'Delete your account for good?',
   'account.deleteConfirmText': 'Deletion happens in two steps.',
-  'account.deleteStep1': 'Filmary immediately deletes all your data and signs you out everywhere.',
+  'account.deleteStep1':
+    'TaleShelf immediately deletes all your data and signs you out everywhere.',
   'account.deleteStep2':
     'Then you confirm with the sign-in service that your login (username, e-mail, password) is deleted too.',
   'account.deleteType': 'Type your username to confirm: {name}',
   'account.deleteFinal': 'Delete for good',
   'account.deletedTitle': 'Your account has been deleted',
   'account.deletedText':
-    'Your Filmary data is gone and you are signed out everywhere. Thank you for using Filmary.',
-  'account.deletedKeptTitle': 'Your Filmary data has been deleted',
+    'Your TaleShelf data is gone and you are signed out everywhere. Thank you for using TaleShelf.',
+  'account.deletedKeptTitle': 'Your TaleShelf data has been deleted',
   'account.deletedKeptText':
     'Your login at the sign-in service still exists because that step was cancelled. You can delete it now. If you sign in again instead, you start with an empty account.',
   'account.deleteLogin': 'Delete login now',
@@ -118,21 +119,21 @@ const fr: typeof de = {
     'Seuls le navigateur et le système sont enregistrés – aucune adresse IP. Déconnecte cet appareil via le menu du profil.',
   'account.deleteTitle': 'Supprimer le compte',
   'account.deleteText':
-    'Supprime ton compte Filmary avec bibliothèque, visionnages, listes, notes, critiques, abonnements et paramètres. Les publications ayant des réponses d’autres personnes restent sous forme d’espace réservé pour que les échanges restent lisibles. Action irréversible.',
+    'Supprime ton compte TaleShelf avec bibliothèque, visionnages, listes, notes, critiques, abonnements et paramètres. Les publications ayant des réponses d’autres personnes restent sous forme d’espace réservé pour que les échanges restent lisibles. Action irréversible.',
   'account.deleteButton': 'Supprimer le compte …',
   'account.exportFirst': 'Exporter d’abord tes données',
   'account.deleteConfirmTitle': 'Supprimer définitivement ton compte ?',
   'account.deleteConfirmText': 'La suppression se fait en deux étapes.',
   'account.deleteStep1':
-    'Filmary supprime immédiatement toutes tes données et te déconnecte partout.',
+    'TaleShelf supprime immédiatement toutes tes données et te déconnecte partout.',
   'account.deleteStep2':
     'Ensuite, tu confirmes auprès du service de connexion que ton identifiant (nom d’utilisateur, e-mail, mot de passe) est aussi supprimé.',
   'account.deleteType': 'Saisis ton nom d’utilisateur pour confirmer : {name}',
   'account.deleteFinal': 'Supprimer définitivement',
   'account.deletedTitle': 'Ton compte a été supprimé',
   'account.deletedText':
-    'Tes données Filmary sont supprimées et tu es déconnecté partout. Merci d’avoir utilisé Filmary.',
-  'account.deletedKeptTitle': 'Tes données Filmary ont été supprimées',
+    'Tes données TaleShelf sont supprimées et tu es déconnecté partout. Merci d’avoir utilisé TaleShelf.',
+  'account.deletedKeptTitle': 'Tes données TaleShelf ont été supprimées',
   'account.deletedKeptText':
     'Ton identifiant auprès du service de connexion existe encore, car cette étape a été annulée. Tu peux le supprimer maintenant. Si tu te reconnectes à la place, tu repars avec un compte vide.',
   'account.deleteLogin': 'Supprimer l’identifiant maintenant',
@@ -171,21 +172,21 @@ const es: typeof de = {
     'Solo se guardan navegador y sistema, sin dirección IP. Cierra la sesión de este dispositivo desde el menú del perfil.',
   'account.deleteTitle': 'Eliminar cuenta',
   'account.deleteText':
-    'Elimina tu cuenta de Filmary con biblioteca, visionados, listas, valoraciones, reseñas, suscripciones y ajustes. Las publicaciones con respuestas de otras personas quedan como marcadores para que las conversaciones sigan siendo legibles. No se puede deshacer.',
+    'Elimina tu cuenta de TaleShelf con biblioteca, visionados, listas, valoraciones, reseñas, suscripciones y ajustes. Las publicaciones con respuestas de otras personas quedan como marcadores para que las conversaciones sigan siendo legibles. No se puede deshacer.',
   'account.deleteButton': 'Eliminar cuenta …',
   'account.exportFirst': 'Exportar antes tus datos',
   'account.deleteConfirmTitle': '¿Eliminar tu cuenta definitivamente?',
   'account.deleteConfirmText': 'La eliminación se hace en dos pasos.',
   'account.deleteStep1':
-    'Filmary elimina de inmediato todos tus datos y cierra tu sesión en todas partes.',
+    'TaleShelf elimina de inmediato todos tus datos y cierra tu sesión en todas partes.',
   'account.deleteStep2':
     'Después confirmas en el servicio de inicio de sesión que también se elimine tu acceso (usuario, correo, contraseña).',
   'account.deleteType': 'Escribe tu nombre de usuario para confirmar: {name}',
   'account.deleteFinal': 'Eliminar definitivamente',
   'account.deletedTitle': 'Tu cuenta se ha eliminado',
   'account.deletedText':
-    'Tus datos de Filmary se han borrado y has cerrado sesión en todas partes. Gracias por usar Filmary.',
-  'account.deletedKeptTitle': 'Tus datos de Filmary se han eliminado',
+    'Tus datos de TaleShelf se han borrado y has cerrado sesión en todas partes. Gracias por usar TaleShelf.',
+  'account.deletedKeptTitle': 'Tus datos de TaleShelf se han eliminado',
   'account.deletedKeptText':
     'Tu acceso en el servicio de inicio de sesión sigue existiendo porque ese paso se canceló. Puedes eliminarlo ahora. Si vuelves a iniciar sesión, empezarás con una cuenta vacía.',
   'account.deleteLogin': 'Eliminar acceso ahora',
@@ -224,20 +225,20 @@ const it: typeof de = {
     'Vengono salvati solo browser e sistema, nessun indirizzo IP. Disconnetti questo dispositivo dal menu del profilo.',
   'account.deleteTitle': 'Elimina account',
   'account.deleteText':
-    'Elimina il tuo account Filmary con libreria, visioni, liste, voti, recensioni, abbonamenti e impostazioni. I post con risposte di altre persone restano come segnaposto, così le conversazioni restano leggibili. Non si può annullare.',
+    'Elimina il tuo account TaleShelf con libreria, visioni, liste, voti, recensioni, abbonamenti e impostazioni. I post con risposte di altre persone restano come segnaposto, così le conversazioni restano leggibili. Non si può annullare.',
   'account.deleteButton': 'Elimina account …',
   'account.exportFirst': 'Esporta prima i tuoi dati',
   'account.deleteConfirmTitle': 'Eliminare definitivamente l’account?',
   'account.deleteConfirmText': 'L’eliminazione avviene in due passaggi.',
-  'account.deleteStep1': 'Filmary elimina subito tutti i tuoi dati e ti disconnette ovunque.',
+  'account.deleteStep1': 'TaleShelf elimina subito tutti i tuoi dati e ti disconnette ovunque.',
   'account.deleteStep2':
     'Poi confermi presso il servizio di accesso che anche il tuo login (nome utente, e-mail, password) venga eliminato.',
   'account.deleteType': 'Digita il tuo nome utente per confermare: {name}',
   'account.deleteFinal': 'Elimina definitivamente',
   'account.deletedTitle': 'Il tuo account è stato eliminato',
   'account.deletedText':
-    'I tuoi dati Filmary sono stati rimossi e sei disconnesso ovunque. Grazie per aver usato Filmary.',
-  'account.deletedKeptTitle': 'I tuoi dati Filmary sono stati eliminati',
+    'I tuoi dati TaleShelf sono stati rimossi e sei disconnesso ovunque. Grazie per aver usato TaleShelf.',
+  'account.deletedKeptTitle': 'I tuoi dati TaleShelf sono stati eliminati',
   'account.deletedKeptText':
     'Il tuo login presso il servizio di accesso esiste ancora perché quel passaggio è stato annullato. Puoi eliminarlo adesso. Se invece accedi di nuovo, ricominci con un account vuoto.',
   'account.deleteLogin': 'Elimina subito il login',

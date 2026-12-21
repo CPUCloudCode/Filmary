@@ -1,16 +1,16 @@
 {
-  "name": "@filmary/desktop",
+  "name": "@taleshelf/desktop",
   "version": "0.1.0",
   "private": true,
   "license": "Elastic-2.0",
   "type": "module",
-  "description": "Tauri shell for Windows, macOS and Linux; loads the live Filmary origin (docs/APPS.md).",
+  "description": "Tauri shell for Windows, macOS and Linux; loads the live TaleShelf origin (docs/APPS.md).",
   "scripts": {
     "native:dev": "node scripts/run.mjs dev --local",
     "native:build": "node scripts/run.mjs build",
     "native:build:local": "node scripts/run.mjs build --local",
     "native:build:store": "node scripts/run.mjs build --store",
-    "native:icons": "tauri icon ../web/src/app/icon.svg -o src-tauri/icons && node -e \"for (const d of ['android', 'ios']) require('fs').rmSync('src-tauri/icons/' + d, { recursive: true, force: true })\""
+    "native:icons": "tauri icon src-tauri/icons/source.svg -o src-tauri/icons && node -e \"for (const d of ['android', 'ios']) require('fs').rmSync('src-tauri/icons/' + d, { recursive: true, force: true })\""
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1"

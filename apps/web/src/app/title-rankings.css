@@ -87,7 +87,7 @@
   justify-content: flex-end;
 }
 
-/* Discovery: TMDB, Filmary or combined */
+/* Discovery: TMDB, TaleShelf or combined */
 .catalog-source {
   display: flex;
   flex-wrap: wrap;

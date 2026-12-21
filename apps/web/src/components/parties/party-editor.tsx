@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { Button, Dialog } from '@filmary/ui';
-import { PARTY_POLL_MAX, type PartyKind, type WatchPartyItem } from '@filmary/contracts';
+import { Button, Dialog } from '@taleshelf/ui';
+import { PARTY_POLL_MAX, type PartyKind, type WatchPartyItem } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { useToast } from '../shared/feedback/toast';
 import { usePartyActions } from './party-actions';

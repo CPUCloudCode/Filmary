@@ -1,6 +1,6 @@
 {
-  "identifier": "app.filmary.local",
-  "productName": "Filmary Local",
+  "identifier": "app.taleshelf.local",
+  "productName": "TaleShelf Local",
   "app": {
     "security": { "capabilities": ["app", "app-local", "start"] }
   },

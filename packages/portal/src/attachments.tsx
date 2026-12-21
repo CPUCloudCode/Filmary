@@ -7,8 +7,8 @@ import {
   supportAttachmentTypes,
   type SupportAttachment,
   type SupportAttachmentType,
-} from '@filmary/contracts';
-import { ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { ApiError } from '@taleshelf/ui/api';
 import { useSupport } from './session';
 import { usePortalI18n, useT } from './i18n';
 import { Spinner, cx } from './ui';

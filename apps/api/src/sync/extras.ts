@@ -1,5 +1,5 @@
-import { syncExtrasSummarySchema, type SyncExtrasSummary } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import { syncExtrasSummarySchema, type SyncExtrasSummary } from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import type { PrismaClient } from '../platform.js';
 
 /**
@@ -71,7 +71,7 @@ export interface ExtrasContext {
   adapter: ExtrasAdapter;
   /** false: count what would happen (preview), write nothing. */
   apply: boolean;
-  /** Filmary title for a TMDB id, imported from TMDB when needed; null if TMDB does not know it. */
+  /** TaleShelf title for a TMDB id, imported from TMDB when needed; null if TMDB does not know it. */
   media(type: 'MOVIE' | 'TV', tmdb: string): Promise<string | null>;
   active(): Promise<void>;
 }
@@ -113,12 +113,12 @@ export type RatingDecision =
   | { action: 'CONFLICT' }
   | { action: 'NOT_SEEN' };
 
-/** Filmary score (1–100) in the provider's precision (tenths). */
+/** TaleShelf score (1–100) in the provider's precision (tenths). */
 export const roundRating = (value: number, precision: number) =>
   Math.min(100, Math.max(precision, Math.round(value / precision) * precision));
 
 /**
- * One episode: Filmary score `local` (1–100), provider score `remote` (tenths) and the baseline.
+ * One episode: TaleShelf score `local` (1–100), provider score `remote` (tenths) and the baseline.
  * A baseline written under another direction is ignored, so only additions move after a change.
  * `baseline: null` in a NONE decision removes the stored baseline (nothing on either side).
  */
@@ -165,7 +165,7 @@ export function planEpisodeRating(
 
 export type ItemBase = Record<string, [boolean, boolean]>;
 export interface ListItemPlan {
-  /** Titles to add to / remove from the Filmary list. */
+  /** Titles to add to / remove from the TaleShelf list. */
   pullAdd: string[];
   pullRemove: string[];
   /** Titles to add to / remove from the remote list. */
@@ -351,7 +351,7 @@ async function episodeRatings(context: ExtrasContext, summary: SyncExtrasSummary
     entry.episodeId = base.episode.id;
     entry.baseline = { local: base.local, remote: base.remote, direction: base.direction };
   }
-  // Remote ratings of episodes Filmary has but where no rated progress was read above.
+  // Remote ratings of episodes TaleShelf has but where no rated progress was read above.
   const missing = [...remote.entries()].filter(([key]) => !rows.get(key)?.episodeId);
   const shows = [...new Set(missing.map(([, item]) => item.show))];
   for (const page of chunks(shows, 200)) {
@@ -453,7 +453,7 @@ async function episodeRatings(context: ExtrasContext, summary: SyncExtrasSummary
   for (const batch of chunks(pullsDone, WRITE_BATCH)) {
     await context.active();
     for (const { row: entry, decision } of batch) {
-      // Only if the Filmary score is still the one compared above (no edit in between).
+      // Only if the TaleShelf score is still the one compared above (no edit in between).
       const changed = await db.episodeProgress.updateMany({
         where: { userId, episodeId: entry.episodeId!, rating: entry.local },
         data: { rating: decision.value },
@@ -591,7 +591,7 @@ async function lists(context: ExtrasContext, summary: SyncExtrasSummary, notes: 
       if (listCount >= MAX_LISTS) {
         summary.listItemsSkipped += remoteList!.items.length;
         notes.push(
-          'Filmary erlaubt höchstens ' + MAX_LISTS + ' Listen; weitere wurden nicht angelegt.',
+          'TaleShelf erlaubt höchstens ' + MAX_LISTS + ' Listen; weitere wurden nicht angelegt.',
         );
         continue;
       }

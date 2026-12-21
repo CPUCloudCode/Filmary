@@ -1,8 +1,8 @@
 'use client';
 import { usePosts, type FeedParams } from './forum-queries';
 import { type ReactNode } from 'react';
-import { Button, Select } from '@filmary/ui';
-import { forumWindows, type ForumSort, type ForumWindow } from '@filmary/contracts';
+import { Button, Select } from '@taleshelf/ui';
+import { forumWindows, type ForumSort, type ForumWindow } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { ErrorState } from '../shared/feedback/states';
 import { PostCard } from './forum-shared';

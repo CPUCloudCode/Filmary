@@ -16,7 +16,7 @@ import {
   Trash2,
   UsersRound,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   criteriaSuggestion,
   criteriaFocus,
@@ -30,8 +30,8 @@ import {
   type Visibility,
   type WatchPlace,
   type WatchPrecision,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { countFromPosition, positionFromCount } from '../../../lib/episodes';
 import { idempotencyKey, statusOrder, tmdbImage, todayIso, year } from '../../../lib/format';
 import { useI18n } from '../../../i18n';

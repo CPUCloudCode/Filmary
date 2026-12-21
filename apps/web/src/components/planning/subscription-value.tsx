@@ -2,8 +2,8 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Clock3, Repeat2, Wallet } from 'lucide-react';
-import type { StreamingValueReport, SubscriptionValue } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import type { StreamingValueReport, SubscriptionValue } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { tmdbImage } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
 import { intlLocales } from '../../i18n/core';

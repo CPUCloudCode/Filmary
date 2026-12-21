@@ -1,13 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { ExternalLink, Play } from 'lucide-react';
-import { Dialog } from '@filmary/ui';
-import type { Video } from '@filmary/contracts';
+import { Dialog } from '@taleshelf/ui';
+import type { Video } from '@taleshelf/contracts';
 import { tmdbImage } from '../../../lib/format';
 import { useI18n, type MessageKey } from '../../../i18n';
 
 /**
- * Plays TMDB videos inside Filmary. Nothing is requested from YouTube/Google until the viewer
+ * Plays TMDB videos inside TaleShelf. Nothing is requested from YouTube/Google until the viewer
  * explicitly presses play; the embed then uses the privacy-enhanced youtube-nocookie domain.
  */
 export function VideoDialog({ video, onClose }: { video: Video | null; onClose: () => void }) {

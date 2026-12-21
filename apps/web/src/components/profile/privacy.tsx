@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Check, Globe2, Lock, Users, UserPlus } from 'lucide-react';
-import { Button, Menu, MenuContent, MenuItem, MenuTrigger } from '@filmary/ui';
+import { Button, Menu, MenuContent, MenuItem, MenuTrigger } from '@taleshelf/ui';
 import {
   privacySections,
   type Profile,
   type PublicProfile,
   type FriendItem,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { VisibilityPicker } from '../shared/forms/fields';

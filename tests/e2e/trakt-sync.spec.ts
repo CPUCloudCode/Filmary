@@ -160,7 +160,7 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
     // Own lists and episode ratings are data kinds of their own, no extra approval at Trakt.
     await card.getByRole('switch', { name: 'Eigene Listen', exact: true }).click();
     await card.getByRole('button', { name: 'Richtung für Eigene Listen', exact: true }).click();
-    await user.page.getByRole('menuitemradio', { name: 'Trakt → Filmary', exact: true }).click();
+    await user.page.getByRole('menuitemradio', { name: 'Trakt → TaleShelf', exact: true }).click();
     await expect(card.getByRole('button', { name: 'Listen bei TMDB freigeben' })).toHaveCount(0);
     await card.getByText('Automatisch', { exact: true }).click();
     await expect(card.getByRole('radio', { name: /^Automatisch/ })).toBeChecked();
@@ -185,7 +185,7 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
     await expect(card.locator('.tmdb-summary').first()).toContainText('37');
     const extras = card.locator('dl[aria-label="Listen und Folgenbewertungen"]');
     await expect(extras).toContainText('Listeneinträge übernommen');
-    await expect(extras).toContainText('Listen in Filmary angelegt');
+    await expect(extras).toContainText('Listen in TaleShelf angelegt');
     await expect(extras).toContainText('Folgenbewertungen ohne gesehene Folge');
     await expect(extras).not.toContainText('Folgenbewertungen gesendet');
     await card.getByText('Beispiele und Konflikte').click();

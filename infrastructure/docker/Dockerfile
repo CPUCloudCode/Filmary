@@ -28,21 +28,21 @@ COPY packages/metadata/package.json ./packages/metadata/package.json
 COPY packages/ui/package.json ./packages/ui/package.json
 COPY packages/portal/package.json ./packages/portal/package.json
 COPY packages/utils/package.json ./packages/utils/package.json
-RUN --mount=type=cache,id=filmary-pnpm,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store
+RUN --mount=type=cache,id=taleshelf-pnpm,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store
 FROM dependencies AS tooling
 COPY . .
 FROM tooling AS build
 RUN pnpm db:generate && pnpm build
-RUN --mount=type=cache,id=filmary-pnpm,target=/pnpm/store pnpm --filter @filmary/api deploy --prod --store-dir /pnpm/store /runtime/api && pnpm --filter @filmary/worker deploy --prod --store-dir /pnpm/store /runtime/worker && pnpm --filter @filmary/database deploy --store-dir /pnpm/store /runtime/database
+RUN --mount=type=cache,id=taleshelf-pnpm,target=/pnpm/store pnpm --filter @taleshelf/api deploy --prod --store-dir /pnpm/store /runtime/api && pnpm --filter @taleshelf/worker deploy --prod --store-dir /pnpm/store /runtime/worker && pnpm --filter @taleshelf/database deploy --store-dir /pnpm/store /runtime/database
 RUN node scripts/prune-runtime.mjs /runtime/api /runtime/worker /runtime/database
 FROM tooling AS api-build
-RUN pnpm db:generate && pnpm --filter @filmary/api... build
-RUN --mount=type=cache,id=filmary-pnpm,target=/pnpm/store pnpm --filter @filmary/api deploy --prod --store-dir /pnpm/store /runtime/api
+RUN pnpm db:generate && pnpm --filter @taleshelf/api... build
+RUN --mount=type=cache,id=taleshelf-pnpm,target=/pnpm/store pnpm --filter @taleshelf/api deploy --prod --store-dir /pnpm/store /runtime/api
 RUN node scripts/prune-runtime.mjs /runtime/api
 FROM tooling AS web-build
-RUN pnpm --filter @filmary/web... build
+RUN pnpm --filter @taleshelf/web... build
 FROM tooling AS portal-build
-RUN pnpm --filter @filmary/staff... --filter @filmary/support... build
+RUN pnpm --filter @taleshelf/staff... --filter @taleshelf/support... build
 FROM build AS checks
 CMD ["pnpm", "test"]
 # Migrations only need the Prisma CLI, the schema and the migration files (~0.3 GB instead of

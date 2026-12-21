@@ -93,7 +93,7 @@ export const en: Record<string, string> = {
   'Antwort an die Community': 'Reply to the community',
   'Antwort oder Ergänzung schreiben …': 'Write a reply or add details …',
   'Antwort schreiben …': 'Write the answer …',
-  'Antwort vom Filmary-Team': 'Reply from the Filmary team',
+  'Antwort vom TaleShelf-Team': 'Reply from the TaleShelf team',
   'Antwort vom Team': 'Team reply',
   Antworten: 'Reply',
   'antwortet auf ein Ticket': 'is replying to a ticket',
@@ -165,8 +165,8 @@ export const en: Record<string, string> = {
     'Thanks! The moderators will review your report. Track it under “My requests”.',
   Darstellung: 'Appearance',
   'Das hat nicht geklappt.': 'That did not work.',
-  'Das Konto muss sich bereits bei Filmary angemeldet haben.':
-    'The account must have signed in to Filmary before.',
+  'Das Konto muss sich bereits bei TaleShelf angemeldet haben.':
+    'The account must have signed in to TaleShelf before.',
   'Das Team antwortet persönlich. Meist innerhalb weniger Tage.':
     'The team replies personally, usually within a few days.',
   'Das Team ergänzt hier die häufigsten Fragen.': 'The team adds the most common questions here.',
@@ -187,7 +187,7 @@ export const en: Record<string, string> = {
     'Your profile is not shown; internally the idea stays linked to your account to prevent abuse. Anonymous ideas do not count towards the contributor badge. This choice cannot be changed later.',
   'Dein Zugang': 'Your access',
   'Deine Anfragen': 'Your requests',
-  'Deine Idee für Filmary': 'Your idea for Filmary',
+  'Deine Idee für TaleShelf': 'Your idea for TaleShelf',
   'Deine Meldung ist abgeschlossen. Die Entscheidung der Moderation steht oben.':
     'Your report is closed. The moderators’ decision is shown above.',
   'Deine Nachricht': 'Your message',
@@ -220,8 +220,8 @@ export const en: Record<string, string> = {
     'The idea is linked to a public roadmap entry; moving the entry updates the status automatically.',
   'Die Liste zeigt die zuletzt von Keycloak bestätigten Rollen. Sie werden bei der nächsten erfolgreichen Anmeldung oder Sitzungsprüfung aktualisiert.':
     'The list shows the roles last confirmed by Keycloak. They are refreshed on the next successful sign-in or session check.',
-  'Die Moderation bittet um Änderungen. In Filmary findest du die Begründung und kannst deinen Vorschlag erneut einreichen.':
-    'The moderators ask for changes. You will find the reason in Filmary and can resubmit your proposal.',
+  'Die Moderation bittet um Änderungen. In TaleShelf findest du die Begründung und kannst deinen Vorschlag erneut einreichen.':
+    'The moderators ask for changes. You will find the reason in TaleShelf and can resubmit your proposal.',
   'Die Moderation hat dein Konto {until} gesperrt.':
     'The moderators suspended your account {until}.',
   'Die Moderation prüft deine Meldung. Sobald sie entschieden hat, erfährst du es hier.':
@@ -229,7 +229,7 @@ export const en: Record<string, string> = {
   'Die Moderation prüft den Vorgang. Den Stand findest du bei deinen Anfragen.':
     'The moderators are reviewing it. You can follow the status in your requests.',
   'Die Roadmap wird gerade vorbereitet.': 'The roadmap is being prepared.',
-  'Die Umsetzung ist in Filmary verfügbar.': 'It is available in Filmary.',
+  'Die Umsetzung ist in TaleShelf verfügbar.': 'It is available in TaleShelf.',
   'Diese Meldung ist abgeschlossen. Die Entscheidung steht im Verlauf.':
     'This report is closed. The decision is in the history.',
   'Dieser Bereich gehört nicht zu deiner Rolle.': 'This area is not part of your role.',
@@ -300,14 +300,14 @@ export const en: Record<string, string> = {
   'Fehler melden': 'Report a bug',
   'Fest eingeplant.': 'Planned.',
   'Fett (Strg+B)': 'Bold (Ctrl+B)',
-  'Filmary entsteht mit dir': 'Shape Filmary with us',
-  'Filmary Support': 'Filmary Support',
-  'Filmary Support – Startseite': 'Filmary Support – home',
-  'Filmary-Benutzername': 'Filmary username',
-  'Filmary-Moderation': 'Filmary moderation',
-  'Filmary-Rollen entfernen': 'Remove Filmary roles',
-  'Filmary-Rollen gespeichert': 'Filmary roles saved',
-  'Filmary-Team': 'Filmary team',
+  'TaleShelf entsteht mit dir': 'Shape TaleShelf with us',
+  'TaleShelf Support': 'TaleShelf Support',
+  'TaleShelf Support – Startseite': 'TaleShelf Support – home',
+  'TaleShelf-Benutzername': 'TaleShelf username',
+  'TaleShelf-Moderation': 'TaleShelf moderation',
+  'TaleShelf-Rollen entfernen': 'Remove TaleShelf roles',
+  'TaleShelf-Rollen gespeichert': 'TaleShelf roles saved',
+  'TaleShelf-Team': 'TaleShelf team',
   Filter: 'Filter',
   'Folgt der Prüfung des Buchvorschlags': 'Follows the book proposal review',
   Formatierung: 'Formatting',
@@ -333,8 +333,8 @@ export const en: Record<string, string> = {
   'Gemeldetes Profil': 'Reported profile',
   'Genug Zuspruch, um sie für die Roadmap zu prüfen':
     'Enough support to consider it for the roadmap',
-  'Geprüft und freigegeben wird in Filmary: zwei Zustimmungen aus der Moderation oder eine eines Admins. Der Status dieses Tickets folgt dem Vorschlag.':
-    'Review and approval happen in Filmary: two approvals from moderators or one from an admin. This ticket’s status follows the proposal.',
+  'Geprüft und freigegeben wird in TaleShelf: zwei Zustimmungen aus der Moderation oder eine eines Admins. Der Status dieses Tickets folgt dem Vorschlag.':
+    'Review and approval happen in TaleShelf: two approvals from moderators or one from an admin. This ticket’s status follows the proposal.',
   'Gerade im Panel': 'In the panel right now',
   'Gerade ist niemand sonst aus dem Team im Panel.':
     'Nobody else from the team is in the panel right now.',
@@ -383,9 +383,9 @@ export const en: Record<string, string> = {
   'Hier ist alles erledigt.': 'All done here.',
   Hilfe: 'Help',
   'Hilfe durchsuchen': 'Search help',
-  'https://… oder /pfad in Filmary': 'https://… or /path in Filmary',
-  'Hilfe, Ideen und Neuigkeiten rund um Filmary. Mit deinem Filmary-Konto.':
-    'Help, ideas and news about Filmary. With your Filmary account.',
+  'https://… oder /pfad in TaleShelf': 'https://… or /path in TaleShelf',
+  'Hilfe, Ideen und Neuigkeiten rund um TaleShelf. Mit deinem TaleShelf-Konto.':
+    'Help, ideas and news about TaleShelf. With your TaleShelf account.',
   'Hinweis schließen': 'Dismiss',
   Hoch: 'High',
   Idee: 'Idea',
@@ -406,8 +406,8 @@ export const en: Record<string, string> = {
     'Ideas under review with at least {score} points',
   'Ideen in Prüfung mit mindestens {score} Punkten. Prüfe sie und lege passende als Roadmap-Entwurf an – auf die Roadmap kommt nur, was das Team bewusst übernimmt.':
     'Ideas under review with at least {score} points. Review them and turn suitable ones into roadmap drafts – only what the team deliberately adopts goes on the roadmap.',
-  'Ideen mit viel Zuspruch prüft das Team regelmäßig. Was wir übernehmen, erscheint auf der Roadmap und die Idee zeigt den Fortschritt. Wird deine öffentliche Idee übernommen, erhältst du das Mitgestalter-Abzeichen in deinem Filmary-Profil.':
-    'The team regularly reviews ideas with strong support. What we adopt appears on the roadmap, and the idea shows its progress. If your public idea is adopted, you get the contributor badge on your Filmary profile.',
+  'Ideen mit viel Zuspruch prüft das Team regelmäßig. Was wir übernehmen, erscheint auf der Roadmap und die Idee zeigt den Fortschritt. Wird deine öffentliche Idee übernommen, erhältst du das Mitgestalter-Abzeichen in deinem TaleShelf-Profil.':
+    'The team regularly reviews ideas with strong support. What we adopt appears on the roadmap, and the idea shows its progress. If your public idea is adopted, you get the contributor badge on your TaleShelf profile.',
   Ideenkommentar: 'Idea comment',
   'Identität bestätigen': 'Confirm identity',
   'Im Kontext öffnen': 'Open in context',
@@ -424,7 +424,7 @@ export const en: Record<string, string> = {
   'Interne Notiz': 'Internal note',
   'Interne Notiz (optional)': 'Internal note (optional)',
   ja: 'yes',
-  'Jetzt in Filmary verfügbar.': 'Available in Filmary now.',
+  'Jetzt in TaleShelf verfügbar.': 'Available in TaleShelf now.',
   'Kann lesen und die Bibliothek pflegen, aber nichts veröffentlichen, kommentieren oder das öffentliche Profil ändern.':
     'Can read and manage their library, but cannot publish, comment or change the public profile.',
   'Kann weiter lesen und die Bibliothek pflegen, aber nichts veröffentlichen, kommentieren oder das öffentliche Profil ändern.':
@@ -493,9 +493,9 @@ export const en: Record<string, string> = {
   'Melde dich an': 'Sign in',
   'Melde dich an, um deinen aktuellen Kontostatus zu prüfen.':
     'Sign in to check your current account status.',
-  'Melde dich mit deinem Filmary-Konto an': 'Sign in with your Filmary account',
-  'Melde dich mit deinem Filmary-Konto an. Zugang erhalten Konten mit einer Teamrolle.':
-    'Sign in with your Filmary account. Accounts with a team role get access.',
+  'Melde dich mit deinem TaleShelf-Konto an': 'Sign in with your TaleShelf account',
+  'Melde dich mit deinem TaleShelf-Konto an. Zugang erhalten Konten mit einer Teamrolle.':
+    'Sign in with your TaleShelf account. Accounts with a team role get access.',
   Melden: 'Report',
   'Meldung abgeschlossen': 'Report closed',
   'Meldung absenden': 'Send report',
@@ -515,7 +515,7 @@ export const en: Record<string, string> = {
   'Menü öffnen': 'Open menu',
   'Menü schließen': 'Close menu',
   'Mir zugewiesen': 'Assigned to me',
-  'Mit Filmary anmelden': 'Sign in with Filmary',
+  'Mit TaleShelf anmelden': 'Sign in with TaleShelf',
   Mitgestalten: 'Get involved',
   'Mitglied hinzufügen': 'Add member',
   'Mobile Navigation': 'Mobile navigation',
@@ -603,7 +603,7 @@ export const en: Record<string, string> = {
   'Privat: nur du und das Support-Team': 'Private: only you and the support team',
   Produkt: 'Product',
   Profil: 'Profile',
-  'Profil in Filmary': 'Profile in Filmary',
+  'Profil in TaleShelf': 'Profile in TaleShelf',
   'Profil melden': 'Report a profile',
   'Profil zurückgesetzt': 'Profile reset',
   'Profil zurücksetzen': 'Reset profile',
@@ -634,8 +634,8 @@ export const en: Record<string, string> = {
   Rollen: 'Roles',
   'Rollen (kombinierbar)': 'Roles (can be combined)',
   'Rollen geändert': 'Roles changed',
-  'Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im Filmary-Profil.':
-    'Roles apply from the next request and are recorded in the audit log. Staff roles appear as badges on the Filmary profile.',
+  'Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im TaleShelf-Profil.':
+    'Roles apply from the next request and are recorded in the audit log. Staff roles appear as badges on the TaleShelf profile.',
   'Rollen speichern': 'Save roles',
   'Rollen von {name}': 'Roles of {name}',
   'Rollenänderungen, Moderationsentscheidungen und redaktionelle Änderungen. Einträge sind unveränderlich.':
@@ -645,8 +645,8 @@ export const en: Record<string, string> = {
   'schreiben gerade eine Antwort': 'are writing a reply',
   'schreibt gerade eine Antwort': 'is writing a reply',
   'sehen sich das gerade auch an.': 'are looking at this too.',
-  'Sei die erste Person, die Filmary mit einem Vorschlag weiterbringt.':
-    'Be the first to move Filmary forward with a suggestion.',
+  'Sei die erste Person, die TaleShelf mit einem Vorschlag weiterbringt.':
+    'Be the first to move TaleShelf forward with a suggestion.',
   'Seite {page}': 'Page {page}',
   'Seite nicht gefunden': 'Page not found',
   Seitennavigation: 'Pagination',
@@ -680,8 +680,8 @@ export const en: Record<string, string> = {
   'Status geändert': 'Status changed',
   'Stimme lieber für eine bestehende Idee ab:': 'Consider voting for an existing idea:',
   Support: 'Support',
-  'Support, Ideen und Abstimmungen nutzen dasselbe Konto wie Filmary. Du musst dich nicht neu registrieren.':
-    'Support, ideas and voting use the same account as Filmary. No new registration needed.',
+  'Support, Ideen und Abstimmungen nutzen dasselbe Konto wie TaleShelf. Du musst dich nicht neu registrieren.':
+    'Support, ideas and voting use the same account as TaleShelf. No new registration needed.',
   Supportseite: 'Support site',
   Supporttickets: 'Support tickets',
   'Supporttickets bearbeiten, Ideen einordnen und die Roadmap pflegen.':
@@ -714,8 +714,8 @@ export const en: Record<string, string> = {
   und: 'and',
   'Unmarkierter Spoiler': 'Unmarked spoiler',
   'Verbundene Idee (optional)': 'Linked idea (optional)',
-  'Vergib einem bestehenden Filmary-Konto eine oder mehrere Rollen.':
-    'Give an existing Filmary account one or more roles.',
+  'Vergib einem bestehenden TaleShelf-Konto eine oder mehrere Rollen.':
+    'Give an existing TaleShelf account one or more roles.',
   'verknüpfte Idee': 'linked idea',
   'Verknüpfte Idee': 'Linked idea',
   'Verknüpfung entfernen': 'Remove link',
@@ -728,7 +728,7 @@ export const en: Record<string, string> = {
   'Version {version}': 'Version {version}',
   Versionen: 'Versions',
   Versionshinweise: 'Release notes',
-  'Versionshinweise zu jeder Filmary-Version.': 'Release notes for every Filmary version.',
+  'Versionshinweise zu jeder TaleShelf-Version.': 'Release notes for every TaleShelf version.',
   'Verstoß gegen die Community-Richtlinien: {reason}':
     'Violation of the community guidelines: {reason}',
   'Verstößt ein Profil gegen die Community-Richtlinien? Die Moderation prüft deine Meldung vertraulich. Die gemeldete Person erfährt nicht, wer gemeldet hat.':
@@ -745,7 +745,7 @@ export const en: Record<string, string> = {
   Vorgang: 'Item',
   'Vorhandene Kategorien': 'Existing categories',
   Vorher: 'Before',
-  'Vorschlag in Filmary öffnen': 'Open proposal in Filmary',
+  'Vorschlag in TaleShelf öffnen': 'Open proposal in TaleShelf',
   'Vorschlag prüfen': 'Review proposal',
   'Vorschläge sichten, einordnen, öffentlich beantworten und mit der Roadmap verbinden. Auf die Roadmap kommt eine Idee nur, wenn das Team sie bewusst übernimmt.':
     'Review and triage suggestions, reply publicly and link them to the roadmap. An idea only goes on the roadmap when the team deliberately adopts it.',
@@ -764,8 +764,8 @@ export const en: Record<string, string> = {
   'Was stimmt mit dem Profil nicht?': 'What is wrong with the profile?',
   'Was wir prüfen, bauen und veröffentlicht haben.':
     'What we are reviewing, building and have shipped.',
-  'Was wir prüfen, eingeplant haben, gerade bauen und zuletzt veröffentlicht haben. Die Roadmap pflegt das Filmary-Team; Ideen mit viel Zuspruch prüfen wir regelmäßig und übernehmen sie mit Verweis auf die Idee.':
-    'What we are reviewing, have planned, are building and recently shipped. The Filmary team maintains the roadmap; we regularly review ideas with strong support and adopt them with a link to the idea.',
+  'Was wir prüfen, eingeplant haben, gerade bauen und zuletzt veröffentlicht haben. Die Roadmap pflegt das TaleShelf-Team; Ideen mit viel Zuspruch prüfen wir regelmäßig und übernehmen sie mit Verweis auf die Idee.':
+    'What we are reviewing, have planned, are building and recently shipped. The TaleShelf team maintains the roadmap; we regularly review ideas with strong support and adopt them with a link to the idea.',
   Weiter: 'Next',
   'Welches Problem löst die Idee? Wie stellst du dir die Lösung vor?':
     'Which problem does the idea solve? How do you picture the solution?',
@@ -773,7 +773,7 @@ export const en: Record<string, string> = {
     'If you think the decision is wrong, write to us via the contact address in the privacy policy.',
   'Wenn du Hilfe brauchst oder etwas nicht funktioniert, schreib uns. Wir antworten hier.':
     'If you need help or something does not work, write to us. We reply here.',
-  'Wie funktioniert etwas in Filmary?': 'How does something work in Filmary?',
+  'Wie funktioniert etwas in TaleShelf?': 'How does something work in TaleShelf?',
   'Wie können wir helfen?': 'How can we help?',
   'Wie System': 'Match system',
   'Willkommen im Staff-Panel': 'Welcome to the staff panel',
@@ -798,7 +798,7 @@ export const en: Record<string, string> = {
     'Drag questions into place. Move categories with the arrows.',
   'Zu den neuesten Nachrichten': 'To the latest messages',
   'Zu diesem Inhalt gibt es kein Konto mehr.': 'There is no account for this content anymore.',
-  'Zu Filmary': 'To Filmary',
+  'Zu TaleShelf': 'To TaleShelf',
   'Zu Keycloak': 'To Keycloak',
   'Zum Abstimmen anmelden': 'Sign in to vote',
   'Zum Inhalt springen': 'Skip to content',
@@ -832,8 +832,8 @@ export const en: Record<string, string> = {
     'The idea has changed in the meantime. Please reload.',
   'Die Rollen wurden inzwischen geändert. Bitte neu laden.':
     'The roles have changed in the meantime. Please reload.',
-  'Der Status folgt der Prüfung des Buchvorschlags in Filmary.':
-    'The status follows the book proposal review in Filmary.',
+  'Der Status folgt der Prüfung des Buchvorschlags in TaleShelf.':
+    'The status follows the book proposal review in TaleShelf.',
   'Konto nicht gefunden.': 'Account not found.',
   'Ticket nicht gefunden.': 'Ticket not found.',
   'Idee nicht gefunden.': 'Idea not found.',
@@ -841,7 +841,8 @@ export const en: Record<string, string> = {
   'Eintrag nicht gefunden.': 'Entry not found.',
   'Eine Frage gibt es nicht mehr.': 'A question no longer exists.',
   'Ein Eintrag existiert nicht mehr.': 'An entry no longer exists.',
-  'Das Konto muss sich zuerst bei Filmary anmelden.': 'The account must sign in to Filmary first.',
+  'Das Konto muss sich zuerst bei TaleShelf anmelden.':
+    'The account must sign in to TaleShelf first.',
   'Diese Staff-Berechtigung fehlt.': 'This staff permission is missing.',
   'Kein Zugriff auf diese Vorgänge.': 'No access to these items.',
   'Diese Person hat keinen Zugriff auf dieses Ticket.': 'This person has no access to this ticket.',

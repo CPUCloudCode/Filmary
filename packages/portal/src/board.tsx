@@ -10,9 +10,9 @@ import {
   type SupportTicket,
   type TicketBoard,
   type TicketStatus,
-} from '@filmary/contracts';
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@filmary/ui';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@taleshelf/ui';
+import { api } from '@taleshelf/ui/api';
 import { PortalLink } from './links';
 import { useSupport } from './session';
 import { useT } from './i18n';

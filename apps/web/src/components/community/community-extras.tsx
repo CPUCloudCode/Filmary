@@ -20,7 +20,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   COMMUNITY_TAGS_MAX,
   communityAccessModes,
@@ -42,8 +42,8 @@ import {
   type ForumModLogPage,
   type ForumReference,
   type ForumRole,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { loginHref } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar } from '../shared/media/media';

@@ -1,14 +1,14 @@
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import type { Logger } from 'pino';
-import type { Prisma, PrismaClient } from '@filmary/database';
-import { TmdbProvider, TmdbError, tmdbGate } from '@filmary/metadata';
+import type { Prisma, PrismaClient } from '@taleshelf/database';
+import { TmdbProvider, TmdbError, tmdbGate } from '@taleshelf/metadata';
 import {
   exportOptions,
   transferOptions,
   type ImportPayload,
   type TransferSummary,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { parseUpload } from './parse.js';
 import { ImportMatcher } from './match.js';
 import { matchNetflix } from './netflix-match.js';

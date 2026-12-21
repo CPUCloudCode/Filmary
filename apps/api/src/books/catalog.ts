@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import { Prisma } from '@filmary/database';
+import { Prisma } from '@taleshelf/database';
 import {
   authorKey,
   bookMatchKey,
@@ -31,8 +31,8 @@ import {
   type BookSourceRecord,
   type bookSearchInput,
   type bookImportInput,
-} from '@filmary/contracts';
-import { normalizeBookQuery, openLibraryCoverUrl } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { normalizeBookQuery, openLibraryCoverUrl } from '@taleshelf/metadata';
 import { CACHE, DB, type PrismaClient } from '../platform.js';
 import { BOOK_CACHE } from './provider-cache.js';
 import { BookIngestService } from './ingest.js';
@@ -450,7 +450,7 @@ export class BookCatalogService {
         : null,
     };
   }
-  /** Hits Filmary already knows link to the local book instead of offering an import. */
+  /** Hits TaleShelf already knows link to the local book instead of offering an import. */
   private async markLocal(items: BookSearchItem[]) {
     const refs = items.flatMap((item) => item.seed?.refs ?? []);
     const isbns = items.flatMap((item) => (item.seed?.isbn ? [item.seed.isbn] : []));
@@ -656,7 +656,7 @@ export class BookCatalogService {
       .catch(() => undefined);
   }
   /**
-   * Opening an external hit (search, trending, bestseller): the stored book if Filmary knows it,
+   * Opening an external hit (search, trending, bestseller): the stored book if TaleShelf knows it,
    * otherwise it is imported once, like a film page opened from TMDB. New imports are limited per
    * visitor so anonymous traffic cannot drain the source budgets.
    */
@@ -688,7 +688,7 @@ export class BookCatalogService {
       return bookConflict(error);
     }
   }
-  /** Idempotent imports: a book Filmary already has (with fresh data) is returned as it is. */
+  /** Idempotent imports: a book TaleShelf already has (with fresh data) is returned as it is. */
   private async known(input: z.infer<typeof bookImportInput>) {
     const fresh = (date: Date | null | undefined) =>
       !!date && date.getTime() > Date.now() - BOOK_CACHE.metadata.fresh;
@@ -772,7 +772,7 @@ export class BookCatalogService {
       items: await this.recordItems(answer.value.records, language),
     };
   }
-  /** One hit per source record, in order; books Filmary already stores link to their page. */
+  /** One hit per source record, in order; books TaleShelf already stores link to their page. */
   async recordItems(records: BookSourceRecord[], language: string) {
     const items = (
       await Promise.all(

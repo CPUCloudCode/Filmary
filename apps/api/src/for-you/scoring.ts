@@ -7,7 +7,7 @@
  * personal signals make a title a match; popularity and availability break ties and are named
  * as such.
  */
-import type { ForYouMode, ForYouReason, ForYouTitleRef } from '@filmary/contracts';
+import type { ForYouMode, ForYouReason, ForYouTitleRef } from '@taleshelf/contracts';
 
 /** TMDB series genres that correspond to movie genres; the rest share their ids. */
 const THEME_ALIASES: Record<string, string[]> = {

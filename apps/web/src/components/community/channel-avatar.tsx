@@ -32,7 +32,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from 'lucide-react';
-import { channelIcons, type ChannelIcon, type CommunityAccent } from '@filmary/contracts';
+import { channelIcons, type ChannelIcon, type CommunityAccent } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { accentProps } from '../../lib/community-accent';
 

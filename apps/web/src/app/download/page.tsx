@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { parseAppShell } from '@filmary/contracts';
+import { parseAppShell } from '@taleshelf/contracts';
 import { pageTitle } from '../../i18n/server';
 import { DownloadPage } from '../../components/apps/download-page';
 

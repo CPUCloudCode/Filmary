@@ -1,4 +1,4 @@
-import type { Prisma, TrackingStatus } from '@filmary/database';
+import type { Prisma, TrackingStatus } from '@taleshelf/database';
 
 type SyncedFields = { rating: number | null; favorite: boolean; status: TrackingStatus | null };
 type PreviousEntry = SyncedFields & { id: string; updatedAt: Date };

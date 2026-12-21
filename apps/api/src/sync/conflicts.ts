@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import type { SyncConflictResolution, SyncConflictsPage } from '@filmary/contracts';
+import type { SyncConflictResolution, SyncConflictsPage } from '@taleshelf/contracts';
 import { direction, type Field, type MergeRules } from '../tmdb/merge.js';
 import { planSchema, type Plan } from '../tmdb/plan.js';
 

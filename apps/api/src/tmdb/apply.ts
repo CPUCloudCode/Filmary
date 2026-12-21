@@ -1,5 +1,5 @@
-import type { Prisma } from '@filmary/database';
-import { TmdbError } from '@filmary/metadata';
+import type { Prisma } from '@taleshelf/database';
+import { TmdbError } from '@taleshelf/metadata';
 import { writeSyncedMediaEntry } from '../sync/media-entry.js';
 import {
   fields,

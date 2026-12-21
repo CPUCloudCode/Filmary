@@ -43,8 +43,8 @@ import {
   type PartyVote,
   type WatchPartyItem,
   type WatchPartyPage,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import {
   CACHE,
   DB,
@@ -944,7 +944,7 @@ export class PartiesService {
   }
   /**
    * Host: personal links by e-mail for people without an account. The addresses are only used
-   * to queue the mails; Filmary keeps the name and a hash of each link.
+   * to queue the mails; TaleShelf keeps the name and a hash of each link.
    */
   async mail(hostId: string, id: string, body: unknown, locale: Locale, language: string) {
     const parsed = partyMailInput.safeParse(body);
@@ -1424,7 +1424,7 @@ class InvitesController {
     @Param('token') token: string,
     @Body() body: unknown,
   ): Promise<PartyInviteView> {
-    // No session to protect, but answers only come from Filmary's own page.
+    // No session to protect, but answers only come from TaleShelf's own page.
     if (req.get('origin') !== this.env.APP_ORIGIN)
       throw new ForbiddenException('Ungültige Herkunft.');
     const session = await this.auth.session(req);
@@ -1467,7 +1467,7 @@ class InvitesController {
       .status(200)
       .set({
         'content-type': 'text/calendar; charset=utf-8',
-        'content-disposition': 'attachment; filename="filmary-invitation.ics"',
+        'content-disposition': 'attachment; filename="taleshelf-invitation.ics"',
         'cache-control': 'no-store',
         'x-robots-tag': 'noindex',
       })

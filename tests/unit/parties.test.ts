@@ -158,11 +158,11 @@ describe('watch nights', () => {
       cinema: true,
       when: 'Freitag, 11. Dezember um 20:00 MEZ',
       poll: false,
-      link: 'https://filmary.example/invite/abc',
+      link: 'https://taleshelf.example/invite/abc',
     });
     expect(mail.subject).toBe('Lisa <b>Gewinn</b> lädt dich ein: Dune: Part Two');
     expect(mail.text).toContain('im Kino');
-    expect(mail.text).toContain('https://filmary.example/invite/abc');
+    expect(mail.text).toContain('https://taleshelf.example/invite/abc');
     expect(mail.html).not.toContain('<b>Gewinn</b>');
     expect(mail.html).toContain('&lt;b&gt;Gewinn&lt;/b&gt;');
     const poll = renderPartyInviteMail({
@@ -173,7 +173,7 @@ describe('watch nights', () => {
       cinema: false,
       when: null,
       poll: true,
-      link: 'https://filmary.example/invite/abc',
+      link: 'https://taleshelf.example/invite/abc',
     });
     expect(poll.text).toContain('Vote for the dates');
   });
@@ -219,8 +219,8 @@ describe('watch nights', () => {
       host: 'Sam',
       title: 'Dune',
       poll: false,
-      link: 'https://filmary.example/invite/mail?i=1&t=2&a=confirm',
-      stop: 'https://filmary.example/invite/mail?i=1&t=3&a=stop',
+      link: 'https://taleshelf.example/invite/mail?i=1&t=2&a=confirm',
+      stop: 'https://taleshelf.example/invite/mail?i=1&t=3&a=stop',
     };
     const confirm = renderPartyGuestMail({
       ...base,
@@ -236,7 +236,7 @@ describe('watch nights', () => {
       locale: 'en',
       kind: 'REMINDER',
       when: 'Friday, 20 December at 20:00 CET · at Sam’s',
-      link: 'https://filmary.example/invite/abc',
+      link: 'https://taleshelf.example/invite/abc',
     });
     expect(reminder.subject).toBe('In one hour: Dune');
     expect(reminder.text).toContain('at Sam’s');
@@ -248,7 +248,7 @@ describe('watch nights', () => {
       kind: 'CHANGED',
       when: null,
       poll: true,
-      link: 'https://filmary.example/invite/abc',
+      link: 'https://taleshelf.example/invite/abc',
     });
     expect(changed.text).toContain('nouvelles dates');
   });

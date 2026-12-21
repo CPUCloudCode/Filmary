@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { CommunityAccent, TypeColor } from '@filmary/contracts';
+import type { CommunityAccent, TypeColor } from '@taleshelf/contracts';
 
 type Rgb = [number, number, number];
 const hex = (value: string): Rgb => [

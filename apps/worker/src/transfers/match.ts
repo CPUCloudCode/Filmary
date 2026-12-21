@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
-import type { PrismaClient } from '@filmary/database';
+import type { PrismaClient } from '@taleshelf/database';
 import {
   TmdbError,
   TmdbProvider,
   persistSeason,
   persistTitle,
   type ProviderTitle,
-} from '@filmary/metadata';
+} from '@taleshelf/metadata';
 import type { Redis } from 'ioredis';
-import type { ImportCandidate, ImportPayload } from '@filmary/contracts';
+import type { ImportCandidate, ImportPayload } from '@taleshelf/contracts';
 import { normalizeTitle } from './parse.js';
 
 export function candidatesOf(titles: ProviderTitle[]): ImportCandidate[] {

@@ -197,13 +197,13 @@ Eine Bücher-Oberfläche wurde bewusst nicht umgesetzt. Grenzen und API-Verträg
 
 `pnpm check` im Docker-Prüfimage bestand Builds, Typprüfung, ESLint und **202 Unit-Tests in 28 Dateien**. Zusätzliche Tests prüfen appübergreifende Links, die Bindung von Sitzungen an ihren OIDC-Client und sichere Markdown-Links. Die Formatprüfung bestand. Die letzte Verknüpfung kanonischer Portalpfade wurde zusätzlich gezielt getestet und in den Frontend-Images gebaut.
 
-Der Browserablauf in `tests/e2e/support.spec.ts` bestand mit echten lokalen IdP-Testkonten: Anmeldung in Filmary, anschließendes Support-SSO ohne zweite Passworteingabe, identische Konto-ID bei getrennten CSRF-/Cookie-Werten, Zurückweisung einer in den Support-Cookie kopierten Filmary-Sitzung, Rollen, private Tickets, Moderation, Ideen, Votes, Profilauszeichnung, FAQ/Roadmap, Release Notes, Supportformular und Weiterleitung alter URLs. Die Position des Admin-Abzeichens rechts neben „Öffentlich“ wurde per Browsergeometrie und Screenshot geprüft. Testdaten aus erfolgreichen und abgebrochenen Läufen werden anhand protokollierter exakter UUIDs und ihrer Staff-Audit-Ziele bereinigt.
+Der Browserablauf in `tests/e2e/support.spec.ts` bestand mit echten lokalen IdP-Testkonten: Anmeldung in TaleShelf, anschließendes Support-SSO ohne zweite Passworteingabe, identische Konto-ID bei getrennten CSRF-/Cookie-Werten, Zurückweisung einer in den Support-Cookie kopierten TaleShelf-Sitzung, Rollen, private Tickets, Moderation, Ideen, Votes, Profilauszeichnung, FAQ/Roadmap, Release Notes, Supportformular und Weiterleitung alter URLs. Die Position des Admin-Abzeichens rechts neben „Öffentlich“ wurde per Browsergeometrie und Screenshot geprüft. Testdaten aus erfolgreichen und abgebrochenen Läufen werden anhand protokollierter exakter UUIDs und ihrer Staff-Audit-Ziele bereinigt.
 
 Die Anwendungen und ihre APIs sind getrennte Prozesse; PostgreSQL, Redis, Keycloak und die versionierte Datenbankstruktur bleiben bewusst gemeinsam. Der Produktions-VHost ist über `SUPPORT_HOST`/`SUPPORT_ORIGIN` vorbereitet; eine öffentliche Domain wurde nicht veröffentlicht.
 
 ## Ergänzung vom 12. November 2026: Support und Staff
 
-- `pnpm check`: Build aller Apps einschließlich `@filmary/staff`, Typprüfung, ESLint und **190 Unit-Tests in 26 Dateien** bestanden. Die abschließenden App-Images wurden zusätzlich in Docker gebaut.
+- `pnpm check`: Build aller Apps einschließlich `@taleshelf/staff`, Typprüfung, ESLint und **190 Unit-Tests in 26 Dateien** bestanden. Die abschließenden App-Images wurden zusätzlich in Docker gebaut.
 - Formatprüfung des gesamten Repositorys bestanden.
 - Der gezielte OIDC-Browsertest `tests/e2e/support.spec.ts` prüft mit isolierten Konten Staff-SSO, CSRF, Rollenvergabe und sofortigen Entzug, abgewiesene Rechteausweitung, private Ticketgrenzen, interne Notizen, konkurrierende Revisionen, Bearbeiter und Beobachter, Profil-/Community-/Ideenmeldungen, Moderation, anonyme Ideen ohne öffentliche Konto-ID, idempotente Votes, Kommentare, Mitgestalter-Anerkennung, FAQ-Entwürfe/Veröffentlichung, Roadmap und Markdown-Release-Notes. Er prüft auch das tatsächliche Supportformular und Layouts bei 1440 und 390 Pixeln.
 - Screenshots für Staff und Support in Hell/Dunkel wurden lokal geprüft. Die vorhandene Staff-Bindung und der fehlende direkte Ticketzugriff des Workers wurden lesend verifiziert.
@@ -323,7 +323,7 @@ Hardcover (Suche, ISBN, Charaktere, „Gerade beliebt“, Öffnen per Klick) und
 wurden live mit Schlüsseln geprüft; Google Books nur mit Adapter-Fixtures (kein Schlüssel). Ein weiterer
 Browsertest deckt die Buchseite ab: Freund:innen-Leiste und -Liste unter Datenschutzregeln,
 Herz ohne Editor (legt einen privaten Eintrag an), Charaktere-Tab und den Hinweis, dass
-Filmary-Werte erst ab fünf Leser:innen erscheinen.
+TaleShelf-Werte erst ab fünf Leser:innen erscheinen.
 
 ## 0.15 · Bücherregal, Leseziele, Hardcover (24. November 2026)
 

@@ -14,8 +14,8 @@ import {
   UserRound,
   Shapes,
 } from 'lucide-react';
-import { ticketCategoryLabels, type SupportPage, type SupportTicket } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { ticketCategoryLabels, type SupportPage, type SupportTicket } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { PortalLink, usePortalNavigate } from './links';
 import { usePublicFaqs } from './faq';
 import { Markdown } from './markdown';
@@ -42,7 +42,7 @@ export const categoryOptions = [
   {
     value: 'QUESTION',
     label: 'Frage zur App',
-    text: 'Wie funktioniert etwas in Filmary?',
+    text: 'Wie funktioniert etwas in TaleShelf?',
     icon: CircleHelp,
   },
   {

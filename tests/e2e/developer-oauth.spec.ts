@@ -143,7 +143,7 @@ test('DEV client uses browser consent, tester membership and rotating scoped acc
     ).status(),
   ).toBe(404);
 
-  // With the Filmary cookie removed, the OAuth request survives a round trip through Keycloak.
+  // With the TaleShelf cookie removed, the OAuth request survives a round trip through Keycloak.
   await tester.context.clearCookies({ name: 'filmary_session' });
   await callbackOn(tester.page, localCallback);
   await tester.page.goto(OAuth.url);

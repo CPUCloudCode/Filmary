@@ -2,21 +2,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Check, Copy, Gift, Mail, Search, Send, Share2 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import {
   SHARE_RECIPIENTS_MAX,
   type FriendItem,
   type ShareKind,
   type ShareResult,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar } from '../shared/media/media';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
 import { BrandIcon, brands, type BrandId } from '../shell/brand-icons';
 
-/** Copy the link, open the system share sheet or a messenger, or send it to friends in Filmary. */
+/** Copy the link, open the system share sheet or a messenger, or send it to friends in TaleShelf. */
 export function ShareButton({
   kind,
   target,

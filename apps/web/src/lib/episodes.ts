@@ -1,4 +1,4 @@
-import type { SeasonProgress } from '@filmary/contracts';
+import type { SeasonProgress } from '@taleshelf/contracts';
 
 /** "Watched up to season X, episode Y"; episode 0 means the season has not been started. */
 export interface EpisodePosition {

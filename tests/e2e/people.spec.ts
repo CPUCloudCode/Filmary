@@ -175,8 +175,8 @@ test(
       // Browser: the facts start right under the favourite button.
       await me.page.goto('/person/287');
       const facts = me.page.locator('.person-facts');
-      await expect(facts.locator('.filmary-facts')).toContainText('Auf Filmary');
-      await expect(facts.locator('.filmary-facts')).toContainText('Favoriten');
+      await expect(facts.locator('.taleshelf-facts')).toContainText('Auf TaleShelf');
+      await expect(facts.locator('.taleshelf-facts')).toContainText('Favoriten');
       const favorite = (await me.page.locator('.detail-actions').first().boundingBox())!;
       const gap = (await facts.boundingBox())!.y - (favorite.y + favorite.height);
       expect(gap).toBeLessThan(30);
@@ -223,9 +223,9 @@ test(
       await me.page.getByRole('button', { name: 'Als Tabelle' }).click();
       await expect(me.page.locator('.pi-table')).toContainText('Fight Club');
 
-      // Title pages show Filmary favourites and libraries next to the facts.
+      // Title pages show TaleShelf favourites and libraries next to the facts.
       await me.page.goto('/media/' + fight.id);
-      await expect(me.page.locator('.detail-facts .filmary-facts')).toContainText(
+      await expect(me.page.locator('.detail-facts .taleshelf-facts')).toContainText(
         'In Bibliotheken',
       );
 

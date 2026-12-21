@@ -27,6 +27,7 @@ import { ratingCriteriaMessages } from './rating-criteria';
 import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
+import { brandKitMessages } from './brand-kit';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
@@ -89,13 +90,13 @@ export const en: Messages = {
   'review.trakt.export': 'Also publish to Trakt',
   'review.trakt.replace': 'Replace the selected Trakt version when publishing',
   'review.trakt.rule':
-    'By selecting this, you confirm that the review is in English. Trakt requires at least 200 words. The review must be publicly visible on Filmary.',
+    'By selecting this, you confirm that the review is in English. Trakt requires at least 200 words. The review must be publicly visible on TaleShelf.',
   'review.trakt.remove': 'Delete on Trakt',
   'review.trakt.removeQuestion':
-    'Delete the selected review on Trakt? The Filmary version is kept.',
+    'Delete the selected review on Trakt? The TaleShelf version is kept.',
   'review.trakt.removed': 'Deleted on Trakt.',
   'review.trakt.sent': 'Sent to Trakt.',
-  'review.trakt.partial': 'Saved in Filmary. Trakt reported: {problem}',
+  'review.trakt.partial': 'Saved in TaleShelf. Trakt reported: {problem}',
   'tmdb.conflict.present': 'Present',
   'tmdb.conflict.choose': 'Resolve conflicts',
   'tmdb.conflict.chooseHint':
@@ -104,16 +105,16 @@ export const en: Messages = {
   'tmdb.conflict.use': 'Use {source} version',
   'hardcover.reading': 'Reading status and progress',
   'hardcover.mode.EXPORT': 'Export',
-  'hardcover.modeHint.EXPORT': 'Send selected data from Filmary to Hardcover.',
-  'hardcover.direction.IMPORT': 'Hardcover → Filmary',
-  'hardcover.direction.EXPORT': 'Filmary → Hardcover',
+  'hardcover.modeHint.EXPORT': 'Send selected data from TaleShelf to Hardcover.',
+  'hardcover.direction.IMPORT': 'Hardcover → TaleShelf',
+  'hardcover.direction.EXPORT': 'TaleShelf → Hardcover',
   'hardcover.conflict.remote': 'Hardcover wins',
   'hardcover.removals': 'Sync removed ratings and linked reviews',
   'hardcover.reviewChoice': 'Hardcover sync for this review',
-  'hardcover.reviewLocal': 'Keep in Filmary only',
+  'hardcover.reviewLocal': 'Keep in TaleShelf only',
   'hardcover.reviewExport': 'Send to Hardcover on the next sync',
   'hardcover.reviewDirectionHint':
-    'Filmary sends public reviews from public shelves and profiles. Incoming reviews become private drafts.',
+    'TaleShelf sends public reviews from public shelves and profiles. Incoming reviews become private drafts.',
   'hardcover.reviewConflict': 'Different version on Hardcover',
   'hardcover.reviewReplace': 'Replace the displayed Hardcover version on the next sync',
   ...earlyAccessMessages.en,
@@ -139,6 +140,7 @@ export const en: Messages = {
   ...criteriaCustomMessages.en,
   ...profileStatsMessages.en,
   ...copyrightMessages.en,
+  ...brandKitMessages.en,
   ...modlogMessages.en,
   ...communityBanMessages.en,
   ...circleMessages.en,
@@ -189,9 +191,9 @@ export const en: Messages = {
   ...privacyPolicyMessages.en,
   ...searchMessages.en,
   'editor.pendingWatch': 'Viewing on {date} will be added when you save.',
-  'meta.default': 'Filmary – Track films and series',
+  'meta.default': 'TaleShelf – Track films and series',
   'meta.description':
-    'Discover, collect, rate and track films and series episode by episode. Private, with real TMDB data.',
+    'Discover, collect and rate films, series and books and track them episode by episode or page by page. Private, with real data.',
   'meta.movies': 'Films',
   'auth.continueTitle': 'Continue signing in',
   'auth.continueText':
@@ -204,7 +206,7 @@ export const en: Messages = {
   'meta.diary': 'Diary',
   'meta.stats': 'Statistics',
   'meta.settings': 'Settings',
-  'meta.about': 'About Filmary',
+  'meta.about': 'About TaleShelf',
   'meta.roadmap': 'Roadmap',
   'meta.person': 'Person',
   'meta.company': 'Studio',
@@ -218,8 +220,8 @@ export const en: Messages = {
   'nav.skip': 'Skip to content',
   'nav.main': 'Main navigation',
   'nav.mobile': 'Mobile navigation',
-  'nav.homeAria': 'Filmary – Home',
-  'nav.search': 'Search Filmary',
+  'nav.homeAria': 'TaleShelf – Home',
+  'nav.search': 'Search TaleShelf',
   'nav.searchShort': 'Search',
   'nav.searchKey': 'Ctrl K',
   'nav.themeLight': 'Switch to light theme',
@@ -364,7 +366,7 @@ export const en: Messages = {
 
   'welcome.title': 'Keep track of everything you watch.',
   'welcome.text':
-    'Filmary is your private film and series list: discover titles, record status and ratings, tick off episodes and see what you have really watched. A community project with the best of the trackers you know, without the clutter.',
+    'TaleShelf is your private film and series list: discover titles, record status and ratings, tick off episodes and see what you have really watched. A community project with the best of the trackers you know, without the clutter.',
   'welcome.cta': 'Sign up for free',
   'welcome.catalog': 'Browse the catalogue',
   'welcome.p1Title': 'Lists you already know',
@@ -511,7 +513,7 @@ export const en: Messages = {
   'video.play': 'Play {name}',
   'video.player': 'Video player',
   'video.consent':
-    'When you press play, Filmary loads the video from YouTube (Google) in privacy-enhanced mode. Data is transmitted to YouTube.',
+    'When you press play, TaleShelf loads the video from YouTube (Google) in privacy-enhanced mode. Data is transmitted to YouTube.',
   'video.start': 'Load and play video',
   'video.youtube': 'Open on YouTube',
   'video.type.Trailer': 'Trailer',
@@ -681,7 +683,7 @@ export const en: Messages = {
   'stats.cast': 'Most frequent cast',
   'stats.directors': 'Directors & showrunners',
   'stats.peopleCoverage': 'From {count} of {total} titles with loaded credits.',
-  'stats.peopleEmpty': 'Open titles from your library so Filmary knows their credits.',
+  'stats.peopleEmpty': 'Open titles from your library so TaleShelf knows their credits.',
   'stats.footnote':
     'Times and counts are based on logged views, not status changes. Rewatches count as separate views. Grouped by time zone {timezone}.',
   'stats.incomplete':
@@ -692,7 +694,7 @@ export const en: Messages = {
   'settings.loginText': 'Sign in to manage your profile and data.',
   'settings.profile': 'Your profile',
   'settings.profileText':
-    'How you appear in Filmary. Choose who can see your profile under visibility.',
+    'How you appear in TaleShelf. Choose who can see your profile under visibility.',
   'settings.displayName': 'Display name',
   'settings.displayNameError': 'Please enter a name of up to 60 characters.',
   'settings.handle': 'Handle',
@@ -745,8 +747,8 @@ export const en: Messages = {
   'footer.userSecondary': 'View statistics',
   'footer.discover': 'Discover',
   'footer.yours': 'Your space',
-  'footer.filmary': 'Filmary',
-  'footer.about': 'About Filmary',
+  'footer.filmary': 'TaleShelf',
+  'footer.about': 'About TaleShelf',
   'footer.roadmap': 'Roadmap',
   'footer.tmdbLogo': 'TMDB logo',
   'footer.tmdb': 'Metadata by TMDB',
@@ -819,7 +821,7 @@ export const en: Messages = {
   'detail.tabRatings': 'Episode ratings',
   'ratings.title': 'Ratings',
   'ratings.tmdb': 'TMDB community',
-  'ratings.filmary': 'Filmary community',
+  'ratings.filmary': 'TaleShelf community',
   'ratings.mean': 'Mean score',
   'ratings.yours': 'Your rating',
   'ratings.episodeMean': 'Avg. of your episodes',
@@ -827,7 +829,7 @@ export const en: Messages = {
   'ratings.favorites': '{count} favourite|{count} favourites',
   'ratings.scored': '{count} rating|{count} ratings',
   'ratings.tooFew':
-    'Not enough Filmary entries yet. Averages and distributions appear from {count} members on, so no individual private entry can be inferred.',
+    'Not enough TaleShelf entries yet. Averages and distributions appear from {count} members on, so no individual private entry can be inferred.',
   'ratings.statusDist': 'Status distribution',
   'ratings.scoreDist': 'Score distribution',
   'ratings.none': '–',

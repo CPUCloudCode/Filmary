@@ -4,7 +4,7 @@ import {
   type AppDownloads,
   type DesktopUpdate,
   type DownloadKind,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 
 /** The fields of GitHub's release API that the download page and the updater use. */
 export type GithubRelease = {
@@ -25,12 +25,12 @@ export const APP_TAG = /^apps-v(\d+\.\d+\.\d+)$/;
  * else in a release (AAB, MSIX, signatures, latest.json) is not offered for download.
  */
 const assetKinds: [RegExp, DownloadKind][] = [
-  [/^Filmary-\d+\.\d+\.\d+\.apk$/, 'android-apk'],
-  [/^Filmary_\d+\.\d+\.\d+_x64-setup\.exe$/, 'windows-exe'],
-  [/^Filmary_\d+\.\d+\.\d+_universal\.dmg$/, 'macos-dmg'],
-  [/^Filmary_\d+\.\d+\.\d+_amd64\.AppImage$/, 'linux-appimage'],
-  [/^Filmary_\d+\.\d+\.\d+_amd64\.deb$/, 'linux-deb'],
-  [/^Filmary-\d+\.\d+\.\d+-1\.x86_64\.rpm$/, 'linux-rpm'],
+  [/^TaleShelf-\d+\.\d+\.\d+\.apk$/, 'android-apk'],
+  [/^TaleShelf_\d+\.\d+\.\d+_x64-setup\.exe$/, 'windows-exe'],
+  [/^TaleShelf_\d+\.\d+\.\d+_universal\.dmg$/, 'macos-dmg'],
+  [/^TaleShelf_\d+\.\d+\.\d+_amd64\.AppImage$/, 'linux-appimage'],
+  [/^TaleShelf_\d+\.\d+\.\d+_amd64\.deb$/, 'linux-deb'],
+  [/^TaleShelf-\d+\.\d+\.\d+-1\.x86_64\.rpm$/, 'linux-rpm'],
 ];
 
 export function assetKind(name: string): DownloadKind | null {
@@ -84,10 +84,10 @@ export function downloadRelease(
 
 /** Tauri targets (`{{target}}-{{arch}}`) and the self-updating bundle each one installs. */
 const updateBundles: Record<string, RegExp> = {
-  'windows-x86_64': /^Filmary_\d+\.\d+\.\d+_x64-setup\.exe$/,
-  'darwin-x86_64': /^Filmary_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
-  'darwin-aarch64': /^Filmary_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
-  'linux-x86_64': /^Filmary_\d+\.\d+\.\d+_amd64\.AppImage$/,
+  'windows-x86_64': /^TaleShelf_\d+\.\d+\.\d+_x64-setup\.exe$/,
+  'darwin-x86_64': /^TaleShelf_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
+  'darwin-aarch64': /^TaleShelf_\d+\.\d+\.\d+_universal\.app\.tar\.gz$/,
+  'linux-x86_64': /^TaleShelf_\d+\.\d+\.\d+_amd64\.AppImage$/,
 };
 
 export function updateBundle(release: GithubRelease, target: string, arch: string) {

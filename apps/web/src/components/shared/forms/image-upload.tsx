@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ImagePlus, Minus, Plus, Trash2 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import { useActions } from '../../../lib/hooks';
 import { useI18n } from '../../../i18n';
 import { useToast } from '../feedback/toast';

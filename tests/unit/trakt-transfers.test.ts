@@ -217,7 +217,7 @@ describe('Trakt export round trip', () => {
     const traktOnly = zipSync(
       Object.fromEntries(Object.entries(files).filter(([name]) => name.startsWith('trakt/'))),
     );
-    const result = await parseUpload(traktOnly, 'filmary-trakt.zip', options('trakt'));
+    const result = await parseUpload(traktOnly, 'taleshelf-trakt.zip', options('trakt'));
     const arrival = result.rows.find((row) => row.tmdbId === '329865')!;
     expect(arrival).toMatchObject({ status: 'COMPLETED', rating: 90, favorite: true });
     expect(arrival.watches.map((w) => w.at)).toEqual(['2024-05-17T20:54:26.000Z']);
@@ -231,12 +231,17 @@ describe('Trakt export round trip', () => {
   });
 });
 
-describe('Filmary archive restore', () => {
+describe('TaleShelf archive restore', () => {
   it('restores entries, exact viewings, episode history, ratings, reviews and lists', async () => {
     const archive = zipSync({
-      'filmary.json': json({ format: 'filmary', version: 1, sections: ['movies'], data: snapshot }),
+      'taleshelf.json': json({
+        format: 'filmary',
+        version: 1,
+        sections: ['movies'],
+        data: snapshot,
+      }),
     });
-    const result = await parseUpload(archive, 'filmary-export.zip', options('filmary'));
+    const result = await parseUpload(archive, 'taleshelf-export.zip', options('filmary'));
     const arrival = result.rows.find((row) => row.tmdbId === '329865')!;
     expect(arrival).toMatchObject({ status: 'COMPLETED', rating: 87, favorite: true, notes: 'n' });
     expect(arrival.watches).toEqual([
@@ -250,12 +255,12 @@ describe('Filmary archive restore', () => {
     expect(dark.episodeRatings).toEqual([{ season: 1, number: 1, rating: 90 }]);
     expect(dark.seasonRatings).toEqual([{ season: 1, rating: 75 }]);
     await expect(
-      parseUpload(json({ format: 'other' }), 'filmary.json', options('filmary')),
-    ).rejects.toThrow('Keine Filmary-Archivdatei');
+      parseUpload(json({ format: 'other' }), 'taleshelf.json', options('filmary')),
+    ).rejects.toThrow('Keine TaleShelf-Archivdatei');
   });
 });
 
-describe('Filmary archive extras', () => {
+describe('TaleShelf archive extras', () => {
   it('collects settings, books, social and planning without privacy fields', async () => {
     const data = {
       ...snapshot,
@@ -279,7 +284,7 @@ describe('Filmary archive extras', () => {
     };
     const result = await parseUpload(
       json({ format: 'filmary', version: 1, data }),
-      'filmary.json',
+      'taleshelf.json',
       options('filmary'),
     );
     const kinds = result.extras!.map((extra) => extra.kind);

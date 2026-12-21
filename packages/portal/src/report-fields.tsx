@@ -7,7 +7,7 @@ import {
   splitReportReason,
   type ReportReason,
   type ReportTarget,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useT } from './i18n';
 
 /** Tap-to-choose reason plus optional details; required details only for "Etwas anderes". */

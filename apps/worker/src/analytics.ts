@@ -1,10 +1,10 @@
-import type { createDatabase } from '@filmary/database';
+import type { createDatabase } from '@taleshelf/database';
 import {
   buildAnalyticsRefresh,
   type RawDailySignalPoint,
   type SiteStatsSignalRow,
   type UserRankingSignalRow,
-} from '@filmary/utils';
+} from '@taleshelf/utils';
 
 type Database = ReturnType<typeof createDatabase>;
 type DistributionRow = { metric: string; population: number; thresholds: number[] };
@@ -19,7 +19,7 @@ export async function refreshAnalytics(db: Database, now = Date.now()) {
     db.$queryRaw<SiteStatsSignalRow[]>`SELECT * FROM "SiteStatsSignal"`,
     db.$queryRaw<RawDailySignalPoint[]>`SELECT * FROM "SiteStatsDailySignal"`,
     db.$queryRaw<UserRankingSignalRow[]>`SELECT * FROM "UserRankingSignal"`,
-    // Anonymous percentile limits for "compared with Filmary members" (no user ids).
+    // Anonymous percentile limits for "compared with TaleShelf members" (no user ids).
     db.$queryRaw<DistributionRow[]>`SELECT * FROM "StatsDistributionSignal"`,
   ]);
   const { snapshot, history, ranked, day, updatedAt } = buildAnalyticsRefresh(

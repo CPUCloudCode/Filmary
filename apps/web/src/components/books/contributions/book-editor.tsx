@@ -21,7 +21,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   canonicalIsbn,
   isBookCoverUrl,
@@ -30,8 +30,8 @@ import {
   type BookEdition,
   type BookEditionFields,
   type BookWorkFields,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import {
   applyChangeSet,
   diff,

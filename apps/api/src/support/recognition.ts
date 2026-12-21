@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { Idea, ProfileRecognition } from '@filmary/contracts';
+import type { Idea, ProfileRecognition } from '@taleshelf/contracts';
 import { canView } from '../users/access.js';
 import { NotFoundException } from '@nestjs/common';
 import type { SupportService } from './support.service.js';

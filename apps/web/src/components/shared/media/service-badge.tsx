@@ -1,12 +1,12 @@
 'use client';
 import type { ReactNode } from 'react';
-import type { TraktTier } from '@filmary/contracts';
+import type { TraktTier } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../../i18n';
 
 /**
  * Badge of a connected TMDB or Trakt account: the unmodified service logo, the tier for Trakt
  * and an explanation on hover or focus (shared `data-tip` layer). The tip names the connection
- * and says that the service does not endorse Filmary, so the logo never reads as a
+ * and says that the service does not endorse TaleShelf, so the logo never reads as a
  * certification. `plain` drops the tip where the explanation already stands next to it.
  */
 function ServiceBadge({

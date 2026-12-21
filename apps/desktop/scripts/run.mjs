@@ -4,12 +4,12 @@
  * before the first release stays a one-file change.
  *
  *   node scripts/run.mjs build            production origin, signed updater artifacts
- *   node scripts/run.mjs build --local    local stack (http://localhost:4180), "Filmary Local"
+ *   node scripts/run.mjs build --local    local stack (http://localhost:4180), "TaleShelf Local"
  *   node scripts/run.mjs build --store    no self-updater (Microsoft Store builds)
  *   node scripts/run.mjs dev --local
  *
  * Signing the updater artifacts needs TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD) in the environment
- * (GitHub secret in CI). Locally, FILMARY_UPDATER_KEY may name the key file instead; its password
+ * (GitHub secret in CI). Locally, TALESHELF_UPDATER_KEY may name the key file instead; its password
  * is read from the same path with the extension .password. Without a key the build skips the
  * updater artifacts and says so. See docs/APPS.md.
  */
@@ -28,13 +28,13 @@ const store = rest.includes('--store');
 const passthrough = rest.filter((arg) => arg !== '--local' && arg !== '--store');
 
 const origin = local ? app.devOrigin : app.productionOrigin;
-const env = { ...process.env, FILMARY_APP_ORIGIN: origin };
+const env = { ...process.env, TALESHELF_APP_ORIGIN: origin };
 // rustup installs cargo outside PATH unless the shell profile was updated.
 const cargoBin = join(homedir(), '.cargo', 'bin');
 const pathKey = Object.keys(env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
 if (existsSync(cargoBin)) env[pathKey] = cargoBin + delimiter + (env[pathKey] ?? '');
-if (!env.TAURI_SIGNING_PRIVATE_KEY && env.FILMARY_UPDATER_KEY) {
-  const key = resolve(env.FILMARY_UPDATER_KEY);
+if (!env.TAURI_SIGNING_PRIVATE_KEY && env.TALESHELF_UPDATER_KEY) {
+  const key = resolve(env.TALESHELF_UPDATER_KEY);
   env.TAURI_SIGNING_PRIVATE_KEY = readFileSync(key, 'utf8').trim();
   const password = key.replace(/\.key$/, '') + '.password';
   if (existsSync(password)) env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD = readFileSync(password, 'utf8');

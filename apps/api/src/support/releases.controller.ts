@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { APP_VERSION } from '@filmary/contracts';
+import { APP_VERSION } from '@taleshelf/contracts';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 

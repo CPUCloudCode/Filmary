@@ -19,8 +19,8 @@ import {
   type MediaCard,
   type MediaSources,
   type MediaWarning,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { AuthService } from '../auth/auth.service.js';
 import { requestLanguage } from '../i18n.js';
 import { DB, type PrismaClient } from '../platform.js';

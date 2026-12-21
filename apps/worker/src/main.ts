@@ -6,12 +6,12 @@ import {
   checkRedisWritable,
   MAIL_RETENTION_SECONDS,
   mailRetention,
-} from '@filmary/config';
-import { createDatabase, refreshMediaStats } from '@filmary/database';
-import { TmdbProvider, persistTitle, tmdbGate } from '@filmary/metadata';
+} from '@taleshelf/config';
+import { createDatabase, refreshMediaStats } from '@taleshelf/database';
+import { TmdbProvider, persistTitle, tmdbGate } from '@taleshelf/metadata';
 import { writeFile, unlink } from 'node:fs/promises';
 import { createTransport } from 'nodemailer';
-import { ANALYTICS_CRON } from '@filmary/utils';
+import { ANALYTICS_CRON } from '@taleshelf/utils';
 import { refreshPopularity } from './popularity.js';
 import { refreshAnalytics } from './analytics.js';
 import { startTransfers } from './transfers/worker.js';
@@ -22,7 +22,7 @@ import {
   seasonKeyFor,
   shiftSeason,
   tmdbLanguages,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { renderDigestMail } from './digest-mail.js';
 import {
   backfillAvailability,
@@ -208,7 +208,7 @@ await queue.upsertJobScheduler(
   },
 );
 /**
- * Filmary popularity and per-title figures (title rankings, Filmary/combined discovery sort):
+ * TaleShelf popularity and per-title figures (title rankings, TaleShelf/combined discovery sort):
  * hourly, plus once right after start so a deploy shows fresh values.
  */
 const popularityQueue = new Queue('filmary-popularity', { connection });
@@ -217,7 +217,7 @@ const popularity = new Worker(
   async () => {
     const result = await refreshPopularity(db, connection);
     const titles = await refreshMediaStats(db);
-    log.info({ ...result, titleStats: titles }, 'Filmary popularity refreshed');
+    log.info({ ...result, titleStats: titles }, 'TaleShelf popularity refreshed');
   },
   { connection, concurrency: 1 },
 );
@@ -240,7 +240,7 @@ const analytics = new Worker(
   'filmary-analytics',
   async () => {
     const result = await refreshAnalytics(db);
-    log.info(result, 'Filmary site-stats and user rankings refreshed');
+    log.info(result, 'TaleShelf site-stats and user rankings refreshed');
   },
   { connection, concurrency: 1 },
 );
@@ -292,11 +292,11 @@ const mailQueue = transport
   ? new Queue<MailJob>('notification-mail', { connection: healthConnection })
   : null;
 const supportReplyCopy = {
-  de: ['Neue Antwort im Filmary-Support', 'Im Support gibt es eine neue Antwort.'],
-  en: ['New reply from Filmary Support', 'A new reply is available in Filmary Support.'],
-  fr: ['Nouvelle réponse de l’assistance Filmary', 'Une nouvelle réponse est disponible.'],
-  es: ['Nueva respuesta del soporte de Filmary', 'Hay una nueva respuesta en el soporte.'],
-  it: ['Nuova risposta dall’assistenza Filmary', 'È disponibile una nuova risposta.'],
+  de: ['Neue Antwort im TaleShelf-Support', 'Im Support gibt es eine neue Antwort.'],
+  en: ['New reply from TaleShelf Support', 'A new reply is available in TaleShelf Support.'],
+  fr: ['Nouvelle réponse de l’assistance TaleShelf', 'Une nouvelle réponse est disponible.'],
+  es: ['Nueva respuesta del soporte de TaleShelf', 'Hay una nueva respuesta en el soporte.'],
+  it: ['Nuova risposta dall’assistenza TaleShelf', 'È disponibile una nuova risposta.'],
 } as const;
 async function queueSupportReplies() {
   if (!mailQueue) return;
@@ -314,7 +314,7 @@ async function queueSupportReplies() {
         to: reply.email,
         subject,
         text: message + '\n\n' + url,
-        html: '<p>' + message + '</p><p><a href="' + url + '">Filmary Support</a></p>',
+        html: '<p>' + message + '</p><p><a href="' + url + '">TaleShelf Support</a></p>',
       },
       {
         jobId: 'support-reply-' + reply.id,
@@ -534,7 +534,7 @@ for (const [id, name, every] of [
   await calendarQueue.upsertJobScheduler(id, { every }, { name, data: {}, opts: calendarOpts });
 // New schedulers run once right away, so empty tables fill directly after the first deploy.
 await calendarQueue.removeJobScheduler('calendar-season');
-const heartbeatPath = '/tmp/filmary-worker-heartbeat';
+const heartbeatPath = '/tmp/taleshelf-worker-heartbeat';
 function reportQueueErrors(
   emitter: { on(event: 'error', listener: (error: Error) => void): unknown } | null,
 ) {
@@ -581,7 +581,7 @@ await heartbeat();
 const timer = setInterval(() => {
   void heartbeat();
 }, 15000);
-log.info('Filmary worker ready');
+log.info('TaleShelf worker ready');
 async function shutdown() {
   clearInterval(timer);
   clearInterval(mailMaintenanceTimer);

@@ -1,8 +1,8 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Dialog } from '@filmary/ui';
-import type { BookDetail } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Dialog } from '@taleshelf/ui';
+import type { BookDetail } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { localizeBook, type ReadingStatus } from '../../lib/books';
 import { useI18n } from '../../i18n';
 import { ErrorState } from '../shared/feedback/states';

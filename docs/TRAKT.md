@@ -6,7 +6,7 @@ Folgenbewertungen und eigene Listen (Richtung je Datenart, Regeln für den erste
 Konflikte, manuell oder automatisch alle 1–24 Stunden). Was der Abgleich nicht laufend vergleicht
 (Rezensionen, abgebrochene Serien und Staffelbewertungen), holt „Einmalig komplett importieren“ als normalen
 Trakt-Import mit Vorschau und Rücknahme (siehe [DATA_TRANSFERS.md](DATA_TRANSFERS.md)). Zu Trakt
-schreibt Filmary, wenn eine Abgleichrichtung oder eine einmalige Aktion im Rezensionseditor es erlaubt.
+schreibt TaleShelf, wenn eine Abgleichrichtung oder eine einmalige Aktion im Rezensionseditor es erlaubt.
 
 ## Einrichtung
 
@@ -27,11 +27,11 @@ einer Trakt-Exportdatei funktioniert dann weiter.
 
 ## Anmeldung mit PKCE
 
-Trakt gibt neuen Apps standardmäßig kein Client Secret aus. Filmary meldet deshalb mit PKCE
+Trakt gibt neuen Apps standardmäßig kein Client Secret aus. TaleShelf meldet deshalb mit PKCE
 (Proof Key for Code Exchange, Verfahren `S256`) an:
 
 - Für jede Anmeldung entstehen ein neuer Verifier und der passende `code_challenge`. Beides liegt
-  zusammen mit dem State zehn Minuten in Redis und ist an die ursprüngliche Filmary-Sitzung gebunden.
+  zusammen mit dem State zehn Minuten in Redis und ist an die ursprüngliche TaleShelf-Sitzung gebunden.
 - Der Rückweg tauscht den Code nur, wenn State, Sitzung und Konto passen. Dabei geht der Verifier an
   Trakt, aber kein Secret.
 - Anmeldung, Token-Tausch und Abmeldung laufen über `auth.trakt.tv`, die Datenabfragen über
@@ -43,23 +43,23 @@ Trakt gibt neuen Apps standardmäßig kein Client Secret aus. Filmary meldet des
 
 Regeln (`TraktConnection`, `PUT /api/me/trakt`):
 
-| Einstellung             | Werte                                                      |
-| ----------------------- | ---------------------------------------------------------- |
-| Richtung                | Nur Trakt → Filmary, nur Filmary → Trakt, beide, aus       |
-| Je Datenart             | an/aus und eigene Richtung oder „Wie Gesamtabgleich“       |
-| Erster Abgleich         | Zusammenführen, Filmary bevorzugen, Trakt bevorzugen       |
-| Konflikte               | Überspringen und anzeigen, Filmary gewinnt, Trakt gewinnt  |
-| Entfernungen übertragen | aus (Standard) oder an; gilt nie für Sichtungen            |
-| Zeitpunkt               | Nur manuell oder automatisch alle 1, 3, 6, 12 oder 24 Std. |
+| Einstellung             | Werte                                                       |
+| ----------------------- | ----------------------------------------------------------- |
+| Richtung                | Nur Trakt → TaleShelf, nur TaleShelf → Trakt, beide, aus    |
+| Je Datenart             | an/aus und eigene Richtung oder „Wie Gesamtabgleich“        |
+| Erster Abgleich         | Zusammenführen, TaleShelf bevorzugen, Trakt bevorzugen      |
+| Konflikte               | Überspringen und anzeigen, TaleShelf gewinnt, Trakt gewinnt |
+| Entfernungen übertragen | aus (Standard) oder an; gilt nie für Sichtungen             |
+| Zeitpunkt               | Nur manuell oder automatisch alle 1, 3, 6, 12 oder 24 Std.  |
 
 Ablauf (`TraktSyncRun`, `TraktSyncTask`):
 
-1. **Vorschau** (`POST /api/me/trakt/preview`): Filmary liest Trakt und die eigene Bibliothek und
+1. **Vorschau** (`POST /api/me/trakt/preview`): TaleShelf liest Trakt und die eigene Bibliothek und
    legt einen Plan an, schreibt aber nichts. Die Karte zeigt Zählungen, Beispiele und Konflikte.
    Eine Vorschau gilt eine Stunde; geänderte Regeln verwerfen sie.
 2. **Ausführen** (`POST /api/me/trakt/sync`): In der Vorschau kann jedes strittige Feld eine
    Quelle erhalten, soweit die Einstellung Richtung und Entfernen erlaubt. Ohne Auswahl bleibt der
-   Konflikttitel offen. Filmary liest den Trakt-Stand erneut, prüft seine eigene Bibliothek und
+   Konflikttitel offen. TaleShelf liest den Trakt-Stand erneut, prüft seine eigene Bibliothek und
    überspringt zwischenzeitlich geänderte Titel. Trakt-Schreibvorgänge erfolgen gebündelt.
 3. **Automatisch:** Nach dem ersten bestätigten Abgleich startet der Server im gewählten Abstand
    selbst einen Lauf mit den gespeicherten Regeln, ohne Vorschau. Konflikte bleiben dabei
@@ -68,48 +68,48 @@ Ablauf (`TraktSyncRun`, `TraktSyncTask`):
 ## Einzelne Rezensionen
 
 Im Film- und Serienrezensionseditor lassen sich die eigenen Trakt-Versionen nach Titel vergleichen.
-Eine ausgewählte Version kann in das Filmary-Formular kopiert, beim Veröffentlichen ausdrücklich
-ersetzt oder separat auf Trakt gelöscht werden. Filmary sendet öffentliche englische Rezensionen
+Eine ausgewählte Version kann in das TaleShelf-Formular kopiert, beim Veröffentlichen ausdrücklich
+ersetzt oder separat auf Trakt gelöscht werden. TaleShelf sendet öffentliche englische Rezensionen
 mit mindestens 200 Wörtern. Trakt erhält Text und die Spoilermarkierung. Vor einem Schreibzugriff
 werden Konto, Titelzuordnung und angezeigte Version erneut geprüft. Bei einer fehlenden
-Schreibbestätigung bleibt die Filmary-Rezension gespeichert, und die Oberfläche zeigt den Fehler.
-Das Löschen in Filmary startet keinen Trakt-Schreibzugriff. Trakt kann das Löschen älterer
+Schreibbestätigung bleibt die TaleShelf-Rezension gespeichert, und die Oberfläche zeigt den Fehler.
+Das Löschen in TaleShelf startet keinen Trakt-Schreibzugriff. Trakt kann das Löschen älterer
 Rezensionen mit Antworten verweigern.
 
 Ein unterbrochener Lauf lässt sich fortsetzen; jeder Schritt ist wiederholbar, ohne doppelt zu
 schreiben.
 
 **Bewertungen, Merkliste, Favoriten** folgen denselben Regeln wie der TMDB-Abgleich: Pro Titel merkt
-sich Filmary den Stand beider Seiten nach dem letzten Abgleich (`TraktSyncItem`). Ab dem zweiten
+sich TaleShelf den Stand beider Seiten nach dem letzten Abgleich (`TraktSyncItem`). Ab dem zweiten
 Abgleich gewinnt die Seite, die sich seitdem geändert hat; nur wenn beide sich geändert haben,
-greift die Konfliktregel. Trakt bewertet in ganzen Punkten: Filmary schickt 7,5 als 8 und
+greift die Konfliktregel. Trakt bewertet in ganzen Punkten: TaleShelf schickt 7,5 als 8 und
 betrachtet 7,8 und 8 nicht als Unterschied, damit nichts hin- und herspringt. Ein Titel, der in
-Filmary bereits gesehen oder angefangen ist, kommt nicht wieder auf die Merkliste.
+TaleShelf bereits gesehen oder angefangen ist, kommt nicht wieder auf die Merkliste.
 
 **Verlauf** wird nur ergänzt, nie gelöscht. Verglichen wird je Film bzw. Folge und Tag, wie oft auf
 jeder Seite gesehen wurde:
 
-- _Trakt → Filmary:_ Fehlende Sichtungen werden zu einem Import mit `autoConfirm`
+- _Trakt → TaleShelf:_ Fehlende Sichtungen werden zu einem Import mit `autoConfirm`
   (`trakt-sync.json.gz`). Er läuft durch die normale Pipeline (Zuordnung, Folgen von TMDB,
   Doppelschutz je Tag) und lässt sich unter „Daten“ sieben Tage lang rückgängig machen. Nicht
   eindeutig zugeordnete Titel werden übersprungen. Spätere Läufe lesen nur Sichtungen ab dem
   letzten Stand (`historyCursor`, mit einem Tag Überlappung). Ist gerade eine andere Übertragung
   offen, kommen die Sichtungen beim nächsten Lauf.
-- _Filmary → Trakt:_ Sichtungen mit genauem Tag gehen einmal zu Trakt; Filmary merkt sich jede
+- _TaleShelf → Trakt:_ Sichtungen mit genauem Tag gehen einmal zu Trakt; TaleShelf merkt sich jede
   gesendete, bei Trakt schon vorhandene oder dort unbekannte Sichtung (`TraktHistoryExport`) und
   sendet sie nie erneut, auch nicht nach einer Löschung bei Trakt. Sichtungen mit nur Monat/Jahr
-  oder ohne Datum bleiben in Filmary, weil Trakt einen Zeitpunkt braucht; die Karte nennt ihre
+  oder ohne Datum bleiben in TaleShelf, weil Trakt einen Zeitpunkt braucht; die Karte nennt ihre
   Zahl.
 
 **Folgenbewertungen und eigene Listen** (seit 17. Dezember 2026, Migration
 `202612240002_sync_lists_episode_ratings`) laufen nach den Titeln und vor dem Verlauf als eigener,
-wiederholbarer Schritt. Filmary merkt sich je Folge (`SyncEpisodeRating`) und je Listeneintrag
+wiederholbarer Schritt. TaleShelf merkt sich je Folge (`SyncEpisodeRating`) und je Listeneintrag
 (`SyncListLink.base`) den Stand beider Seiten; einseitige Änderungen wandern, gleichzeitige
 entscheidet die Konfliktregel, Entfernungen nur mit **Entfernungen übertragen**. Nach einem
 Richtungswechsel wandern nur Ergänzungen. Folgenbewertungen gehen in ganzen Punkten an Trakt
 (`/sync/ratings`, `/sync/ratings/remove`); Trakt-Wertungen werden nur für Folgen übernommen, die in
-Filmary als gesehen markiert sind. Listen (`/users/me/lists`) werden über eine bestehende Zuordnung,
-sonst über den Namen gepaart; was auf einer Seite fehlt, wird dort privat angelegt (Filmary
+TaleShelf als gesehen markiert sind. Listen (`/users/me/lists`) werden über eine bestehende Zuordnung,
+sonst über den Namen gepaart; was auf einer Seite fehlt, wird dort privat angelegt (TaleShelf
 höchstens 50 Listen mit je 2000 Titeln). Namen und Beschreibungen folgen einseitigen Änderungen.
 Ganze Listen werden nie gelöscht: Verschwindet eine Liste auf einer Seite, endet nur die Zuordnung.
 Die frühere Option „Fehlende Folgenbewertungen automatisch importieren“ wird zu einem
@@ -139,9 +139,9 @@ Für den Betrieb mit allen Nutzern braucht es **Production-Zugang**:
 
 ## Token-Erneuerung und Client Secret
 
-Ein Access-Token gilt laut Trakt sieben Tage. Filmary erneuert es kurz vor Ablauf, sobald ein
+Ein Access-Token gilt laut Trakt sieben Tage. TaleShelf erneuert es kurz vor Ablauf, sobald ein
 Abruf oder Abgleich ansteht. Refresh-Tokens gelten nur einmal: Jede Erneuerung liefert ein neues
-Paar, das Filmary sofort speichert. Zwei Erneuerungen für dasselbe Konto laufen nie gleichzeitig
+Paar, das TaleShelf sofort speichert. Zwei Erneuerungen für dasselbe Konto laufen nie gleichzeitig
 (Redis-Sperre `trakt:refresh:<Konto>`).
 
 **Offen ist, ob die Erneuerung ohne Secret funktioniert.** Die Trakt-Doku sagt, ein Server, der
@@ -149,11 +149,11 @@ Tokens selbst tauscht und erneuert, solle beim Anlegen der App ein Secret beantr
 nennen. Ob die Erneuerung bei reinen PKCE-Apps auch ohne Secret klappt, ist dort nicht eindeutig
 beschrieben.
 
-- **Ohne Secret:** Scheitert die Erneuerung, markiert Filmary die Verbindung als abgelaufen. Die
+- **Ohne Secret:** Scheitert die Erneuerung, markiert TaleShelf die Verbindung als abgelaufen. Die
   Karte zeigt dann nach etwa sieben Tagen „Neu verbinden“; Einstellungen und Abgleichsstand
   bleiben erhalten, automatische Abgleiche pausieren bis dahin.
 - **Mit Secret:** Für den Dauerbetrieb kann bei Trakt ein Client Secret angefragt und als
-  `TRAKT_CLIENT_SECRET` eingetragen werden. Filmary schickt es dann bei Token-Tausch, Erneuerung
+  `TRAKT_CLIENT_SECRET` eingetragen werden. TaleShelf schickt es dann bei Token-Tausch, Erneuerung
   und Abmeldung automatisch mit. Weitere Änderungen sind nicht nötig.
 
 Konten, die vor Trakts Umstellung der Anmeldung verbunden wurden, kann Trakt nicht erneuern
@@ -165,14 +165,14 @@ Konten, die vor Trakts Umstellung der Anmeldung verbunden wurden, kann Trakt nic
   kein neuer.
 - Ein Abgleich pro Konto gleichzeitig; eine neue Vorschau höchstens alle 15 Sekunden.
 - Höchstens 100 eigene Listen und 400 Seiten je Endpunkt. Der komprimierte Abruf darf höchstens
-  10 MB groß sein, sonst bittet Filmary um den Trakt-Datenexport als Datei.
+  10 MB groß sein, sonst bittet TaleShelf um den Trakt-Datenexport als Datei.
 - Trakt erlaubt pro angemeldetem Konto 500 Lesezugriffe in fünf Minuten und einen
-  Schreibvorgang pro Sekunde. Filmary schreibt gebündelt (bis zu 100 Einträge je Anfrage) mit
-  Pausen. Antwortet Trakt mit 429, wartet Filmary die angegebene Zeit und versucht es erneut.
+  Schreibvorgang pro Sekunde. TaleShelf schreibt gebündelt (bis zu 100 Einträge je Anfrage) mit
+  Pausen. Antwortet Trakt mit 429, wartet TaleShelf die angegebene Zeit und versucht es erneut.
 
 ## Marke
 
-Die Trakt-Karte und „Über Filmary“ zeigen das offizielle, unveränderte Trakt-Zeichen
-(`apps/web/public/brand/trakt-mark.svg`) mit dem verlangten Hinweis, dass Filmary Trakt nutzt,
+Die Trakt-Karte und „Über TaleShelf“ zeigen das offizielle, unveränderte Trakt-Zeichen
+(`apps/web/public/brand/trakt-mark.svg`) mit dem verlangten Hinweis, dass TaleShelf Trakt nutzt,
 aber nicht von Trakt unterstützt oder zertifiziert wird. Das Zeichen darf nicht umgefärbt,
-gedreht oder Teil des Filmary-Logos werden.
+gedreht oder Teil des TaleShelf-Logos werden.

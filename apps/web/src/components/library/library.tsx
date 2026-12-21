@@ -17,7 +17,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import type {
   CustomListInvite,
   CustomListSummary,
@@ -25,8 +25,8 @@ import type {
   LibraryPage,
   PublicProfile,
   TrackingStatus,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { statusOrder, statusTone } from '../../lib/format';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
@@ -53,7 +53,7 @@ import { ListInvites } from './shared-lists';
 
 function readView(): View {
   try {
-    return localStorage.getItem('filmary-library-view') === 'grid' ? 'grid' : 'list';
+    return localStorage.getItem('taleshelf-library-view') === 'grid' ? 'grid' : 'list';
   } catch {
     return 'list';
   }
@@ -126,7 +126,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
   function changeView(value: View) {
     setView(value);
     try {
-      localStorage.setItem('filmary-library-view', value);
+      localStorage.setItem('taleshelf-library-view', value);
     } catch {
       /* Per-browser convenience only. */
     }

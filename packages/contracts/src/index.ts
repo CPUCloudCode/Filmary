@@ -52,8 +52,8 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (locales as readonly string[]).includes(value);
 }
 /**
- * AUTHOR: Filmary author pages (UUID); CHARACTER: a role in a film or series, identified by the
- * Filmary title id and the TMDB id of the person playing it ("<uuid>_<personId>"); BOOK_SERIES:
+ * AUTHOR: TaleShelf author pages (UUID); CHARACTER: a role in a film or series, identified by the
+ * TaleShelf title id and the TMDB id of the person playing it ("<uuid>_<personId>"); BOOK_SERIES:
  * a Hardcover series ("s<id>"); the others are TMDB ids.
  */
 export const favoriteKind = z.enum([
@@ -70,7 +70,7 @@ export const favoriteExternalId = z
     /^(?:[1-9][0-9]{0,11}|s[1-9][0-9]{0,11}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_[1-9][0-9]{0,11})?)$/,
   );
 export type FavoriteKind = z.infer<typeof favoriteKind>;
-/** Id of a favourite character: Filmary title id plus the TMDB id of the actor. */
+/** Id of a favourite character: TaleShelf title id plus the TMDB id of the actor. */
 export const favoriteCharacterId =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_([1-9][0-9]{0,11})$/;
 export function characterFavoriteId(mediaId: string, personId: number | string) {
@@ -724,7 +724,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   SHARED_LIST: { app: true, email: false },
   VERIFICATION: { app: true, email: false },
 };
-/** Sharing a title, a community or a profile with friends inside Filmary. */
+/** Sharing a title, a community or a profile with friends inside TaleShelf. */
 export const shareKinds = ['media', 'community', 'user'] as const;
 export type ShareKind = (typeof shareKinds)[number];
 export const SHARE_RECIPIENTS_MAX = 20;
@@ -1009,16 +1009,19 @@ export const catalogLists = [
 export type CatalogListName = (typeof catalogLists)[number];
 export const catalogSorts = ['popularity', 'rating', 'votes', 'newest', 'oldest', 'title'] as const;
 /**
- * Where discovery results come from: TMDB directly, Filmary's own public figures (titles with
- * activity in public libraries), or Filmary's known catalog ranked by TMDB and Filmary together.
+ * Where discovery results come from: TMDB directly, TaleShelf's own public figures (titles with
+ * activity in public libraries), or TaleShelf's known catalog ranked by TMDB and TaleShelf together.
  */
-export const catalogSources = ['tmdb', 'filmary', 'combined'] as const;
+export const catalogSources = ['tmdb', 'taleshelf', 'combined'] as const;
 export type CatalogSource = (typeof catalogSources)[number];
-/** Sorts that need Filmary figures and therefore a Filmary or combined source. */
+/** Links from before the rename to TaleShelf still carry `source=filmary`. */
+export const legacyCatalogSource = <T>(value: T): T | 'taleshelf' =>
+  value === 'filmary' ? 'taleshelf' : value;
+/** Sorts that need TaleShelf figures and therefore a TaleShelf or combined source. */
 export const filmarySorts = ['watched', 'favorites'] as const;
 export const discoverySorts = [...catalogSorts, ...filmarySorts] as const;
 export type DiscoverySort = (typeof discoverySorts)[number];
-/** Filters TMDB evaluates but Filmary's stored metadata cannot (ignored for other sources). */
+/** Filters TMDB evaluates but TaleShelf's stored metadata cannot (ignored for other sources). */
 export const tmdbOnlyFilters = ['providers', 'country', 'company', 'network'] as const;
 export const tvStatuses = ['returning', 'production', 'ended', 'canceled'] as const;
 const catalogIds = (max: number) =>
@@ -1059,13 +1062,13 @@ export const catalogQueryInput = z
     mine: z.enum(['true']).optional(),
     tvStatus: z.enum(tvStatuses).optional(),
     sort: z.enum(discoverySorts).optional(),
-    source: z.enum(catalogSources).optional(),
+    source: z.preprocess(legacyCatalogSource, z.enum(catalogSources).optional()),
   })
   .refine(
     (value) =>
       !(filmarySorts as readonly string[]).includes(value.sort ?? '') ||
       (value.source !== undefined && value.source !== 'tmdb'),
-    { path: ['sort'], message: 'Sort needs Filmary data' },
+    { path: ['sort'], message: 'Sort needs TaleShelf data' },
   )
   .refine(
     (value) =>
@@ -1110,7 +1113,7 @@ export interface Discovery {
   page: number;
   totalPages: number;
   totalResults?: number | null;
-  /** Set for Filmary/combined results: requested filters only TMDB can evaluate. */
+  /** Set for TaleShelf/combined results: requested filters only TMDB can evaluate. */
   ignoredFilters?: string[];
   /** Country that availability filters were evaluated for. */
   region?: string;
@@ -1188,12 +1191,12 @@ export interface CommunityStats {
   scored: number;
   meanScore: number | null;
   /**
-   * Bayesian average: few ratings are pulled towards the mean of all Filmary ratings, so a title
+   * Bayesian average: few ratings are pulled towards the mean of all TaleShelf ratings, so a title
    * with three perfect scores does not outrank one with hundreds of good ones.
    */
   weightedScore: number | null;
   /**
-   * Filmary's own popularity (activity and unique visitors of the last 30 days, decayed);
+   * TaleShelf's own popularity (activity and unique visitors of the last 30 days, decayed);
    * null below the community threshold. Rank among all visible titles.
    */
   popularity: { score: number; rank: number | null } | null;
@@ -1692,7 +1695,7 @@ export const forumReferenceInput = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('person'), id: z.string().regex(/^[1-9][0-9]{0,11}$/) }).strict(),
-  /** A book of the Filmary catalog (work id). */
+  /** A book of the TaleShelf catalog (work id). */
   z.object({ kind: z.literal('book'), id: z.uuid() }).strict(),
 ]);
 export type ForumReferenceInput = z.infer<typeof forumReferenceInput>;
@@ -1941,7 +1944,7 @@ export interface ForumChannel {
   memberCount: number;
   postCount: number;
   createdAt: string;
-  /** Created by Filmary: name and description are translated by the app, nobody owns it. */
+  /** Created by TaleShelf: name and description are translated by the app, nobody owns it. */
   official: boolean;
   /** Viewer membership; null for visitors and non-members. */
   role: ForumRole | null;
@@ -2162,7 +2165,7 @@ export const rankingQueryInput = z
   .strict();
 export type RankingQuery = z.infer<typeof rankingQueryInput>;
 
-/** Operator of this Filmary instance, from server configuration (privacy policy). */
+/** Operator of this TaleShelf instance, from server configuration (privacy policy). */
 export interface LegalInfo {
   /** False while name, address or contact are missing; the page says so openly. */
   configured: boolean;

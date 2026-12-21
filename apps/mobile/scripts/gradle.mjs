@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Runs Gradle in android/ with a JDK 21 (Capacitor 8 compiles with Java 21) and the Android SDK.
- * Order: FILMARY_JAVA_HOME, a portable JDK under <repo>/.local/tools/jdk-21*, then JAVA_HOME.
+ * Order: TALESHELF_JAVA_HOME, a portable JDK under <repo>/.local/tools/jdk-21*, then JAVA_HOME.
  * Nothing machine-specific is committed (see docs/APPS.md).
  */
 import { spawnSync } from 'node:child_process';
@@ -24,14 +24,14 @@ const portable =
   readdirSync(tools)
     .filter((name) => name.startsWith('jdk-21'))
     .map((name) => join(tools, name))[0];
-const java = process.env.FILMARY_JAVA_HOME || portable || process.env.JAVA_HOME;
+const java = process.env.TALESHELF_JAVA_HOME || portable || process.env.JAVA_HOME;
 const sdk =
   process.env.ANDROID_HOME ||
   process.env.ANDROID_SDK_ROOT ||
   (process.platform === 'win32'
     ? join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk')
     : join(homedir(), process.platform === 'darwin' ? 'Library/Android/sdk' : 'Android/Sdk'));
-if (!java) throw new Error('No JDK 21 found: set FILMARY_JAVA_HOME (see docs/APPS.md).');
+if (!java) throw new Error('No JDK 21 found: set TALESHELF_JAVA_HOME (see docs/APPS.md).');
 const gradlew = join(android, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
 const result = spawnSync(gradlew, process.argv.slice(2), {
   cwd: android,

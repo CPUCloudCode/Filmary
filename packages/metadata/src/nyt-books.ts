@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { canonicalIsbn } from '@filmary/contracts';
+import { canonicalIsbn } from '@taleshelf/contracts';
 import type { ProviderGate } from './rate-limit.js';
 import { fetchBookSource, httpsCover, plainText } from './book-http.js';
 
@@ -51,7 +51,7 @@ export const nytOverviewData = z.object({
   ),
 });
 export type NytOverview = z.infer<typeof nytOverviewData>;
-/** Lists Filmary shows, in this order; the overview contains many more. */
+/** Lists TaleShelf shows, in this order; the overview contains many more. */
 export const NYT_LISTS = [
   'combined-print-and-e-book-fiction',
   'combined-print-and-e-book-nonfiction',

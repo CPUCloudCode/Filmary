@@ -1,4 +1,4 @@
-import type { CircleReason } from '@filmary/contracts';
+import type { CircleReason } from '@taleshelf/contracts';
 
 export interface Tally {
   yes: number;

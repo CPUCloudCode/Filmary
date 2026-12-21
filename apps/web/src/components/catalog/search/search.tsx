@@ -13,16 +13,17 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   catalogLists,
   catalogSources,
+  legacyCatalogSource,
   tmdbOnlyFilters,
   type PersonSearchPage,
   type UserPage,
   type PublicListHit,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { tmdbImage } from '../../../lib/format';
 import { useLibraryIndex } from '../../../lib/hooks';
 import {
@@ -129,7 +130,7 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
     add(f.region(params.get('country')!) ?? params.get('country')!, ['country']);
   if (params.get('tvStatus'))
     add(t(('search.tvStatus.' + params.get('tvStatus')) as MessageKey), ['tvStatus']);
-  const source = mediaKind ? (params.get('source') ?? 'tmdb') : 'tmdb';
+  const source = mediaKind ? (legacyCatalogSource(params.get('source')) ?? 'tmdb') : 'tmdb';
   if (source !== 'tmdb')
     chips.push({
       label: t('discover.sourceChip', { source: t(('discover.source.' + source) as MessageKey) }),

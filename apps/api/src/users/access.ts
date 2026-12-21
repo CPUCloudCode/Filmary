@@ -11,7 +11,7 @@ import {
   type UserAccent,
   type Profile,
   type UserRef,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 
 type ImageRow = { kind: 'AVATAR' | 'BANNER'; version: string };

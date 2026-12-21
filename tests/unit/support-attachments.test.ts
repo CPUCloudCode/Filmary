@@ -76,7 +76,7 @@ describe('support attachments', () => {
     });
     it('accepts ordinary compressed object and cross-reference streams', () => {
       const objects = deflateSync(
-        '5 0 6 60 << /Type /Page /Parent 2 0 R /Annots [6 0 R] >> << /Subtype /Link /A << /S /URI /URI (https://filmary.app) >> >>',
+        '5 0 6 60 << /Type /Page /Parent 2 0 R /Annots [6 0 R] >> << /Subtype /Link /A << /S /URI /URI (https://taleshelf.app) >> >>',
       );
       const xref = deflateSync(Buffer.from([1, 0, 0x10, 0, 1, 0x02, 0x40, 0, 2, 0, 5, 1]));
       expect(

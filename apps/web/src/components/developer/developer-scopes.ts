@@ -1,4 +1,4 @@
-import type { DeveloperScope } from '@filmary/contracts';
+import type { DeveloperScope } from '@taleshelf/contracts';
 import type { MessageKey } from '../../i18n';
 
 export const scopeLabel: Record<DeveloperScope, MessageKey> = {

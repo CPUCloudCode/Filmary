@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { authorKey, bookAuthorFields, type BookAuthorFields } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import { authorKey, bookAuthorFields, type BookAuthorFields } from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 
 type Tx = Prisma.TransactionClient;
 export type AuthorRow = Prisma.BookAuthorGetPayload<object>;

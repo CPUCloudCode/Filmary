@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
-  <img alt="filmary – Deine Geschichten. Dein Universum." src=".github/assets/banner-dark.svg" width="100%">
+  <img alt="TaleShelf – Deine Geschichten. Dein Universum." src=".github/assets/banner-dark.svg" width="100%">
 </picture>
 
 <p align="center">
-  <a href="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml"><img alt="Filmary checks" src="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml"><img alt="TaleShelf checks" src="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/CPUCloudCode/Filmary/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/Filmary/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-6e5bf0?labelColor=1e2026"></a>
   <img alt="Source-available" src="https://img.shields.io/badge/source-available-a497ff?labelColor=1e2026">
@@ -40,7 +40,7 @@
 
 ---
 
-Filmary ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das Filmary-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
+TaleShelf ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das TaleShelf-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
 
 ## Funktionen
 
@@ -60,7 +60,7 @@ Geplante Funktionen und bekannte Grenzen stehen im [Ausbauplan](docs/ROADMAP.md)
 
 ## Architektur
 
-Filmary ist ein **modularer Monolith** in einem pnpm-/Turborepo-Monorepo. Transaktionen bleiben in einer Datenbank nachvollziehbar, getrennt laufen nur die Prozesse mit eigener Aufgabe: Web, API, Worker, Identity und das Support-Portal. Alle Dienste werden mit Docker Compose reproduzierbar gebaut.
+TaleShelf ist ein **modularer Monolith** in einem pnpm-/Turborepo-Monorepo. Transaktionen bleiben in einer Datenbank nachvollziehbar, getrennt laufen nur die Prozesse mit eigener Aufgabe: Web, API, Worker, Identity und das Support-Portal. Alle Dienste werden mit Docker Compose reproduzierbar gebaut.
 
 ```mermaid
 flowchart LR
@@ -174,7 +174,7 @@ node --env-file=.env scripts/configure-identity.mjs
 
 | Dienst                              | Adresse                                |
 | ----------------------------------- | -------------------------------------- |
-| Filmary                             | http://localhost:4180                  |
+| TaleShelf                           | http://localhost:4180                  |
 | Support und Ideen                   | http://localhost:4185                  |
 | Staff-Panel                         | http://localhost:4185/staff            |
 | Keycloak                            | http://localhost:4181                  |
@@ -222,8 +222,8 @@ Ohne TMDB-Konfiguration werden Tests mit `@tmdb` übersprungen. Tests mit `@open
 Die Toolchain ist auch im Docker-Image verfügbar:
 
 ```powershell
-docker build --target checks -t filmary-checks:local -f infrastructure/docker/Dockerfile .
-docker run --rm --memory=5g --cpus=2 -e NODE_OPTIONS=--max-old-space-size=2048 filmary-checks:local sh -c "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low"
+docker build --target checks -t taleshelf-checks:local -f infrastructure/docker/Dockerfile .
+docker run --rm --memory=5g --cpus=2 -e NODE_OPTIONS=--max-old-space-size=2048 taleshelf-checks:local sh -c "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low"
 docker compose run --rm --no-deps dbtools scripts/test-database.mjs
 ```
 
@@ -259,6 +259,6 @@ Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherh
 
 ## Lizenz
 
-Filmarys Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, Filmary Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
+TaleShelfs Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, TaleShelf Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
 
-Die Lizenz gewährt keine Rechte an Filmary- oder Drittanbietermarken. Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).
+Die Lizenz gewährt keine Rechte an TaleShelf- oder Drittanbietermarken. Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).

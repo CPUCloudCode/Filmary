@@ -21,7 +21,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { Button, Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from '@filmary/ui';
+import { Button, Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from '@taleshelf/ui';
 import {
   episodeCode,
   FORUM_REFERENCES_MAX,
@@ -32,8 +32,8 @@ import {
   type ForumPostDetail,
   type ForumReference,
   type PostFlair,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { loginHref } from '../../lib/hooks';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';

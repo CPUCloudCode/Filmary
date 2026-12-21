@@ -35,8 +35,8 @@ const template = realm.clients.find((c) => c.clientId === 'filmary-support');
 if (!template) throw new Error('Support client template missing.');
 const client = JSON.parse(
   JSON.stringify(template)
-    .replaceAll('${FILMARY_SUPPORT_ORIGIN}', supportOrigin)
-    .replaceAll('${FILMARY_SUPPORT_CLIENT_SECRET}', process.env.SUPPORT_OIDC_CLIENT_SECRET),
+    .replaceAll('${TALESHELF_SUPPORT_ORIGIN}', supportOrigin)
+    .replaceAll('${TALESHELF_SUPPORT_CLIENT_SECRET}', process.env.SUPPORT_OIDC_CLIENT_SECRET),
 );
 async function request(path, method = 'GET', body) {
   const result = await fetch(new URL('/admin/realms/' + realm.realm + path, adminOrigin), {

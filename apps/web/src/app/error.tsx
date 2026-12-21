@@ -1,5 +1,5 @@
 'use client';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import { EmptyState } from '../components/shared/feedback/states';
 import { useI18n } from '../i18n';
 export default function ErrorPage({ reset }: { reset: () => void }) {

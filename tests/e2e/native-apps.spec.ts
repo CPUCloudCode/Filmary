@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 const origin = process.env.APP_ORIGIN ?? 'http://localhost:4180';
 const identity = process.env.IDENTITY_ORIGIN ?? 'http://localhost:4181';
-const desktopApp = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) FilmaryApp/0.1.0 (windows; direct)';
+const desktopApp = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) TaleShelfApp/0.1.0 (windows; direct)';
 
 test('the download page states honestly what exists and links from the footer', async ({
   page,
@@ -83,7 +83,9 @@ test('app sign-in runs in the system browser and is handed to the app once, boun
     await browserPage.locator('#kc-login').click();
     await expect(browserPage).toHaveURL(/\/auth\/app-return\?code=/);
     const code = new URL(browserPage.url()).searchParams.get('code')!;
-    await expect(browserPage.locator('a[href^="app.filmary:/auth/callback?code="]')).toBeVisible();
+    await expect(
+      browserPage.locator('a[href^="app.taleshelf:/auth/callback?code="]'),
+    ).toBeVisible();
     // The system browser itself stays signed out: the session belongs to the app.
     const browserSession = await browserPage.request.get('/api/auth/session');
     expect((await browserSession.json()).user ?? null).toBeNull();

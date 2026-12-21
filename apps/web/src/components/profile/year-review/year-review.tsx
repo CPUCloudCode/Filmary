@@ -13,9 +13,9 @@ import {
   Trophy,
   Tv,
 } from 'lucide-react';
-import type { YearReview, YearReviewTitle } from '@filmary/contracts';
-import { Button } from '@filmary/ui';
-import { api } from '@filmary/ui/api';
+import type { YearReview, YearReviewTitle } from '@taleshelf/contracts';
+import { Button } from '@taleshelf/ui';
+import { api } from '@taleshelf/ui/api';
 import { useYearReviewWindow } from '../../../lib/hooks';
 import { episodeCode, tmdbImage } from '../../../lib/format';
 import { useScore } from '../../../lib/score';

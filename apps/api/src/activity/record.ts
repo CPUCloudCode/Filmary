@@ -1,4 +1,4 @@
-import type { TrackingStatus } from '@filmary/contracts';
+import type { TrackingStatus } from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 
 /** Progress itself is shown from viewings; "watching" as a status alone adds nothing to the feed. */

@@ -60,7 +60,7 @@ export interface PersonReview {
   updatedAt: string;
   own: boolean;
 }
-/** Filmary-wide aggregates for one person; scores only from `threshold` ratings on. */
+/** TaleShelf-wide aggregates for one person; scores only from `threshold` ratings on. */
 export interface PersonRatingStats {
   threshold: number;
   set: PersonCriteriaSet;
@@ -79,13 +79,13 @@ export interface PersonRatingStats {
   reviews: PersonReview[];
 }
 
-/** Filmary and own data for every title of a person's filmography (no extra TMDB requests). */
+/** TaleShelf and own data for every title of a person's filmography (no extra TMDB requests). */
 export interface PersonTitleInsight {
   type: 'MOVIE' | 'TV';
   tmdbId: number;
-  /** Filmary title id when the title is known to Filmary. */
+  /** TaleShelf title id when the title is known to TaleShelf. */
   mediaId: string | null;
-  /** Filmary mean score; null below the community threshold. */
+  /** TaleShelf mean score; null below the community threshold. */
   filmary: number | null;
   filmaryVotes: number;
   /** Signed-in viewer's own status and score. */

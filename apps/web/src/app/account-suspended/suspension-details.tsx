@@ -1,11 +1,11 @@
 'use client';
 
-import type { OwnRestriction } from '@filmary/contracts';
+import type { OwnRestriction } from '@taleshelf/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Ban } from 'lucide-react';
 import Link from 'next/link';
 import { useI18n } from '../../i18n';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 
 export function SuspensionDetails() {
   const { t, f } = useI18n();

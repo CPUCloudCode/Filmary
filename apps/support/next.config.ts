@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 const config: NextConfig = {
   output: 'standalone',
-  transpilePackages: ['@filmary/contracts', '@filmary/portal', '@filmary/ui'],
+  transpilePackages: ['@taleshelf/contracts', '@taleshelf/portal', '@taleshelf/ui'],
   poweredByHeader: false,
   async redirects() {
     return [

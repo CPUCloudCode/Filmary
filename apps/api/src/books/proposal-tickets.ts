@@ -1,9 +1,9 @@
-import type { Prisma } from '@filmary/database';
+import type { Prisma } from '@taleshelf/database';
 import {
   bookContributionInput,
   BOOK_COVER_UPLOAD_PATH,
   uploadedCoverIds,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 /** Ticket status that mirrors where a proposal stands. Drafts have no ticket. */
 const ticketStatus: Record<string, string> = {
   PENDING: 'OPEN',

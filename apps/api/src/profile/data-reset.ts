@@ -10,8 +10,8 @@ import {
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import type { DataResetResult, DataSummary } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import type { DataResetResult, DataSummary } from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { AuthService } from '../auth/auth.service.js';
 import { withdrawPosts } from '../community/withdraw.js';
 import { DB, type PrismaClient } from '../platform.js';

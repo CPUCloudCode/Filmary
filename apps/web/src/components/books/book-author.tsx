@@ -16,15 +16,15 @@ import {
   Send,
   UserRound,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import type {
   BookAuthorCatalog,
   BookAuthorDetail,
   BookAuthorFields,
   BookSearchResult,
   Locale,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { providerNames, useBookActions } from '../../lib/books';
 import { useI18n } from '../../i18n';
 import { intlLocales } from '../../i18n/core';
@@ -400,7 +400,7 @@ export function AuthorPage({ id }: { id: string }) {
   const bio = author.translations[locale]?.bio || author.bio;
   const catalog = hardcover.data;
   const series = catalog?.series ?? [];
-  // Filmary books Hardcover does not list for this author stay visible next to its list.
+  // TaleShelf books Hardcover does not list for this author stay visible next to its list.
   const known = new Set(
     (catalog?.books ?? []).flatMap((item) => (item.bookId ? [item.bookId] : [])),
   );

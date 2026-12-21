@@ -24,12 +24,12 @@ import {
   type ActivityPage,
   type ActivityReactionKey,
   type ActivityReactionSummary,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import {
   NotificationsModule,
   NotificationsService,
 } from '../notifications/notifications.module.js';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AuthModule } from '../auth/auth.module.js';

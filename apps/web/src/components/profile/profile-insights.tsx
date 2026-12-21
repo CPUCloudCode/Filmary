@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ArrowRight, Flame, Heart, Maximize2, Trophy } from 'lucide-react';
-import { Dialog } from '@filmary/ui';
-import type { LibraryStats, UserAccent } from '@filmary/contracts';
+import { Dialog } from '@taleshelf/ui';
+import type { LibraryStats, UserAccent } from '@taleshelf/contracts';
 import { parseDay, scoreTone } from '../../lib/format';
 import { useScore } from '../../lib/score';
 import { useI18n } from '../../i18n';

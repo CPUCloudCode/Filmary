@@ -1,4 +1,4 @@
-import { HelpHome, PageContainer } from '@filmary/portal';
+import { HelpHome, PageContainer } from '@taleshelf/portal';
 export default function Page() {
   return (
     <PageContainer>

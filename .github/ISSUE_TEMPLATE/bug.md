@@ -1,11 +1,11 @@
 ---
 name: Fehler melden
-about: Eine reproduzierbare Fehlfunktion in Filmary melden
+about: Eine reproduzierbare Fehlfunktion in TaleShelf melden
 ---
 
 ## Umgebung
 
-<!-- Filmary-Version, Betriebssystem, Browser oder Docker-Version. -->
+<!-- TaleShelf-Version, Betriebssystem, Browser oder Docker-Version. -->
 
 ## Schritte und Ergebnis
 

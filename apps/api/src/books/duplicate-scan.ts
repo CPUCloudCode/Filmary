@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import type { BookDuplicateCandidate } from '@filmary/contracts';
+import type { BookDuplicateCandidate } from '@taleshelf/contracts';
 import { CACHE, DB, LOG, type Logger, type PrismaClient } from '../platform.js';
 import { BookDuplicateMerge } from './merge-duplicates.js';
 

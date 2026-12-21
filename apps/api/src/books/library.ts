@@ -6,8 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { z } from 'zod';
-import { BOOK_COVER_UPLOAD_PATH } from '@filmary/contracts';
-import { preferredEdition } from '@filmary/contracts';
+import { BOOK_COVER_UPLOAD_PATH } from '@taleshelf/contracts';
+import { preferredEdition } from '@taleshelf/contracts';
 import type {
   BookBulkInput,
   BookBulkResult,
@@ -16,8 +16,8 @@ import type {
   BookLibraryFacets,
   bookLibraryQuery,
   readingStatus,
-} from '@filmary/contracts';
-import { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import { Prisma } from '@taleshelf/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { canView, entryAudience, privacyOf, restrictVisibility } from '../users/access.js';

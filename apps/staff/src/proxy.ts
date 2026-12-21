@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { pageSecurity } from '@filmary/ui/csp';
+import { pageSecurity } from '@taleshelf/ui/csp';
 
 const appImages = new URL(process.env.APP_ORIGIN ?? 'http://localhost:4180').origin;
 

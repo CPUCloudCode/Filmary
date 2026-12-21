@@ -5,8 +5,8 @@ import {
   type BookContributionItem,
   type MediaSourceBook,
   type OtherMediaSource,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import type { PrismaClient } from '../platform.js';
 import { workCard } from './serialization.js';
 

@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   developerClientLimit,
   developerRedirectLimit,
   developerTesterLimit,
   developerTokenLifetimes,
   developerTokenLimit,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DeveloperCode } from '../../components/developer/developer-code';
 import { PageHeader } from '../../components/shared/feedback/states';
 import { createTranslator } from '../../i18n/core';
@@ -207,9 +207,9 @@ do {
         <article className="developer-docs" lang="en">
           <Section id="overview" title="Overview">
             <p>
-              The Filmary API lets an app read a member’s own tracking data after the member agrees
-              on a Filmary consent page. Access is read-only, limited to the scopes the member
-              approved and revocable at any time from <em>Settings → Developer</em>.
+              The TaleShelf API lets an app read a member’s own tracking data after the member
+              agrees on a TaleShelf consent page. Access is read-only, limited to the scopes the
+              member approved and revocable at any time from <em>Settings → Developer</em>.
             </p>
             <div className="developer-facts">
               <div>
@@ -221,7 +221,7 @@ do {
                 <span>Library and watch history of the consenting account</span>
               </div>
               <div>
-                <strong>Filmary IDs</strong>
+                <strong>TaleShelf IDs</strong>
                 <span>UUIDs, no catalog metadata in responses</span>
               </div>
             </div>
@@ -261,7 +261,7 @@ do {
                 <DeveloperCode label="JavaScript · PKCE" code={pkce} />
               </li>
               <li>
-                <h3>Send the member to Filmary</h3>
+                <h3>Send the member to TaleShelf</h3>
                 <p>Open the authorization URL in the browser (line breaks added for reading):</p>
                 <DeveloperCode
                   label="Authorization URL"
@@ -270,8 +270,8 @@ do {
                 />
                 <p>
                   The member signs in if needed, reviews the request and allows or denies it.
-                  Filmary then redirects to your callback with <code>code</code>, <code>state</code>{' '}
-                  and <code>iss</code>, or with <code>error</code>.
+                  TaleShelf then redirects to your callback with <code>code</code>,{' '}
+                  <code>state</code> and <code>iss</code>, or with <code>error</code>.
                 </p>
               </li>
               <li>
@@ -298,7 +298,7 @@ do {
                 [
                   'Who can authorise',
                   `Owner and up to ${developerTesterLimit - 1} invited test accounts`,
-                  'Any Filmary member',
+                  'Any TaleShelf member',
                 ],
                 ['Callback URLs', 'HTTPS, or HTTP on localhost, 127.0.0.1 and [::1]', 'HTTPS only'],
                 ['Test invitations', 'Single-use links, valid for 24 hours', '—'],
@@ -325,7 +325,7 @@ do {
               ]}
             />
             <p>
-              The secret of a confidential app is shown once at creation or rotation. Filmary only
+              The secret of a confidential app is shown once at creation or rotation. TaleShelf only
               stores a hash. Rotating the secret, changing callback URLs or scopes, deleting the app
               or removing a tester revokes the affected grants, so members authorise again.
             </p>
@@ -344,8 +344,8 @@ do {
           <Section id="authorize" title="Authorization request">
             <p>
               <code>GET /api/oauth/authorize</code> runs in the member’s browser. If the client ID
-              or callback URL is unknown, Filmary answers with <code>400 invalid_request</code> and
-              never redirects to an unregistered address.
+              or callback URL is unknown, TaleShelf answers with <code>400 invalid_request</code>{' '}
+              and never redirects to an unregistered address.
             </p>
             <Table
               head={['Parameter', 'Required', 'Value']}
@@ -591,10 +591,10 @@ do {
 
           <Section id="data" title="Data scope">
             <p>
-              The API covers the consenting member’s own tracking data and Filmary identifiers.
+              The API covers the consenting member’s own tracking data and TaleShelf identifiers.
               Titles, images, TMDB IDs, provider data, private notes and other members’ data are not
               part of the API. Link to <code>{origin}/media/&lt;mediaId&gt;</code> to show a title
-              in Filmary.
+              in TaleShelf.
             </p>
             <p>
               Catalog metadata comes from TMDB under its own terms; apps that need it use their own

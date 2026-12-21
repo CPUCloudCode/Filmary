@@ -215,7 +215,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
       .click();
     await section.getByRole('button', { name: 'Richtung für Bewertungen', exact: true }).click();
-    await user.page.getByRole('menuitemradio', { name: 'Filmary → TMDB', exact: true }).click();
+    await user.page.getByRole('menuitemradio', { name: 'TaleShelf → TMDB', exact: true }).click();
     await section.getByRole('button', { name: 'Speichern', exact: true }).click();
     await expect(section.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
     expect(settings.ratingsDirection).toBe('EXPORT');
@@ -296,7 +296,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await section
       .getByRole('button', { name: 'Testfilm mit unterschiedlichen Bewertungen · Bewertungen' })
       .click();
-    await user.page.getByRole('menuitemradio', { name: 'Stand von Filmary übernehmen' }).click();
+    await user.page.getByRole('menuitemradio', { name: 'Stand von TaleShelf übernehmen' }).click();
     await section.getByRole('button', { name: 'Vorschau anwenden' }).click();
     await expect(
       section

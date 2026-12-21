@@ -2,9 +2,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Hash, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import { libraryTag, TAGS_PER_ENTRY, type LibraryFacets } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog } from '@taleshelf/ui';
+import { libraryTag, TAGS_PER_ENTRY, type LibraryFacets } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 import { useToast } from '../../shared/feedback/toast';

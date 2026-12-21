@@ -10,7 +10,7 @@
   --inset-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
 
-/* ───────────────────────── Inside the Filmary app (data-shell) ───────────────────────── */
+/* ───────────────────────── Inside the TaleShelf app (data-shell) ───────────────────────── */
 html[data-shell] {
   -webkit-tap-highlight-color: transparent;
   /* No rubber-band glow or pull-to-refresh of the whole page; inner scrollers keep theirs. */
@@ -52,7 +52,7 @@ html[data-shell]
     padding-right: var(--inset-right);
   }
 }
-/* The installed web app (PWA) has no website footer either; Settings → About Filmary has it. */
+/* The installed web app (PWA) has no website footer either; Settings → About TaleShelf has it. */
 @media (display-mode: standalone) {
   .footer {
     display: none;
@@ -92,7 +92,7 @@ html[data-shell]
   }
 }
 
-/* ───────────────────────── Settings → About Filmary ───────────────────────── */
+/* ───────────────────────── Settings → About TaleShelf ───────────────────────── */
 .about-versions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

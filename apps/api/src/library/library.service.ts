@@ -8,11 +8,11 @@ import {
   type LibraryPage,
   type TrackingStatus,
   type Visibility,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
-import { mediaInclude } from '@filmary/metadata';
+import { mediaInclude } from '@taleshelf/metadata';
 import { CatalogService } from '../catalog/catalog.module.js';
-import { Prisma } from '@filmary/database';
+import { Prisma } from '@taleshelf/database';
 import { activeSubscriptionIds } from '../streaming/active.js';
 import { subscriptionCondition } from '../catalog/local-discovery.js';
 import { dayDate, localDay, notSnoozed, userTimezone, withProgress } from '../tracking/progress.js';

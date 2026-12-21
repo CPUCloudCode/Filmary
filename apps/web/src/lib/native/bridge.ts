@@ -1,5 +1,5 @@
 'use client';
-import { NATIVE_APP, type AppShell } from '@filmary/contracts';
+import { NATIVE_APP, type AppShell } from '@taleshelf/contracts';
 
 /**
  * Thin, feature-detected access to the native shells. Capacitor injects `window.Capacitor` with
@@ -91,7 +91,7 @@ export async function openSystemBrowser(url: string) {
 
 // ─── Sign-in hand-off (see AuthService.exchangeAppHandoff) ───────────────────────────────────
 
-const VERIFIER_KEY = 'filmary.appLogin';
+const VERIFIER_KEY = 'taleshelf.appLogin';
 
 function base64url(bytes: Uint8Array) {
   let text = '';
@@ -119,7 +119,7 @@ export async function startAppAuth(href: string, shell: AppShell) {
 }
 
 /**
- * Handles `app.filmary:/auth/callback?code=…|return=…` from the system browser and answers the
+ * Handles `app.taleshelf:/auth/callback?code=…|return=…` from the system browser and answers the
  * same-origin path to show next (null if the link was not for us or the code was rejected).
  */
 export async function finishAppAuth(
@@ -131,7 +131,7 @@ export async function finishAppAuth(
   } catch {
     return null;
   }
-  // `app.filmary:/auth/callback` (some platforms hand it over as `app.filmary://auth/callback`).
+  // `app.taleshelf:/auth/callback` (some platforms hand it over as `app.taleshelf://auth/callback`).
   if (
     url.protocol !== NATIVE_APP.scheme + ':' ||
     (url.host + url.pathname).replace(/^\/+/, '') !== 'auth/callback'

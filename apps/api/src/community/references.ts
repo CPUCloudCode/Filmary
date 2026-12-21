@@ -1,4 +1,4 @@
-import { bookTranslations, type ForumReference } from '@filmary/contracts';
+import { bookTranslations, type ForumReference } from '@taleshelf/contracts';
 import { displayCover } from '../books/serialization.js';
 
 const mediaSelect = (language: string) =>

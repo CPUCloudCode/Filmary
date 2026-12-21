@@ -24,9 +24,9 @@ import {
   MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
-} from '@filmary/ui';
-import { APP_VERSION, staffRoles, type StaffRole } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/ui';
+import { APP_VERSION, staffRoles, type StaffRole } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { PortalLink, usePortalLinks } from './links';
 import { isStaffSession, useOptionalStaff, useSupport } from './session';
 import { themeLabels, useTheme, type ThemePreference } from './theme';
@@ -34,7 +34,7 @@ import { Avatar, loginHref, RoleBadge } from './ui';
 import { portalLocaleLabels, usePortalI18n, useT } from './i18n';
 import { portalLocales, type PortalLocale } from './locale';
 
-/** Interface language of the support site and staff panel (shared cookie with Filmary). */
+/** Interface language of the support site and staff panel (shared cookie with TaleShelf). */
 export function LanguageMenu() {
   const { locale, setLocale, t } = usePortalI18n();
   return (
@@ -156,7 +156,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         </MenuItem>
         <MenuItem asChild>
           <PortalLink href={'/u/' + user.username}>
-            <UserRound size={16} /> {t('Profil in Filmary')}
+            <UserRound size={16} /> {t('Profil in TaleShelf')}
             <ArrowUpRight size={14} className="sp-menu-end" />
           </PortalLink>
         </MenuItem>

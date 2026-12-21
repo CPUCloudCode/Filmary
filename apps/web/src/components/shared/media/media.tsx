@@ -23,8 +23,8 @@ import {
   MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
-} from '@filmary/ui';
-import type { LibraryIndexItem, MediaCard, TrackingStatus } from '@filmary/contracts';
+} from '@taleshelf/ui';
+import type { LibraryIndexItem, MediaCard, TrackingStatus } from '@taleshelf/contracts';
 import {
   communityPercent,
   scoreTone,

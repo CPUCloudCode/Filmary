@@ -17,8 +17,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
-import { preferredEdition } from '@filmary/contracts';
+import { Button, Dialog, Select } from '@taleshelf/ui';
+import { preferredEdition } from '@taleshelf/contracts';
 import type {
   BookBestsellers,
   BookEdition,
@@ -30,8 +30,8 @@ import type {
   BookTrending,
   TitleCriteria,
   Visibility,
-} from '@filmary/contracts';
-import { ApiError, api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { ApiError, api } from '@taleshelf/ui/api';
 import {
   bookLanguage,
   providerNames,
@@ -169,7 +169,7 @@ export function BookCardView({
   sources?: BookProvider[];
   /** Position in a ranking (bestsellers, trending). */
   rank?: number;
-  /** Link for books Filmary does not store yet (opens and imports them like film pages). */
+  /** Link for books TaleShelf does not store yet (opens and imports them like film pages). */
   href?: string | null;
   /** One extra line under the meta, e.g. weeks on a bestseller list. */
   note?: string;
@@ -273,7 +273,7 @@ export function useBookProviders() {
     queryFn: () => api<BookProviderInfo[]>('/books/providers'),
   });
 }
-/** Credits the catalog sources whose data Filmary shows (Hardcover first). */
+/** Credits the catalog sources whose data TaleShelf shows (Hardcover first). */
 function SourceCredit() {
   const { t } = useI18n();
   const providers = useBookProviders();
@@ -534,7 +534,7 @@ function ShelfTabs<T extends string>({
   );
 }
 /**
- * Books inside "discover everything": matches from the Filmary catalog for a query, otherwise what
+ * Books inside "discover everything": matches from the TaleShelf catalog for a query, otherwise what
  * Hardcover readers finish this month. The full search with external sources lives under /books.
  */
 export function BookDiscoveryPreview({ q, limit = 6 }: { q: string; limit?: number }) {

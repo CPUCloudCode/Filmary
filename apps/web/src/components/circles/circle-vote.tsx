@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Copy, UsersRound, Vote } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import { api, ApiError } from '@filmary/ui/api';
-import type { CircleLinkView, CircleVote } from '@filmary/contracts';
+import { Button } from '@taleshelf/ui';
+import { api, ApiError } from '@taleshelf/ui/api';
+import type { CircleLinkView, CircleVote } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
@@ -17,7 +17,7 @@ const voteKeys: Record<CircleVote, MessageKey> = {
   NO: 'circle.voteNo',
 };
 /** Shared link → the personal link handed out after voting on this device. */
-const personalKey = (token: string) => 'filmary-circle-vote:' + token;
+const personalKey = (token: string) => 'taleshelf-circle-vote:' + token;
 
 /**
  * Voting through a circle link (/vote/<token>), without an account. The shared link asks for a

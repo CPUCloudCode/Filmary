@@ -29,7 +29,7 @@ import {
   type StreamingValueReport,
   type SubscriptionValue,
   type WatchProvider,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';

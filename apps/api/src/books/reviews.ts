@@ -13,8 +13,8 @@ import {
   type BookReviewItem,
   type bookReviewInput,
   type bookReviewModerationInput,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { refSelect, toRef, visibleTo } from '../users/access.js';
 import { assertCanPublish } from '../users/sanctions.js';

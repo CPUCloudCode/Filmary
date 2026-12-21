@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PrismaClient } from '@filmary/database';
+import type { PrismaClient } from '@taleshelf/database';
 import type { Redis } from '../../apps/worker/node_modules/ioredis';
 import type { TmdbProvider } from '../../packages/metadata/src/index.js';
 import { zipSync, strToU8, unzipSync, strFromU8 } from '../../apps/worker/node_modules/fflate';
@@ -324,7 +324,7 @@ it('exports exact JSON values and neutralizes formulas in the spreadsheet view',
       ],
     }),
   );
-  expect(JSON.parse(strFromU8(archive['filmary.json']!)).data.UserMediaEntry[0].notes).toBe(
+  expect(JSON.parse(strFromU8(archive['taleshelf.json']!)).data.UserMediaEntry[0].notes).toBe(
     '=private',
   );
   expect(strFromU8(archive['library.csv']!)).toContain("'=private");
@@ -380,7 +380,7 @@ it('writes separate Letterboxd imports using local viewing dates and excludes pr
   expect(activity).not.toMatch(/Planned|A series|private|2024-12-01/);
   expect(strFromU8(files['letterboxd/watchlist.csv']!)).toContain('Planned');
   expect(strFromU8(files['letterboxd/lists/list-1.csv']!)).toContain('Planned');
-  expect(files).not.toHaveProperty('filmary.json');
+  expect(files).not.toHaveProperty('taleshelf.json');
 });
 it('converts TV progress for Simkl and exports the tracked book edition and shelf for Goodreads', () => {
   const simkl = unzipSync(

@@ -26,7 +26,7 @@ import {
   type PersonTitleInsight,
   type TrackingStatus,
   type Visibility,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
@@ -175,7 +175,7 @@ export class PersonRatingsService {
   }
 
   /**
-   * Filmary mean and own status/score for every title of the filmography. The credits come from
+   * TaleShelf mean and own status/score for every title of the filmography. The credits come from
    * the cached person detail, so this needs no extra TMDB request.
    */
   async insights(id: string, viewerId: string | null, language: string): Promise<PersonInsights> {

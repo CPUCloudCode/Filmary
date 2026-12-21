@@ -3,7 +3,7 @@ import {
   personCriteriaSets,
   type PersonCriteriaSet,
   type PersonCriterion,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 
 export function criteriaOf(value: unknown): Partial<Record<PersonCriterion, number>> {
   const result: Partial<Record<PersonCriterion, number>> = {};

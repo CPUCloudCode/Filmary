@@ -1,9 +1,9 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "app",
-  "description": "What the live Filmary origin and the bundled start/offline pages may ask of the shell: events, opening links in the browser, the splash hand-off and shell updates. Nothing else (no file system, no shell).",
+  "description": "What the live TaleShelf origin and the bundled start/offline pages may ask of the shell: events, opening links in the browser, the splash hand-off and shell updates. Nothing else (no file system, no shell).",
   "windows": ["main"],
-  "remote": { "urls": ["https://filmary.app/*"] },
+  "remote": { "urls": ["https://taleshelf.app/*"] },
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",

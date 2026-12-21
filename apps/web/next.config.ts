@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 const config: NextConfig = {
   output: 'standalone',
-  transpilePackages: ['@filmary/ui', '@filmary/contracts', '@filmary/portal'],
+  transpilePackages: ['@taleshelf/ui', '@taleshelf/contracts', '@taleshelf/portal'],
   poweredByHeader: false,
   async rewrites() {
     return process.env.API_INTERNAL_URL

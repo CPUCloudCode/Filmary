@@ -1,8 +1,8 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { Tag } from 'lucide-react';
-import { APP_VERSION } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { APP_VERSION } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { Markdown } from './markdown';
 import { EmptyState, ErrorState, Loading, PageHeader } from './ui';
 import { useT } from './i18n';
@@ -42,7 +42,7 @@ export function useReleases() {
   });
 }
 
-/** Version history; rendered by the support site and the Filmary app's /changelog. */
+/** Version history; rendered by the support site and the TaleShelf app's /changelog. */
 export function ReleaseNotes() {
   const t = useT();
   const query = useReleases();

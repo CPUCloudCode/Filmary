@@ -25,15 +25,15 @@ import {
   MenuLabel,
   MenuSeparator,
   MenuTrigger,
-} from '@filmary/ui';
+} from '@taleshelf/ui';
 import type {
   ForYouItem,
   ForYouMode,
   ForYouPage,
   ForYouReason,
   ForYouSteering,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { communityPercent } from '../../lib/format';
 import { useActions } from '../../lib/hooks';
 import { useI18n } from '../../i18n';

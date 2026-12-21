@@ -1,4 +1,4 @@
-import type { Visibility } from '@filmary/contracts';
+import type { Visibility } from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 import { privacyOf, restrictVisibility, visibleTo } from '../users/access.js';
 

@@ -1,4 +1,4 @@
-import type { StaffPermission, StaffRole } from '@filmary/contracts';
+import type { StaffPermission, StaffRole } from '@taleshelf/contracts';
 
 export const roleDescriptions: Record<StaffRole, string> = {
   ADMIN: 'Vollzugriff auf alle Bereiche, Teamrollen und das Audit-Protokoll.',

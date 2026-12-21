@@ -2,15 +2,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Ban, Plus, ShieldCheck } from 'lucide-react';
-import { Dialog } from '@filmary/ui';
+import { Dialog } from '@taleshelf/ui';
 import {
   sanctionDurations,
   sanctionKindLabels,
   type SanctionKind,
   type SupportPage,
   type UserSanction,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { PortalLink } from './links';
 import { useStaff, useSupport } from './session';
 import { useT } from './i18n';

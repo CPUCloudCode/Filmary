@@ -3,7 +3,7 @@ const de = {
   'route.infoWhat':
     'Eine Sichtungsroute ist eine kuratierte Reihenfolge über Filme, Staffeln und einzelne Folgen hinweg, etwa die chronologische Reihenfolge eines Franchise.',
   'route.infoProgress':
-    'Den Fortschritt berechnet Filmary aus deinen Sichtungen und gesehenen Folgen. Abhaken musst du nichts: Trag einfach wie gewohnt ein, was du gesehen hast.',
+    'Den Fortschritt berechnet TaleShelf aus deinen Sichtungen und gesehenen Folgen. Abhaken musst du nichts: Trag einfach wie gewohnt ein, was du gesehen hast.',
   'route.infoOptional': 'Optionale Schritte ergänzen die Route, zählen aber nicht zur Hauptroute.',
   'route.steps': '{count} Schritt|{count} Schritte',
   'route.optionalCount': '{count} optional|{count} optional',
@@ -95,7 +95,7 @@ const de = {
   'watch.deleteCapsule': 'Diese Zeitkapsel endgültig löschen?',
   'watch.blind': 'Blind bewerten',
   'watch.blindText':
-    'TMDB- und Filmary-Durchschnittswerte ausblenden, bis du den jeweiligen Titel selbst bewertet hast. Episoden werden einzeln nach deiner Episodenwertung freigegeben. Texte von Rezensionen und Ranglisten können weiterhin Hinweise enthalten.',
+    'TMDB- und TaleShelf-Durchschnittswerte ausblenden, bis du den jeweiligen Titel selbst bewertet hast. Episoden werden einzeln nach deiner Episodenwertung freigegeben. Texte von Rezensionen und Ranglisten können weiterhin Hinweise enthalten.',
   'watch.blindToggle': 'Erst meine Meinung bilden',
   'watch.blindScoreTitle': 'Community-Wertung verborgen',
   'watch.blindScoreHint': 'Erscheint nach deiner Bewertung',
@@ -108,7 +108,7 @@ const en: Record<Keys, string> = {
   'route.infoWhat':
     'A viewing route is a curated order across films, seasons and single episodes, such as the chronological order of a franchise.',
   'route.infoProgress':
-    'Filmary calculates your progress from your viewings and watched episodes. There is nothing to tick off: just log what you watched as usual.',
+    'TaleShelf calculates your progress from your viewings and watched episodes. There is nothing to tick off: just log what you watched as usual.',
   'route.infoOptional': 'Optional steps add to the route but do not count towards the main route.',
   'route.steps': '{count} step|{count} steps',
   'route.optionalCount': '{count} optional|{count} optional',
@@ -197,7 +197,7 @@ const en: Record<Keys, string> = {
   'watch.deleteCapsule': 'Permanently delete this time capsule?',
   'watch.blind': 'Rate blind',
   'watch.blindText':
-    'Hide TMDB and Filmary averages until you rate each title yourself. Episode scores unlock individually after your episode rating. Review text and rankings may still contain clues.',
+    'Hide TMDB and TaleShelf averages until you rate each title yourself. Episode scores unlock individually after your episode rating. Review text and rankings may still contain clues.',
   'watch.blindToggle': 'Form my own opinion first',
   'watch.blindScoreTitle': 'Community score hidden',
   'watch.blindScoreHint': 'Shows after your own rating',
@@ -208,7 +208,7 @@ const fr: Record<Keys, string> = {
   'route.infoWhat':
     'Un parcours de visionnage est un ordre choisi entre films, saisons et épisodes, par exemple l’ordre chronologique d’une franchise.',
   'route.infoProgress':
-    'Filmary calcule votre progression à partir de vos visionnages et des épisodes vus. Rien à cocher : notez simplement ce que vous avez vu.',
+    'TaleShelf calcule votre progression à partir de vos visionnages et des épisodes vus. Rien à cocher : notez simplement ce que vous avez vu.',
   'route.infoOptional':
     'Les étapes facultatives complètent le parcours sans compter pour le parcours principal.',
   'route.steps': '{count} étape|{count} étapes',
@@ -299,7 +299,7 @@ const fr: Record<Keys, string> = {
   'watch.deleteCapsule': 'Supprimer définitivement cette capsule ?',
   'watch.blind': 'Noter à l’aveugle',
   'watch.blindText':
-    'Masquer les moyennes TMDB et Filmary jusqu’à votre propre note du titre. Chaque épisode est dévoilé après votre note. Les critiques et classements peuvent encore donner des indices.',
+    'Masquer les moyennes TMDB et TaleShelf jusqu’à votre propre note du titre. Chaque épisode est dévoilé après votre note. Les critiques et classements peuvent encore donner des indices.',
   'watch.blindToggle': 'Me faire d’abord ma propre opinion',
   'watch.blindScoreTitle': 'Note communautaire masquée',
   'watch.blindScoreHint': 'Visible après ta propre note',
@@ -311,7 +311,7 @@ const es: Record<Keys, string> = {
   'route.infoWhat':
     'Una ruta de visionado es un orden seleccionado entre películas, temporadas y episodios sueltos, como el orden cronológico de una franquicia.',
   'route.infoProgress':
-    'Filmary calcula tu progreso a partir de tus visionados y episodios vistos. No hay nada que marcar: registra lo que has visto como siempre.',
+    'TaleShelf calcula tu progreso a partir de tus visionados y episodios vistos. No hay nada que marcar: registra lo que has visto como siempre.',
   'route.infoOptional':
     'Los pasos opcionales completan la ruta, pero no cuentan para la ruta principal.',
   'route.steps': '{count} paso|{count} pasos',
@@ -402,7 +402,7 @@ const es: Record<Keys, string> = {
   'watch.deleteCapsule': '¿Eliminar esta cápsula definitivamente?',
   'watch.blind': 'Valorar a ciegas',
   'watch.blindText':
-    'Oculta las medias de TMDB y Filmary hasta valorar el título. Cada episodio se muestra después de tu valoración. Los textos de reseñas y rankings aún pueden dar pistas.',
+    'Oculta las medias de TMDB y TaleShelf hasta valorar el título. Cada episodio se muestra después de tu valoración. Los textos de reseñas y rankings aún pueden dar pistas.',
   'watch.blindToggle': 'Formar primero mi propia opinión',
   'watch.blindScoreTitle': 'Nota de la comunidad oculta',
   'watch.blindScoreHint': 'Aparece tras tu valoración',
@@ -414,7 +414,7 @@ const it: Record<Keys, string> = {
   'route.infoWhat':
     'Un percorso di visione è un ordine curato tra film, stagioni e singoli episodi, ad esempio l’ordine cronologico di un franchise.',
   'route.infoProgress':
-    'Filmary calcola i tuoi progressi dalle tue visioni e dagli episodi visti. Non devi spuntare nulla: registra come sempre ciò che hai visto.',
+    'TaleShelf calcola i tuoi progressi dalle tue visioni e dagli episodi visti. Non devi spuntare nulla: registra come sempre ciò che hai visto.',
   'route.infoOptional':
     'I passaggi facoltativi completano il percorso ma non contano per il percorso principale.',
   'route.steps': '{count} passaggio|{count} passaggi',
@@ -505,7 +505,7 @@ const it: Record<Keys, string> = {
   'watch.deleteCapsule': 'Eliminare definitivamente questa capsula?',
   'watch.blind': 'Valuta alla cieca',
   'watch.blindText':
-    'Nascondi le medie TMDB e Filmary finché non valuti il titolo. Ogni episodio si sblocca dopo il tuo voto. Recensioni e classifiche possono comunque dare indizi.',
+    'Nascondi le medie TMDB e TaleShelf finché non valuti il titolo. Ogni episodio si sblocca dopo il tuo voto. Recensioni e classifiche possono comunque dare indizi.',
   'watch.blindToggle': 'Formare prima la mia opinione',
   'watch.blindScoreTitle': 'Voto della community nascosto',
   'watch.blindScoreHint': 'Appare dopo il tuo voto',

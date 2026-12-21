@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { pageSecurity } from '@filmary/ui/csp';
+import { pageSecurity } from '@taleshelf/ui/csp';
 
 export function proxy(request: NextRequest) {
   const security = pageSecurity(request.headers, { web: true });

@@ -1,13 +1,13 @@
 [package]
-name = "filmary-desktop"
+name = "taleshelf-desktop"
 version = "0.1.0"
-description = "Filmary desktop app (Tauri shell around the live web app)"
+description = "TaleShelf desktop app (Tauri shell around the live web app)"
 license-file = "../../../LICENSE"
 edition = "2021"
 publish = false
 
 [lib]
-name = "filmary_desktop_lib"
+name = "taleshelf_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

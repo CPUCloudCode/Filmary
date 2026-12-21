@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { PartyPopper, Ticket, UsersRound } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import { type MediaCard } from '@filmary/contracts';
+import { Button } from '@taleshelf/ui';
+import { type MediaCard } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';

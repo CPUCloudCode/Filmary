@@ -1,0 +1,343 @@
+/* ───────────── /brand · media kit ───────────── */
+.bk-page {
+  max-width: 1080px;
+}
+.bk-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 32px;
+  margin-bottom: 28px;
+}
+.bk-hero > div:first-child {
+  max-width: 62ch;
+}
+.bk-hero h1 {
+  margin-bottom: 10px;
+}
+.bk-hero-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.bk-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.bk-toc a {
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 550;
+}
+.bk-toc a:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.bk-section {
+  padding: 44px 0 8px;
+  scroll-margin-top: calc(var(--nav-h) + 12px);
+}
+.bk-section-head {
+  max-width: 64ch;
+  margin-bottom: 20px;
+}
+.bk-section-head h2 {
+  margin-bottom: 6px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.bk-section-head p {
+  color: var(--text-2);
+}
+.bk-subhead {
+  margin: 28px 0 12px;
+  font-size: 16px;
+}
+.bk-grid {
+  display: grid;
+  gap: 16px;
+}
+.bk-grid.is-two {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+.bk-grid.is-three {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.bk-grid.is-four {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+/* Asset cards: a fixed light or dark stage, independent of the page theme. */
+.bk-asset {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.bk-preview {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  padding: 28px;
+}
+.bk-preview.is-light {
+  background: #ffffff;
+}
+.bk-preview.is-dark {
+  background: #0e0f12;
+}
+.bk-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+.bk-asset.is-logo .bk-preview img {
+  width: min(320px, 100%);
+}
+.bk-asset.is-logo .bk-preview img[src*='stacked'] {
+  width: auto;
+  height: 112px;
+}
+.bk-asset.is-mark .bk-preview img {
+  height: 88px;
+}
+.bk-asset.is-icon .bk-preview img {
+  height: 112px;
+  filter: drop-shadow(0 6px 14px rgb(20 20 40 / 0.18));
+}
+.bk-asset.is-wordmark .bk-preview img {
+  width: min(260px, 100%);
+}
+.bk-asset figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 550;
+}
+.bk-files {
+  display: flex;
+  gap: 4px;
+}
+.bk-files a {
+  padding: 4px 9px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.bk-files a:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Colours */
+.bk-colors {
+  display: grid;
+  /* Six colours: one row on wide screens, otherwise two or three even rows, never a lone tile. */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-colors li {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+.bk-swatch {
+  display: block;
+  height: 88px;
+  margin-bottom: 8px;
+  border-radius: var(--r);
+}
+.bk-swatch.has-border {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.bk-colors code {
+  font-size: 13px;
+  color: var(--text-2);
+  user-select: all;
+}
+
+/* Typeface */
+.bk-type {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 28px 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.bk-type-sample {
+  font-size: 96px;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.bk-type-name {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.bk-type p.muted {
+  margin: 0 0 10px;
+}
+
+/* Usage */
+.bk-usage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+.bk-clearspace {
+  display: grid;
+  place-items: center;
+  padding: 36px;
+  border-radius: var(--r-lg);
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+/* The dashed frame marks the clear space: the width of the tall book on every side. */
+.bk-clearspace img {
+  width: min(280px, 100%);
+  padding: 18px;
+  outline: 1.5px dashed rgb(90 70 224 / 0.45);
+  outline-offset: 0;
+  box-sizing: content-box;
+}
+.bk-points,
+.bk-donts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-points strong {
+  display: block;
+}
+.bk-points li {
+  color: var(--text-2);
+}
+.bk-points strong {
+  color: var(--text);
+}
+.bk-donts {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.bk-donts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.bk-donts svg {
+  flex: none;
+  color: var(--danger);
+}
+
+/* Name */
+.bk-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bk-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.bk-name.is-right {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.bk-name.is-right svg {
+  color: var(--success);
+}
+.bk-name.is-wrong {
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.bk-name.is-wrong svg {
+  color: var(--danger);
+}
+
+/* Boilerplate */
+.bk-copy {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.bk-copy h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.bk-copy p {
+  margin: 0;
+  line-height: 1.6;
+}
+.bk-contact {
+  margin-top: 20px;
+}
+
+@media (max-width: 720px) {
+  .bk-hero-actions {
+    justify-items: start;
+  }
+  .bk-usage {
+    grid-template-columns: 1fr;
+  }
+  .bk-type {
+    gap: 20px;
+    padding: 22px;
+  }
+  .bk-type-sample {
+    font-size: 64px;
+  }
+}
+
+@media (max-width: 960px) {
+  .bk-colors {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .bk-colors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

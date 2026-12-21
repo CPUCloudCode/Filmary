@@ -2,7 +2,7 @@ const de = {
   'developer.title': 'Entwickler',
   'developer.apps': 'OAuth-Apps',
   'developer.intro':
-    'Registriere eine App, die mit Einwilligung eines Filmary-Mitglieds dessen Bibliothek oder Sichtungsverlauf lesen darf.',
+    'Registriere eine App, die mit Einwilligung eines TaleShelf-Mitglieds dessen Bibliothek oder Sichtungsverlauf lesen darf.',
   'developer.docs': 'Entwicklerdokumentation',
   'developer.docsShort': 'Dokumentation',
   'developer.newApp': 'Neue App',
@@ -17,7 +17,7 @@ const de = {
     'Name, Callback-URLs und Berechtigungen festlegen. Du erhältst eine Client-ID.',
   'developer.step2': 'Einwilligung einholen',
   'developer.step2Text':
-    'Deine App leitet zu Filmary weiter. Das Mitglied sieht, was die App lesen möchte.',
+    'Deine App leitet zu TaleShelf weiter. Das Mitglied sieht, was die App lesen möchte.',
   'developer.step3': 'Daten lesen',
   'developer.step3Text': 'Mit dem Access-Token liest die App Bibliothek oder Verlauf über die API.',
   'developer.name': 'App-Name',
@@ -27,7 +27,7 @@ const de = {
   'developer.envDevHint':
     'Du und bis zu {count} eingeladene Testkonten. HTTP ist für localhost erlaubt.',
   'developer.envProd': 'Produktion',
-  'developer.envProdHint': 'Alle Filmary-Mitglieder können zustimmen. Nur HTTPS-Callbacks.',
+  'developer.envProdHint': 'Alle TaleShelf-Mitglieder können zustimmen. Nur HTTPS-Callbacks.',
   'developer.type': 'Client-Typ',
   'developer.typePublic': 'Public',
   'developer.typePublicHint':
@@ -39,7 +39,7 @@ const de = {
     'Umgebung und Client-Typ lassen sich später nicht ändern. Lege dafür eine weitere App an.',
   'developer.callbacks': 'Callback-URLs',
   'developer.callbacksHint':
-    'Eine exakte URL pro Zeile. Filmary vergleicht Zeichen für Zeichen, inklusive Port, Pfad und Query.',
+    'Eine exakte URL pro Zeile. TaleShelf vergleicht Zeichen für Zeichen, inklusive Port, Pfad und Query.',
   'developer.callbackCount': '{count} von {total}',
   'developer.callbackLine': 'Zeile {line}: {problem}',
   'developer.problemFormat': 'keine gültige http(s)-URL (ohne Fragment, Platzhalter, Zugangsdaten)',
@@ -73,7 +73,7 @@ const de = {
   'developer.secretHint':
     'Kopiere das Secret jetzt in den Geheimnisspeicher deines Servers. Es wird nur einmal angezeigt.',
   'developer.secretStored':
-    'Filmary speichert das Secret nur als Hash. Bei Verlust erneuerst du es.',
+    'TaleShelf speichert das Secret nur als Hash. Bei Verlust erneuerst du es.',
   'developer.authorizeUrl': 'Beispiel-Autorisierungs-URL',
   'developer.authorizeHint':
     'Ersetze STATE und CHALLENGE durch die Werte deines PKCE-Flows, bevor du die URL öffnest.',
@@ -105,8 +105,8 @@ const de = {
   'developer.pending': 'Offen',
   'developer.removeTester': 'Testplatz entfernen',
   'developer.inviteTitle': 'Einladung zum Testen',
-  'developer.invited': '{owner} lädt dich ein, {name} mit deinem Filmary-Konto zu testen.',
-  'developer.inviteLogin': 'Melde dich bei Filmary an, um die Einladung anzunehmen.',
+  'developer.invited': '{owner} lädt dich ein, {name} mit deinem TaleShelf-Konto zu testen.',
+  'developer.inviteLogin': 'Melde dich bei TaleShelf an, um die Einladung anzunehmen.',
   'developer.inviteNote':
     'Als Testkonto kannst du die App verbinden, solange sie im Entwicklungsmodus ist. Daten werden erst nach deiner ausdrücklichen Zustimmung geteilt.',
   'developer.accept': 'Einladung annehmen',
@@ -121,7 +121,7 @@ const de = {
   'developer.lastActive': 'Zuletzt aktiv {time}',
   'developer.neverActive': 'Noch nicht genutzt',
   'developer.expires': 'Endet am {date}',
-  'developer.consentTitle': 'Zugriff auf dein Filmary-Konto',
+  'developer.consentTitle': 'Zugriff auf dein TaleShelf-Konto',
   'developer.consentHeading': '{name} möchte auf dein Konto zugreifen',
   'developer.consentBy': 'Entwickelt von {owner}',
   'developer.consentAccount': 'Angemeldet als {username}',
@@ -130,7 +130,7 @@ const de = {
   'developer.consentDev':
     'Diese App ist im Entwicklungsmodus und nur für eingeladene Testkonten freigeschaltet.',
   'developer.consentNotes':
-    'Die App kann nichts in Filmary ändern. Der Zugriff endet spätestens nach 30 Tagen und lässt sich jederzeit unter Einstellungen → Entwickler widerrufen.',
+    'Die App kann nichts in TaleShelf ändern. Der Zugriff endet spätestens nach 30 Tagen und lässt sich jederzeit unter Einstellungen → Entwickler widerrufen.',
   'developer.consentLogin': 'Melde dich an, um die Zugriffsanfrage zu prüfen.',
   'developer.approve': 'Zugriff erlauben',
   'developer.deny': 'Ablehnen',
@@ -146,7 +146,7 @@ const en: Messages = {
   'developer.title': 'Developer',
   'developer.apps': 'OAuth apps',
   'developer.intro':
-    'Register an app that can read a Filmary member’s library or watch history with their consent.',
+    'Register an app that can read a TaleShelf member’s library or watch history with their consent.',
   'developer.docs': 'Developer documentation',
   'developer.docsShort': 'Documentation',
   'developer.newApp': 'New app',
@@ -160,7 +160,7 @@ const en: Messages = {
   'developer.step1Text': 'Set a name, callback URLs and permissions. You receive a client ID.',
   'developer.step2': 'Ask for consent',
   'developer.step2Text':
-    'Your app redirects to Filmary. The member sees exactly what the app wants to read.',
+    'Your app redirects to TaleShelf. The member sees exactly what the app wants to read.',
   'developer.step3': 'Read data',
   'developer.step3Text':
     'With the access token, your app reads the library or history via the API.',
@@ -171,7 +171,7 @@ const en: Messages = {
   'developer.envDevHint':
     'You and up to {count} invited test accounts. HTTP allowed for localhost.',
   'developer.envProd': 'Production',
-  'developer.envProdHint': 'Any Filmary member can consent. HTTPS callbacks only.',
+  'developer.envProdHint': 'Any TaleShelf member can consent. HTTPS callbacks only.',
   'developer.type': 'Client type',
   'developer.typePublic': 'Public',
   'developer.typePublicHint': 'Browser, mobile or desktop app without a secret, secured by PKCE.',
@@ -181,7 +181,7 @@ const en: Messages = {
     'Environment and client type can’t be changed later. Create another app instead.',
   'developer.callbacks': 'Callback URLs',
   'developer.callbacksHint':
-    'One exact URL per line. Filmary compares them character by character, including port, path and query.',
+    'One exact URL per line. TaleShelf compares them character by character, including port, path and query.',
   'developer.callbackCount': '{count} of {total}',
   'developer.callbackLine': 'Line {line}: {problem}',
   'developer.problemFormat': 'not a valid http(s) URL (no fragment, wildcard or credentials)',
@@ -213,7 +213,7 @@ const en: Messages = {
   'developer.secret': 'Client secret',
   'developer.secretHint':
     'Copy the secret to your server’s secret store now. It is shown only once.',
-  'developer.secretStored': 'Filmary only stores a hash of the secret. Rotate it if it is lost.',
+  'developer.secretStored': 'TaleShelf only stores a hash of the secret. Rotate it if it is lost.',
   'developer.authorizeUrl': 'Example authorisation URL',
   'developer.authorizeHint':
     'Replace STATE and CHALLENGE with the values from your PKCE flow before opening the URL.',
@@ -244,8 +244,8 @@ const en: Messages = {
   'developer.pending': 'Pending',
   'developer.removeTester': 'Remove tester slot',
   'developer.inviteTitle': 'Test invitation',
-  'developer.invited': '{owner} invited you to test {name} with your Filmary account.',
-  'developer.inviteLogin': 'Sign in to Filmary to accept this invitation.',
+  'developer.invited': '{owner} invited you to test {name} with your TaleShelf account.',
+  'developer.inviteLogin': 'Sign in to TaleShelf to accept this invitation.',
   'developer.inviteNote':
     'As a tester you can connect the app while it is in development. Data is only shared after you explicitly allow access.',
   'developer.accept': 'Accept invitation',
@@ -260,7 +260,7 @@ const en: Messages = {
   'developer.lastActive': 'Last active {time}',
   'developer.neverActive': 'Not used yet',
   'developer.expires': 'Ends on {date}',
-  'developer.consentTitle': 'Access to your Filmary account',
+  'developer.consentTitle': 'Access to your TaleShelf account',
   'developer.consentHeading': '{name} wants to access your account',
   'developer.consentBy': 'Developed by {owner}',
   'developer.consentAccount': 'Signed in as {username}',
@@ -268,7 +268,7 @@ const en: Messages = {
   'developer.consentRedirect': 'Afterwards you continue to',
   'developer.consentDev': 'This app is in development and only available to invited test accounts.',
   'developer.consentNotes':
-    'The app can’t change anything in Filmary. Access ends after 30 days at the latest and can be revoked at any time under Settings → Developer.',
+    'The app can’t change anything in TaleShelf. Access ends after 30 days at the latest and can be revoked at any time under Settings → Developer.',
   'developer.consentLogin': 'Sign in to review the request.',
   'developer.approve': 'Allow access',
   'developer.deny': 'Deny',
@@ -283,7 +283,7 @@ const fr: Messages = {
   'developer.title': 'Développeurs',
   'developer.apps': 'Applications OAuth',
   'developer.intro':
-    'Enregistrez une application qui pourra lire la bibliothèque ou l’historique d’un membre Filmary avec son accord.',
+    'Enregistrez une application qui pourra lire la bibliothèque ou l’historique d’un membre TaleShelf avec son accord.',
   'developer.docs': 'Documentation développeur',
   'developer.docsShort': 'Documentation',
   'developer.newApp': 'Nouvelle application',
@@ -298,7 +298,7 @@ const fr: Messages = {
     'Définissez un nom, des URL de redirection et des autorisations. Vous recevez un identifiant client.',
   'developer.step2': 'Obtenir l’accord',
   'developer.step2Text':
-    'Votre application redirige vers Filmary. Le membre voit ce que l’application souhaite lire.',
+    'Votre application redirige vers TaleShelf. Le membre voit ce que l’application souhaite lire.',
   'developer.step3': 'Lire les données',
   'developer.step3Text':
     'Avec le jeton d’accès, l’application lit la bibliothèque ou l’historique via l’API.',
@@ -310,7 +310,7 @@ const fr: Messages = {
     'Vous et jusqu’à {count} comptes de test invités. HTTP autorisé pour localhost.',
   'developer.envProd': 'Production',
   'developer.envProdHint':
-    'Tout membre Filmary peut donner son accord. URL de redirection HTTPS uniquement.',
+    'Tout membre TaleShelf peut donner son accord. URL de redirection HTTPS uniquement.',
   'developer.type': 'Type de client',
   'developer.typePublic': 'Public',
   'developer.typePublicHint':
@@ -322,7 +322,7 @@ const fr: Messages = {
     'L’environnement et le type de client ne peuvent pas être modifiés ensuite. Créez une autre application.',
   'developer.callbacks': 'URL de redirection',
   'developer.callbacksHint':
-    'Une URL exacte par ligne. Filmary les compare caractère par caractère, port, chemin et paramètres compris.',
+    'Une URL exacte par ligne. TaleShelf les compare caractère par caractère, port, chemin et paramètres compris.',
   'developer.callbackCount': '{count} sur {total}',
   'developer.callbackLine': 'Ligne {line} : {problem}',
   'developer.problemFormat': 'URL http(s) non valide (sans fragment, joker ni identifiants)',
@@ -356,7 +356,7 @@ const fr: Messages = {
   'developer.secretHint':
     'Copiez ce secret dans le coffre de votre serveur. Il n’est affiché qu’une fois.',
   'developer.secretStored':
-    'Filmary ne conserve qu’une empreinte du secret. Renouvelez-le en cas de perte.',
+    'TaleShelf ne conserve qu’une empreinte du secret. Renouvelez-le en cas de perte.',
   'developer.authorizeUrl': 'Exemple d’URL d’autorisation',
   'developer.authorizeHint':
     'Remplacez STATE et CHALLENGE par les valeurs de votre flux PKCE avant d’ouvrir l’URL.',
@@ -389,8 +389,8 @@ const fr: Messages = {
   'developer.pending': 'En attente',
   'developer.removeTester': 'Libérer la place',
   'developer.inviteTitle': 'Invitation à tester',
-  'developer.invited': '{owner} vous invite à tester {name} avec votre compte Filmary.',
-  'developer.inviteLogin': 'Connectez-vous à Filmary pour accepter l’invitation.',
+  'developer.invited': '{owner} vous invite à tester {name} avec votre compte TaleShelf.',
+  'developer.inviteLogin': 'Connectez-vous à TaleShelf pour accepter l’invitation.',
   'developer.inviteNote':
     'En tant que testeur, vous pouvez connecter l’application tant qu’elle est en développement. Les données ne sont partagées qu’après votre accord explicite.',
   'developer.accept': 'Accepter l’invitation',
@@ -406,7 +406,7 @@ const fr: Messages = {
   'developer.lastActive': 'Dernière activité {time}',
   'developer.neverActive': 'Pas encore utilisée',
   'developer.expires': 'Prend fin le {date}',
-  'developer.consentTitle': 'Accès à votre compte Filmary',
+  'developer.consentTitle': 'Accès à votre compte TaleShelf',
   'developer.consentHeading': '{name} souhaite accéder à votre compte',
   'developer.consentBy': 'Développée par {owner}',
   'developer.consentAccount': 'Connecté en tant que {username}',
@@ -415,7 +415,7 @@ const fr: Messages = {
   'developer.consentDev':
     'Cette application est en développement et réservée aux comptes de test invités.',
   'developer.consentNotes':
-    'L’application ne peut rien modifier dans Filmary. L’accès prend fin au plus tard après 30 jours et peut être révoqué à tout moment dans Paramètres → Développeurs.',
+    'L’application ne peut rien modifier dans TaleShelf. L’accès prend fin au plus tard après 30 jours et peut être révoqué à tout moment dans Paramètres → Développeurs.',
   'developer.consentLogin': 'Connectez-vous pour examiner cette demande.',
   'developer.approve': 'Autoriser l’accès',
   'developer.deny': 'Refuser',
@@ -430,7 +430,7 @@ const es: Messages = {
   'developer.title': 'Desarrolladores',
   'developer.apps': 'Aplicaciones OAuth',
   'developer.intro':
-    'Registra una aplicación que pueda leer la biblioteca o el historial de un miembro de Filmary con su consentimiento.',
+    'Registra una aplicación que pueda leer la biblioteca o el historial de un miembro de TaleShelf con su consentimiento.',
   'developer.docs': 'Documentación para desarrolladores',
   'developer.docsShort': 'Documentación',
   'developer.newApp': 'Nueva aplicación',
@@ -445,7 +445,7 @@ const es: Messages = {
     'Define un nombre, URL de redirección y permisos. Recibirás un ID de cliente.',
   'developer.step2': 'Pedir consentimiento',
   'developer.step2Text':
-    'Tu aplicación redirige a Filmary. El miembro ve qué quiere leer la aplicación.',
+    'Tu aplicación redirige a TaleShelf. El miembro ve qué quiere leer la aplicación.',
   'developer.step3': 'Leer datos',
   'developer.step3Text':
     'Con el token de acceso, la aplicación lee la biblioteca o el historial mediante la API.',
@@ -457,7 +457,7 @@ const es: Messages = {
     'Tú y hasta {count} cuentas de prueba invitadas. HTTP permitido para localhost.',
   'developer.envProd': 'Producción',
   'developer.envProdHint':
-    'Cualquier miembro de Filmary puede dar su consentimiento. Solo URL de redirección HTTPS.',
+    'Cualquier miembro de TaleShelf puede dar su consentimiento. Solo URL de redirección HTTPS.',
   'developer.type': 'Tipo de cliente',
   'developer.typePublic': 'Público',
   'developer.typePublicHint':
@@ -469,7 +469,7 @@ const es: Messages = {
     'El entorno y el tipo de cliente no se pueden cambiar después. Crea otra aplicación para ello.',
   'developer.callbacks': 'URL de redirección',
   'developer.callbacksHint':
-    'Una URL exacta por línea. Filmary las compara carácter por carácter, incluidos puerto, ruta y parámetros.',
+    'Una URL exacta por línea. TaleShelf las compara carácter por carácter, incluidos puerto, ruta y parámetros.',
   'developer.callbackCount': '{count} de {total}',
   'developer.callbackLine': 'Línea {line}: {problem}',
   'developer.problemFormat':
@@ -503,7 +503,7 @@ const es: Messages = {
   'developer.secret': 'Secreto de cliente',
   'developer.secretHint':
     'Copia el secreto en el almacén seguro de tu servidor. Solo se muestra una vez.',
-  'developer.secretStored': 'Filmary solo guarda un hash del secreto. Renuévalo si lo pierdes.',
+  'developer.secretStored': 'TaleShelf solo guarda un hash del secreto. Renuévalo si lo pierdes.',
   'developer.authorizeUrl': 'URL de autorización de ejemplo',
   'developer.authorizeHint':
     'Sustituye STATE y CHALLENGE por los valores de tu flujo PKCE antes de abrir la URL.',
@@ -536,8 +536,8 @@ const es: Messages = {
   'developer.pending': 'Pendiente',
   'developer.removeTester': 'Liberar plaza de prueba',
   'developer.inviteTitle': 'Invitación de prueba',
-  'developer.invited': '{owner} te invita a probar {name} con tu cuenta de Filmary.',
-  'developer.inviteLogin': 'Inicia sesión en Filmary para aceptar la invitación.',
+  'developer.invited': '{owner} te invita a probar {name} con tu cuenta de TaleShelf.',
+  'developer.inviteLogin': 'Inicia sesión en TaleShelf para aceptar la invitación.',
   'developer.inviteNote':
     'Como cuenta de prueba puedes conectar la aplicación mientras esté en desarrollo. Los datos solo se comparten después de tu consentimiento explícito.',
   'developer.accept': 'Aceptar invitación',
@@ -553,7 +553,7 @@ const es: Messages = {
   'developer.lastActive': 'Última actividad {time}',
   'developer.neverActive': 'Aún sin usar',
   'developer.expires': 'Termina el {date}',
-  'developer.consentTitle': 'Acceso a tu cuenta de Filmary',
+  'developer.consentTitle': 'Acceso a tu cuenta de TaleShelf',
   'developer.consentHeading': '{name} quiere acceder a tu cuenta',
   'developer.consentBy': 'Desarrollada por {owner}',
   'developer.consentAccount': 'Sesión iniciada como {username}',
@@ -562,7 +562,7 @@ const es: Messages = {
   'developer.consentDev':
     'Esta aplicación está en desarrollo y solo disponible para cuentas de prueba invitadas.',
   'developer.consentNotes':
-    'La aplicación no puede cambiar nada en Filmary. El acceso termina como máximo a los 30 días y puedes revocarlo en cualquier momento en Ajustes → Desarrolladores.',
+    'La aplicación no puede cambiar nada en TaleShelf. El acceso termina como máximo a los 30 días y puedes revocarlo en cualquier momento en Ajustes → Desarrolladores.',
   'developer.consentLogin': 'Inicia sesión para revisar la solicitud.',
   'developer.approve': 'Permitir acceso',
   'developer.deny': 'Rechazar',
@@ -577,7 +577,7 @@ const it: Messages = {
   'developer.title': 'Sviluppatori',
   'developer.apps': 'App OAuth',
   'developer.intro':
-    'Registra un’app che possa leggere la raccolta o la cronologia di un membro di Filmary con il suo consenso.',
+    'Registra un’app che possa leggere la raccolta o la cronologia di un membro di TaleShelf con il suo consenso.',
   'developer.docs': 'Documentazione per sviluppatori',
   'developer.docsShort': 'Documentazione',
   'developer.newApp': 'Nuova app',
@@ -592,7 +592,7 @@ const it: Messages = {
     'Imposta nome, URL di reindirizzamento e autorizzazioni. Riceverai un ID client.',
   'developer.step2': 'Chiedi il consenso',
   'developer.step2Text':
-    'La tua app reindirizza a Filmary. Il membro vede cosa l’app vuole leggere.',
+    'La tua app reindirizza a TaleShelf. Il membro vede cosa l’app vuole leggere.',
   'developer.step3': 'Leggi i dati',
   'developer.step3Text':
     'Con il token di accesso, l’app legge la raccolta o la cronologia tramite l’API.',
@@ -604,7 +604,7 @@ const it: Messages = {
     'Tu e fino a {count} account di prova invitati. HTTP consentito per localhost.',
   'developer.envProd': 'Produzione',
   'developer.envProdHint':
-    'Ogni membro di Filmary può dare il consenso. Solo URL di reindirizzamento HTTPS.',
+    'Ogni membro di TaleShelf può dare il consenso. Solo URL di reindirizzamento HTTPS.',
   'developer.type': 'Tipo di client',
   'developer.typePublic': 'Pubblico',
   'developer.typePublicHint': 'App web, mobile o desktop senza segreto, protetta da PKCE.',
@@ -614,7 +614,7 @@ const it: Messages = {
     'Ambiente e tipo di client non si possono modificare in seguito. Crea un’altra app.',
   'developer.callbacks': 'URL di reindirizzamento',
   'developer.callbacksHint':
-    'Un URL esatto per riga. Filmary li confronta carattere per carattere, inclusi porta, percorso e parametri.',
+    'Un URL esatto per riga. TaleShelf li confronta carattere per carattere, inclusi porta, percorso e parametri.',
   'developer.callbackCount': '{count} di {total}',
   'developer.callbackLine': 'Riga {line}: {problem}',
   'developer.problemFormat':
@@ -648,7 +648,7 @@ const it: Messages = {
   'developer.secret': 'Segreto client',
   'developer.secretHint':
     'Copia il segreto nell’archivio sicuro del tuo server. Compare una sola volta.',
-  'developer.secretStored': 'Filmary conserva solo un hash del segreto. Rinnovalo se lo perdi.',
+  'developer.secretStored': 'TaleShelf conserva solo un hash del segreto. Rinnovalo se lo perdi.',
   'developer.authorizeUrl': 'URL di autorizzazione di esempio',
   'developer.authorizeHint':
     'Sostituisci STATE e CHALLENGE con i valori del tuo flusso PKCE prima di aprire l’URL.',
@@ -680,8 +680,8 @@ const it: Messages = {
   'developer.pending': 'In sospeso',
   'developer.removeTester': 'Libera posto di prova',
   'developer.inviteTitle': 'Invito di prova',
-  'developer.invited': '{owner} ti invita a provare {name} con il tuo account Filmary.',
-  'developer.inviteLogin': 'Accedi a Filmary per accettare l’invito.',
+  'developer.invited': '{owner} ti invita a provare {name} con il tuo account TaleShelf.',
+  'developer.inviteLogin': 'Accedi a TaleShelf per accettare l’invito.',
   'developer.inviteNote':
     'Come tester puoi collegare l’app finché è in sviluppo. I dati vengono condivisi solo dopo il tuo consenso esplicito.',
   'developer.accept': 'Accetta invito',
@@ -696,7 +696,7 @@ const it: Messages = {
   'developer.lastActive': 'Ultima attività {time}',
   'developer.neverActive': 'Non ancora usata',
   'developer.expires': 'Termina il {date}',
-  'developer.consentTitle': 'Accesso al tuo account Filmary',
+  'developer.consentTitle': 'Accesso al tuo account TaleShelf',
   'developer.consentHeading': '{name} vuole accedere al tuo account',
   'developer.consentBy': 'Sviluppata da {owner}',
   'developer.consentAccount': 'Accesso effettuato come {username}',
@@ -705,7 +705,7 @@ const it: Messages = {
   'developer.consentDev':
     'Questa app è in sviluppo ed è disponibile solo per gli account di prova invitati.',
   'developer.consentNotes':
-    'L’app non può modificare nulla su Filmary. L’accesso termina al massimo dopo 30 giorni e puoi revocarlo in qualsiasi momento in Impostazioni → Sviluppatori.',
+    'L’app non può modificare nulla su TaleShelf. L’accesso termina al massimo dopo 30 giorni e puoi revocarlo in qualsiasi momento in Impostazioni → Sviluppatori.',
   'developer.consentLogin': 'Accedi per esaminare la richiesta.',
   'developer.approve': 'Consenti accesso',
   'developer.deny': 'Rifiuta',

@@ -36,9 +36,9 @@ import {
   shareBelow,
   statsLayoutOf,
   favoritesLayoutOf,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { bookStats } from '../books/stats.js';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { DB, type PrismaClient } from '../platform.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { compareRatings, topGenres, type ComparedEntry, type Pair } from './compare.js';

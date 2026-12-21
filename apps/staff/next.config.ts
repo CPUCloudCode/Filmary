@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   basePath: '/staff',
   output: 'standalone',
-  transpilePackages: ['@filmary/contracts', '@filmary/portal', '@filmary/ui'],
+  transpilePackages: ['@taleshelf/contracts', '@taleshelf/portal', '@taleshelf/ui'],
   poweredByHeader: false,
   // Earlier versions addressed areas with query parameters (/staff?area=team&ticket=…).
   async redirects() {

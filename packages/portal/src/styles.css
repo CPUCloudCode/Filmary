@@ -1,4 +1,4 @@
-/* Portal components. Also loaded by the Filmary app (profile badges, roadmap, changelog),
+/* Portal components. Also loaded by the TaleShelf app (profile badges, roadmap, changelog),
    so every rule is scoped with the sp- prefix and only uses the shared design tokens. */
 
 /* Menus and popovers render in a body portal, outside the app containers; they need the
@@ -2583,7 +2583,7 @@ a.sp-audit-subject:hover {
   background: none;
 }
 
-/* ───────────── Profile recognition (rendered inside the Filmary app) ───────────── */
+/* ───────────── Profile recognition (rendered inside the TaleShelf app) ───────────── */
 .sp-recognition {
   display: inline-flex;
   align-items: center;
@@ -2986,7 +2986,7 @@ a.sp-audit-subject:hover {
   font-size: 12.5px;
 }
 
-/* ───────────── Dropdowns (custom select from @filmary/ui) ───────────── */
+/* ───────────── Dropdowns (custom select from @taleshelf/ui) ───────────── */
 .sp-dropdown {
   min-width: 0;
 }

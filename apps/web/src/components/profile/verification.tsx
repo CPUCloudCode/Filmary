@@ -14,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   VERIFICATION_EMAIL_CATEGORIES,
   VERIFICATION_EMAIL_SENDS_MAX,
@@ -31,8 +31,8 @@ import {
   type VerificationQueue,
   type VerificationQueueItem,
   type VerificationRequestItem,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { loginHref } from '../../lib/hooks';
 import { useSession } from '../shell/providers';

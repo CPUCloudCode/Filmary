@@ -1,4 +1,4 @@
-import { NotFoundState } from '@filmary/portal';
+import { NotFoundState } from '@taleshelf/portal';
 export default function NotFound() {
   return <NotFoundState staff />;
 }

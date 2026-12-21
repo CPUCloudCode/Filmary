@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@filmary/ui';
-import { mediaWarningsInput, type MediaWarning } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button } from '@taleshelf/ui';
+import { mediaWarningsInput, type MediaWarning } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 

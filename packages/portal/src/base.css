@@ -1,5 +1,5 @@
 /* Support & Staff only. Tokens, reset and the two application shells.
-   Mirrors the Filmary app (apps/web globals.css) so all three feel like one product. */
+   Mirrors the TaleShelf app (apps/web globals.css) so all three feel like one product. */
 @font-face {
   font-family: 'Figtree';
   font-style: normal;
@@ -120,7 +120,7 @@ select {
   color: inherit;
 }
 /*
- * Drawn checkboxes and radios, the same as in the Filmary app (apps/web styles/controls.css).
+ * Drawn checkboxes and radios, the same as in the TaleShelf app (apps/web styles/controls.css).
  * The base sits in :where() so any component rule (hidden inputs in choice cards, sizes) wins;
  * the states are specific enough to beat the generic input hover/focus rules. Switches keep
  * their own track. `--check` changes the colour of a single group.
@@ -254,23 +254,19 @@ fieldset {
   gap: 9px;
 }
 .sp-logo-mark {
-  color: var(--accent-strong);
+  color: var(--text);
   flex: none;
+}
+.sp-logo-mark-lean {
+  fill: var(--accent);
 }
 .sp-logo-word {
   display: inline-flex;
   align-items: baseline;
   font-size: 20px;
-  font-weight: 750;
-  letter-spacing: -0.045em;
+  font-weight: 760;
+  letter-spacing: -0.03em;
   color: var(--text);
-}
-.sp-logo-dot {
-  width: 5px;
-  height: 5px;
-  margin-left: 1px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 .sp-logo-product {
   padding: 2px 7px;
@@ -482,7 +478,7 @@ fieldset {
   }
 }
 
-/* The smallest phones (< 360px) keep the reel mark and product name only. */
+/* The smallest phones (< 360px) keep the mark and product name only. */
 @media (max-width: 359px) {
   .sp-topnav .sp-logo-word {
     display: none;
@@ -690,7 +686,7 @@ html,
   scrollbar-color: var(--line-strong) transparent;
 }
 
-/* ───────────── Custom select (@filmary/ui Select) ───────────── */
+/* ───────────── Custom select (@taleshelf/ui Select) ───────────── */
 .field-select {
   display: flex;
   align-items: center;
@@ -747,7 +743,7 @@ html,
   z-index: 90;
 }
 
-/* ───────────── Menus & dialogs (@filmary/ui) ───────────── */
+/* ───────────── Menus & dialogs (@taleshelf/ui) ───────────── */
 .menu {
   z-index: 70;
   min-width: 220px;
@@ -936,7 +932,7 @@ html,
   }
 }
 
-/* ───────────── Accent colours (same palette as the Filmary profile settings) ───────────── */
+/* ───────────── Accent colours (same palette as the TaleShelf profile settings) ───────────── */
 [data-accent='violet'] {
   --accent: #a497ff;
   --accent-strong: #6e5bf0;

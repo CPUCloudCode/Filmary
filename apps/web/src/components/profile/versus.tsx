@@ -24,8 +24,8 @@ import {
   type PublicProfile,
   type VersusRound,
   type VersusRoundKey,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useScore } from '../../lib/score';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';

@@ -1,6 +1,6 @@
-import type { Prisma } from '@filmary/database';
-import type { TmdbSettings, TmdbSyncSummary } from '@filmary/contracts';
-import type { TmdbAccountClient, TmdbProvider } from '@filmary/metadata';
+import type { Prisma } from '@taleshelf/database';
+import type { TmdbSettings, TmdbSyncSummary } from '@taleshelf/contracts';
+import type { TmdbAccountClient, TmdbProvider } from '@taleshelf/metadata';
 import type { PrismaClient } from '../platform.js';
 export type Run = Prisma.TmdbSyncRunGetPayload<{ include: { connection: true } }>;
 export interface SyncContext {

@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { ErrorState } from '../shared/feedback/states';
 import { mediaHref } from '../../lib/links';

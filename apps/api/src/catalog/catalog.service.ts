@@ -17,7 +17,7 @@ import {
   mediaInclude,
   type ProviderTitle,
   type ProviderPersonCredit,
-} from '@filmary/metadata';
+} from '@taleshelf/metadata';
 import {
   catalogQueryInput,
   catalogSorts,
@@ -35,7 +35,7 @@ import {
   type PersonDetail,
   type PersonPreview,
   type SeasonDetail,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import {
   ENV,
   CACHE,
@@ -345,7 +345,7 @@ export class CatalogService {
       return { configured: this.configured, items: [], page: raw.page, totalPages: 0, region };
     const input = { ...raw, providers };
     const { type, page, q, list, genre, year, company, network } = input;
-    // A search is always ranked by TMDB relevance; Filmary sources rank browsing only.
+    // A search is always ranked by TMDB relevance; TaleShelf sources rank browsing only.
     if (!q && input.source && input.source !== 'tmdb' && type !== 'ALL')
       // Stored snapshots evaluate "mine" locally, so the services are not an ignored filter here.
       return this.browseLocal(
@@ -445,7 +445,7 @@ export class CatalogService {
       );
     }
   }
-  /** Filmary or combined source: ranked from the stored catalog and precomputed Filmary figures. */
+  /** TaleShelf or combined source: ranked from the stored catalog and precomputed TaleShelf figures. */
   private async browseLocal(
     input: CatalogQuery,
     language: string,
@@ -703,7 +703,7 @@ export class CatalogService {
     };
   }
   /**
-   * Filmary-wide aggregates for one title (AniList-style mean score and distributions). Only
+   * TaleShelf-wide aggregates for one title (AniList-style mean score and distributions). Only
    * shown from COMMUNITY_THRESHOLD members on, so no individual private entry can be inferred.
    */
   /** Film series parts around this film; empty for series and stand-alone films. */

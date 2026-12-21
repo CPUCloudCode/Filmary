@@ -35,23 +35,23 @@
   margin-bottom: 6px;
 }
 
-/* Filmary numbers at the top of the facts box (titles and people). */
-.filmary-facts {
+/* TaleShelf numbers at the top of the facts box (titles and people). */
+.taleshelf-facts {
   margin-bottom: 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
-.filmary-facts h2 {
+.taleshelf-facts h2 {
   margin: 0 0 8px;
   color: var(--text-3);
   font-size: 12.5px;
   font-weight: 700;
 }
-.filmary-facts dl {
+.taleshelf-facts dl {
   display: grid;
   gap: 8px;
 }
-.filmary-fact {
+.taleshelf-fact {
   --fact: var(--text-3);
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
@@ -59,17 +59,17 @@
   row-gap: 1px;
   align-items: center;
 }
-.filmary-fact.is-favorites {
+.taleshelf-fact.is-favorites {
   --fact: var(--fav);
 }
-.filmary-fact.is-libraries {
+.taleshelf-fact.is-libraries {
   --fact: var(--lib);
 }
-.filmary-fact.is-score {
+.taleshelf-fact.is-score {
   --fact: var(--accent);
 }
 /* The icon sits on a soft badge in the fact's own colour. */
-.filmary-fact > svg {
+.taleshelf-fact > svg {
   grid-row: 1 / span 2;
   box-sizing: content-box;
   padding: 7px;
@@ -77,15 +77,15 @@
   background: color-mix(in srgb, var(--fact) 14%, transparent);
   color: var(--fact);
 }
-.filmary-fact.is-favorites > svg {
+.taleshelf-fact.is-favorites > svg {
   fill: currentColor;
 }
-.filmary-fact dt {
+.taleshelf-fact dt {
   color: var(--text-3);
   font-size: 12.5px;
   font-weight: 650;
 }
-.filmary-fact dd {
+.taleshelf-fact dd {
   display: flex;
   flex-wrap: wrap;
   gap: 0 6px;
@@ -95,12 +95,12 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.filmary-fact dd small {
+.taleshelf-fact dd small {
   color: var(--text-3);
   font-size: 11.5px;
   font-weight: 600;
 }
-.filmary-fact[title] {
+.taleshelf-fact[title] {
   cursor: help;
 }
 

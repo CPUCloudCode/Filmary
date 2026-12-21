@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Check, Flag, GitPullRequestArrow, Loader2, Lock, Shield, Trash2 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   changeSetSize,
   type BookContributionItem,
@@ -14,8 +14,8 @@ import {
   type HardcoverConnectionInfo,
   type UserRef,
   type Visibility,
-} from '@filmary/contracts';
-import { ApiError, api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { ApiError, api } from '@taleshelf/ui/api';
 import { useBookActions, useBookModeration } from '../../lib/books';
 import { BookDuplicateMergeForm } from './book-duplicate-merge';
 import { scoreTone } from '../../lib/format';

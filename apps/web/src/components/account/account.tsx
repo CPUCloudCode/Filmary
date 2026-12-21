@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Laptop, Loader2, LogOut, MonitorSmartphone, ShieldAlert, Trash2 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import type { AccountDeletionResult, AccountSession } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog } from '@taleshelf/ui';
+import type { AccountDeletionResult, AccountSession } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { ErrorState } from '../shared/feedback/states';
@@ -119,7 +119,7 @@ export function SessionsSection() {
 }
 
 /**
- * Deletes the account in two steps: Filmary data immediately (after typing the handle), then
+ * Deletes the account in two steps: TaleShelf data immediately (after typing the handle), then
  * the sign-in identity through Keycloak's own confirmation page.
  */
 export function DeleteAccountSection() {
@@ -139,7 +139,7 @@ export function DeleteAccountSection() {
         { method: 'POST', body: JSON.stringify({ confirm: typed }) },
         session.csrfToken,
       );
-      // Full navigation: the Filmary session is gone, Keycloak asks for its own confirmation.
+      // Full navigation: the TaleShelf session is gone, Keycloak asks for its own confirmation.
       window.location.assign(result.next);
     } catch (failure) {
       toast(error(failure), 'error');

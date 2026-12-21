@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { BadgeCheck } from 'lucide-react';
-import { type ForumChannel } from '@filmary/contracts';
+import { type ForumChannel } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { isOfficialSlug } from '../../lib/community';
 import { CommunityBadges } from './community-extras';

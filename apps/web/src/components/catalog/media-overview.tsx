@@ -9,9 +9,9 @@ import type {
   MediaDetail,
   MediaRelations,
   ReviewPage,
-} from '@filmary/contracts';
-import { episodeCode } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { episodeCode } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { communityPercent, scoreTone, statusTone, tmdbImage, year } from '../../lib/format';
 import { useScore } from '../../lib/score';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -28,7 +28,7 @@ function useCommunity(mediaId: string) {
   });
 }
 
-/** Counts one anonymous visit for Filmary's popularity (deduplicated per visitor and day). */
+/** Counts one anonymous visit for TaleShelf's popularity (deduplicated per visitor and day). */
 export function useViewBeacon(mediaId: string) {
   useEffect(() => {
     const url = '/api/catalog/' + mediaId + '/view';
@@ -73,7 +73,7 @@ function ScoreFact({
     </div>
   );
 }
-/** TMDB and Filmary scores, popularity and favourites, in the fact list (AniList order). */
+/** TMDB and TaleShelf scores, popularity and favourites, in the fact list (AniList order). */
 export function ScoreFacts({ media }: { media: MediaDetail }) {
   const { t, tp, f } = useI18n();
   const community = useCommunity(media.id).data;

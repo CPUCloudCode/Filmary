@@ -10,7 +10,7 @@ import {
   type BookEditionFields,
   type BookWorkFields,
   type Locale,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 
 export type ChangeSet = Extract<BookContributionInput, { kind: 'EDIT_BOOK' }>;
 /** Work fields of the edit page, in tab order. */

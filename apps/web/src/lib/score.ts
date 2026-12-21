@@ -6,7 +6,7 @@ import {
   scoreSteps,
   scoreToScale,
   type ScoreFormat,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useSession } from '../components/shell/providers';
 import { useI18n } from '../i18n';
 import { intlLocales } from '../i18n/core';
@@ -23,7 +23,7 @@ export function isStars(format: ScoreFormat) {
 }
 /**
  * Personal scores are stored on 1–100 and shown on the viewer's chosen scale. Community values
- * (TMDB, Filmary means) stay in percent so everyone compares the same number.
+ * (TMDB, TaleShelf means) stay in percent so everyone compares the same number.
  */
 export function useScore() {
   const { session } = useSession();

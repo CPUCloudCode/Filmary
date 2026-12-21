@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bookmark, Copy, Link2, ListPlus, Plus, Trash2, Tv, UserCheck } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog, Select } from '@taleshelf/ui';
+import { api } from '@taleshelf/ui/api';
 import {
   CIRCLE_LINK_DAYS_MAX,
   CIRCLE_SERIES_MAX,
@@ -12,7 +12,7 @@ import {
   type CircleSeriesItem,
   type CircleSuggestionPage,
   type WatchCircleDetail,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { mediaHref } from '../../lib/links';
 import { todayIso } from '../../lib/format';

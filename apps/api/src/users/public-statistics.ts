@@ -1,4 +1,4 @@
-import type { Prisma } from '@filmary/database';
+import type { Prisma } from '@taleshelf/database';
 
 export const MIN_STATISTICS_MEMBERS = 5;
 

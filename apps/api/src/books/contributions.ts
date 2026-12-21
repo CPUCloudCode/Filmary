@@ -34,8 +34,8 @@ import {
   type bookDecisionInput,
   type bookDraftInput,
   type bookProposalVoteInput,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { CACHE, DB, LOG, type Logger, type PrismaClient } from '../platform.js';
 import { settingsOf } from '../notifications/notifications.module.js';
 import { refSelect, toRef } from '../users/access.js';

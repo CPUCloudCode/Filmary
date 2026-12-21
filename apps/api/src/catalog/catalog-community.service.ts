@@ -6,11 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { dayKey, popularityVisible } from '@filmary/utils';
+import { dayKey, popularityVisible } from '@taleshelf/utils';
 import type { Request } from 'express';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import { communityCriteria, type CommunityStats } from '@filmary/contracts';
+import { communityCriteria, type CommunityStats } from '@taleshelf/contracts';
 import { ENV, CACHE, DB, type Environment, type PrismaClient } from '../platform.js';
 
 import {
@@ -27,7 +27,7 @@ export class CatalogCommunityService {
     @Inject(ENV) private readonly env: Environment,
   ) {}
   /**
-   * Counts one visit of a title page for Filmary's popularity. Visitors are only ever added to a
+   * Counts one visit of a title page for TaleShelf's popularity. Visitors are only ever added to a
    * per-day HyperLogLog under a salted hash that changes daily, so nobody can be recognised or
    * followed across days, and IP addresses are never stored.
    */

@@ -1,11 +1,11 @@
-import { canonicalIsbn, type BookSourceRecord } from '@filmary/contracts';
+import { canonicalIsbn, type BookSourceRecord } from '@taleshelf/contracts';
 import type { ProviderGate } from './rate-limit.js';
 import { boundedList, fetchBookSource, marcLanguage, pageCount, yearOf } from './book-http.js';
 
 /**
  * German National Library (DNB) SRU interface: free, no key, metadata under CC0 1.0. Strong for
  * German editions (title, pages, publisher, translation, GND subjects); it has no descriptions
- * Filmary may reuse and no covers.
+ * TaleShelf may reuse and no covers.
  */
 const SRU = 'https://services.dnb.de/sru/dnb';
 type Field = { tag: string; subfields: [string, string][] };

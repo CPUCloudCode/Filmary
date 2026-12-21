@@ -12,7 +12,7 @@ import {
 import { ApiTags, ApiQuery, ApiParam } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
-import { catalogLists, catalogSources, discoverySorts, tvStatuses } from '@filmary/contracts';
+import { catalogLists, catalogSources, discoverySorts, tvStatuses } from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { requestLanguage } from '../i18n.js';
 import { SpoilerService } from '../spoilers/spoilers.module.js';
@@ -84,14 +84,14 @@ export class CatalogController {
     name: 'sort',
     required: false,
     enum: discoverySorts,
-    description: 'watched and favorites need source=filmary or source=combined.',
+    description: 'watched and favorites need source=taleshelf or source=combined.',
   })
   @ApiQuery({
     name: 'source',
     required: false,
     enum: catalogSources,
     description:
-      'tmdb (default), filmary (public Filmary figures) or combined (stored catalog ranked by both). Ignored with q.',
+      'tmdb (default), taleshelf (public TaleShelf figures; the former filmary still works) or combined (stored catalog ranked by both). Ignored with q.',
   })
   @ApiQuery({
     name: 'mine',

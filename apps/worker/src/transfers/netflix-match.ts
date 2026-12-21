@@ -1,11 +1,11 @@
-import type { PrismaClient } from '@filmary/database';
-import { TmdbError } from '@filmary/metadata';
+import type { PrismaClient } from '@taleshelf/database';
+import { TmdbError } from '@taleshelf/metadata';
 import type {
   ImportCandidate,
   ImportEpisodeTitle,
   ImportEpisodeWatch,
   ImportPayload,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { finalizeEpisodes, normalizeTitle } from './collect.js';
 import {
   candidatesOf,

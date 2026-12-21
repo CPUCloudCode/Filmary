@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
-import type { LibraryStats, Visibility } from '@filmary/contracts';
+import type { LibraryStats, Visibility } from '@taleshelf/contracts';
 import { localDay } from '../tracking/progress.js';
 import { DB, ENV, LOG, type Environment, type Logger, type PrismaClient } from '../platform.js';
 import { LibraryStatsService } from './library-stats.service.js';

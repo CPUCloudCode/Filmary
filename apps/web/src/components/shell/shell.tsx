@@ -39,8 +39,8 @@ import {
   MenuSeparator,
   MenuTrigger,
   Select,
-} from '@filmary/ui';
-import { APP_VERSION, isLocale, locales, type Discovery } from '@filmary/contracts';
+} from '@taleshelf/ui';
+import { APP_VERSION, isLocale, locales, type Discovery } from '@taleshelf/contracts';
 import { useSession } from './providers';
 import { Logo } from './brand';
 import { SearchPalette } from '../catalog/search/search-palette';
@@ -53,10 +53,10 @@ import {
 } from '../catalog/search/search-navigation';
 import { NotificationBell } from './notifications';
 import { Avatar } from '../shared/media/media';
-import { api, ApiError } from '@filmary/ui/api';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { tmdbImage } from '../../lib/format';
 import { loginHref, useYearReviewWindow } from '../../lib/hooks';
-import { useTheme } from '@filmary/ui/theme';
+import { useTheme } from '@taleshelf/ui/theme';
 import { useI18n, type MessageKey } from '../../i18n';
 import { localeNames } from '../../i18n/core';
 import { useToast } from '../shared/feedback/toast';
@@ -312,6 +312,7 @@ function Footer() {
         { href: '/copyright', key: 'footer.copyright' },
         { href: '/roadmap', key: 'footer.roadmap' },
         { href: '/download', key: 'footer.apps' },
+        { href: '/brand', key: 'footer.brandKit' },
         { href: '/developers', key: 'developer.title' },
         { href: '/support', key: 'menu.support' },
         { href: '/rankings', key: 'nav.rankings' },
@@ -408,7 +409,7 @@ function Footer() {
           ))}
         </div>
         <div className="footer-bottom">
-          {/* TMDB terms, section 3: official logo plus notice; smaller than Filmary's own logo. */}
+          {/* TMDB terms, section 3: official logo plus notice; smaller than TaleShelf's own logo. */}
           <p className="footer-attribution">
             <a
               href="https://www.themoviedb.org"
@@ -421,7 +422,7 @@ function Footer() {
             <span>{t('footer.note')}</span>
           </p>
           <p>
-            <Link href="/changelog">v{APP_VERSION}</Link> · © {new Date().getFullYear()} Filmary
+            <Link href="/changelog">v{APP_VERSION}</Link> · © {new Date().getFullYear()} TaleShelf
           </p>
         </div>
         <p className="footer-design">
@@ -440,7 +441,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { t, locale } = useI18n();
   const { session, loading, error } = useSession();
-  // Inside the Filmary app: no website footer (legal notices live in Settings → About Filmary).
+  // Inside the TaleShelf app: no website footer (legal notices live in Settings → About TaleShelf).
   const shell = useAppShell();
   const [searchOpen, setSearchOpen] = useState(false);
   // The bar folds away while scrolling down and slides back (solid) on the way up; over a banner

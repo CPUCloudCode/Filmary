@@ -26,9 +26,9 @@ import type {
   CriteriaSettings,
   TrackingState,
   YearReviewAvailability,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useSession } from '../components/shell/providers';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { idempotencyKey } from './format';
 import { trackPending } from './pending';
 

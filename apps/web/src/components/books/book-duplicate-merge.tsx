@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { Button } from '@filmary/ui';
-import type { BookDuplicateCandidate, BookMergePreview } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button } from '@taleshelf/ui';
+import type { BookDuplicateCandidate, BookMergePreview } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useI18n, type MessageKey } from '../../i18n';
 import { bookHref } from '../../lib/links';

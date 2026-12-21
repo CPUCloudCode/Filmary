@@ -1,5 +1,5 @@
-import type { BookStats, Visibility } from '@filmary/contracts';
-import { readingStatus } from '@filmary/contracts';
+import type { BookStats, Visibility } from '@taleshelf/contracts';
+import { readingStatus } from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 import { displayCover } from './serialization.js';
 

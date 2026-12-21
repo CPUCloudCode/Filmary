@@ -1,4 +1,4 @@
-name: filmary
+name: taleshelf
 x-app-env: &app-env
   NODE_ENV: development
   APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
@@ -48,13 +48,13 @@ x-app-env: &app-env
   YEAR_REVIEW_ALWAYS_OPEN: ${YEAR_REVIEW_ALWAYS_OPEN:-false}
   # Notification e-mails; locally caught by Mailpit (http://localhost:4182). Empty host = off.
   SMTP_HOST: ${SMTP_HOST-mailpit}
-  SMTP_FROM: ${SMTP_FROM:-Filmary <hello@filmary.local>}
+  SMTP_FROM: ${SMTP_FROM:-TaleShelf <hello@taleshelf.local>}
 x-app: &app
   build:
     context: .
     dockerfile: infrastructure/docker/Dockerfile
     target: api
-  image: ${FILMARY_IMAGE_PREFIX:-filmary}-api:${FILMARY_VERSION:-local}
+  image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-api:${TALESHELF_VERSION:-local}
   restart: unless-stopped
   init: true
   cap_drop: [ALL]
@@ -66,7 +66,7 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/Gateway.Dockerfile
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-gateway:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-gateway:${TALESHELF_VERSION:-local}
     healthcheck:
       test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/api/health/ready]
       interval: 10s
@@ -87,7 +87,7 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/Gateway.Dockerfile
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-gateway:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-gateway:${TALESHELF_VERSION:-local}
     cap_add: [NET_BIND_SERVICE]
     ports: ['127.0.0.1:${SUPPORT_PORT:-4185}:8080']
     volumes: ['./infrastructure/docker/SupportCaddyfile:/etc/caddy/Caddyfile:ro']
@@ -111,7 +111,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: support-api
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-support-api:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-support-api:${TALESHELF_VERSION:-local}
     environment:
       NODE_ENV: development
       PORT: 4001
@@ -151,7 +151,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: support
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-support:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-support:${TALESHELF_VERSION:-local}
     environment:
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
       SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
@@ -177,7 +177,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: staff
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-staff:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-staff:${TALESHELF_VERSION:-local}
     environment:
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
       SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
@@ -204,7 +204,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: web
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-web:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-web:${TALESHELF_VERSION:-local}
     environment:
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
       SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
@@ -251,7 +251,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: worker
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-worker:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-worker:${TALESHELF_VERSION:-local}
     command: [node, dist/main.js]
     environment:
       NODE_ENV: development
@@ -266,7 +266,7 @@ services:
       SMTP_TLS: ${SMTP_TLS:-none}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-Filmary <hello@filmary.local>}
+      SMTP_FROM: ${SMTP_FROM:-TaleShelf <hello@taleshelf.local>}
       TVMAZE_ENABLED: ${TVMAZE_ENABLED:-true}
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
       DATABASE_URL: postgresql://filmary_worker:${WORKER_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
@@ -279,7 +279,7 @@ services:
           CMD,
           node,
           -e,
-          "const fs=require('fs');process.exit(Date.now()-Number(fs.readFileSync('/tmp/filmary-worker-heartbeat','utf8'))<45000?0:1)",
+          "const fs=require('fs');process.exit(Date.now()-Number(fs.readFileSync('/tmp/taleshelf-worker-heartbeat','utf8'))<45000?0:1)",
         ]
       interval: 20s
       timeout: 5s
@@ -292,14 +292,14 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: migrate
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-migrate:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-migrate:${TALESHELF_VERSION:-local}
     command: [node, node_modules/prisma/build/index.js, migrate, deploy, --config, prisma.config.ts]
     environment:
       DATABASE_URL: postgresql://filmary_migrator:${MIGRATOR_DB_PASSWORD:?Run pnpm env:init}@postgres:5432/filmary
     depends_on:
       postgres: { condition: service_healthy }
   support-db-access:
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-database:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-database:${TALESHELF_VERSION:-local}
     restart: 'no'
     user: postgres
     entrypoint: [psql, -X, --quiet, --no-password, -v, ON_ERROR_STOP=1, -f, /support-db-access.sql]
@@ -325,7 +325,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: build
-    image: filmary-dbtools:local
+    image: taleshelf-dbtools:local
     user: node
     entrypoint: [node]
     command: [scripts/test-database.mjs]
@@ -338,7 +338,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: database
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-database:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-database:${TALESHELF_VERSION:-local}
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
@@ -363,10 +363,10 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Run pnpm env:init}
       SUPPORT_REDIS_PASSWORD: ${SUPPORT_REDIS_PASSWORD:?Run pnpm env:init}
       REDIS_MAXMEMORY: ${REDIS_MAXMEMORY:-512mb}
-    command: [sh, /usr/local/bin/filmary-redis.sh]
+    command: [sh, /usr/local/bin/taleshelf-redis.sh]
     volumes:
       - redis-data:/data
-      - ./infrastructure/docker/redis.sh:/usr/local/bin/filmary-redis.sh:ro
+      - ./infrastructure/docker/redis.sh:/usr/local/bin/taleshelf-redis.sh:ro
     restart: unless-stopped
     healthcheck:
       test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
@@ -395,7 +395,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
       target: database
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-database:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-database:${TALESHELF_VERSION:-local}
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
@@ -413,29 +413,29 @@ services:
     build:
       context: .
       dockerfile: apps/identity/Dockerfile
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-identity:${FILMARY_VERSION:-local}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-identity:${TALESHELF_VERSION:-local}
     command: [start-dev, --import-realm]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Run pnpm env:init}
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-filmary-admin}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-taleshelf-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run pnpm env:init}
       KC_HOSTNAME: ${IDENTITY_ORIGIN:-http://localhost:4181}
-      FILMARY_SMTP_HOST: mailpit
-      FILMARY_SMTP_PORT: '1025'
-      FILMARY_SMTP_FROM: hello@filmary.local
-      FILMARY_SMTP_AUTH: 'false'
-      FILMARY_SMTP_USER: ''
-      FILMARY_SMTP_PASSWORD: ''
-      FILMARY_SMTP_STARTTLS: 'false'
-      FILMARY_SMTP_SSL: 'false'
+      TALESHELF_SMTP_HOST: mailpit
+      TALESHELF_SMTP_PORT: '1025'
+      TALESHELF_SMTP_FROM: hello@taleshelf.local
+      TALESHELF_SMTP_AUTH: 'false'
+      TALESHELF_SMTP_USER: ''
+      TALESHELF_SMTP_PASSWORD: ''
+      TALESHELF_SMTP_STARTTLS: 'false'
+      TALESHELF_SMTP_SSL: 'false'
       KC_HEALTH_ENABLED: 'true'
-      FILMARY_APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
-      FILMARY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Run pnpm env:init}
-      FILMARY_SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
-      FILMARY_SUPPORT_CLIENT_SECRET: ${SUPPORT_OIDC_CLIENT_SECRET:?Run pnpm env:init}
+      TALESHELF_APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}
+      TALESHELF_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Run pnpm env:init}
+      TALESHELF_SUPPORT_ORIGIN: ${SUPPORT_ORIGIN:-http://localhost:4185}
+      TALESHELF_SUPPORT_CLIENT_SECRET: ${SUPPORT_OIDC_CLIENT_SECRET:?Run pnpm env:init}
     ports: ['127.0.0.1:${IDENTITY_PORT:-4181}:8080']
     volumes:
       - ./apps/identity/realm.json:/opt/keycloak/data/import/filmary-realm.json:ro

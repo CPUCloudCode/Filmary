@@ -1,8 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { UserMinus, UserPlus } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import { LIST_MEMBERS_MAX, type CustomListDetail, type CustomListInvite } from '@filmary/contracts';
+import { Button, Dialog } from '@taleshelf/ui';
+import {
+  LIST_MEMBERS_MAX,
+  type CustomListDetail,
+  type CustomListInvite,
+} from '@taleshelf/contracts';
 import { useActions } from '../../lib/hooks';
 import { useI18n } from '../../i18n';
 import { Avatar } from '../shared/media/media';

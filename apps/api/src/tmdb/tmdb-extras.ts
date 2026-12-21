@@ -1,4 +1,4 @@
-import { TmdbError, type TmdbAccountClient, type TmdbListClient } from '@filmary/metadata';
+import { TmdbError, type TmdbAccountClient, type TmdbListClient } from '@taleshelf/metadata';
 import { tmdbEpisodeRatings } from '../sync/episode-ratings.js';
 import { SyncRefused, type ExtrasAdapter } from '../sync/extras.js';
 

@@ -29,7 +29,7 @@ import {
   transferOptions,
   transferMergePolicy,
   visibility,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { DB, ENV, type PrismaClient, type Environment } from '../platform.js';
@@ -185,7 +185,7 @@ class TransfersController {
       this.db,
       session.userId,
       'EXPORT',
-      `filmary-${suffix}.zip`,
+      `taleshelf-${suffix}.zip`,
       options.data,
       null,
       '',

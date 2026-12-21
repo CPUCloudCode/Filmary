@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { viewingRoutes, type ViewingRouteProgress } from '@filmary/contracts';
+import { viewingRoutes, type ViewingRouteProgress } from '@taleshelf/contracts';
 import type { CatalogService } from '../catalog/catalog.module.js';
 import type { PrismaClient } from '../platform.js';
 

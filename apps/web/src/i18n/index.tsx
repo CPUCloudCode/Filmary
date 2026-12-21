@@ -7,9 +7,9 @@ import {
   localeCookie,
   type Locale,
   type TrackingStatus,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { createFormat } from '../lib/format';
-import { ApiError } from '@filmary/ui/api';
+import { ApiError } from '@taleshelf/ui/api';
 import { createTranslator, intlLocales, type MessageKey } from './core';
 
 function build(locale: Locale, timeZone: string) {

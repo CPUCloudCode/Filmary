@@ -1,4 +1,4 @@
-import type { YearReviewBook, YearReviewBooks } from '@filmary/contracts';
+import type { YearReviewBook, YearReviewBooks } from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 import { displayCover } from '../books/serialization.js';
 

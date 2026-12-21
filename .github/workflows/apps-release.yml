@@ -1,4 +1,4 @@
-name: Publish Filmary apps
+name: Publish TaleShelf apps
 
 # Builds the native shells (docs/APPS.md) for one tested main commit and collects them in a DRAFT
 # GitHub release `apps-v<version>`. Publishing the draft stays a manual step; only published
@@ -16,7 +16,7 @@ on:
         type: string
 
 concurrency:
-  group: filmary-apps-${{ inputs.version }}
+  group: taleshelf-apps-${{ inputs.version }}
   cancel-in-progress: false
 
 permissions:
@@ -62,7 +62,7 @@ jobs:
             --branch main --event push --commit "$RELEASE_REVISION" --status success \
             --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [[ -z "$run_id" ]]; then
-            echo '::error::This main commit needs a successful Filmary checks run.'
+            echo '::error::This main commit needs a successful TaleShelf checks run.'
             exit 1
           fi
 
@@ -124,16 +124,16 @@ jobs:
           bundle=apps/desktop/src-tauri/target/release/bundle
           case "$RUNNER_OS" in
             Windows)
-              cp "$bundle/nsis/Filmary_${RELEASE_VERSION}_x64-setup.exe"* "$out/" ;;
+              cp "$bundle/nsis/TaleShelf_${RELEASE_VERSION}_x64-setup.exe"* "$out/" ;;
             Linux)
-              cp "$bundle/appimage/Filmary_${RELEASE_VERSION}_amd64.AppImage"* "$out/"
-              cp "$bundle/deb/Filmary_${RELEASE_VERSION}_amd64.deb" "$out/"
-              cp "$bundle/rpm/Filmary-${RELEASE_VERSION}-1.x86_64.rpm" "$out/" ;;
+              cp "$bundle/appimage/TaleShelf_${RELEASE_VERSION}_amd64.AppImage"* "$out/"
+              cp "$bundle/deb/TaleShelf_${RELEASE_VERSION}_amd64.deb" "$out/"
+              cp "$bundle/rpm/TaleShelf-${RELEASE_VERSION}-1.x86_64.rpm" "$out/" ;;
             macOS)
               bundle=apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
-              cp "$bundle/dmg/Filmary_${RELEASE_VERSION}_universal.dmg" "$out/"
-              cp "$bundle/macos/Filmary.app.tar.gz" "$out/Filmary_${RELEASE_VERSION}_universal.app.tar.gz"
-              cp "$bundle/macos/Filmary.app.tar.gz.sig" "$out/Filmary_${RELEASE_VERSION}_universal.app.tar.gz.sig" ;;
+              cp "$bundle/dmg/TaleShelf_${RELEASE_VERSION}_universal.dmg" "$out/"
+              cp "$bundle/macos/TaleShelf.app.tar.gz" "$out/TaleShelf_${RELEASE_VERSION}_universal.app.tar.gz"
+              cp "$bundle/macos/TaleShelf.app.tar.gz.sig" "$out/TaleShelf_${RELEASE_VERSION}_universal.app.tar.gz.sig" ;;
           esac
           ls -l "$out"
       - uses: actions/upload-artifact@v4
@@ -166,11 +166,11 @@ jobs:
       - run: pnpm --dir apps/mobile install --frozen-lockfile --ignore-workspace
       - name: Build signed APK and AAB
         env:
-          FILMARY_CHANNEL: direct
+          TALESHELF_CHANNEL: direct
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          FILMARY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          FILMARY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          FILMARY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          TALESHELF_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TALESHELF_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TALESHELF_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -178,14 +178,14 @@ jobs:
             echo '::error::ANDROID_KEYSTORE_BASE64 is missing; see docs/APPS.md (Android signing).'
             exit 1
           fi
-          export FILMARY_KEYSTORE_FILE="$RUNNER_TEMP/filmary.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$FILMARY_KEYSTORE_FILE"
-          export FILMARY_JAVA_HOME="$JAVA_HOME"
+          export TALESHELF_KEYSTORE_FILE="$RUNNER_TEMP/taleshelf.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$TALESHELF_KEYSTORE_FILE"
+          export TALESHELF_JAVA_HOME="$JAVA_HOME"
           pnpm --dir apps/mobile native:release
           out="$RUNNER_TEMP/release" && mkdir -p "$out"
-          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$out/Filmary-${RELEASE_VERSION}.apk"
-          cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "$out/Filmary-${RELEASE_VERSION}.aab"
-          rm -f "$FILMARY_KEYSTORE_FILE"
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$out/TaleShelf-${RELEASE_VERSION}.apk"
+          cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "$out/TaleShelf-${RELEASE_VERSION}.aab"
+          rm -f "$TALESHELF_KEYSTORE_FILE"
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -225,5 +225,5 @@ jobs:
         run: |
           gh release create "apps-v$RELEASE_VERSION" artifacts/* \
             --repo "$GITHUB_REPOSITORY" --target "$RELEASE_REVISION" --draft \
-            --title "Filmary Apps $RELEASE_VERSION" \
+            --title "TaleShelf Apps $RELEASE_VERSION" \
             --notes "Native shells $RELEASE_VERSION for Android, Windows, macOS and Linux. Content and features come live from the server; see docs/APPS.md. Verify downloads with SHA256SUMS.txt."

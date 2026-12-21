@@ -3,15 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CheckCheck, Eye, EyeOff, Star, Undo2 } from 'lucide-react';
-import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@filmary/ui';
+import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@taleshelf/ui';
 import type {
   MediaDetail,
   SeasonDetail,
   TmdbConnectionInfo,
   TmdbEpisodeRatingPreview,
   TrackingState,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { scoreTone, tmdbImage, todayIso } from '../../lib/format';
 import { useScore } from '../../lib/score';
 import { useActions } from '../../lib/hooks';

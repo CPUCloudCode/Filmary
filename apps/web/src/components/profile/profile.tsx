@@ -37,7 +37,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { Button, Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from '@filmary/ui';
+import { Button, Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from '@taleshelf/ui';
 import type {
   DiaryPage,
   FavoriteBlock,
@@ -49,9 +49,9 @@ import type {
   PublicProfile,
   WatchEntry,
   WatchPlace,
-} from '@filmary/contracts';
-import type { BookLibraryEntry } from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import type { BookLibraryEntry } from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { useBookActions } from '../../lib/books';
 import { year } from '../../lib/format';
 import { loginHref, useActions } from '../../lib/hooks';

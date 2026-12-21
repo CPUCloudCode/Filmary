@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { HardcoverSettings } from '@filmary/contracts';
+import type { HardcoverSettings } from '@taleshelf/contracts';
 
 const directionSchema = z.enum(['IMPORT', 'EXPORT', 'TWO_WAY']);
 export type HardcoverDirection = 'OFF' | z.infer<typeof directionSchema>;

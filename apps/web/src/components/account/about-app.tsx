@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
-import { APP_VERSION } from '@filmary/contracts';
-import { Button } from '@filmary/ui';
+import { APP_VERSION } from '@taleshelf/contracts';
+import { Button } from '@taleshelf/ui';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useAppShell } from '../../lib/native/shell-context';
 import { checkShellUpdate, restartToUpdate } from '../../lib/native/bridge';
@@ -26,6 +26,7 @@ const links: { href: string; key: MessageKey }[] = [
   { href: '/privacy', key: 'footer.privacy' },
   { href: '/copyright', key: 'footer.copyright' },
   { href: '/developers', key: 'developer.title' },
+  { href: '/brand', key: 'footer.brandKit' },
 ];
 
 /**
@@ -114,7 +115,7 @@ export function AboutSection() {
       </nav>
       <div className="about-sources">
         <h3>{t('about.sources')}</h3>
-        {/* TMDB terms, section 3: official logo plus notice, smaller than Filmary's own logo. */}
+        {/* TMDB terms, section 3: official logo plus notice, smaller than TaleShelf's own logo. */}
         <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" className="tmdb-logo">
           <img src="/brand/tmdb.svg" alt={t('footer.tmdbLogo')} width={92} height={12} />
         </a>
@@ -136,7 +137,7 @@ export function AboutSection() {
             </a>
           </li>
         </ul>
-        <p className="about-copyright">© {new Date().getFullYear()} Filmary</p>
+        <p className="about-copyright">© {new Date().getFullYear()} TaleShelf</p>
       </div>
     </section>
   );

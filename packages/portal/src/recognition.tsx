@@ -1,12 +1,12 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { Award, ShieldCheck } from 'lucide-react';
-import { ideaStatusLabels, staffRoleLabels, type ProfileRecognition } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { ideaStatusLabels, staffRoleLabels, type ProfileRecognition } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { PortalLink } from './links';
 
 /**
- * Profile badges rendered by the Filmary app next to the profile visibility:
+ * Profile badges rendered by the TaleShelf app next to the profile visibility:
  * staff roles and the contributor badge for accepted public ideas.
  */
 export function Recognition({ username }: { username: string; isSelf?: boolean }) {
@@ -23,7 +23,7 @@ export function Recognition({ username }: { username: string; isSelf?: boolean }
     <span className="sp-recognition">
       {roles.map((role) => {
         const label = staffRoleLabels[role as keyof typeof staffRoleLabels] ?? role;
-        const tip = 'Gehört zum Filmary-Team (' + label + ').';
+        const tip = 'Gehört zum TaleShelf-Team (' + label + ').';
         return (
           <span
             className={'sp-staff-badge sp-role-' + role.toLowerCase()}
@@ -51,7 +51,7 @@ export function Recognition({ username }: { username: string; isSelf?: boolean }
             <strong>
               {r.count} übernommene {r.count === 1 ? 'Idee' : 'Ideen'}
             </strong>
-            <small>Vorschläge aus der Community, die Filmary übernommen hat.</small>
+            <small>Vorschläge aus der Community, die TaleShelf übernommen hat.</small>
             {r.contributions.map((i) => (
               <PortalLink key={i.id} href={'/support/ideas/' + i.id}>
                 <span>{i.title}</span>

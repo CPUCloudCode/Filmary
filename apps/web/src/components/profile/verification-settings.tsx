@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, Lock, Mail } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import { VERIFICATION_RULE, type MyVerification } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button } from '@taleshelf/ui';
+import { VERIFICATION_RULE, type MyVerification } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { VerifiedMark } from './verified-badge';
 

@@ -26,7 +26,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
-import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from '@filmary/ui';
+import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from '@taleshelf/ui';
 import {
   APP_VERSION,
   contentLocaleLabels,
@@ -37,8 +37,8 @@ import {
   type FaqCategory,
   type PublicFaqs,
   type StaffFaqs,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { DeleteAction, DeletionRequests } from './deletions';
 import { PortalLink } from './links';
 import { Markdown } from './markdown';
@@ -62,7 +62,7 @@ function groupBy<T extends { categoryId: string }>(
 
 /**
  * Language for FAQ content. The portal itself is German or English; FAQ can also be
- * translated into French, Spanish and Italian, so the shared Filmary cookie decides.
+ * translated into French, Spanish and Italian, so the shared TaleShelf cookie decides.
  */
 export function useContentLocale(): 'de' | ContentLocale {
   const { locale } = usePortalI18n();
@@ -131,14 +131,14 @@ export function HelpHome() {
       href: '/support/changelog',
       icon: Tag,
       title: t('Neu in {version}', { version: APP_VERSION }),
-      text: t('Versionshinweise zu jeder Filmary-Version.'),
+      text: t('Versionshinweise zu jeder TaleShelf-Version.'),
     },
   ];
   const first = session.user?.displayName.split(' ')[0];
   return (
     <>
       <section className="sp-hero">
-        <span className="sp-eyebrow">{t('Filmary Support')}</span>
+        <span className="sp-eyebrow">{t('TaleShelf Support')}</span>
         <h1>
           {first
             ? t('Hallo {name}, wie können wir helfen?', { name: first })
@@ -581,7 +581,7 @@ function CategoryForm({ draft, onDone }: { draft: CategoryDraft; onDone: () => v
   );
 }
 
-/** Category catalogue: German name plus optional names in the other Filmary languages. */
+/** Category catalogue: German name plus optional names in the other TaleShelf languages. */
 function CategoryManager({ categories }: { categories: FaqCategory[] }) {
   const t = useT();
   const [editing, setEditing] = useState<CategoryDraft | null>(null);

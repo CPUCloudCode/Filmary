@@ -1,7 +1,7 @@
 import { HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { z } from 'zod';
-import type { BookGoalItem, bookGoalInput } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import type { BookGoalItem, bookGoalInput } from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { canView, entryAudience, privacyOf, restrictVisibility } from '../users/access.js';

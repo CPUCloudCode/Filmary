@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ArrowRight, Eye, Film, Trophy, Tv, Users } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   titleRankingCategories,
   type TitleRankingCategory,
   type TitleRankingItem,
   type TitleRankingPage,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { year } from '../../lib/format';
 import { useScore } from '../../lib/score';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -177,7 +177,7 @@ export function TitleRankings({
   const label = (cat: TitleRankingCategory) => t(('titleRankings.cat.' + cat) as MessageKey);
   const discover =
     (kind === 'movies' ? '/movies' : '/shows') +
-    '?source=filmary' +
+    '?source=taleshelf' +
     (category === 'watched'
       ? '&sort=watched'
       : category === 'score'

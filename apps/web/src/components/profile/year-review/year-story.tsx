@@ -13,8 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import type { YearReview, YearReviewTitle } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import type { YearReview, YearReviewTitle } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { episodeCode, tmdbImage } from '../../../lib/format';
 import { useScore } from '../../../lib/score';
 import { useI18n } from '../../../i18n';
@@ -24,7 +24,7 @@ import { PosterImage } from '../../shared/media/media';
 import { useYearReviewWindow } from '../../../lib/hooks';
 
 /** Seen state is a per-browser convenience only; the story stays available on /year. */
-const seenKey = (year: number) => 'filmary:year-story:' + year;
+const seenKey = (year: number) => 'taleshelf:year-story:' + year;
 export function storySeen(year: number) {
   try {
     return localStorage.getItem(seenKey(year)) === 'seen';
@@ -717,7 +717,7 @@ export function YearStory({ data, onClose }: { data: YearReview; onClose: () => 
         </div>
         <div className="story-top">
           <span className="story-brand">
-            filmary<span>.</span> {data.year}
+            TaleShelf <span>{data.year}</span>
           </span>
           <span className="sr-only" aria-live="polite">
             {t('story.slide', { current: index + 1, total: slides.length })}

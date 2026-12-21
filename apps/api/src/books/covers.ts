@@ -15,8 +15,8 @@ import {
 import { ApiConsumes, ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { BOOK_COVER_UPLOAD, BOOK_COVER_UPLOAD_PATH } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import { BOOK_COVER_UPLOAD, BOOK_COVER_UPLOAD_PATH } from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { AuthService } from '../auth/auth.service.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { imageInfo } from '../profile/image.js';

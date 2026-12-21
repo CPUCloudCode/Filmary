@@ -6,10 +6,10 @@ import { z } from 'zod';
  * id is fixed per store after the first upload, the display name can change any time.
  */
 export const NATIVE_APP = {
-  name: 'Filmary',
-  appId: 'app.filmary',
+  name: 'TaleShelf',
+  appId: 'app.taleshelf',
   /** Private-use URI scheme (RFC 8252, reverse domain) for returning from the system browser. */
-  scheme: 'app.filmary',
+  scheme: 'app.taleshelf',
 } as const;
 
 export const appPlatforms = ['android', 'ios', 'windows', 'macos', 'linux'] as const;
@@ -27,9 +27,9 @@ export type AppShell = {
 };
 
 const shellPattern =
-  /\bFilmaryApp\/(\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[0-9A-Za-z.]{1,32})?) \((android|ios|windows|macos|linux); (store|direct)\)/;
+  /\b(?:TaleShelf|Filmary)App\/(\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[0-9A-Za-z.]{1,32})?) \((android|ios|windows|macos|linux); (store|direct)\)/;
 
-/** Both shells append `FilmaryApp/<version> (<platform>; <channel>)` to the WebView user agent. */
+/** Both shells append `TaleShelfApp/<version> (<platform>; <channel>)` to the WebView user agent. */
 export function parseAppShell(userAgent: string | null | undefined): AppShell | null {
   const match = shellPattern.exec((userAgent ?? '').slice(0, 1024));
   if (!match) return null;

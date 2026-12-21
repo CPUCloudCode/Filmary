@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { RefreshCw, X } from 'lucide-react';
-import { compareVersions, type AppDownloads } from '@filmary/contracts';
+import { compareVersions, type AppDownloads } from '@taleshelf/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@filmary/ui/api';
-import { useTheme } from '@filmary/ui/theme';
+import { api } from '@taleshelf/ui/api';
+import { useTheme } from '@taleshelf/ui/theme';
 import { useI18n } from '../../i18n';
 import { useSession } from './providers';
 import { useToast } from '../shared/feedback/toast';
@@ -29,7 +29,7 @@ import {
 const roots = new Set(['/', '/movies', '/shows', '/community', '/library']);
 
 /**
- * Connects the page to the Filmary app around it (renders nothing on the normal web): hides the
+ * Connects the page to the TaleShelf app around it (renders nothing on the normal web): hides the
  * splash screen once the first real view is there, keeps the status bar in the page theme, sends
  * sign-in and Keycloak account steps to the system browser and redeems the hand-off on return,
  * maps the Android back button and offers desktop shell updates.

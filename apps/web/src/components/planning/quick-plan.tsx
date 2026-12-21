@@ -1,6 +1,6 @@
 'use client';
 import { Bookmark, BookmarkPlus, Check, Loader2 } from 'lucide-react';
-import type { MediaCard } from '@filmary/contracts';
+import type { MediaCard } from '@taleshelf/contracts';
 import { useActions, useLibraryIndex } from '../../lib/hooks';
 import { useMediaPending } from '../../lib/pending';
 import { useI18n } from '../../i18n';
