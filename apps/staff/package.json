@@ -13,14 +13,14 @@
     "@taleshelf/contracts": "workspace:*",
     "@taleshelf/portal": "workspace:*",
     "@taleshelf/ui": "workspace:*",
-    "@tanstack/react-query": "5.108.4",
-    "lucide-react": "1.86.0",
-    "next": "16.5.0",
+    "@tanstack/react-query": "5.108.8",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0"
   }
 }
