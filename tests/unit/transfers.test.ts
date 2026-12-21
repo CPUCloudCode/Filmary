@@ -208,6 +208,10 @@ describe('spreadsheet import boundaries', () => {
     );
   });
   it('checks declared uncompressed size before inflating ZIP data', () => {
+    const large = zipSync({ 'test.csv': strToU8('x'.repeat(4096)) });
+    expect(() => boundedZip(large, 1024)).toThrow('Sicherheitsgrenzen');
+    // A declared size the compressed data cannot hold is refused too: by the limit, or since
+    // fflate 0.8.4 already by its own compression-ratio check.
     const zipped = zipSync({ 'test.csv': strToU8('test') });
     const view = new DataView(zipped.buffer, zipped.byteOffset, zipped.byteLength);
     for (let i = 0; i < zipped.length - 28; i++)
@@ -215,7 +219,7 @@ describe('spreadsheet import boundaries', () => {
         view.setUint32(i + 24, 50 * 1024 * 1024, true);
         break;
       }
-    expect(() => boundedZip(zipped)).toThrow('Sicherheitsgrenzen');
+    expect(() => boundedZip(zipped)).toThrow();
   });
 });
 it('automatically matches only one exact title and year, preserving ambiguity for review', () => {
