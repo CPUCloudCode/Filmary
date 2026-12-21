@@ -304,6 +304,15 @@ describe('book source adapters', () => {
     expect(marcLanguage('deu')).toBe('ger');
     expect(plainText('a<br>b')).toBe('a\nb');
   });
+  it('decodes provider entities once and survives hostile values', () => {
+    // "&amp;lt;" is an escaped "&lt;", not a "<".
+    expect(plainText('5 &amp;lt; 6 &#x41;&#66;&apos;')).toBe("5 &lt; 6 AB'");
+    expect(plainText('a&#99999999;b&#0;c')).toBe('abc');
+    expect(personName('Müller, Hans [Hrsg.]')).toBe('Hans Müller');
+    expect(personName('Verlag [a] [b]')).toBe('Verlag [a]');
+    expect(personName('[' + '['.repeat(50_000))).toHaveLength(50_001);
+    expect(personName('+,' + '\t'.repeat(50_000))).toBe('+,');
+  });
   it('maps Hardcover editions and search hits, dropping covers from unknown hosts', () => {
     const edition = hardcoverEditionRecord({
       id: 7,
