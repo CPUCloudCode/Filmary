@@ -105,6 +105,10 @@
   respond @management 403
   reverse_proxy identity:8080
 }
+# The bare app host is the canonical address; www only redirects (it needs its own DNS record).
+www.{$APP_HOST} {
+  redir https://{$APP_HOST}{uri} permanent
+}
 
 http://:8080 {
   respond /health 200
