@@ -1,6 +1,13 @@
 import { canonicalIsbn, type BookSourceRecord } from '@taleshelf/contracts';
 import type { ProviderGate } from './rate-limit.js';
-import { boundedList, fetchBookSource, marcLanguage, pageCount, yearOf } from './book-http.js';
+import {
+  boundedList,
+  decodeEntities,
+  fetchBookSource,
+  marcLanguage,
+  pageCount,
+  yearOf,
+} from './book-http.js';
 
 /**
  * German National Library (DNB) SRU interface: free, no key, metadata under CC0 1.0. Strong for
@@ -12,14 +19,7 @@ type Field = { tag: string; subfields: [string, string][] };
 
 function decode(value: string) {
   return (
-    value
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'")
-      .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-      .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
-      .replace(/&amp;/g, '&')
+    decodeEntities(value)
       // MARC non-sorting markers (e.g. around "Der" in "Der Name des Windes") are not text.
       .replace(/[\u0088\u0089\u0098\u009c]/g, '')
       // The DNB sends decomposed umlauts (u + U+0308); stored text is composed so searches match.
@@ -55,14 +55,25 @@ const sub = (field: Field | undefined, code: string) =>
   field?.subfields.find(([key]) => key === code)?.[1] ?? null;
 const subs = (field: Field, code: string) =>
   field.subfields.filter(([key]) => key === code).map(([, value]) => value);
+/** Drops a closing "[…]" note ("Müller, Hans [Hrsg.]"), the first "[" after any earlier "]". */
+function withoutTrailingBracket(value: string) {
+  if (!value.endsWith(']')) return value;
+  const open = value.indexOf('[', value.lastIndexOf(']', value.length - 2) + 1);
+  return open >= 0 && open < value.length - 1 ? value.slice(0, open) : value;
+}
 /** "Bradford, Chris" → "Chris Bradford"; corporate names stay as they are. */
 export function personName(value: string) {
-  const clean = value.replace(/\s*\[[^\]]*\]$/, '').trim();
-  const match = clean.match(/^([^,]+),\s*(.+)$/);
-  return match ? match[2] + ' ' + match[1] : clean;
+  // Linear patterns only: the values come from an external service.
+  const clean = withoutTrailingBracket(value).trim();
+  const match = clean.match(/^([^,]+),(.+)$/);
+  return match ? match[2]!.trim() + ' ' + match[1] : clean;
 }
 /** MARC title fields carry ISBD punctuation (" :", " /", " ;") at the end. */
-const isbd = (value: string | null) => value?.replace(/\s*[:/;=,.]\s*$/, '').trim() || null;
+const isbd = (value: string | null) =>
+  value
+    ?.trimEnd()
+    .replace(/[:/;=,.]$/, '')
+    .trim() || null;
 
 export function dnbRecord(fields: Field[]): BookSourceRecord | null {
   const idn = sub(all(fields, 'c001')[0], 'a') ?? sub(all(fields, '016')[0], 'a');

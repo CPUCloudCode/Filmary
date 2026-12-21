@@ -29,6 +29,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { TraktSyncEngine } from './trakt-sync.js';
 import { TraktService } from './trakt.service.js';
 import { TraktReviewsService } from './trakt-reviews.js';
+import { TraktLoginController } from './trakt-login.js';
 
 export { TraktService } from './trakt.service.js';
 
@@ -153,7 +154,7 @@ class TraktController {
 
 @Module({
   imports: [AuthModule],
-  controllers: [TraktController],
+  controllers: [TraktController, TraktLoginController],
   providers: [TraktService, TraktSyncEngine, TraktReviewsService],
 })
 export class TraktModule {}

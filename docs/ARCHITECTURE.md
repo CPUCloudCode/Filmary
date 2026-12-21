@@ -74,6 +74,10 @@ Neue Profile und ihre Bereichsfreigaben starten privat. Ein Datenbank-Trigger se
 
 ## Anmeldung und Sitzungen
 
+Externe Anmeldungen über Google, Hardcover und Trakt laufen über den gleichen Keycloak-Realm.
+Login und Datenabgleich verwenden unabhängige Freigaben. Die Anbieterregistrierung, Verknüpfung
+und Kontowiederherstellung sind in [Identity Provider](IDENTITY_PROVIDERS.md) beschrieben.
+
 1. API generiert State, Nonce und PKCE S256. Eine kurzlebige Einmal-Transaktion liegt in Redis, gebunden an ein HttpOnly-Cookie.
 2. Browser wird zu Keycloak umgeleitet. Registrierung, Verifikation, Passwort-Reset und MFA bleiben dort.
 3. Callback verbraucht die Transaktion atomar, prüft State, Nonce, PKCE und OIDC-Antwort mit `openid-client`. Signatur, Issuer und API-Audience des Access-Tokens werden zusätzlich mit `jose` validiert.

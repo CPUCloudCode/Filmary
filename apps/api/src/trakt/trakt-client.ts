@@ -322,7 +322,7 @@ export class TraktUserClient {
     return rows;
   }
 
-  async me() {
+  async me(requireUuid = false) {
     const { data } = await this.request('/users/settings');
     const user = isObject(data) && isObject(data.user) ? data.user : {};
     const userIds = isObject(user.ids) ? user.ids : {};
@@ -333,6 +333,12 @@ export class TraktUserClient {
           ? userIds.slug
           : '';
     const username = typeof user.username === 'string' ? user.username : '';
+    if (
+      requireUuid &&
+      (typeof userIds.uuid !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userIds.uuid))
+    )
+      throw new TraktAuthError('Trakt hat keine eindeutige Nutzer-ID geliefert.');
     if (!id || !username) throw new Error('Trakt-Profil konnte nicht gelesen werden.');
     // VIP Executive Producers are VIPs too; anything unclear counts as a regular account.
     const tier = user.vip_ep === true ? 'VIP_EP' : user.vip === true ? 'VIP' : 'MEMBER';

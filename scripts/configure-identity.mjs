@@ -49,20 +49,64 @@ if (smtp) {
     throw new Error('Configure an authenticated production SMTP relay and valid sender.');
 }
 
-const google = process.argv.includes('--google')
-  ? {
+const pkce = { pkceEnabled: 'true', pkceMethod: 'S256' };
+const providers = [];
+if (process.argv.includes('--google'))
+  providers.push({
+    alias: 'google',
+    providerId: 'google',
+    displayName: 'Google',
+    config: {
       clientId: required('GOOGLE_OIDC_CLIENT_ID'),
       clientSecret: required('GOOGLE_OIDC_CLIENT_SECRET'),
-    }
-  : null;
-const publicIdentityOrigin = google ? new URL(required('IDENTITY_ORIGIN')) : null;
-// Google accepts plain HTTP redirect URIs only for localhost development.
+    },
+  });
+if (process.argv.includes('--hardcover'))
+  providers.push({
+    alias: 'hardcover',
+    providerId: 'oidc',
+    displayName: 'Hardcover',
+    config: {
+      clientId: required('HARDCOVER_OIDC_CLIENT_ID'),
+      clientSecret: required('HARDCOVER_OIDC_CLIENT_SECRET'),
+      clientAuthMethod: 'client_secret_post',
+      issuer: 'https://api.hardcover.app',
+      authorizationUrl: 'https://hardcover.app/oauth2/authorize',
+      tokenUrl: 'https://api.hardcover.app/oauth2/token',
+      userInfoUrl: 'https://api.hardcover.app/oauth2/userinfo',
+      jwksUrl: 'https://api.hardcover.app/.well-known/jwks.json',
+      useJwksUrl: 'true',
+      validateSignature: 'true',
+      defaultScope: 'openid profile email',
+      ...pkce,
+    },
+  });
+if (process.argv.includes('--trakt'))
+  providers.push({
+    alias: 'trakt',
+    providerId: 'oauth2',
+    displayName: 'Trakt',
+    config: {
+      clientId: required('TRAKT_LOGIN_CLIENT_ID'),
+      clientSecret: '',
+      clientAuthMethod: 'client_secret_post',
+      authorizationUrl: 'https://auth.trakt.tv/oauth/authorize',
+      tokenUrl: 'http://api:4000/internal/identity/trakt/token',
+      userInfoUrl: 'http://api:4000/internal/identity/trakt/userinfo',
+      userIDClaim: 'sub',
+      userNameClaim: 'preferred_username',
+      defaultScope: '',
+      ...pkce,
+    },
+  });
+const publicIdentityOrigin = providers.length ? new URL(required('IDENTITY_ORIGIN')) : null;
+// Providers require HTTPS for public callbacks. Development registrations may allow localhost.
 if (
   publicIdentityOrigin &&
   publicIdentityOrigin.protocol !== 'https:' &&
   !localHosts.includes(publicIdentityOrigin.hostname)
 )
-  throw new Error('Google login requires HTTPS for the public identity origin.');
+  throw new Error('External login requires HTTPS for the public identity origin.');
 
 async function authenticateAdmin() {
   const response = await fetch(new URL('/realms/master/protocol/openid-connect/token', origin), {
@@ -97,11 +141,61 @@ async function request(path, method = 'GET', data) {
   return response.json();
 }
 const providersPath = '/identity-provider/instances';
-const existingGoogle = google
-  ? (await request(providersPath)).find((provider) => provider.alias === 'google')
-  : undefined;
-if (existingGoogle && existingGoogle.providerId !== 'google')
-  throw new Error('The identity provider alias google is already used by another provider.');
+const existingProviders = providers.length ? await request(providersPath) : [];
+for (const provider of providers) {
+  const existing = existingProviders.find((item) => item.alias === provider.alias);
+  if (existing && existing.providerId !== provider.providerId)
+    throw new Error(
+      'The identity provider alias ' + provider.alias + ' is already used by another provider.',
+    );
+}
+// The browser flow does not continue after an external login. Reuse its configured second
+// factors through a conditional post-broker flow, so adding a provider cannot bypass MFA.
+async function configureBrokerMfa() {
+  const alias = 'TaleShelf broker sign-in';
+  const conditional = 'TaleShelf broker configured MFA';
+  const path = (name) => '/authentication/flows/' + encodeURIComponent(name) + '/executions';
+  const flows = await request('/authentication/flows');
+  if (!flows.some((flow) => flow.alias === alias))
+    await request('/authentication/flows', 'POST', {
+      alias,
+      description: 'Second factor after external sign-in',
+      providerId: 'basic-flow',
+      topLevel: true,
+      builtIn: false,
+    });
+  if (!(await request(path(alias))).some((item) => item.displayName === conditional))
+    await request(path(alias) + '/flow', 'POST', {
+      alias: conditional,
+      type: 'basic-flow',
+      provider: 'basic-flow',
+      description: 'If configured',
+    });
+  const setRequirement = async (flow, item, requirement) => {
+    if (item.requirement !== requirement)
+      await request(path(flow), 'PUT', { ...item, requirement });
+  };
+  const subflow = (await request(path(alias))).find((item) => item.displayName === conditional);
+  if (!subflow) throw new Error('Broker MFA subflow not found.');
+  await setRequirement(alias, subflow, 'CONDITIONAL');
+  const steps = [
+    ['conditional-user-configured', 'REQUIRED'],
+    ['auth-otp-form', 'ALTERNATIVE'],
+    ['webauthn-authenticator', 'ALTERNATIVE'],
+    ['auth-recovery-authn-code-form', 'ALTERNATIVE'],
+  ];
+  for (const [provider, requirement] of steps) {
+    if (!(await request(path(conditional))).some((item) => item.providerId === provider))
+      await request(path(conditional) + '/execution', 'POST', { provider });
+    const execution = (await request(path(conditional))).find(
+      (item) => item.providerId === provider,
+    );
+    if (!execution) throw new Error('Broker MFA execution not found: ' + provider);
+    await setRequirement(conditional, execution, requirement);
+  }
+  return alias;
+}
+const brokerMfa = providers.length ? await configureBrokerMfa() : null;
 const [existing, currentRealm] = await Promise.all([request('/users/profile'), request('')]);
 const managed = new Set(profile.attributes.map((attribute) => attribute.name));
 const updated = {
@@ -134,6 +228,9 @@ await request('', 'PUT', {
   registrationEmailAsUsername: realm.registrationEmailAsUsername,
   loginWithEmailAllowed: realm.loginWithEmailAllowed,
   editUsernameAllowed: realm.editUsernameAllowed,
+  verifyEmail: realm.verifyEmail,
+  resetPasswordAllowed: realm.resetPasswordAllowed,
+  duplicateEmailsAllowed: realm.duplicateEmailsAllowed,
   ...sessionSettings,
   ...(sender ? { smtpServer: { ...currentRealm.smtpServer, ...sender } } : {}),
 });
@@ -145,20 +242,29 @@ for (const client of realm.clients ?? []) {
       name: client.name,
     });
 }
-if (google) {
+for (const desired of providers) {
+  const existing = existingProviders.find((item) => item.alias === desired.alias);
   const provider = {
-    ...existingGoogle,
-    alias: 'google',
-    providerId: 'google',
-    displayName: existingGoogle?.displayName || 'Google',
+    ...existing,
+    ...desired,
     enabled: true,
+    linkOnly: false,
+    hideOnLogin: false,
     trustEmail: false,
     storeToken: false,
-    config: { syncMode: 'IMPORT', ...existingGoogle?.config, ...google },
+    addReadTokenRoleOnCreate: false,
+    firstBrokerLoginFlowAlias: 'first broker login',
+    postBrokerLoginFlowAlias: existing?.postBrokerLoginFlowAlias || brokerMfa,
+    config: {
+      ...existing?.config,
+      ...desired.config,
+      syncMode: 'IMPORT',
+      storeTokenInSession: 'false',
+    },
   };
   await request(
-    existingGoogle ? providersPath + '/google' : providersPath,
-    existingGoogle ? 'PUT' : 'POST',
+    existing ? providersPath + '/' + desired.alias : providersPath,
+    existing ? 'PUT' : 'POST',
     provider,
   );
 }
@@ -222,6 +328,7 @@ const selfServiceActions = [
   'webauthn-register-passwordless',
   'CONFIGURE_RECOVERY_AUTHN_CODES',
   'delete_credential',
+  'idp_link',
 ];
 for (const alias of selfServiceActions) {
   const action = await request('/authentication/required-actions/' + encodeURIComponent(alias));
@@ -289,6 +396,9 @@ const lastName = savedProfile.attributes.find((attribute) => attribute.name === 
 if (
   savedRealm.registrationEmailAsUsername !== false ||
   savedRealm.loginWithEmailAllowed !== true ||
+  savedRealm.verifyEmail !== true ||
+  savedRealm.resetPasswordAllowed !== true ||
+  savedRealm.duplicateEmailsAllowed !== false ||
   firstName?.required?.roles?.includes('user') ||
   lastName?.permissions?.view?.includes('user') ||
   Object.entries(sessionSettings).some(([name, value]) => savedRealm[name] !== value) ||
@@ -299,13 +409,22 @@ if (
     ))
 )
   throw new Error('Identity configuration verification failed.');
-if (google && publicIdentityOrigin) {
-  const saved = await request(providersPath + '/google');
-  if (!saved.enabled || saved.config?.clientId !== google.clientId)
-    throw new Error('Google identity provider verification failed.');
+for (const provider of providers) {
+  const saved = await request(providersPath + '/' + provider.alias);
+  if (
+    !saved.enabled ||
+    saved.trustEmail ||
+    saved.storeToken ||
+    saved.config?.clientId !== provider.config.clientId
+  )
+    throw new Error(provider.displayName + ' identity provider verification failed.');
   console.log(
-    'Google broker callback: ' +
-      new URL('/realms/' + realm.realm + '/broker/google/endpoint', publicIdentityOrigin).href,
+    provider.displayName +
+      ' broker callback: ' +
+      new URL(
+        '/realms/' + realm.realm + '/broker/' + provider.alias + '/endpoint',
+        publicIdentityOrigin,
+      ).href,
   );
 }
 if (smtp) console.log('Realm SMTP updated. Test registration and password reset with the relay.');

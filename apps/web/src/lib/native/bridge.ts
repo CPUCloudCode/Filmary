@@ -108,7 +108,7 @@ export const systemBrowserAuth = /^\/api\/auth\/(?:login|delete-login|security\/
 export async function startAppAuth(href: string, shell: AppShell) {
   const url = new URL(href, window.location.origin);
   url.searchParams.set('app', shell.platform);
-  if (url.pathname === '/api/auth/login') {
+  if (url.pathname === '/api/auth/login' || url.pathname === '/api/auth/security/link') {
     // The verifier stays in this WebView; only its S256 hash travels through the browser.
     const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));

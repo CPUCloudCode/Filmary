@@ -53,6 +53,20 @@ const de = {
   'security.done.security-key': 'Der Sicherheitsschlüssel wurde hinzugefügt.',
   'security.done.recovery-codes': 'Neue Wiederherstellungscodes sind erstellt.',
   'security.done.remove': 'Entfernt.',
+  'security.done.link': 'Anmeldemethode hinzugefügt.',
+  'security.providers': 'Verknüpfte Anmeldemethoden',
+  'security.providersText':
+    'Melde dich über weitere Dienste bei TaleShelf an. Den Datenabgleich verwaltest du unter',
+  'security.connectionsLoginText':
+    'Du kannst Google, Hardcover und Trakt auch als Anmeldemethode für dein TaleShelf-Konto verknüpfen.',
+  'security.providerLinked': 'Verknüpft',
+  'security.providerUnlinked': 'Keine Anmeldeverknüpfung',
+  'security.providerLink': 'Verknüpfen',
+  'security.providerLast':
+    'Lege ein Passwort fest oder verknüpfe einen weiteren Anmeldeanbieter, bevor du diese Anmeldemethode entfernst.',
+  'security.providerRemoveTitle': 'Anmeldung über {name} entfernen?',
+  'security.providerRemoveText':
+    'Du kannst dich danach über deine anderen Anmeldemethoden anmelden. Deine Daten und der Datenabgleich bleiben erhalten.',
   'security.cancelled': 'Abgebrochen – es wurde nichts geändert.',
   'security.failed': 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
 };
@@ -110,6 +124,20 @@ const en: Messages = {
   'security.done.security-key': 'The security key has been added.',
   'security.done.recovery-codes': 'New recovery codes have been created.',
   'security.done.remove': 'Removed.',
+  'security.done.link': 'Sign-in method added.',
+  'security.providers': 'Linked sign-in methods',
+  'security.providersText':
+    'Sign in to TaleShelf through other services. Manage data synchronisation under',
+  'security.connectionsLoginText':
+    'You can also link Google, Hardcover and Trakt as sign-in methods for your TaleShelf account.',
+  'security.providerLinked': 'Linked',
+  'security.providerUnlinked': 'No sign-in link',
+  'security.providerLink': 'Link',
+  'security.providerLast':
+    'Set a password or link another sign-in provider before removing this sign-in method.',
+  'security.providerRemoveTitle': 'Remove sign-in with {name}?',
+  'security.providerRemoveText':
+    'You can still use your other sign-in methods afterwards. Your data and data synchronisation are kept.',
   'security.cancelled': 'Cancelled – nothing was changed.',
   'security.failed': 'That didn’t work. Please try again.',
 };
@@ -168,6 +196,20 @@ const fr: Messages = {
   'security.done.security-key': 'La clé de sécurité a été ajoutée.',
   'security.done.recovery-codes': 'De nouveaux codes de récupération ont été créés.',
   'security.done.remove': 'Supprimé.',
+  'security.done.link': 'Méthode de connexion ajoutée.',
+  'security.providers': 'Méthodes de connexion associées',
+  'security.providersText':
+    'Connecte-toi à TaleShelf via d’autres services. Gère la synchronisation des données dans',
+  'security.connectionsLoginText':
+    'Tu peux aussi associer Google, Hardcover et Trakt comme méthodes de connexion à ton compte TaleShelf.',
+  'security.providerLinked': 'Associé',
+  'security.providerUnlinked': 'Aucune connexion associée',
+  'security.providerLink': 'Associer',
+  'security.providerLast':
+    'Définis un mot de passe ou associe un autre service de connexion avant de supprimer cette méthode.',
+  'security.providerRemoveTitle': 'Supprimer la connexion avec {name} ?',
+  'security.providerRemoveText':
+    'Tu pourras toujours utiliser tes autres méthodes de connexion. Tes données et leur synchronisation sont conservées.',
   'security.cancelled': 'Annulé – rien n’a été modifié.',
   'security.failed': 'Cela n’a pas fonctionné. Réessaie.',
 };
@@ -225,6 +267,20 @@ const es: Messages = {
   'security.done.security-key': 'La llave de seguridad se ha añadido.',
   'security.done.recovery-codes': 'Se han creado nuevos códigos de recuperación.',
   'security.done.remove': 'Quitado.',
+  'security.done.link': 'Método de acceso añadido.',
+  'security.providers': 'Métodos de acceso vinculados',
+  'security.providersText':
+    'Inicia sesión en TaleShelf con otros servicios. Gestiona la sincronización de datos en',
+  'security.connectionsLoginText':
+    'También puedes vincular Google, Hardcover y Trakt como métodos de acceso a tu cuenta TaleShelf.',
+  'security.providerLinked': 'Vinculado',
+  'security.providerUnlinked': 'Sin vincular',
+  'security.providerLink': 'Vincular',
+  'security.providerLast':
+    'Establece una contraseña o vincula otro proveedor de acceso antes de quitar este método.',
+  'security.providerRemoveTitle': '¿Quitar el acceso con {name}?',
+  'security.providerRemoveText':
+    'Podrás usar tus otros métodos de acceso. Tus datos y su sincronización se conservan.',
   'security.cancelled': 'Cancelado: no se ha cambiado nada.',
   'security.failed': 'No ha funcionado. Inténtalo de nuevo.',
 };
@@ -282,6 +338,20 @@ const it: Messages = {
   'security.done.security-key': 'La chiave di sicurezza è stata aggiunta.',
   'security.done.recovery-codes': 'Sono stati creati nuovi codici di recupero.',
   'security.done.remove': 'Rimosso.',
+  'security.done.link': 'Metodo di accesso aggiunto.',
+  'security.providers': 'Metodi di accesso collegati',
+  'security.providersText':
+    'Accedi a TaleShelf tramite altri servizi. Gestisci la sincronizzazione dei dati in',
+  'security.connectionsLoginText':
+    'Puoi anche collegare Google, Hardcover e Trakt come metodi di accesso al tuo account TaleShelf.',
+  'security.providerLinked': 'Collegato',
+  'security.providerUnlinked': 'Non collegato',
+  'security.providerLink': 'Collega',
+  'security.providerLast':
+    'Imposta una password o collega un altro servizio di accesso prima di rimuovere questo metodo.',
+  'security.providerRemoveTitle': 'Rimuovere l’accesso con {name}?',
+  'security.providerRemoveText':
+    'Potrai ancora accedere con gli altri metodi. I tuoi dati e la sincronizzazione vengono conservati.',
   'security.cancelled': 'Annullato: non è stato modificato nulla.',
   'security.failed': 'Non ha funzionato. Riprova.',
 };

@@ -53,6 +53,9 @@ const schema = z.object({
    */
   TRAKT_CLIENT_ID: z.string().trim().max(200).default(''),
   TRAKT_CLIENT_SECRET: z.string().trim().max(500).default(''),
+  // The Keycloak broker uses its own OAuth registration and private adapter.
+  TRAKT_LOGIN_CLIENT_ID: z.string().trim().max(200).default(''),
+  TRAKT_LOGIN_CLIENT_SECRET: z.string().trim().max(500).default(''),
   TRAKT_REDIRECT_URI: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z.url().optional(),
@@ -171,10 +174,8 @@ function checkMail(config: {
   if (config.NODE_ENV !== 'production') return;
   if (!config.SMTP_HOST || config.SMTP_HOST === 'mailpit' || config.SMTP_TLS === 'none')
     throw new Error('Production mail requires an SMTP relay with STARTTLS or SSL');
-  if (
-    !config.SMTP_FROM ||
-    /@[^>\s]*(?:\.local|\.test|example\.(?:com|org|net))\b/i.test(config.SMTP_FROM)
-  )
+  const domain = /@([^>\s@]+)/.exec(config.SMTP_FROM)?.[1] ?? '';
+  if (!config.SMTP_FROM || !domain || /(?:\.local|\.test|example\.(?:com|org|net))\b/i.test(domain))
     throw new Error('Production mail requires an explicit real sender address');
 }
 

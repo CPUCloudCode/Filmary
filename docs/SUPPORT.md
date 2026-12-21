@@ -1,6 +1,6 @@
 # Support und Staff
 
-Support und Staff laufen als eigenständige Anwendungen auf einem eigenen Origin: lokal `http://localhost:4185`, später beispielsweise `https://support.filmary.net`. Die Hauptapp bleibt unter `http://localhost:4180` bzw. ihrem eigenen öffentlichen Host.
+Support und Staff laufen als eigenständige Anwendungen auf einem eigenen Origin: lokal `http://localhost:4185`, später beispielsweise `https://support.taleshelf.app`. Die Hauptapp bleibt unter `http://localhost:4180` bzw. ihrem eigenen öffentlichen Host.
 
 | Bereich                 | Eigener Prozess/Container                      | Einstieg auf dem Support-Host                                                                                               |
 | ----------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -133,7 +133,7 @@ pnpm exec playwright test tests/e2e/support.spec.ts
 
 Beim ersten Hinzufügen des Dienstes muss Caddy seine neue Route laden (`docker compose restart gateway`); ein Neuaufbau ist für den gemounteten Caddyfile nicht nötig. Keycloak, Redis, Datenbanken und Volumes werden dabei nicht zurückgesetzt.
 
-Für reine Support-Wartung reichen `docker compose build support-api support staff` und anschließend `docker compose up -d --no-deps --wait support-api support staff`. Die Hauptapp und ihre API werden dabei nicht gebaut oder neu gestartet. Für die öffentliche Domain `SUPPORT_HOST=support.filmary.net` und `SUPPORT_ORIGIN=https://support.filmary.net` setzen, DNS zum Gateway einrichten und den Support-Client mit diesen exakten URLs konfigurieren. Das Produktions-Caddyfile besitzt dafür einen eigenen TLS-VHost. Der lokale Port 4185 vermeidet die für Host-Entwicklung reservierten PostgreSQL-/Redis-Ports 4183/4184.
+Für reine Support-Wartung reichen `docker compose build support-api support staff` und anschließend `docker compose up -d --no-deps --wait support-api support staff`. Die Hauptapp und ihre API werden dabei nicht gebaut oder neu gestartet. Für die öffentliche Domain `SUPPORT_HOST=support.taleshelf.app` und `SUPPORT_ORIGIN=https://support.taleshelf.app` setzen, DNS zum Gateway einrichten und den Support-Client mit diesen exakten URLs konfigurieren. Das Produktions-Caddyfile besitzt dafür einen eigenen TLS-VHost. Der lokale Port 4185 vermeidet die für Host-Entwicklung reservierten PostgreSQL-/Redis-Ports 4183/4184.
 
 `pnpm env:init` ergänzt bei bestehenden Umgebungen ausschließlich fehlende Support-Einstellungen und unabhängige Zufallsgeheimnisse. Die bisherigen Geheimnisse bleiben unverändert. Testidentitäten werden zusätzlich unter `.local/support-e2e-subjects.json` protokolliert, damit gezielte Bereinigung auch nach einem abgebrochenen Testlauf möglich bleibt.
 

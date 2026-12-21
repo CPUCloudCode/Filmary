@@ -4,6 +4,7 @@ import {
   accountSecurity,
   actionResult,
   isCredentialId,
+  isLoginProvider,
   keycloakAction,
 } from './identity-security.js';
 import { requestLocale } from '../i18n.js';
@@ -70,6 +71,7 @@ import {
   staffVerificationFresh,
 } from './session-lifecycle.js';
 import { activeRestriction, activeSanction } from '../users/sanctions.js';
+import { acquireLease } from '../sync/redis-lease.js';
 export type { AuthSession };
 type Transaction = {
   clientId?: string;
@@ -80,7 +82,7 @@ type Transaction = {
   /** Keycloak application-initiated action instead of a normal sign-in. */
   action?: 'delete_account' | 'staff_verify' | 'security';
   /** Self-service step and its `kc_action` value (action `security`). */
-  security?: { step: SecurityAction; kcAction: string };
+  security?: { step: SecurityAction; kcAction: string; subject?: string };
   sessionHash?: string;
   /**
    * Started by a native shell in the system browser. A sign-in then ends with a one-time code for
@@ -95,6 +97,7 @@ type AppHandoff = {
   session: AuthSession;
   ttl: number;
   returnTo: string;
+  replaceSessionHash?: string;
 };
 const APP_HANDOFF_SECONDS = 120;
 const REFRESH_LOCK_SECONDS = 15;
@@ -325,7 +328,7 @@ export class AuthService {
     currentSessionHash?: string,
     security?: Transaction['security'],
   ) {
-    const app = this.appRequest(req, action);
+    const app = this.appRequest(req, action, security?.step === 'link');
     const configuration = await this.configuration();
     const handle = randomBytes(32).toString('base64url');
     const transaction: Transaction = {
@@ -333,7 +336,10 @@ export class AuthService {
       state: oidc.randomState(),
       nonce: oidc.randomNonce(),
       verifier: oidc.randomPKCECodeVerifier(),
-      returnTo: safeReturnPath(req.query.returnTo),
+      returnTo:
+        security?.step === 'link'
+          ? SECURITY_PAGE + '&security=link&result=success'
+          : safeReturnPath(req.query.returnTo),
       ...(app ? { app } : {}),
       ...(action ? { action } : {}),
       ...(security ? { security } : {}),
@@ -361,6 +367,7 @@ export class AuthService {
       // Keycloak asks for its own confirmation before running the action.
       ...(action === 'delete_account' ? { kc_action: action } : {}),
       ...(action === 'security' && security ? { kc_action: security.kcAction } : {}),
+      ...(security?.step === 'link' ? { max_age: '0' } : {}),
       ...(action === 'staff_verify'
         ? {
             max_age: '0',
@@ -386,6 +393,32 @@ export class AuthService {
    */
   async securityAction(req: Request, res: Response, step: string) {
     this.assertSecuritySettings();
+    if (step === 'link') {
+      const ticket = req.query.ticket;
+      const failed = SECURITY_PAGE + '&security=link&result=error';
+      const back = (page: string) =>
+        res.redirect(
+          isAppPlatform(req.query.app) ? this.appReturn(req.query.app, { return: page }) : page,
+        );
+      if (typeof ticket !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(ticket)) return back(failed);
+      const raw = await this.redis.getdel('identity-link:' + sessionHash(ticket));
+      if (!raw) return back(failed);
+      const link = JSON.parse(raw) as { provider: unknown; sessionHash: string; subject: string };
+      const session = await this.sessions.read(link.sessionHash);
+      const kcAction = keycloakAction(step, link.provider);
+      if (
+        !kcAction ||
+        !session ||
+        session.subject !== link.subject ||
+        (!isAppPlatform(req.query.app) && this.currentSessionHash(req) !== link.sessionHash)
+      )
+        return back(failed);
+      return this.login(req, res, 'security', link.sessionHash, {
+        step,
+        kcAction,
+        subject: link.subject,
+      });
+    }
     // From a native shell the step opens in the system browser, which holds no TaleShelf cookie;
     // Keycloak authenticates the person itself (a browser link already works the same way).
     if (!isAppPlatform(req.query.app) && !(await this.session(req)))
@@ -413,11 +446,18 @@ export class AuthService {
         throw new ServiceUnavailableException('Der Identitätsdienst ist derzeit nicht erreichbar.');
       return (await response.json()) as unknown;
     };
-    const [account, credentials] = await Promise.all([
+    const [account, credentials, linked, available] = await Promise.all([
       read('/account?userProfileMetadata=false'),
       read('/account/credentials'),
+      read('/account/linked-accounts?linked=true'),
+      read('/account/linked-accounts?linked=false'),
     ]);
-    const result = accountSecurity(account as Record<string, unknown>, credentials);
+    const result = accountSecurity(
+      account as Record<string, unknown>,
+      credentials,
+      linked,
+      available,
+    );
     const email = verifiedEmail(result.email, result.emailVerified);
     if (email)
       await this.db.user.updateMany({
@@ -425,6 +465,66 @@ export class AuthService {
         data: { email },
       });
     return result;
+  }
+  /** One-use link initiation bound to the existing session, including native system browsers. */
+  async prepareLoginLink(req: Request, provider: string) {
+    const session = await this.require(req);
+    if (!isLoginProvider(provider)) throw new NotFoundException('Unbekannter Anmeldeanbieter.');
+    const security = await this.security(req);
+    if (
+      !security.loginProviders.some(
+        (item) => item.provider === provider && item.available && !item.connected,
+      )
+    )
+      throw new ConflictException('Diese Anmeldemethode kann derzeit nicht hinzugefügt werden.');
+    const hash = this.currentSessionHash(req);
+    if (!hash) throw new UnauthorizedException('Bitte melde dich erneut an.');
+    const ticket = randomBytes(32).toString('base64url');
+    await this.redis.set(
+      'identity-link:' + sessionHash(ticket),
+      JSON.stringify({
+        provider,
+        sessionHash: hash,
+        subject: session.subject,
+      }),
+      'EX',
+      AUTH_TRANSACTION_SECONDS,
+    );
+    return { next: '/api/auth/security/link?ticket=' + ticket };
+  }
+  /** Unlink only through the user's own Keycloak account API, preserving a working login. */
+  async unlinkLoginProvider(req: Request, provider: string) {
+    this.assertSecuritySettings();
+    if (!isLoginProvider(provider)) throw new NotFoundException('Unbekannter Anmeldeanbieter.');
+    const session = await this.require(req);
+    const lease = await acquireLease(this.redis, 'identity-unlink:' + session.userId);
+    if (!lease) throw new ConflictException('Eine Anmeldemethode wird bereits geändert.');
+    try {
+      const security = await this.security(req);
+      const connection = security.loginProviders.find((item) => item.provider === provider);
+      if (!connection?.connected)
+        throw new NotFoundException('Diese Anmeldemethode ist nicht verknüpft.');
+      if (!connection.removable)
+        throw new ConflictException(
+          'Lege zuerst ein Passwort fest oder verbinde einen weiteren Anmeldeanbieter.',
+        );
+      const token = await this.accountAccessToken(req, session);
+      if (!(await lease.owned())) throw new ConflictException('Bitte versuche es erneut.');
+      const response = await this.fetchOidc(
+        this.env.OIDC_ISSUER + '/account/linked-accounts/' + provider,
+        {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + token, accept: 'application/json' },
+        },
+      ).catch(() => null);
+      if (response?.status === 400 || response?.status === 409)
+        throw new ConflictException('Diese Anmeldemethode kann derzeit nicht entfernt werden.');
+      if (!response?.ok)
+        throw new ServiceUnavailableException('Der Identitätsdienst ist derzeit nicht erreichbar.');
+      return { removed: true };
+    } finally {
+      await lease.release();
+    }
   }
   /**
    * Renames one of the person's own credentials through Keycloak's account API. Keycloak only
@@ -524,14 +624,19 @@ export class AuthService {
       !sessionMatchesClient(tx, this.env.OIDC_CLIENT_ID, this.env.AUTH_COOKIE_NAMESPACE === 'web')
     )
       throw new UnauthorizedException('Die Anmeldung gehört zu einer anderen Anwendung.');
+    const linking = tx.action === 'security' && tx.security?.step === 'link';
     if (tx.action === 'security') {
       // The step ran in Keycloak on the existing sign-in; the app session simply continues.
       if (req.query.state !== tx.state || !tx.security)
         throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
       const result = actionResult(req.query.kc_action_status, req.query.error);
-      const page =
-        SECURITY_PAGE + '&security=' + encodeURIComponent(tx.security.step) + '&result=' + result;
-      return res.redirect(tx.app ? this.appReturn(tx.app.platform, { return: page }) : page);
+      if (!linking || result !== 'success') {
+        const page =
+          SECURITY_PAGE + '&security=' + encodeURIComponent(tx.security.step) + '&result=' + result;
+        return res.redirect(tx.app ? this.appReturn(tx.app.platform, { return: page }) : page);
+      }
+      // Linking uses the new, validated authorization grant to replace the original session.
+      // The refresh token may have rotated during the reauthentication.
     }
     if (tx.action === 'delete_account') {
       // Coming back here means the login was not deleted (cancelled or failed); success ends on
@@ -559,6 +664,10 @@ export class AuthService {
     } catch {
       if (tx.action === 'staff_verify')
         throw new ForbiddenException('Die Staff-Bestätigung konnte nicht abgeschlossen werden.');
+      if (linking) {
+        const page = SECURITY_PAGE + '&security=link&result=error';
+        return res.redirect(tx.app ? this.appReturn(tx.app.platform, { return: page }) : page);
+      }
       throw new UnauthorizedException('Die Anmeldung konnte nicht validiert werden.');
     }
     const claims = tokens.claims();
@@ -567,17 +676,30 @@ export class AuthService {
     if (payload.sub !== claims.sub)
       throw new UnauthorizedException('Die Token-Identitäten stimmen nicht überein.');
     const verification = tx.action === 'staff_verify';
-    const previous = verification ? await this.session(req) : null;
+    const verificationSession = verification ? await this.session(req) : null;
     if (
       verification &&
       (!this.env.STAFF_STEP_UP_ACR ||
         claims.acr !== this.env.STAFF_STEP_UP_ACR ||
-        !previous?.staff.permissions.length ||
-        previous.subject !== claims.sub ||
+        !verificationSession?.staff.permissions.length ||
+        verificationSession.subject !== claims.sub ||
         !tx.sessionHash ||
         this.currentSessionHash(req) !== tx.sessionHash)
     )
       throw new ForbiddenException('Die Staff-Bestätigung benötigt dieselbe Identität und MFA.');
+    const linkedSession =
+      linking && tx.sessionHash ? await this.sessions.read(tx.sessionHash) : null;
+    if (
+      linking &&
+      (!linkedSession ||
+        linkedSession.subject !== claims.sub ||
+        tx.security?.subject !== claims.sub ||
+        (tx.app ? !tx.app.challenge : this.currentSessionHash(req) !== tx.sessionHash))
+    ) {
+      const page = SECURITY_PAGE + '&security=link&result=error';
+      return res.redirect(tx.app ? this.appReturn(tx.app.platform, { return: page }) : page);
+    }
+    const previous = verificationSession ?? linkedSession;
     const roles = realmRoles(payload);
     const user = await this.provision(claims.sub, claims.preferred_username, claims.given_name, {
       email: verifiedEmail(claims.email, claims.email_verified),
@@ -628,6 +750,7 @@ export class AuthService {
         session,
         ttl,
         returnTo: tx.returnTo,
+        ...(linking && tx.sessionHash ? { replaceSessionHash: tx.sessionHash } : {}),
       };
       await this.redis.set(
         'app-handoff:' + sessionHash(code),
@@ -648,12 +771,16 @@ export class AuthService {
    * Google refuses OAuth in embedded WebViews, and passkeys and password managers work there.
    * Keycloak, its client and redirect URI stay exactly as for the web.
    */
-  private appRequest(req: Request, action?: Transaction['action']): Transaction['app'] {
+  private appRequest(
+    req: Request,
+    action?: Transaction['action'],
+    handoff = false,
+  ): Transaction['app'] {
     const platform = req.query.app;
     if (platform === undefined) return undefined;
     if (!isAppPlatform(platform)) throw new BadRequestException('Unbekannte App-Plattform.');
     if (action === 'staff_verify') return undefined;
-    if (action) return { platform };
+    if (action && !handoff) return { platform };
     const challenge = appChallenge.safeParse(req.query.app_challenge);
     if (!challenge.success) throw new BadRequestException('Der App-Anmeldecode fehlt.');
     return { platform, challenge: challenge.data };
@@ -692,6 +819,16 @@ export class AuthService {
     );
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual))
       throw new UnauthorizedException('Die App-Anmeldung konnte nicht bestätigt werden.');
+    const previous = handoff.replaceSessionHash
+      ? await this.sessions.read(handoff.replaceSessionHash)
+      : null;
+    if (
+      handoff.replaceSessionHash &&
+      (!previous ||
+        previous.subject !== handoff.session.subject ||
+        this.currentSessionHash(req) !== handoff.replaceSessionHash)
+    )
+      throw new UnauthorizedException('Die App-Anmeldung gehört zu einer anderen Sitzung.');
     const now = Date.now();
     const session: AuthSession = {
       ...handoff.session,
@@ -703,6 +840,8 @@ export class AuthService {
     };
     const value = randomBytes(32).toString('base64url');
     await this.sessions.create(sessionHash(value), session, handoff.ttl);
+    if (previous && handoff.replaceSessionHash)
+      await this.sessions.remove(handoff.replaceSessionHash, previous);
     await this.db.auditEvent
       .create({ data: { userId: session.userId, action: 'session.app' }, select: { id: true } })
       .catch(() => undefined);

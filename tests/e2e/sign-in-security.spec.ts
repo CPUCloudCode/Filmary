@@ -32,7 +32,8 @@ async function member(browser: Browser, request: APIRequestContext) {
     },
   });
   expect(result.status()).toBe(201);
-  subjects.push(result.headers().location!.split('/').at(-1)!);
+  const subject = result.headers().location!.split('/').at(-1)!;
+  subjects.push(subject);
   const context = await browser.newContext({
     baseURL: origin,
     locale: 'de-DE',
@@ -51,7 +52,7 @@ async function member(browser: Browser, request: APIRequestContext) {
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
   await expect(page).toHaveURL(origin + '/');
-  return { context, page, username };
+  return { context, page, username, subject };
 }
 /** RFC 6238 code for the secret Keycloak shows in manual mode (SHA-1, 6 digits, 30 s). */
 function totp(secret: string, now = Date.now()) {
@@ -82,6 +83,7 @@ test.beforeAll(() => {
     throw Error('Local fixtures only.');
 });
 test.afterAll(async ({ request }) => {
+  test.setTimeout(180_000);
   await mkdir('test-results', { recursive: true });
   const previous = JSON.parse(
     await readFile('test-results/identity-subjects.json', 'utf8').catch(() => '[]'),
@@ -94,6 +96,87 @@ test.afterAll(async ({ request }) => {
     await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
       headers: await admin(request),
     });
+});
+
+test('external sign-in links are session-bound and the last sign-in cannot be removed', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(300_000);
+  const authorization = await admin(request);
+  const providers = await request.get(
+    identity + '/admin/realms/filmary/identity-provider/instances',
+    { headers: authorization },
+  );
+  expect(providers.ok()).toBeTruthy();
+  test.skip(
+    !(await providers.json()).some(
+      (provider: { alias: string; enabled: boolean }) =>
+        provider.alias === 'google' && provider.enabled,
+    ),
+    'Google is optional in local development.',
+  );
+  const me = await member(browser, request);
+  try {
+    const account = identity + '/admin/realms/filmary/users/' + me.subject;
+    const session = await (await me.page.request.get('/api/auth/session')).json();
+    const headers = { Origin: origin, 'x-csrf-token': session.csrfToken as string };
+    const prepare = '/api/auth/security/providers/google';
+    expect((await me.page.request.post(prepare)).status()).toBe(403);
+    const started = await me.page.request.post(prepare, { headers });
+    expect(started.ok()).toBeTruthy();
+    const { next } = (await started.json()) as { next: string };
+    const redirect = await me.page.request.get(next, { maxRedirects: 0 });
+    const redirectUrl = new URL(redirect.headers().location!);
+    expect(redirectUrl.origin).toBe(identity);
+    expect(redirectUrl.searchParams.get('kc_action')).toBe('idp_link:google');
+    expect(redirectUrl.searchParams.get('code_challenge_method')).toBe('S256');
+    expect((await me.page.request.get(next, { maxRedirects: 0 })).headers().location).toContain(
+      'result=error',
+    );
+
+    // The test fixture stands in for a provider's successful callback. No external account is used.
+    const addLink = () =>
+      request.post(account + '/federated-identity/google', {
+        headers: authorization,
+        data: {
+          identityProvider: 'google',
+          userId: 'fixture-' + me.subject,
+          userName: me.username + '@example.test',
+        },
+      });
+    expect((await addLink()).ok()).toBeTruthy();
+    await me.page.goto('/settings?section=account');
+    const section = me.page.locator('section[aria-labelledby="security-providers-title"]');
+    const row = section.getByRole('listitem').filter({ hasText: 'Google' });
+    await expect(row).toContainText('Verknüpft');
+    await row.getByRole('button', { name: 'Entfernen' }).click();
+    await me.page.getByRole('dialog').getByRole('button', { name: 'Entfernen' }).click();
+    await expect(row).toContainText('Keine Anmeldeverknüpfung');
+    expect((await (await me.page.request.get('/api/auth/session')).json()).user.id).toBe(
+      session.user.id,
+    );
+
+    // A provider-only account must still have a route back into the same profile.
+    expect((await addLink()).ok()).toBeTruthy();
+    const credentials = (await (
+      await request.get(account + '/credentials', { headers: authorization })
+    ).json()) as { id: string; type: string }[];
+    const passwordCredential = credentials.find((credential) => credential.type === 'password');
+    expect(passwordCredential).toBeTruthy();
+    expect(
+      (
+        await request.delete(account + '/credentials/' + passwordCredential!.id, {
+          headers: authorization,
+        })
+      ).ok(),
+    ).toBeTruthy();
+    expect((await me.page.request.delete(prepare, { headers })).status()).toBe(409);
+    await me.page.reload();
+    await expect(row.getByRole('button', { name: 'Entfernen' })).toBeDisabled();
+  } finally {
+    await me.context.close();
+  }
 });
 
 test('sign-in security: managed in the app, carried out by the identity provider', async ({
