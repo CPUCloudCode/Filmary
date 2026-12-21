@@ -33,6 +33,8 @@ const smtp = process.argv.includes('--smtp')
       auth: 'true',
       starttls: 'true',
       ssl: 'false',
+      // Replies to Keycloak mails (verification, password reset) go to a person.
+      ...(process.env.SMTP_REPLY_TO?.trim() ? { replyTo: process.env.SMTP_REPLY_TO.trim() } : {}),
     }
   : null;
 if (smtp) {

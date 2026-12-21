@@ -83,6 +83,7 @@ services:
       TALESHELF_SMTP_HOST: ${SMTP_HOST:?Configure production SMTP}
       TALESHELF_SMTP_PORT: ${SMTP_PORT:-587}
       TALESHELF_SMTP_FROM: ${SMTP_FROM:?Configure sender address}
+      TALESHELF_SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       TALESHELF_SMTP_AUTH: 'true'
       TALESHELF_SMTP_USER: ${SMTP_USER:?Configure SMTP user}
       TALESHELF_SMTP_PASSWORD: ${SMTP_PASSWORD:?Configure SMTP password}
