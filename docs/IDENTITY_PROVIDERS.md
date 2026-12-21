@@ -21,13 +21,13 @@ Adressen müssen in Produktion HTTPS verwenden. `IDENTITY_ORIGIN` ist der öffen
 Der Realm-Alias `filmary` ist aus Kompatibilitätsgründen weiterhin Teil des Issuers und der Callback-
 Adressen. Die öffentliche Anwendung heißt TaleShelf.
 
-| Anbieter  | Registrierung                              | Callback                                                     | Variablen                                                  |
-| --------- | ------------------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------- |
-| Google    | OAuth-Web-Client                           | `<IDENTITY_ORIGIN>/realms/filmary/broker/google/endpoint`    | `GOOGLE_OIDC_CLIENT_ID`, `GOOGLE_OIDC_CLIENT_SECRET`       |
-| Hardcover | OAuth-App mit `openid`, `profile`, `email` | `<IDENTITY_ORIGIN>/realms/filmary/broker/hardcover/endpoint` | `HARDCOVER_OIDC_CLIENT_ID`, `HARDCOVER_OIDC_CLIENT_SECRET` |
-| Trakt     | OAuth-App mit PKCE S256 (Secret optional)  | `<IDENTITY_ORIGIN>/realms/filmary/broker/trakt/endpoint`     | `TRAKT_LOGIN_CLIENT_ID`, `TRAKT_LOGIN_CLIENT_SECRET`       |
+| Anbieter  | Registrierung                                  | Callback                                                     | Variablen                                                  |
+| --------- | ---------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
+| Google    | OAuth-Web-Client                               | `<IDENTITY_ORIGIN>/realms/filmary/broker/google/endpoint`    | `GOOGLE_OIDC_CLIENT_ID`, `GOOGLE_OIDC_CLIENT_SECRET`       |
+| Hardcover | Developer-App mit `openid`, `profile`, `email` | `<IDENTITY_ORIGIN>/realms/filmary/broker/hardcover/endpoint` | `HARDCOVER_OIDC_CLIENT_ID`, `HARDCOVER_OIDC_CLIENT_SECRET` |
+| Trakt     | OAuth-App mit PKCE S256 (Secret optional)      | `<IDENTITY_ORIGIN>/realms/filmary/broker/trakt/endpoint`     | `TRAKT_LOGIN_CLIENT_ID`, `TRAKT_LOGIN_CLIENT_SECRET`       |
 
-Empfohlen sind eigene Login-Registrierungen für Hardcover und Trakt, damit der Widerruf eines
+Hardcover kennt keinen eigenen App-Typ für OIDC: Jede Developer-App ist ein OIDC-Client, sobald sie `openid`, `profile` und `email` freigibt (Discovery unter `https://api.hardcover.app/.well-known/openid-configuration`). Empfohlen sind eigene Login-Registrierungen für Hardcover und Trakt, damit der Widerruf eines
 Sync-Zugangs die andere OAuth-App nicht betrifft. Wenn der Anbieter mehrere Callback-Adressen und
 die passenden Scopes erlaubt, kann dieselbe Registrierung verwendet werden. Die bestehende
 Sync-Konfiguration (`HARDCOVER_OAUTH_*`, `TRAKT_CLIENT_*`) bleibt unabhängig. Eine weitere
