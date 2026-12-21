@@ -12,7 +12,7 @@ if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?
   echo 'The version must look like 0.14.0 or 0.14.0-beta.1.' >&2
   exit 1
 fi
-prefix=${TALESHELF_IMAGE_PREFIX:-ghcr.io/cpucloudcode/filmary}
+prefix=${TALESHELF_IMAGE_PREFIX:-ghcr.io/cpucloudcode/taleshelf}
 platform=${TALESHELF_PLATFORM:-linux/amd64}
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
@@ -22,7 +22,7 @@ if [ -n "$tree_status" ]; then
   exit 1
 fi
 revision=$(git rev-parse HEAD)
-labels="--label org.opencontainers.image.source=https://github.com/CPUCloudCode/Filmary
+labels="--label org.opencontainers.image.source=https://github.com/CPUCloudCode/TaleShelf
   --label org.opencontainers.image.version=$version
   --label org.opencontainers.image.revision=$revision"
 

@@ -53,7 +53,7 @@ jobs:
       - name: Start and migrate isolated stack
         env:
           REQUIRE_PROVIDERS: ${{ inputs.provider_e2e && 'true' || 'false' }}
-          TMDB_ACCESS_TOKEN: ${{ inputs.provider_e2e && secrets.FILMARY_TMDB_ACCESS_TOKEN || '' }}
+          TMDB_ACCESS_TOKEN: ${{ inputs.provider_e2e && secrets.TALESHELF_TMDB_ACCESS_TOKEN || '' }}
           # The browser tests cover the year in review in every month, not only in December.
           YEAR_REVIEW_ALWAYS_OPEN: 'true'
         run: |

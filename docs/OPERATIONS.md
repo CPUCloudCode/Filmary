@@ -65,7 +65,7 @@ Weil Compose Volumes nach dem Projekt benennt, startet das neue Projekt sonst mi
 1. Backup wie unten erstellen.
 2. Altes Projekt stoppen, Volumes bleiben: lokal `docker compose -p filmary down`, in Produktion `docker compose -p filmary-production … down`.
 3. Volumes kopieren: `sh scripts/rename-volumes-to-taleshelf.sh` (lokal) bzw. `sh scripts/rename-volumes-to-taleshelf.sh filmary-production taleshelf-production`. Die alten Volumes bleiben als Sicherung liegen.
-4. Nur Produktion: in `.env.production` `FILMARY_IMAGE_PREFIX`/`FILMARY_VERSION` in `TALESHELF_IMAGE_PREFIX`/`TALESHELF_VERSION` umbenennen (Werte bleiben, der GHCR-Namespace ist unverändert) und weitere `FILMARY_*`-Werte ebenso.
+4. Nur Produktion: in `.env.production` `FILMARY_IMAGE_PREFIX`/`FILMARY_VERSION` in `TALESHELF_IMAGE_PREFIX`/`TALESHELF_VERSION` umbenennen und weitere `FILMARY_*`-Werte ebenso. Neue Releases liegen unter `TALESHELF_IMAGE_PREFIX=ghcr.io/cpucloudcode/taleshelf`. Der Registry-Login auf dem Server bleibt gültig.
 5. Neues Projekt starten (`docker compose up -d --build --wait` bzw. die Produktionsbefehle mit `-p taleshelf-production`), dann `node --env-file=.env scripts/configure-identity.mjs`: setzt Anzeigename, Login-Theme `taleshelf`, Absendername und Client-Namen im bestehenden Realm.
 6. Läuft alles, die alten Volumes entfernen (`docker volume rm filmary_postgres-data …`).
 

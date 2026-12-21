@@ -118,7 +118,7 @@ Release-Dateien: `TaleShelf_<v>_x64-setup.exe` (+ `.sig`), `TaleShelf_<v>_univer
 
 Secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Später kommen `APPLE_*` und ein App-Store-Connect-API-Key dazu, optional ein Windows-OV-Zertifikat.
 
-Die Download-Seite liest `APP_RELEASES_REPO` (Standard `CPUCloudCode/Filmary`). Store-Badges erscheinen erst mit `APP_STORE_URL`, `PLAY_STORE_URL`, `MS_STORE_URL` bzw. `FLATHUB_URL`. Vor dem Livegang die textbasierten Store-Buttons durch die offiziellen, lokalisierten Badges ersetzen (Markenrichtlinien von Apple, Google und Microsoft).
+Die Download-Seite liest `APP_RELEASES_REPO` (Standard `CPUCloudCode/TaleShelf`). Store-Badges erscheinen erst mit `APP_STORE_URL`, `PLAY_STORE_URL`, `MS_STORE_URL` bzw. `FLATHUB_URL`. Vor dem Livegang die textbasierten Store-Buttons durch die offiziellen, lokalisierten Badges ersetzen (Markenrichtlinien von Apple, Google und Microsoft).
 
 ## Windows-Signierung
 

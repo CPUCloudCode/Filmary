@@ -114,7 +114,7 @@ const schema = z.object({
     .string()
     .trim()
     .regex(/^$|^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
-    .default('CPUCloudCode/Filmary'),
+    .default('CPUCloudCode/TaleShelf'),
   APP_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   PLAY_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   MS_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),

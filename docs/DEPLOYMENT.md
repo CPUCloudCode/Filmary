@@ -45,7 +45,7 @@ Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die 
 
 Wenn „TaleShelf checks“ für den Release-Commit auf `main` grün ist, den Workflow „Publish TaleShelf images“ für `main` mit der Version und dem vollständigen Commit-SHA starten. Der Workflow prüft den SHA und den CI-Lauf und nutzt das Repository-Token für GHCR. Nach erfolgreichem Image-Push den Git-Tag auf genau diesen SHA setzen.
 
-Wenn GHCR einzelne Pakete beim Push mit `denied` abweist, in den Einstellungen des betroffenen Pakets unter „Manage Actions access“ die Schreibberechtigung für `CPUCloudCode/Filmary` prüfen. `packages: write` im Workflow gilt im Rahmen des Paket-Zugriffs. Das ist besonders wichtig für Pakete, die vor der Verknüpfung mit dem aktuellen Repository entstanden sind. Ein abgebrochener Lauf kann bereits einzelne Images veröffentlicht haben. Den nächsten vollständigen Lauf mit einer neuen Versionsnummer starten. [GitHub-Paketberechtigungen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+Wenn GHCR einzelne Pakete beim Push mit `denied` abweist, in den Einstellungen des betroffenen Pakets unter „Manage Actions access“ die Schreibberechtigung für `CPUCloudCode/TaleShelf` prüfen. `packages: write` im Workflow gilt im Rahmen des Paket-Zugriffs. Pakete, die der Workflow selbst anlegt, sind automatisch mit dem Repository verknüpft. Das betrifft vor allem ältere, von Hand angelegte Pakete. Ein abgebrochener Lauf kann bereits einzelne Images veröffentlicht haben. Den nächsten vollständigen Lauf mit einer neuen Versionsnummer starten. [GitHub-Paketberechtigungen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
 
 ```sh
 git tag -a v0.20.0-alpha.1 <geprüfter-commit-sha> -m "TaleShelf 0.20.0-alpha.1"
@@ -63,9 +63,9 @@ sh scripts/release-images.sh 0.14.0-beta.1 # baut database, migrate, api, worker
 git tag -a v0.14.0-beta.1 -m "TaleShelf 0.14.0-beta.1" && git push origin v0.14.0-beta.1
 ```
 
-Ergebnis: `ghcr.io/cpucloudcode/filmary-<dienst>:<version>` (der GHCR-Namespace bleibt bis zur Umbenennung des Repositorys `filmary`; Umzug bestehender Server: [OPERATIONS.md](OPERATIONS.md)) mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
+Ergebnis: `ghcr.io/cpucloudcode/taleshelf-<dienst>:<version>` (Releases vor der Umbenennung liegen weiter unter `ghcr.io/cpucloudcode/filmary-<dienst>`; Umzug bestehender Server: [OPERATIONS.md](OPERATIONS.md)) mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
 
-Für den Browserlauf mit echten Metadaten den Workflow „TaleShelf checks“ manuell mit `provider_e2e` und dem Actions-Secret `FILMARY_TMDB_ACCESS_TOKEN` (GitHub-seitige Namen bleiben vorerst) starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
+Für den Browserlauf mit echten Metadaten den Workflow „TaleShelf checks“ manuell mit `provider_e2e` und dem Actions-Secret `TALESHELF_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
 
 ### App-Releases (Android, Windows, macOS, Linux)
 

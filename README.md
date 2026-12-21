@@ -5,8 +5,8 @@
 </picture>
 
 <p align="center">
-  <a href="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml"><img alt="TaleShelf checks" src="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/CPUCloudCode/Filmary/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/Filmary/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
+  <a href="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml"><img alt="TaleShelf checks" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/CPUCloudCode/TaleShelf/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-6e5bf0?labelColor=1e2026"></a>
   <img alt="Source-available" src="https://img.shields.io/badge/source-available-a497ff?labelColor=1e2026">
 </p>
@@ -255,7 +255,7 @@ Releases werden außerhalb des Servers gebaut, versioniert über GHCR ausgeliefe
 
 ## Sicherheit
 
-Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherheitsmeldungen](https://github.com/CPUCloudCode/Filmary/security/advisories/new) melden, nicht als öffentliches Issue. Details stehen in der [Sicherheitsrichtlinie](SECURITY.md).
+Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherheitsmeldungen](https://github.com/CPUCloudCode/TaleShelf/security/advisories/new) melden, nicht als öffentliches Issue. Details stehen in der [Sicherheitsrichtlinie](SECURITY.md).
 
 ## Lizenz
 
