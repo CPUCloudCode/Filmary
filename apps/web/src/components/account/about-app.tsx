@@ -115,7 +115,7 @@ export function AboutSection() {
       </nav>
       <div className="about-sources">
         <h3>{t('about.sources')}</h3>
-        {/* TMDB terms, section 3: official logo plus notice, smaller than TaleShelf's own logo. */}
+        {/* TMDB terms, section 3: official logo plus notice, smaller than Taleshelf's own logo. */}
         <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" className="tmdb-logo">
           <img src="/brand/tmdb.svg" alt={t('footer.tmdbLogo')} width={92} height={12} />
         </a>
@@ -137,7 +137,7 @@ export function AboutSection() {
             </a>
           </li>
         </ul>
-        <p className="about-copyright">© {new Date().getFullYear()} TaleShelf</p>
+        <p className="about-copyright">© {new Date().getFullYear()} Taleshelf</p>
       </div>
     </section>
   );

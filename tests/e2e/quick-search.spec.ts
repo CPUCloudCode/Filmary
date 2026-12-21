@@ -24,7 +24,7 @@ test('quick search finds films, people and members in one request and narrows by
 
     await page.keyboard.press('Control+k');
     const dialog = page.getByRole('dialog');
-    const input = dialog.getByRole('combobox', { name: 'TaleShelf durchsuchen' });
+    const input = dialog.getByRole('combobox', { name: 'Taleshelf durchsuchen' });
     await expect(input).toBeFocused();
     await expect(dialog).toContainText('Springe direkt zu');
 

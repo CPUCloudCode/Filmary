@@ -228,9 +228,9 @@ export default async function Page() {
           <p className="bk-name is-right">
             <Check size={15} aria-hidden="true" />
             <span className="sr-only">{t('brandKit.name.right')}: </span>
-            TaleShelf
+            Taleshelf
           </p>
-          {['Taleshelf', 'Tale Shelf', 'TALESHELF', 'taleShelf'].map((wrong) => (
+          {['TaleShelf', 'Tale Shelf', 'TALESHELF', 'taleshelf'].map((wrong) => (
             <p key={wrong} className="bk-name is-wrong">
               <X size={15} aria-hidden="true" />
               <span className="sr-only">{t('brandKit.name.wrong')}: </span>

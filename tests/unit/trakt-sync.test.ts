@@ -35,7 +35,7 @@ const viewing = (patch: Partial<LocalViewing>): LocalViewing => ({
 });
 
 describe('Trakt sync planning', () => {
-  it('maps whole Trakt points to TaleShelf and compares at Trakt precision', () => {
+  it('maps whole Trakt points to Taleshelf and compares at Trakt precision', () => {
     expect(traktScale(75)).toBe(8);
     expect(traktScale(5)).toBe(1);
     expect(traktScale(100)).toBe(10);
@@ -54,7 +54,7 @@ describe('Trakt sync planning', () => {
       watchlist: false,
     });
     expect(titles.get('TV:70523')!.state).toMatchObject({ rating: 90, watchlist: true });
-    // 78 in TaleShelf and 8 on Trakt are the same rating: no ping-pong between the two.
+    // 78 in Taleshelf and 8 on Trakt are the same rating: no ping-pong between the two.
     const plan = planAccountState(
       { rating: 78, favorite: false, watchlist: false },
       { rating: 80, favorite: false, watchlist: false },
@@ -111,7 +111,7 @@ describe('Trakt sync planning', () => {
     );
     expect(later.next.rating).toBe(90);
     expect(later.conflicts).toEqual([]);
-    // Import only: TaleShelf values never reach Trakt.
+    // Import only: Taleshelf values never reach Trakt.
     const importOnly = planAccountState(
       { rating: 60, favorite: true, watchlist: false },
       { rating: null, favorite: false, watchlist: false },
@@ -153,9 +153,9 @@ describe('Trakt sync planning', () => {
       push: true,
       since: null,
     });
-    // Trakt → TaleShelf: the 1 June play and the episode; 17 May exists on both sides.
+    // Trakt → Taleshelf: the 1 June play and the episode; 17 May exists on both sides.
     expect(plan.imports.map((row) => row.id)).toEqual([2, 3]);
-    // TaleShelf → Trakt: the July viewing and the episode; inexact, undated and sent ones never.
+    // Taleshelf → Trakt: the July viewing and the episode; inexact, undated and sent ones never.
     expect(plan.exports.sort()).toEqual([newer.id, episode.id].sort());
     expect(plan.present).toEqual([sameDay.id]);
     expect(plan.inexact).toBe(2);
@@ -173,7 +173,7 @@ describe('Trakt sync planning', () => {
     const remote = [{ id: 9, watched_at: '1970-01-01T00:00:00.000Z', type: 'movie', movie }];
     const options = { pull: true, push: true, since: null };
     expect(planHistory(remote, [], options).imports.map((row) => row.id)).toEqual([9]);
-    // After the import TaleShelf keeps it undated (backfill): nothing to pull or push again.
+    // After the import Taleshelf keeps it undated (backfill): nothing to pull or push again.
     const again = planHistory(remote, [viewing({ backfill: true })], options);
     expect(again.imports).toEqual([]);
     expect(again.exports).toEqual([]);

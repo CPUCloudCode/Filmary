@@ -80,7 +80,7 @@ const schema = z.object({
   SMTP_TLS: z.enum(['none', 'starttls', 'ssl']).default('starttls'),
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
-  SMTP_FROM: z.string().trim().default('TaleShelf <hello@taleshelf.local>'),
+  SMTP_FROM: z.string().trim().default('Taleshelf <hello@taleshelf.local>'),
   /** Where replies to automatic mails go (e.g. the support inbox); empty = no Reply-To. */
   SMTP_REPLY_TO: z.preprocess(
     (value) => (typeof value === 'string' ? value.trim() : value),
@@ -122,7 +122,7 @@ const schema = z.object({
     .string()
     .trim()
     .regex(/^$|^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
-    .default('CPUCloudCode/TaleShelf'),
+    .default('CPUCloudCode/Taleshelf'),
   APP_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   PLAY_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   MS_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),

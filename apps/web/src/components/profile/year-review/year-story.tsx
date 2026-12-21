@@ -717,7 +717,7 @@ export function YearStory({ data, onClose }: { data: YearReview; onClose: () => 
         </div>
         <div className="story-top">
           <span className="story-brand">
-            TaleShelf <span>{data.year}</span>
+            Taleshelf <span>{data.year}</span>
           </span>
           <span className="sr-only" aria-live="polite">
             {t('story.slide', { current: index + 1, total: slides.length })}

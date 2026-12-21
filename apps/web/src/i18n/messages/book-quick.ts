@@ -13,7 +13,7 @@ const de = {
   'bq.series.mark': 'Bände markieren',
   'bq.series.markTitle': 'Bände aus „{series}“ markieren',
   'bq.series.markText':
-    'Wähle die Bände aus und lege einen Lesestand für alle fest. Bände, die TaleShelf noch nicht kennt, werden dabei übernommen.',
+    'Wähle die Bände aus und lege einen Lesestand für alle fest. Bände, die Taleshelf noch nicht kennt, werden dabei übernommen.',
   'bq.series.as': 'Markieren als',
   'bq.series.allPrimary': 'Alle Hauptbände',
   'bq.series.all': 'Alle',
@@ -59,7 +59,7 @@ const en: Messages = {
   'bq.series.mark': 'Mark volumes',
   'bq.series.markTitle': 'Mark volumes of “{series}”',
   'bq.series.markText':
-    'Choose the volumes and set one reading status for all of them. Volumes TaleShelf does not know yet are added along the way.',
+    'Choose the volumes and set one reading status for all of them. Volumes Taleshelf does not know yet are added along the way.',
   'bq.series.as': 'Mark as',
   'bq.series.allPrimary': 'All main volumes',
   'bq.series.all': 'All',
@@ -103,7 +103,7 @@ const fr: Messages = {
   'bq.series.mark': 'Marquer des tomes',
   'bq.series.markTitle': 'Marquer des tomes de « {series} »',
   'bq.series.markText':
-    'Choisis les tomes et fixe un statut de lecture pour tous. Les tomes que TaleShelf ne connaît pas encore sont ajoutés au passage.',
+    'Choisis les tomes et fixe un statut de lecture pour tous. Les tomes que Taleshelf ne connaît pas encore sont ajoutés au passage.',
   'bq.series.as': 'Marquer comme',
   'bq.series.allPrimary': 'Tous les tomes principaux',
   'bq.series.all': 'Tous',
@@ -147,7 +147,7 @@ const es: Messages = {
   'bq.series.mark': 'Marcar volúmenes',
   'bq.series.markTitle': 'Marcar volúmenes de «{series}»',
   'bq.series.markText':
-    'Elige los volúmenes y fija un estado de lectura para todos. Los volúmenes que TaleShelf aún no conoce se añaden de paso.',
+    'Elige los volúmenes y fija un estado de lectura para todos. Los volúmenes que Taleshelf aún no conoce se añaden de paso.',
   'bq.series.as': 'Marcar como',
   'bq.series.allPrimary': 'Todos los volúmenes principales',
   'bq.series.all': 'Todos',
@@ -190,7 +190,7 @@ const it: Messages = {
   'bq.series.mark': 'Segna volumi',
   'bq.series.markTitle': 'Segna volumi di «{series}»',
   'bq.series.markText':
-    'Scegli i volumi e imposta uno stato di lettura per tutti. I volumi che TaleShelf non conosce ancora vengono aggiunti.',
+    'Scegli i volumi e imposta uno stato di lettura per tutti. I volumi che Taleshelf non conosce ancora vengono aggiunti.',
   'bq.series.as': 'Segna come',
   'bq.series.allPrimary': 'Tutti i volumi principali',
   'bq.series.all': 'Tutti',

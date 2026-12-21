@@ -9,7 +9,7 @@ export interface ProviderGate {
 
 /**
  * TMDB documents its upper limit as "somewhere in the 40 requests per second range", counted for
- * the whole server (all users share one IP and key). TaleShelf stays just below it and also caps
+ * the whole server (all users share one IP and key). Taleshelf stays just below it and also caps
  * requests in flight; both can be tuned per server.
  */
 export const TMDB_LIMITS = { perSecond: 35, concurrent: 20 } as const;

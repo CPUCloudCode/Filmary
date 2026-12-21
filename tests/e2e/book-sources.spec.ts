@@ -375,7 +375,7 @@ test('the edit page keeps a private draft, shows changes and a preview, and goes
     const ticket = tickets.items.find((row: { title: string }) => row.title.includes(title));
     expect(ticket?.status).toBe('WAITING');
     await supportPage.goto(supportOrigin + '/tickets/' + ticket.id);
-    const proposalLink = supportPage.getByRole('link', { name: 'Vorschlag in TaleShelf öffnen' });
+    const proposalLink = supportPage.getByRole('link', { name: 'Vorschlag in Taleshelf öffnen' });
     await expect(proposalLink).toHaveAttribute(
       'href',
       new URL('/books/proposals/' + own.item.id, page.url()).href,
@@ -527,7 +527,7 @@ test(
   },
 );
 
-test('book page shows friends, the heart toggle, characters tab and TaleShelf figures', async ({
+test('book page shows friends, the heart toggle, characters tab and Taleshelf figures', async ({
   browser,
   request,
 }) => {
@@ -594,7 +594,7 @@ test('book page shows friends, the heart toggle, characters tab and TaleShelf fi
       'hat das Buch in der Lesebibliothek',
     );
     await expect(page.locator('.book-friends')).toContainText('Lese ich');
-    // Five readers are needed before TaleShelf shows figures.
+    // Five readers are needed before Taleshelf shows figures.
     await expect(page.locator('.book-community-facts')).toContainText('ab 5 Leser:innen');
     // The heart creates a pure favourite without a reading status and without the editor.
     await page.locator('.book-entry-panel .favorite-toggle').click();

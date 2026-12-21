@@ -404,15 +404,15 @@ export function LoginPrompt({
       <span className="sp-empty-icon">
         <LogIn size={22} />
       </span>
-      <strong>{title ?? t('Melde dich mit deinem TaleShelf-Konto an')}</strong>
+      <strong>{title ?? t('Melde dich mit deinem Taleshelf-Konto an')}</strong>
       <p>
         {text ??
           t(
-            'Support, Ideen und Abstimmungen nutzen dasselbe Konto wie TaleShelf. Du musst dich nicht neu registrieren.',
+            'Support, Ideen und Abstimmungen nutzen dasselbe Konto wie Taleshelf. Du musst dich nicht neu registrieren.',
           )}
       </p>
       <a className="sp-btn sp-btn-primary" href={loginHref(returnTo)}>
-        {t('Mit TaleShelf anmelden')}
+        {t('Mit Taleshelf anmelden')}
       </a>
     </div>
   );

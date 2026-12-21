@@ -44,10 +44,10 @@ import { AppShellProvider } from '../lib/native/shell-context';
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = createTranslator(await getLocale());
   return {
-    title: { default: t('meta.default'), template: '%s · TaleShelf' },
+    title: { default: t('meta.default'), template: '%s · Taleshelf' },
     description: t('meta.description'),
-    applicationName: 'TaleShelf',
-    appleWebApp: { capable: true, title: 'TaleShelf', statusBarStyle: 'black-translucent' },
+    applicationName: 'Taleshelf',
+    appleWebApp: { capable: true, title: 'Taleshelf', statusBarStyle: 'black-translucent' },
     // Setting `icons` replaces the automatic link to app/icon.svg, so list the favicon here too.
     icons: {
       icon: [
@@ -68,7 +68,7 @@ export const viewport: Viewport = {
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [locale, requestHeaders] = await Promise.all([getLocale(), headers()]);
-  // Inside the TaleShelf app the layout starts in app mode (no footer, edge-to-edge insets).
+  // Inside the Taleshelf app the layout starts in app mode (no footer, edge-to-edge insets).
   const shell = parseAppShell(requestHeaders.get('user-agent'));
   return (
     <html

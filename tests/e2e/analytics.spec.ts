@@ -11,7 +11,7 @@ test('site statistics and public rankings render the nightly snapshot and switch
 
   await page.goto('/site-stats');
   await expect(
-    page.getByRole('heading', { name: 'TaleShelf in Zahlen', exact: true }),
+    page.getByRole('heading', { name: 'Taleshelf in Zahlen', exact: true }),
   ).toBeVisible();
   await expect(page.locator('.stats-freshness')).toContainText('nächste Aktualisierung');
   await expect(page.locator('.site-figure')).toHaveCount(4);
@@ -62,7 +62,7 @@ test('site statistics and public rankings render the nightly snapshot and switch
 });
 
 test(
-  'film and series rankings, TaleShelf discovery sources and the community guidelines',
+  'film and series rankings, Taleshelf discovery sources and the community guidelines',
   { tag: '@tmdb' },
   async ({ page, request }) => {
     const errors: string[] = [];
@@ -89,7 +89,7 @@ test(
     ).json();
     expect(titles).toMatchObject({ type: 'TV', category: 'watched', page: 1 });
     expect((await request.get('/api/rankings/titles?type=PERSON')).status()).toBe(400);
-    // TaleShelf-only sorts need a TaleShelf source; unsupported filters are reported, not hidden.
+    // Taleshelf-only sorts need a Taleshelf source; unsupported filters are reported, not hidden.
     expect((await request.get('/api/catalog?type=MOVIE&sort=watched')).status()).toBe(400);
     const local = await (
       await request.get('/api/catalog?type=MOVIE&source=combined&sort=rating&providers=8')
@@ -97,12 +97,12 @@ test(
     expect(local.ignoredFilters).toEqual(['providers']);
 
     await page.goto('/movies');
-    await page.locator('.catalog-source button').filter({ hasText: 'TaleShelf' }).click();
+    await page.locator('.catalog-source button').filter({ hasText: 'Taleshelf' }).click();
     await expect(page).toHaveURL(/source=taleshelf/);
     await expect(page.locator('.catalog-source-hint')).toContainText(
-      'öffentlichen TaleShelf-Bibliotheken',
+      'öffentlichen Taleshelf-Bibliotheken',
     );
-    await expect(page.locator('#search-sort')).toContainText('Im Trend auf TaleShelf');
+    await expect(page.locator('#search-sort')).toContainText('Im Trend auf Taleshelf');
 
     await page.goto('/guidelines');
     await expect(
@@ -115,7 +115,7 @@ test(
   },
 );
 
-test('about page explains TaleShelf and the privacy policy states missing operator details', async ({
+test('about page explains Taleshelf and the privacy policy states missing operator details', async ({
   page,
   request,
 }) => {
@@ -142,7 +142,7 @@ test('about page explains TaleShelf and the privacy policy states missing operat
   ).toBeVisible();
   await expect(page.locator('.policy-section')).toHaveCount(15);
   await expect(page.getByRole('heading', { name: 'Verbundene Entwickler-Apps' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'TaleShelf-Apps und Downloads' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Taleshelf-Apps und Downloads' })).toBeVisible();
   if (legal.configured) await expect(page.locator('.policy-operator')).toContainText(legal.email);
   else await expect(page.locator('.policy-missing')).toBeVisible();
   await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();

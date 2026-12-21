@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "TaleShelf",
+  "productName": "Taleshelf",
   "version": "0.1.0",
   "identifier": "app.taleshelf",
   "build": {
@@ -18,11 +18,11 @@
     "active": true,
     "targets": ["nsis", "appimage", "deb", "rpm", "dmg", "app"],
     "createUpdaterArtifacts": true,
-    "publisher": "TaleShelf",
+    "publisher": "Taleshelf",
     "category": "Entertainment",
     "shortDescription": "Filme, Serien und Bücher sammeln und verfolgen",
-    "longDescription": "TaleShelf als eigenes Fenster: Bibliothek, Kalender, Tagebuch und Statistik. Inhalte kommen live vom TaleShelf-Server.",
-    "copyright": "© TaleShelf",
+    "longDescription": "Taleshelf als eigenes Fenster: Bibliothek, Kalender, Tagebuch und Statistik. Inhalte kommen live vom Taleshelf-Server.",
+    "copyright": "© Taleshelf",
     "licenseFile": "../../../LICENSE",
     "icon": [
       "icons/32x32.png",

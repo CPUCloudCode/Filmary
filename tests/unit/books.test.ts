@@ -120,7 +120,7 @@ describe('Open Library adapter', () => {
     expect(new URL(String(url)).searchParams.get('lang')).toBe('de');
     expect(new URL(String(url)).searchParams.get('limit')).toBe('20');
     expect(init?.headers).toMatchObject({
-      'User-Agent': 'TaleShelf/0.1 book-lookup (books@example.test)',
+      'User-Agent': 'Taleshelf/0.1 book-lookup (books@example.test)',
     });
     expect(limiter.beforeRequest).toHaveBeenCalledOnce();
     expect(result.items[0]?.edition?.id).toBe('OL47682314M');

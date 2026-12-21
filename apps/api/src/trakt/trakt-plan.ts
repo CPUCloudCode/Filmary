@@ -9,7 +9,7 @@ import { emptyState, type AccountState, type MergeRules } from '../tmdb/merge.js
 
 type Direction = 'OFF' | 'IMPORT' | 'EXPORT' | 'TWO_WAY';
 
-/** Trakt rates in whole points 1–10; TaleShelf in 1–100. */
+/** Trakt rates in whole points 1–10; Taleshelf in 1–100. */
 export const traktScale = (value: number | null) =>
   value === null ? null : Math.max(1, Math.min(10, Math.round(value / 10)));
 
@@ -92,7 +92,7 @@ export function remoteStates(rows: { ratings?: Json[]; watchlist?: Json[]; favor
   return { titles, unmatched };
 }
 
-/** A TaleShelf viewing with what Trakt needs to address it. */
+/** A Taleshelf viewing with what Trakt needs to address it. */
 export interface LocalViewing {
   id: string;
   type: 'MOVIE' | 'TV';
@@ -107,7 +107,7 @@ export interface LocalViewing {
 }
 const day = (value: Date | string) => new Date(value).toISOString().slice(0, 10);
 /**
- * Trakt stores plays of unknown date at the Unix epoch; TaleShelf keeps them undated (backfill).
+ * Trakt stores plays of unknown date at the Unix epoch; Taleshelf keeps them undated (backfill).
  * Both meet under the day "undated", so such a play is imported once and never sent back.
  */
 const UNDATED = 'undated';
@@ -139,9 +139,9 @@ export const exportable = (viewing: LocalViewing) =>
   viewing.precision === 'DAY' && !viewing.backfill && !!viewing.tmdb;
 
 /**
- * Compares Trakt plays with TaleShelf viewings per title/episode and day.
- * - import: Trakt plays (since `since`, all when null) that TaleShelf lacks on that day.
- * - export: unsent exact TaleShelf viewings Trakt lacks; `present` ones Trakt already has.
+ * Compares Trakt plays with Taleshelf viewings per title/episode and day.
+ * - import: Trakt plays (since `since`, all when null) that Taleshelf lacks on that day.
+ * - export: unsent exact Taleshelf viewings Trakt lacks; `present` ones Trakt already has.
  */
 export function planHistory(
   remote: Json[],

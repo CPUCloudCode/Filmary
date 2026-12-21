@@ -169,7 +169,7 @@ export function BookCardView({
   sources?: BookProvider[];
   /** Position in a ranking (bestsellers, trending). */
   rank?: number;
-  /** Link for books TaleShelf does not store yet (opens and imports them like film pages). */
+  /** Link for books Taleshelf does not store yet (opens and imports them like film pages). */
   href?: string | null;
   /** One extra line under the meta, e.g. weeks on a bestseller list. */
   note?: string;
@@ -273,7 +273,7 @@ export function useBookProviders() {
     queryFn: () => api<BookProviderInfo[]>('/books/providers'),
   });
 }
-/** Credits the catalog sources whose data TaleShelf shows (Hardcover first). */
+/** Credits the catalog sources whose data Taleshelf shows (Hardcover first). */
 function SourceCredit() {
   const { t } = useI18n();
   const providers = useBookProviders();
@@ -534,7 +534,7 @@ function ShelfTabs<T extends string>({
   );
 }
 /**
- * Books inside "discover everything": matches from the TaleShelf catalog for a query, otherwise what
+ * Books inside "discover everything": matches from the Taleshelf catalog for a query, otherwise what
  * Hardcover readers finish this month. The full search with external sources lives under /books.
  */
 export function BookDiscoveryPreview({ q, limit = 6 }: { q: string; limit?: number }) {

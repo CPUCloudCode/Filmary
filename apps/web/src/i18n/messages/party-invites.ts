@@ -45,7 +45,7 @@ const de = {
   'party.mailSend': 'Einladungen senden',
   'party.mailSent': 'Einladungen sind unterwegs',
   'party.mailHint':
-    'Jede Person bekommt einen persönlichen Link. Die Mail enthält nur Titel, Termin und deinen Namen. TaleShelf speichert die Adresse nicht.',
+    'Jede Person bekommt einen persönlichen Link. Die Mail enthält nur Titel, Termin und deinen Namen. Taleshelf speichert die Adresse nicht.',
   'party.mailUnavailable':
     'E-Mail-Einladungen sind auf diesem Server nicht eingerichtet (kein SMTP). Teile stattdessen den Link.',
   'party.viaLink': 'per Link',
@@ -96,14 +96,14 @@ const de = {
   'invite.cancelled': 'Diese Einladung wurde abgesagt.',
   'invite.past': 'Diese Einladung ist vorbei.',
   'invite.yoursHost': 'Das ist deine eigene Einladung.',
-  'invite.yoursGuest': 'Du bist mit deinem TaleShelf-Konto eingeladen.',
-  'invite.openApp': 'In TaleShelf öffnen',
+  'invite.yoursGuest': 'Du bist mit deinem Taleshelf-Konto eingeladen.',
+  'invite.openApp': 'In Taleshelf öffnen',
   'invite.notFound': 'Diese Einladung gibt es nicht mehr',
   'invite.notFoundText':
     'Vielleicht wurde der Link erneuert oder abgeschaltet. Frag bei der Person nach, die dich eingeladen hat.',
   'invite.privacy':
-    'Ohne Konto: TaleShelf speichert für diese Einladung nur deinen Namen, deine Antwort und, falls du Erinnerungen möchtest, deine E-Mail-Adresse bis einen Tag nach dem Abend.',
-  'invite.about': 'Was ist TaleShelf?',
+    'Ohne Konto: Taleshelf speichert für diese Einladung nur deinen Namen, deine Antwort und, falls du Erinnerungen möchtest, deine E-Mail-Adresse bis einen Tag nach dem Abend.',
+  'invite.about': 'Was ist Taleshelf?',
   'invite.needVote': 'Stimm bei mindestens einem Termin ab.',
   'invite.needAnswer': 'Wähle eine Antwort.',
   'party.guestOptions': 'Gäste dürfen Termine ergänzen',
@@ -128,7 +128,7 @@ const de = {
   'invite.mailSent': 'Schau in dein Postfach und bestätige die Adresse.',
   'invite.mailAddress': 'E-Mail-Adresse',
   'invite.mailHint':
-    'Eine Stunde vorher kommt eine Erinnerung, und du erfährst, wenn sich Termin oder Ort ändern. TaleShelf löscht die Adresse einen Tag nach dem Abend.',
+    'Eine Stunde vorher kommt eine Erinnerung, und du erfährst, wenn sich Termin oder Ort ändern. Taleshelf löscht die Adresse einen Tag nach dem Abend.',
   'invite.mailNeedsName': 'Gib oben zuerst deinen Namen an.',
   'invite.mailSend': 'Erinnern lassen',
   'inviteMail.pageTitle': 'E-Mails zur Einladung',
@@ -139,7 +139,7 @@ const de = {
   'inviteMail.confirmed': 'Bestätigt',
   'inviteMail.confirmedText': 'Du bekommst Erinnerungen und Änderungen zu „{title}“ per E-Mail.',
   'inviteMail.stopTitle': 'Keine E-Mails mehr zu dieser Einladung?',
-  'inviteMail.stopText': 'TaleShelf löscht deine Adresse sofort. Deine Antwort bleibt bestehen.',
+  'inviteMail.stopText': 'Taleshelf löscht deine Adresse sofort. Deine Antwort bleibt bestehen.',
   'inviteMail.stop': 'Keine E-Mails mehr',
   'inviteMail.stopped': 'Abgemeldet',
   'inviteMail.stoppedText':
@@ -196,7 +196,7 @@ const en: Messages = {
   'party.mailSend': 'Send invitations',
   'party.mailSent': 'Invitations are on their way',
   'party.mailHint':
-    'Everyone gets a personal link. The e-mail only contains the title, date and your name. TaleShelf does not store the address.',
+    'Everyone gets a personal link. The e-mail only contains the title, date and your name. Taleshelf does not store the address.',
   'party.mailUnavailable':
     'E-mail invitations are not set up on this server (no SMTP). Share the link instead.',
   'party.viaLink': 'via link',
@@ -246,14 +246,14 @@ const en: Messages = {
   'invite.cancelled': 'This invitation was cancelled.',
   'invite.past': 'This invitation is over.',
   'invite.yoursHost': 'This is your own invitation.',
-  'invite.yoursGuest': 'You are invited with your TaleShelf account.',
-  'invite.openApp': 'Open in TaleShelf',
+  'invite.yoursGuest': 'You are invited with your Taleshelf account.',
+  'invite.openApp': 'Open in Taleshelf',
   'invite.notFound': 'This invitation no longer exists',
   'invite.notFoundText':
     'The link may have been renewed or switched off. Ask the person who invited you.',
   'invite.privacy':
-    'No account needed: TaleShelf only stores your name, your answer and, if you want reminders, your e-mail address until one day after the night.',
-  'invite.about': 'What is TaleShelf?',
+    'No account needed: Taleshelf only stores your name, your answer and, if you want reminders, your e-mail address until one day after the night.',
+  'invite.about': 'What is Taleshelf?',
   'invite.needVote': 'Vote on at least one date.',
   'invite.needAnswer': 'Pick an answer.',
   'party.guestOptions': 'Guests may add dates',
@@ -277,7 +277,7 @@ const en: Messages = {
   'invite.mailSent': 'Check your inbox and confirm the address.',
   'invite.mailAddress': 'E-mail address',
   'invite.mailHint':
-    'A reminder arrives an hour before, and you hear when the date or place changes. TaleShelf deletes the address one day after the night.',
+    'A reminder arrives an hour before, and you hear when the date or place changes. Taleshelf deletes the address one day after the night.',
   'invite.mailNeedsName': 'Enter your name above first.',
   'invite.mailSend': 'Remind me',
   'inviteMail.pageTitle': 'E-mails about an invitation',
@@ -288,7 +288,7 @@ const en: Messages = {
   'inviteMail.confirmed': 'Confirmed',
   'inviteMail.confirmedText': "You'll get reminders and changes about “{title}” by e-mail.",
   'inviteMail.stopTitle': 'No more e-mails about this invitation?',
-  'inviteMail.stopText': 'TaleShelf deletes your address right away. Your answer stays.',
+  'inviteMail.stopText': 'Taleshelf deletes your address right away. Your answer stays.',
   'inviteMail.stop': 'No more e-mails',
   'inviteMail.stopped': 'Unsubscribed',
   'inviteMail.stoppedText':
@@ -344,7 +344,7 @@ const fr: Messages = {
   'party.mailSend': 'Envoyer les invitations',
   'party.mailSent': 'Les invitations sont en route',
   'party.mailHint':
-    'Chaque personne reçoit un lien personnel. L’e-mail ne contient que le titre, la date et ton nom. TaleShelf ne conserve pas l’adresse.',
+    'Chaque personne reçoit un lien personnel. L’e-mail ne contient que le titre, la date et ton nom. Taleshelf ne conserve pas l’adresse.',
   'party.mailUnavailable':
     'Les invitations par e-mail ne sont pas configurées sur ce serveur (pas de SMTP). Partage plutôt le lien.',
   'party.viaLink': 'par lien',
@@ -394,14 +394,14 @@ const fr: Messages = {
   'invite.cancelled': 'Cette invitation a été annulée.',
   'invite.past': 'Cette invitation est passée.',
   'invite.yoursHost': 'C’est ta propre invitation.',
-  'invite.yoursGuest': 'Tu es invité·e avec ton compte TaleShelf.',
-  'invite.openApp': 'Ouvrir dans TaleShelf',
+  'invite.yoursGuest': 'Tu es invité·e avec ton compte Taleshelf.',
+  'invite.openApp': 'Ouvrir dans Taleshelf',
   'invite.notFound': 'Cette invitation n’existe plus',
   'invite.notFoundText':
     'Le lien a peut-être été renouvelé ou désactivé. Demande à la personne qui t’a invité·e.',
   'invite.privacy':
-    'Sans compte : TaleShelf ne conserve que ton nom, ta réponse et, si tu veux des rappels, ton adresse e-mail jusqu’à un jour après la soirée.',
-  'invite.about': 'Qu’est-ce que TaleShelf ?',
+    'Sans compte : Taleshelf ne conserve que ton nom, ta réponse et, si tu veux des rappels, ton adresse e-mail jusqu’à un jour après la soirée.',
+  'invite.about': 'Qu’est-ce que Taleshelf ?',
   'invite.needVote': 'Vote pour au moins une date.',
   'invite.needAnswer': 'Choisis une réponse.',
   'party.guestOptions': 'Les personnes invitées peuvent ajouter des dates',
@@ -425,7 +425,7 @@ const fr: Messages = {
   'invite.mailSent': 'Regarde ta boîte mail et confirme l’adresse.',
   'invite.mailAddress': 'Adresse e-mail',
   'invite.mailHint':
-    'Un rappel arrive une heure avant, et tu es prévenu·e si la date ou le lieu change. TaleShelf supprime l’adresse un jour après la soirée.',
+    'Un rappel arrive une heure avant, et tu es prévenu·e si la date ou le lieu change. Taleshelf supprime l’adresse un jour après la soirée.',
   'invite.mailNeedsName': 'Indique d’abord ton nom ci-dessus.',
   'invite.mailSend': 'Me le rappeler',
   'inviteMail.pageTitle': 'E-mails pour une invitation',
@@ -437,7 +437,7 @@ const fr: Messages = {
   'inviteMail.confirmedText': 'Tu recevras par e-mail les rappels et changements pour « {title} ».',
   'inviteMail.stopTitle': 'Ne plus recevoir d’e-mails pour cette invitation ?',
   'inviteMail.stopText':
-    'TaleShelf supprime ton adresse immédiatement. Ta réponse reste enregistrée.',
+    'Taleshelf supprime ton adresse immédiatement. Ta réponse reste enregistrée.',
   'inviteMail.stop': 'Ne plus recevoir d’e-mails',
   'inviteMail.stopped': 'Désinscrit·e',
   'inviteMail.stoppedText':
@@ -493,7 +493,7 @@ const es: Messages = {
   'party.mailSend': 'Enviar invitaciones',
   'party.mailSent': 'Las invitaciones están en camino',
   'party.mailHint':
-    'Cada persona recibe un enlace personal. El correo solo contiene el título, la fecha y tu nombre. TaleShelf no guarda la dirección.',
+    'Cada persona recibe un enlace personal. El correo solo contiene el título, la fecha y tu nombre. Taleshelf no guarda la dirección.',
   'party.mailUnavailable':
     'Las invitaciones por correo no están configuradas en este servidor (sin SMTP). Comparte el enlace en su lugar.',
   'party.viaLink': 'por enlace',
@@ -543,14 +543,14 @@ const es: Messages = {
   'invite.cancelled': 'Esta invitación fue cancelada.',
   'invite.past': 'Esta invitación ya pasó.',
   'invite.yoursHost': 'Esta es tu propia invitación.',
-  'invite.yoursGuest': 'Estás invitado con tu cuenta de TaleShelf.',
-  'invite.openApp': 'Abrir en TaleShelf',
+  'invite.yoursGuest': 'Estás invitado con tu cuenta de Taleshelf.',
+  'invite.openApp': 'Abrir en Taleshelf',
   'invite.notFound': 'Esta invitación ya no existe',
   'invite.notFoundText':
     'Puede que el enlace se haya renovado o desactivado. Pregunta a quien te invitó.',
   'invite.privacy':
-    'Sin cuenta: TaleShelf solo guarda tu nombre, tu respuesta y, si quieres recordatorios, tu correo hasta un día después de la noche.',
-  'invite.about': '¿Qué es TaleShelf?',
+    'Sin cuenta: Taleshelf solo guarda tu nombre, tu respuesta y, si quieres recordatorios, tu correo hasta un día después de la noche.',
+  'invite.about': '¿Qué es Taleshelf?',
   'invite.needVote': 'Vota al menos una fecha.',
   'invite.needAnswer': 'Elige una respuesta.',
   'party.guestOptions': 'Los invitados pueden añadir fechas',
@@ -574,7 +574,7 @@ const es: Messages = {
   'invite.mailSent': 'Revisa tu bandeja de entrada y confirma la dirección.',
   'invite.mailAddress': 'Correo electrónico',
   'invite.mailHint':
-    'Una hora antes llega un recordatorio, y te enteras si cambian la fecha o el lugar. TaleShelf borra la dirección un día después de la noche.',
+    'Una hora antes llega un recordatorio, y te enteras si cambian la fecha o el lugar. Taleshelf borra la dirección un día después de la noche.',
   'invite.mailNeedsName': 'Primero escribe tu nombre arriba.',
   'invite.mailSend': 'Recordármelo',
   'inviteMail.pageTitle': 'Correos sobre una invitación',
@@ -585,7 +585,7 @@ const es: Messages = {
   'inviteMail.confirmed': 'Confirmado',
   'inviteMail.confirmedText': 'Recibirás por correo recordatorios y cambios de «{title}».',
   'inviteMail.stopTitle': '¿No quieres más correos sobre esta invitación?',
-  'inviteMail.stopText': 'TaleShelf borra tu dirección al momento. Tu respuesta se mantiene.',
+  'inviteMail.stopText': 'Taleshelf borra tu dirección al momento. Tu respuesta se mantiene.',
   'inviteMail.stop': 'No quiero más correos',
   'inviteMail.stopped': 'Baja confirmada',
   'inviteMail.stoppedText': 'Ya no recibirás correos sobre «{title}». Tu dirección está borrada.',
@@ -640,7 +640,7 @@ const it: Messages = {
   'party.mailSend': 'Invia inviti',
   'party.mailSent': 'Gli inviti sono in viaggio',
   'party.mailHint':
-    'Ognuno riceve un link personale. L’e-mail contiene solo titolo, data e il tuo nome. TaleShelf non salva l’indirizzo.',
+    'Ognuno riceve un link personale. L’e-mail contiene solo titolo, data e il tuo nome. Taleshelf non salva l’indirizzo.',
   'party.mailUnavailable':
     'Gli inviti via e-mail non sono configurati su questo server (manca SMTP). Condividi invece il link.',
   'party.viaLink': 'via link',
@@ -691,14 +691,14 @@ const it: Messages = {
   'invite.cancelled': 'Questo invito è stato annullato.',
   'invite.past': 'Questo invito è passato.',
   'invite.yoursHost': 'Questo è il tuo invito.',
-  'invite.yoursGuest': 'Sei invitato/a con il tuo account TaleShelf.',
-  'invite.openApp': 'Apri in TaleShelf',
+  'invite.yoursGuest': 'Sei invitato/a con il tuo account Taleshelf.',
+  'invite.openApp': 'Apri in Taleshelf',
   'invite.notFound': 'Questo invito non esiste più',
   'invite.notFoundText':
     'Forse il link è stato rinnovato o disattivato. Chiedi a chi ti ha invitato.',
   'invite.privacy':
-    'Senza account: TaleShelf salva solo il tuo nome, la tua risposta e, se vuoi promemoria, il tuo indirizzo e-mail fino a un giorno dopo la serata.',
-  'invite.about': 'Cos’è TaleShelf?',
+    'Senza account: Taleshelf salva solo il tuo nome, la tua risposta e, se vuoi promemoria, il tuo indirizzo e-mail fino a un giorno dopo la serata.',
+  'invite.about': 'Cos’è Taleshelf?',
   'invite.needVote': 'Vota almeno una data.',
   'invite.needAnswer': 'Scegli una risposta.',
   'party.guestOptions': 'Gli ospiti possono aggiungere date',
@@ -722,7 +722,7 @@ const it: Messages = {
   'invite.mailSent': 'Controlla la posta e conferma l’indirizzo.',
   'invite.mailAddress': 'Indirizzo e-mail',
   'invite.mailHint':
-    'Un’ora prima arriva un promemoria, e saprai se cambiano data o luogo. TaleShelf cancella l’indirizzo un giorno dopo la serata.',
+    'Un’ora prima arriva un promemoria, e saprai se cambiano data o luogo. Taleshelf cancella l’indirizzo un giorno dopo la serata.',
   'invite.mailNeedsName': 'Prima inserisci il tuo nome qui sopra.',
   'invite.mailSend': 'Ricordamelo',
   'inviteMail.pageTitle': 'E-mail su un invito',
@@ -733,7 +733,7 @@ const it: Messages = {
   'inviteMail.confirmed': 'Confermato',
   'inviteMail.confirmedText': 'Riceverai via e-mail promemoria e modifiche per «{title}».',
   'inviteMail.stopTitle': 'Niente più e-mail su questo invito?',
-  'inviteMail.stopText': 'TaleShelf cancella subito il tuo indirizzo. La tua risposta resta.',
+  'inviteMail.stopText': 'Taleshelf cancella subito il tuo indirizzo. La tua risposta resta.',
   'inviteMail.stop': 'Non voglio più e-mail',
   'inviteMail.stopped': 'Disiscrizione fatta',
   'inviteMail.stoppedText': 'Non riceverai più e-mail su «{title}». Il tuo indirizzo è cancellato.',

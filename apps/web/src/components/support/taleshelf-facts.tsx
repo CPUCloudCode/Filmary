@@ -36,8 +36,8 @@ function Row({
   );
 }
 
-/** TaleShelf-wide numbers of a title next to its facts: favourites and libraries (k-anonymous). */
-export function MediaTaleShelfFacts({ mediaId }: { mediaId: string }) {
+/** Taleshelf-wide numbers of a title next to its facts: favourites and libraries (k-anonymous). */
+export function MediaTaleshelfFacts({ mediaId }: { mediaId: string }) {
   const { t, f } = useI18n();
   // Same query as the ratings panel, so both share one request.
   const community = useQuery({
@@ -71,8 +71,8 @@ export function MediaTaleShelfFacts({ mediaId }: { mediaId: string }) {
   );
 }
 
-/** TaleShelf-wide numbers of a person: favourites and the community's person score. */
-export function PersonTaleShelfFacts({ stats }: { stats: PersonRatingStats | undefined }) {
+/** Taleshelf-wide numbers of a person: favourites and the community's person score. */
+export function PersonTaleshelfFacts({ stats }: { stats: PersonRatingStats | undefined }) {
   const { t, tp, f } = useI18n();
   if (!stats) return null;
   const few = t('rf.few', { count: stats.threshold });

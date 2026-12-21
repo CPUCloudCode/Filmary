@@ -13,7 +13,7 @@ import { MediaGrid } from '../../shared/media/media';
 import { FavoriteEntityButton } from './people';
 import { ErrorState } from '../../shared/feedback/states';
 import { ForumDiscussions } from '../../community/forum-discussions';
-import { PersonTaleShelfFacts } from '../../support/taleshelf-facts';
+import { PersonTaleshelfFacts } from '../../support/taleshelf-facts';
 import { PersonRatings, usePersonRatings } from './person-ratings';
 import { PersonInsights } from './person-insights';
 
@@ -191,7 +191,7 @@ export function PersonPage({ id }: { id: string }) {
             <FavoriteEntityButton kind="PERSON" id={person.id} name={person.name} />
           </div>
           <aside className="detail-facts person-facts" aria-label={t('detail.data')}>
-            <PersonTaleShelfFacts stats={ratings.data} />
+            <PersonTaleshelfFacts stats={ratings.data} />
             <dl>
               <div className="fact">
                 <dt>{t('person.department')}</dt>

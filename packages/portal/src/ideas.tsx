@@ -321,7 +321,7 @@ export function IdeasBoard({ staff = false }: { staff?: boolean }) {
           text={t(
             q || status || mine || candidates
               ? 'Ändere die Filter oder reiche selbst eine Idee ein.'
-              : 'Sei die erste Person, die TaleShelf mit einem Vorschlag weiterbringt.',
+              : 'Sei die erste Person, die Taleshelf mit einem Vorschlag weiterbringt.',
           )}
           action={
             !staff && (
@@ -357,7 +357,7 @@ export function IdeasPage() {
     <>
       <PageHeader
         eyebrow={t('Ideen & Abstimmungen')}
-        title={t('TaleShelf entsteht mit dir')}
+        title={t('Taleshelf entsteht mit dir')}
         description={t(
           'Teile Vorschläge, stimme für die besten Ideen und verfolge öffentlich, was daraus wird.',
         )}
@@ -378,7 +378,7 @@ export function IdeasPage() {
         <div>
           <strong>{t('So kommt eine Idee auf die Roadmap.')}</strong>{' '}
           {t(
-            'Ideen mit viel Zuspruch prüft das Team regelmäßig. Was wir übernehmen, erscheint auf der Roadmap und die Idee zeigt den Fortschritt. Wird deine öffentliche Idee übernommen, erhältst du das Mitgestalter-Abzeichen in deinem TaleShelf-Profil.',
+            'Ideen mit viel Zuspruch prüft das Team regelmäßig. Was wir übernehmen, erscheint auf der Roadmap und die Idee zeigt den Fortschritt. Wird deine öffentliche Idee übernommen, erhältst du das Mitgestalter-Abzeichen in deinem Taleshelf-Profil.',
           )}{' '}
           <PortalLink href="/support/roadmap" className="sp-strong-link">
             {t('Zur Roadmap')}
@@ -419,7 +419,7 @@ export function NewIdeaPage() {
       <PageHeader
         back={{ href: '/support/ideas', label: t('Alle Ideen') }}
         eyebrow={t('Ideen & Abstimmungen')}
-        title={t('Deine Idee für TaleShelf')}
+        title={t('Deine Idee für Taleshelf')}
         description={t(
           'Beschreibe, was dir fehlt und warum. Die Idee ist sofort öffentlich, andere können abstimmen und kommentieren.',
         )}
@@ -727,7 +727,7 @@ function TeamResponse({ idea }: { idea: Idea }) {
         <ShieldCheck size={18} />
       </span>
       <div>
-        <strong>{t('Antwort vom TaleShelf-Team')}</strong>
+        <strong>{t('Antwort vom Taleshelf-Team')}</strong>
         <div className="sp-prose">{idea.response}</div>
       </div>
     </aside>

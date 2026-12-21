@@ -35,7 +35,7 @@ x-app-env: &app-env
   LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
   LEGAL_EMAIL: ${LEGAL_EMAIL:-}
   # Native apps (docs/APPS.md): GitHub releases `apps-v*` and store listings; empty = hidden.
-  APP_RELEASES_REPO: ${APP_RELEASES_REPO-CPUCloudCode/TaleShelf}
+  APP_RELEASES_REPO: ${APP_RELEASES_REPO-CPUCloudCode/Taleshelf}
   APP_STORE_URL: ${APP_STORE_URL:-}
   PLAY_STORE_URL: ${PLAY_STORE_URL:-}
   MS_STORE_URL: ${MS_STORE_URL:-}
@@ -48,7 +48,7 @@ x-app-env: &app-env
   YEAR_REVIEW_ALWAYS_OPEN: ${YEAR_REVIEW_ALWAYS_OPEN:-false}
   # Notification e-mails; locally caught by Mailpit (http://localhost:4182). Empty host = off.
   SMTP_HOST: ${SMTP_HOST-mailpit}
-  SMTP_FROM: ${SMTP_FROM:-TaleShelf <hello@taleshelf.local>}
+  SMTP_FROM: ${SMTP_FROM:-Taleshelf <hello@taleshelf.local>}
 x-app: &app
   build:
     context: .
@@ -269,7 +269,7 @@ services:
       SMTP_TLS: ${SMTP_TLS:-none}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-TaleShelf <hello@taleshelf.local>}
+      SMTP_FROM: ${SMTP_FROM:-Taleshelf <hello@taleshelf.local>}
       SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       TVMAZE_ENABLED: ${TVMAZE_ENABLED:-true}
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4180}

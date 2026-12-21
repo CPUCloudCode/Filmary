@@ -42,7 +42,7 @@ export const categoryOptions = [
   {
     value: 'QUESTION',
     label: 'Frage zur App',
-    text: 'Wie funktioniert etwas in TaleShelf?',
+    text: 'Wie funktioniert etwas in Taleshelf?',
     icon: CircleHelp,
   },
   {

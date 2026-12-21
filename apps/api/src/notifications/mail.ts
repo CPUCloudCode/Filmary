@@ -53,10 +53,10 @@ const copy: Record<Locale, Copy> = {
     },
     body: {
       FRIEND_REQUEST:
-        '{name} (@{handle}) hat dir auf TaleShelf eine Freundschaftsanfrage geschickt. Freunde sehen, was du nur für Freunde freigibst.',
+        '{name} (@{handle}) hat dir auf Taleshelf eine Freundschaftsanfrage geschickt. Freunde sehen, was du nur für Freunde freigibst.',
       FRIEND_ACCEPTED:
         '{name} (@{handle}) hat deine Freundschaftsanfrage angenommen. Ihr seid jetzt befreundet.',
-      FOLLOW: '{name} (@{handle}) folgt dir jetzt auf TaleShelf.',
+      FOLLOW: '{name} (@{handle}) folgt dir jetzt auf Taleshelf.',
       POST_REPLY:
         '{name} (@{handle}) hat in c/{community} auf deinen Beitrag „{title}“ geantwortet.',
       COMMENT_REPLY:
@@ -86,9 +86,9 @@ const copy: Record<Locale, Copy> = {
     },
     body: {
       FRIEND_REQUEST:
-        '{name} (@{handle}) sent you a friend request on TaleShelf. Friends see what you share with friends only.',
+        '{name} (@{handle}) sent you a friend request on Taleshelf. Friends see what you share with friends only.',
       FRIEND_ACCEPTED: '{name} (@{handle}) accepted your friend request. You are friends now.',
-      FOLLOW: '{name} (@{handle}) is now following you on TaleShelf.',
+      FOLLOW: '{name} (@{handle}) is now following you on Taleshelf.',
       POST_REPLY: '{name} (@{handle}) replied to your post “{title}” in c/{community}.',
       COMMENT_REPLY: '{name} (@{handle}) replied to your comment on “{title}” in c/{community}.',
       MENTION: '{name} (@{handle}) mentioned you in “{title}” in c/{community}.',
@@ -116,9 +116,9 @@ const copy: Record<Locale, Copy> = {
     },
     body: {
       FRIEND_REQUEST:
-        '{name} (@{handle}) t’a envoyé une demande d’ami sur TaleShelf. Tes amis voient ce que tu partages avec tes amis uniquement.',
+        '{name} (@{handle}) t’a envoyé une demande d’ami sur Taleshelf. Tes amis voient ce que tu partages avec tes amis uniquement.',
       FRIEND_ACCEPTED: '{name} (@{handle}) a accepté ta demande d’ami. Vous êtes maintenant amis.',
-      FOLLOW: '{name} (@{handle}) te suit maintenant sur TaleShelf.',
+      FOLLOW: '{name} (@{handle}) te suit maintenant sur Taleshelf.',
       POST_REPLY: '{name} (@{handle}) a répondu à ta publication « {title} » dans c/{community}.',
       COMMENT_REPLY:
         '{name} (@{handle}) a répondu à ton commentaire sous « {title} » dans c/{community}.',
@@ -147,9 +147,9 @@ const copy: Record<Locale, Copy> = {
     },
     body: {
       FRIEND_REQUEST:
-        '{name} (@{handle}) te ha enviado una solicitud de amistad en TaleShelf. Tus amigos ven lo que compartes solo con amigos.',
+        '{name} (@{handle}) te ha enviado una solicitud de amistad en Taleshelf. Tus amigos ven lo que compartes solo con amigos.',
       FRIEND_ACCEPTED: '{name} (@{handle}) aceptó tu solicitud de amistad. Ahora sois amigos.',
-      FOLLOW: '{name} (@{handle}) ahora te sigue en TaleShelf.',
+      FOLLOW: '{name} (@{handle}) ahora te sigue en Taleshelf.',
       POST_REPLY: '{name} (@{handle}) respondió a tu publicación «{title}» en c/{community}.',
       COMMENT_REPLY: '{name} (@{handle}) respondió a tu comentario en «{title}» en c/{community}.',
       MENTION: '{name} (@{handle}) te ha mencionado en «{title}» en c/{community}.',
@@ -177,10 +177,10 @@ const copy: Record<Locale, Copy> = {
     },
     body: {
       FRIEND_REQUEST:
-        '{name} (@{handle}) ti ha inviato una richiesta di amicizia su TaleShelf. Gli amici vedono ciò che condividi solo con gli amici.',
+        '{name} (@{handle}) ti ha inviato una richiesta di amicizia su Taleshelf. Gli amici vedono ciò che condividi solo con gli amici.',
       FRIEND_ACCEPTED:
         '{name} (@{handle}) ha accettato la tua richiesta di amicizia. Ora siete amici.',
-      FOLLOW: '{name} (@{handle}) ora ti segue su TaleShelf.',
+      FOLLOW: '{name} (@{handle}) ora ti segue su Taleshelf.',
       POST_REPLY: '{name} (@{handle}) ha risposto al tuo post «{title}» in c/{community}.',
       COMMENT_REPLY:
         '{name} (@{handle}) ha risposto al tuo commento sotto «{title}» in c/{community}.',
@@ -272,7 +272,7 @@ export function renderMail(input: {
     html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">TaleShelf</td></tr>
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
 <tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
 <tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
 <tr><td style="padding-top:22px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta[input.type])}</a></td></tr>
@@ -306,7 +306,7 @@ const inviteCopy: Record<Locale, InviteCopy> = {
     poll: 'Stimm ab, welche Termine dir passen.',
     cta: 'Einladung ansehen und antworten',
     footer:
-      '{name} hat dir diese Einladung über TaleShelf geschickt. Du brauchst kein Konto; TaleShelf speichert deine Adresse nicht.',
+      '{name} hat dir diese Einladung über Taleshelf geschickt. Du brauchst kein Konto; Taleshelf speichert deine Adresse nicht.',
   },
   en: {
     subject: '{name} invited you: {title}',
@@ -316,7 +316,7 @@ const inviteCopy: Record<Locale, InviteCopy> = {
     poll: 'Vote for the dates that suit you.',
     cta: 'View invitation and reply',
     footer:
-      '{name} sent you this invitation via TaleShelf. You do not need an account; TaleShelf does not store your address.',
+      '{name} sent you this invitation via Taleshelf. You do not need an account; Taleshelf does not store your address.',
   },
   fr: {
     subject: '{name} t’invite : {title}',
@@ -326,7 +326,7 @@ const inviteCopy: Record<Locale, InviteCopy> = {
     poll: 'Indique les dates qui te conviennent.',
     cta: 'Voir l’invitation et répondre',
     footer:
-      '{name} t’a envoyé cette invitation via TaleShelf. Aucun compte n’est nécessaire ; TaleShelf ne conserve pas ton adresse.',
+      '{name} t’a envoyé cette invitation via Taleshelf. Aucun compte n’est nécessaire ; Taleshelf ne conserve pas ton adresse.',
   },
   es: {
     subject: '{name} te invita: {title}',
@@ -336,7 +336,7 @@ const inviteCopy: Record<Locale, InviteCopy> = {
     poll: 'Vota las fechas que te vienen bien.',
     cta: 'Ver invitación y responder',
     footer:
-      '{name} te envió esta invitación a través de TaleShelf. No necesitas cuenta; TaleShelf no guarda tu dirección.',
+      '{name} te envió esta invitación a través de Taleshelf. No necesitas cuenta; Taleshelf no guarda tu dirección.',
   },
   it: {
     subject: '{name} ti invita: {title}',
@@ -346,7 +346,7 @@ const inviteCopy: Record<Locale, InviteCopy> = {
     poll: 'Vota le date che ti vanno bene.',
     cta: 'Vedi l’invito e rispondi',
     footer:
-      '{name} ti ha inviato questo invito tramite TaleShelf. Non serve un account; TaleShelf non salva il tuo indirizzo.',
+      '{name} ti ha inviato questo invito tramite Taleshelf. Non serve un account; Taleshelf non salva il tuo indirizzo.',
   },
 };
 
@@ -381,7 +381,7 @@ export function renderPartyInviteMail(input: {
     html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">TaleShelf</td></tr>
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
 <tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
 <tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
 <tr><td style="padding-top:22px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta)}</a></td></tr>
@@ -425,9 +425,9 @@ const guestCopy: Record<Locale, GuestCopy> = {
     undated: 'Ein Termin steht noch nicht fest.',
     poll: 'In der Umfrage gibt es neue Termine.',
     footer:
-      'Du bekommst diese Mail, weil du bei der Einladung um E-Mails gebeten hast. TaleShelf löscht deine Adresse einen Tag nach dem Abend.',
+      'Du bekommst diese Mail, weil du bei der Einladung um E-Mails gebeten hast. Taleshelf löscht deine Adresse einen Tag nach dem Abend.',
     confirmFooter:
-      'TaleShelf nutzt die Adresse nur für diese Einladung und löscht sie einen Tag nach dem Abend.',
+      'Taleshelf nutzt die Adresse nur für diese Einladung und löscht sie einen Tag nach dem Abend.',
     stop: 'Keine E-Mails mehr',
   },
   en: {
@@ -453,9 +453,9 @@ const guestCopy: Record<Locale, GuestCopy> = {
     undated: 'There is no date yet.',
     poll: 'The poll has new dates.',
     footer:
-      'You get this mail because you asked for e-mails about this invitation. TaleShelf deletes your address one day after the night.',
+      'You get this mail because you asked for e-mails about this invitation. Taleshelf deletes your address one day after the night.',
     confirmFooter:
-      'TaleShelf only uses the address for this invitation and deletes it one day after the night.',
+      'Taleshelf only uses the address for this invitation and deletes it one day after the night.',
     stop: 'No more e-mails',
   },
   fr: {
@@ -481,9 +481,9 @@ const guestCopy: Record<Locale, GuestCopy> = {
     undated: 'Aucune date n’est encore fixée.',
     poll: 'Le sondage a de nouvelles dates.',
     footer:
-      'Tu reçois ce message parce que tu as demandé des e-mails pour cette invitation. TaleShelf supprime ton adresse un jour après la soirée.',
+      'Tu reçois ce message parce que tu as demandé des e-mails pour cette invitation. Taleshelf supprime ton adresse un jour après la soirée.',
     confirmFooter:
-      'TaleShelf n’utilise l’adresse que pour cette invitation et la supprime un jour après la soirée.',
+      'Taleshelf n’utilise l’adresse que pour cette invitation et la supprime un jour après la soirée.',
     stop: 'Ne plus recevoir d’e-mails',
   },
   es: {
@@ -509,9 +509,9 @@ const guestCopy: Record<Locale, GuestCopy> = {
     undated: 'Todavía no hay fecha.',
     poll: 'La encuesta tiene fechas nuevas.',
     footer:
-      'Recibes este correo porque pediste correos sobre esta invitación. TaleShelf borra tu dirección un día después de la noche.',
+      'Recibes este correo porque pediste correos sobre esta invitación. Taleshelf borra tu dirección un día después de la noche.',
     confirmFooter:
-      'TaleShelf solo usa la dirección para esta invitación y la borra un día después de la noche.',
+      'Taleshelf solo usa la dirección para esta invitación y la borra un día después de la noche.',
     stop: 'No quiero más correos',
   },
   it: {
@@ -537,9 +537,9 @@ const guestCopy: Record<Locale, GuestCopy> = {
     undated: 'Non c’è ancora una data.',
     poll: 'Il sondaggio ha nuove date.',
     footer:
-      'Ricevi questa e-mail perché hai chiesto e-mail per questo invito. TaleShelf cancella il tuo indirizzo un giorno dopo la serata.',
+      'Ricevi questa e-mail perché hai chiesto e-mail per questo invito. Taleshelf cancella il tuo indirizzo un giorno dopo la serata.',
     confirmFooter:
-      'TaleShelf usa l’indirizzo solo per questo invito e lo cancella un giorno dopo la serata.',
+      'Taleshelf usa l’indirizzo solo per questo invito e lo cancella un giorno dopo la serata.',
     stop: 'Non voglio più e-mail',
   },
 };
@@ -591,7 +591,7 @@ export function renderPartyGuestMail(input: {
     html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">TaleShelf</td></tr>
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
 <tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
 <tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
 <tr><td style="padding-top:22px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta[input.kind])}</a></td></tr>
@@ -609,45 +609,45 @@ type VerificationCopy = {
 };
 const verificationCopy: Record<Locale, VerificationCopy> = {
   de: {
-    subject: 'Dein TaleShelf-Bestätigungscode: {code}',
+    subject: 'Dein Taleshelf-Bestätigungscode: {code}',
     intro:
-      'Das TaleShelf-Konto @{handle} möchte als offizielles Konto von {domain} verifiziert werden und hat diese Adresse als Nachweis angegeben.',
-    code: 'Gib diesen Code auf TaleShelf ein, um zu bestätigen, dass die Adresse zu euch gehört:',
+      'Das Taleshelf-Konto @{handle} möchte als offizielles Konto von {domain} verifiziert werden und hat diese Adresse als Nachweis angegeben.',
+    code: 'Gib diesen Code auf Taleshelf ein, um zu bestätigen, dass die Adresse zu euch gehört:',
     expires: 'Der Code gilt {minutes} Minuten.',
     ignore:
       'Wenn ihr das nicht wart, ignoriert diese E-Mail einfach. Ohne den Code wird nichts bestätigt.',
   },
   en: {
-    subject: 'Your TaleShelf confirmation code: {code}',
+    subject: 'Your Taleshelf confirmation code: {code}',
     intro:
-      'The TaleShelf account @{handle} asked to be verified as the official account of {domain} and gave this address as proof.',
-    code: 'Enter this code on TaleShelf to confirm that the address belongs to you:',
+      'The Taleshelf account @{handle} asked to be verified as the official account of {domain} and gave this address as proof.',
+    code: 'Enter this code on Taleshelf to confirm that the address belongs to you:',
     expires: 'The code is valid for {minutes} minutes.',
     ignore:
       'If this was not you, simply ignore this e-mail. Nothing is confirmed without the code.',
   },
   fr: {
-    subject: 'Ton code de confirmation TaleShelf : {code}',
+    subject: 'Ton code de confirmation Taleshelf : {code}',
     intro:
-      'Le compte TaleShelf @{handle} demande à être vérifié comme compte officiel de {domain} et a indiqué cette adresse comme preuve.',
-    code: 'Saisis ce code sur TaleShelf pour confirmer que l’adresse vous appartient :',
+      'Le compte Taleshelf @{handle} demande à être vérifié comme compte officiel de {domain} et a indiqué cette adresse comme preuve.',
+    code: 'Saisis ce code sur Taleshelf pour confirmer que l’adresse vous appartient :',
     expires: 'Le code est valable {minutes} minutes.',
     ignore:
       'Si ce n’était pas vous, ignorez simplement cet e-mail. Rien n’est confirmé sans le code.',
   },
   es: {
-    subject: 'Tu código de confirmación de TaleShelf: {code}',
+    subject: 'Tu código de confirmación de Taleshelf: {code}',
     intro:
-      'La cuenta de TaleShelf @{handle} ha pedido ser verificada como cuenta oficial de {domain} y ha indicado esta dirección como prueba.',
-    code: 'Introduce este código en TaleShelf para confirmar que la dirección es vuestra:',
+      'La cuenta de Taleshelf @{handle} ha pedido ser verificada como cuenta oficial de {domain} y ha indicado esta dirección como prueba.',
+    code: 'Introduce este código en Taleshelf para confirmar que la dirección es vuestra:',
     expires: 'El código es válido durante {minutes} minutos.',
     ignore: 'Si no habéis sido vosotros, ignorad este correo. Sin el código no se confirma nada.',
   },
   it: {
-    subject: 'Il tuo codice di conferma TaleShelf: {code}',
+    subject: 'Il tuo codice di conferma Taleshelf: {code}',
     intro:
-      'L’account TaleShelf @{handle} ha chiesto di essere verificato come account ufficiale di {domain} e ha indicato questo indirizzo come prova.',
-    code: 'Inserisci questo codice su TaleShelf per confermare che l’indirizzo è vostro:',
+      'L’account Taleshelf @{handle} ha chiesto di essere verificato come account ufficiale di {domain} e ha indicato questo indirizzo come prova.',
+    code: 'Inserisci questo codice su Taleshelf per confermare che l’indirizzo è vostro:',
     expires: 'Il codice è valido per {minutes} minuti.',
     ignore:
       'Se non siete stati voi, ignorate questa e-mail. Senza il codice non viene confermato nulla.',
@@ -687,7 +687,7 @@ export function renderVerificationCodeMail(input: {
     html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">TaleShelf</td></tr>
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
 <tr><td style="padding-top:18px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(intro)}</td></tr>
 <tr><td style="padding-top:14px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(text.code)}</td></tr>
 <tr><td style="padding-top:14px"><span style="display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em;background:#f1f2f6;border-radius:10px;padding:10px 16px">${escapeHtml(input.code)}</span></td></tr>

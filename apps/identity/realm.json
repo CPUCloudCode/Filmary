@@ -1,7 +1,7 @@
 {
   "realm": "filmary",
   "enabled": true,
-  "displayName": "TaleShelf",
+  "displayName": "Taleshelf",
   "loginTheme": "taleshelf",
   "internationalizationEnabled": true,
   "supportedLocales": ["de", "en", "fr", "es", "it"],
@@ -26,8 +26,8 @@
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "passwordPolicy": "length(14) and notUsername(undefined) and notEmail(undefined)",
-  "webAuthnPolicyRpEntityName": "TaleShelf",
-  "webAuthnPolicyPasswordlessRpEntityName": "TaleShelf",
+  "webAuthnPolicyRpEntityName": "Taleshelf",
+  "webAuthnPolicyPasswordlessRpEntityName": "Taleshelf",
   "webAuthnPolicyPasswordlessPasskeysEnabled": true,
   "webAuthnPolicyAvoidSameAuthenticatorRegister": true,
   "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister": true,
@@ -35,7 +35,7 @@
     "host": "${TALESHELF_SMTP_HOST}",
     "port": "${TALESHELF_SMTP_PORT}",
     "from": "${TALESHELF_SMTP_FROM}",
-    "fromDisplayName": "TaleShelf",
+    "fromDisplayName": "Taleshelf",
     "replyTo": "${TALESHELF_SMTP_REPLY_TO}",
     "auth": "${TALESHELF_SMTP_AUTH}",
     "user": "${TALESHELF_SMTP_USER}",
@@ -65,7 +65,7 @@
   "clients": [
     {
       "clientId": "filmary-web",
-      "name": "TaleShelf",
+      "name": "Taleshelf",
       "enabled": true,
       "publicClient": false,
       "secret": "${TALESHELF_CLIENT_SECRET}",
@@ -100,7 +100,7 @@
     },
     {
       "clientId": "filmary-support",
-      "name": "TaleShelf Support",
+      "name": "Taleshelf Support",
       "enabled": true,
       "publicClient": false,
       "secret": "${TALESHELF_SUPPORT_CLIENT_SECRET}",

@@ -26,7 +26,7 @@ export interface AccountDeletionResult {
 
 /**
  * Sign-in security, managed in the app but carried out by the identity provider: each change runs
- * as one of Keycloak's own application-initiated actions in the TaleShelf login theme.
+ * as one of Keycloak's own application-initiated actions in the Taleshelf login theme.
  */
 export const securityActions = [
   'password',

@@ -127,7 +127,7 @@ export function statsLayoutOf(value: unknown): StatsLayout {
   };
 }
 
-/** TaleShelf members compared by these figures; nothing else leaves the nightly aggregate. */
+/** Taleshelf members compared by these figures; nothing else leaves the nightly aggregate. */
 export const rankMetrics = [
   'movies',
   'episodes',

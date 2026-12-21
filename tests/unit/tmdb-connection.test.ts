@@ -117,7 +117,7 @@ it('can disconnect or delete an account even when an old encryption key is unava
   expect(second.fetch).not.toHaveBeenCalled();
 });
 
-it('binds approval to the initiating TaleShelf session and consumes state exactly once', async () => {
+it('binds approval to the initiating Taleshelf session and consumes state exactly once', async () => {
   const { service, start, fetch, connection } = fixture();
   const query = await start();
   expect(await service.callback(userId, 'different-session', query)).toContain('tmdb=expired');

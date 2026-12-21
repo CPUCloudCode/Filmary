@@ -1,5 +1,5 @@
 <#--
-  TaleShelf layout for every Keycloak login page (login, registration, password, e-mail
+  Taleshelf layout for every Keycloak login page (login, registration, password, e-mail
   verification, OTP, errors …). Keycloak's base templates render their forms into this
   shell, so authentication logic and security scripts stay untouched.
   Wide screens: cinematic brand panel left, form right. Phones: compact header + sheet.
@@ -22,8 +22,8 @@
 <#-- brand:end -->
 
 <#macro logo cls="">
-  <a class="rl-logo ${cls}" href="${(client.baseUrl)!properties.appUrl}" aria-label="TaleShelf">
-    <@mark size=28/><span class="rl-logo-word">TaleShelf</span>
+  <a class="rl-logo ${cls}" href="${(client.baseUrl)!properties.appUrl}" aria-label="Taleshelf">
+    <@mark size=28/><span class="rl-logo-word">Taleshelf</span>
   </a>
 </#macro>
 
@@ -66,7 +66,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0e0f12">
-  <title>${title!} · TaleShelf</title>
+  <title>${title!} · Taleshelf</title>
   <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/favicon.svg">
   <link rel="preload" href="${url.resourcesPath}/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <#if properties.styles?has_content>
@@ -211,7 +211,7 @@
       <a href="${properties.appUrl}/about">${msg("rlPrivacy")}</a>
       <span aria-hidden="true">·</span>
       <a href="${(client.baseUrl)!properties.appUrl}">${msg("rlBackToApp")}</a>
-      <span class="rl-copy">© ${.now?string('yyyy')} TaleShelf</span>
+      <span class="rl-copy">© ${.now?string('yyyy')} Taleshelf</span>
     </footer>
   </div>
 </div>

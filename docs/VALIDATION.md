@@ -197,7 +197,7 @@ Eine Bücher-Oberfläche wurde bewusst nicht umgesetzt. Grenzen und API-Verträg
 
 `pnpm check` im Docker-Prüfimage bestand Builds, Typprüfung, ESLint und **202 Unit-Tests in 28 Dateien**. Zusätzliche Tests prüfen appübergreifende Links, die Bindung von Sitzungen an ihren OIDC-Client und sichere Markdown-Links. Die Formatprüfung bestand. Die letzte Verknüpfung kanonischer Portalpfade wurde zusätzlich gezielt getestet und in den Frontend-Images gebaut.
 
-Der Browserablauf in `tests/e2e/support.spec.ts` bestand mit echten lokalen IdP-Testkonten: Anmeldung in TaleShelf, anschließendes Support-SSO ohne zweite Passworteingabe, identische Konto-ID bei getrennten CSRF-/Cookie-Werten, Zurückweisung einer in den Support-Cookie kopierten TaleShelf-Sitzung, Rollen, private Tickets, Moderation, Ideen, Votes, Profilauszeichnung, FAQ/Roadmap, Release Notes, Supportformular und Weiterleitung alter URLs. Die Position des Admin-Abzeichens rechts neben „Öffentlich“ wurde per Browsergeometrie und Screenshot geprüft. Testdaten aus erfolgreichen und abgebrochenen Läufen werden anhand protokollierter exakter UUIDs und ihrer Staff-Audit-Ziele bereinigt.
+Der Browserablauf in `tests/e2e/support.spec.ts` bestand mit echten lokalen IdP-Testkonten: Anmeldung in Taleshelf, anschließendes Support-SSO ohne zweite Passworteingabe, identische Konto-ID bei getrennten CSRF-/Cookie-Werten, Zurückweisung einer in den Support-Cookie kopierten Taleshelf-Sitzung, Rollen, private Tickets, Moderation, Ideen, Votes, Profilauszeichnung, FAQ/Roadmap, Release Notes, Supportformular und Weiterleitung alter URLs. Die Position des Admin-Abzeichens rechts neben „Öffentlich“ wurde per Browsergeometrie und Screenshot geprüft. Testdaten aus erfolgreichen und abgebrochenen Läufen werden anhand protokollierter exakter UUIDs und ihrer Staff-Audit-Ziele bereinigt.
 
 Die Anwendungen und ihre APIs sind getrennte Prozesse; PostgreSQL, Redis, Keycloak und die versionierte Datenbankstruktur bleiben bewusst gemeinsam. Der Produktions-VHost ist über `SUPPORT_HOST`/`SUPPORT_ORIGIN` vorbereitet; eine öffentliche Domain wurde nicht veröffentlicht.
 
@@ -323,7 +323,7 @@ Hardcover (Suche, ISBN, Charaktere, „Gerade beliebt“, Öffnen per Klick) und
 wurden live mit Schlüsseln geprüft; Google Books nur mit Adapter-Fixtures (kein Schlüssel). Ein weiterer
 Browsertest deckt die Buchseite ab: Freund:innen-Leiste und -Liste unter Datenschutzregeln,
 Herz ohne Editor (legt einen privaten Eintrag an), Charaktere-Tab und den Hinweis, dass
-TaleShelf-Werte erst ab fünf Leser:innen erscheinen.
+Taleshelf-Werte erst ab fünf Leser:innen erscheinen.
 
 ## 0.15 · Bücherregal, Leseziele, Hardcover (24. November 2026)
 

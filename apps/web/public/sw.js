@@ -1,6 +1,6 @@
 /* global self, caches */
 /*
- * TaleShelf service worker. Makes the app installable and shows an offline page when the network
+ * Taleshelf service worker. Makes the app installable and shows an offline page when the network
  * is gone. Privacy: it never stores pages, API responses or anything personal; only hashed build
  * assets, fonts, icons and the static offline page are cached.
  */
@@ -24,7 +24,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            // Also the caches from before the rename to TaleShelf (filmary-static-…).
+            // Also the caches from before the rename to Taleshelf (filmary-static-…).
             .filter((key) => /^(taleshelf|filmary)-static-/.test(key) && key !== VERSION)
             .map((key) => caches.delete(key)),
         ),

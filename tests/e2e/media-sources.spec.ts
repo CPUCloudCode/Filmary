@@ -117,7 +117,7 @@ test(
       const missing = 'E2E Nicht im Katalog ' + stamp;
       await page.goto('/books?q=' + encodeURIComponent(missing));
       await expect(page).toHaveURL(/source=external&auto=1/);
-      await expect(page.getByText('Im TaleShelf-Katalog gab es keinen Treffer')).toBeVisible();
+      await expect(page.getByText('Im Taleshelf-Katalog gab es keinen Treffer')).toBeVisible();
       await page.goto('/books?source=local&q=' + encodeURIComponent(missing));
       await expect(page.getByText('Keine Bücher gefunden')).toBeVisible();
       await expect(page).toHaveURL(/source=local/);

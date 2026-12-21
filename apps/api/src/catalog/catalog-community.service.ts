@@ -27,7 +27,7 @@ export class CatalogCommunityService {
     @Inject(ENV) private readonly env: Environment,
   ) {}
   /**
-   * Counts one visit of a title page for TaleShelf's popularity. Visitors are only ever added to a
+   * Counts one visit of a title page for Taleshelf's popularity. Visitors are only ever added to a
    * per-day HyperLogLog under a salted hash that changes daily, so nobody can be recognised or
    * followed across days, and IP addresses are never stored.
    */

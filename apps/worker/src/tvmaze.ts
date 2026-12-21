@@ -20,7 +20,7 @@ async function request(path: string): Promise<unknown | null> {
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     next = Date.now() + SPACING_MS;
     const response = await fetch(ORIGIN + path, {
-      headers: { accept: 'application/json', 'user-agent': 'TaleShelf calendar (self-hosted)' },
+      headers: { accept: 'application/json', 'user-agent': 'Taleshelf calendar (self-hosted)' },
       signal: AbortSignal.timeout(10000),
     });
     if (response.status === 404) return null;

@@ -388,7 +388,7 @@ function FriendsSection({ friends }: { friends: BookFriendEntry[] }) {
     </section>
   );
 }
-/** TaleShelf's own figures (from five readers on) and credited Hardcover aggregates. */
+/** Taleshelf's own figures (from five readers on) and credited Hardcover aggregates. */
 function CommunityFacts({ book, stats }: { book: Detail; stats: BookCommunityStats | undefined }) {
   const { t, f, locale } = useI18n();
   const score = useScore();

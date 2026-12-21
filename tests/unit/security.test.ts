@@ -73,7 +73,7 @@ describe('production configuration', () => {
     LEGAL_ADDRESS: 'Teststraße 1',
     LEGAL_EMAIL: 'privacy@taleshelf.example',
     SMTP_HOST: 'smtp.taleshelf.example',
-    SMTP_FROM: 'TaleShelf <mail@taleshelf.example>',
+    SMTP_FROM: 'Taleshelf <mail@taleshelf.example>',
     SMTP_USER: 'unit-test',
     SMTP_PASSWORD: 'synthetic-unit-test-password',
   };
@@ -99,10 +99,10 @@ describe('production configuration', () => {
     ).toThrow();
     expect(() => parseEnvironment({ ...config, CACHE_REDIS_URL: config.REDIS_URL })).toThrow();
     expect(() =>
-      parseEnvironment({ ...config, SMTP_FROM: 'TaleShelf <hello@taleshelf.local>' }),
+      parseEnvironment({ ...config, SMTP_FROM: 'Taleshelf <hello@taleshelf.local>' }),
     ).toThrow();
     expect(() => parseEnvironment({ ...config, SMTP_FROM: 'hello@example.org' })).toThrow();
-    expect(() => parseEnvironment({ ...config, SMTP_FROM: 'TaleShelf' })).toThrow();
+    expect(() => parseEnvironment({ ...config, SMTP_FROM: 'Taleshelf' })).toThrow();
     expect(() => parseEnvironment({ ...config, SMTP_FROM: '@'.repeat(50_000) })).toThrow();
     expect(() => parseWorkerEnvironment({ ...config, SMTP_PASSWORD: '' })).toThrow();
     expect(() => parseEnvironment({ ...config, SMTP_REPLY_TO: 'support' })).toThrow();

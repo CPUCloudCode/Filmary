@@ -76,7 +76,7 @@ export function SyncConflicts({
               {item.fields.map(({ field, local, remote, sources }) => (
                 <label key={field} className="field">
                   <span>
-                    {t(fieldLabels[field])} · TaleShelf {formatValue(local)} · {provider}{' '}
+                    {t(fieldLabels[field])} · Taleshelf {formatValue(local)} · {provider}{' '}
                     {formatValue(remote)}
                   </span>
                   <Select
@@ -89,7 +89,7 @@ export function SyncConflicts({
                     {sources.map((source) => (
                       <option key={source} value={source}>
                         {t('tmdb.conflict.use', {
-                          source: source === 'FILMARY' ? 'TaleShelf' : provider,
+                          source: source === 'FILMARY' ? 'Taleshelf' : provider,
                         })}
                       </option>
                     ))}

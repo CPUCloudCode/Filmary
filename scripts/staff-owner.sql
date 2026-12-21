@@ -17,7 +17,7 @@ BEGIN
   SELECT id INTO next_id FROM public."User"
   WHERE issuer = request.issuer AND subject = request.subject AND email IS NOT NULL
   FOR UPDATE;
-  IF next_id IS NULL THEN RAISE EXCEPTION 'No verified TaleShelf account for this identity'; END IF;
+  IF next_id IS NULL THEN RAISE EXCEPTION 'No verified Taleshelf account for this identity'; END IF;
   SELECT "userId" INTO current_id FROM public."StaffOwner" WHERE id = 'owner';
   IF current_id = next_id THEN
     RAISE NOTICE 'Staff owner is already assigned to this identity';
@@ -28,7 +28,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public."UserSanction" WHERE "userId" = next_id AND kind = 'SUSPEND'
       AND "liftedAt" IS NULL AND ("endsAt" IS NULL OR "endsAt" > now())
-  ) THEN RAISE EXCEPTION 'This TaleShelf account has an active suspension'; END IF;
+  ) THEN RAISE EXCEPTION 'This Taleshelf account has an active suspension'; END IF;
 
   INSERT INTO public."StaffOwner" (id, "userId") VALUES ('owner', next_id)
   ON CONFLICT (id) DO UPDATE SET "userId" = EXCLUDED."userId";

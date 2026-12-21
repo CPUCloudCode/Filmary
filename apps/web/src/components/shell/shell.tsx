@@ -409,7 +409,7 @@ function Footer() {
           ))}
         </div>
         <div className="footer-bottom">
-          {/* TMDB terms, section 3: official logo plus notice; smaller than TaleShelf's own logo. */}
+          {/* TMDB terms, section 3: official logo plus notice; smaller than Taleshelf's own logo. */}
           <p className="footer-attribution">
             <a
               href="https://www.themoviedb.org"
@@ -422,7 +422,7 @@ function Footer() {
             <span>{t('footer.note')}</span>
           </p>
           <p>
-            <Link href="/changelog">v{APP_VERSION}</Link> · © {new Date().getFullYear()} TaleShelf
+            <Link href="/changelog">v{APP_VERSION}</Link> · © {new Date().getFullYear()} Taleshelf
           </p>
         </div>
         <p className="footer-design">
@@ -441,7 +441,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { t, locale } = useI18n();
   const { session, loading, error } = useSession();
-  // Inside the TaleShelf app: no website footer (legal notices live in Settings → About TaleShelf).
+  // Inside the Taleshelf app: no website footer (legal notices live in Settings → About Taleshelf).
   const shell = useAppShell();
   const [searchOpen, setSearchOpen] = useState(false);
   // The bar folds away while scrolling down and slides back (solid) on the way up; over a banner

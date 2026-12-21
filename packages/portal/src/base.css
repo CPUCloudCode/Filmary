@@ -1,5 +1,5 @@
 /* Support & Staff only. Tokens, reset and the two application shells.
-   Mirrors the TaleShelf app (apps/web globals.css) so all three feel like one product. */
+   Mirrors the Taleshelf app (apps/web globals.css) so all three feel like one product. */
 @font-face {
   font-family: 'Figtree';
   font-style: normal;
@@ -120,7 +120,7 @@ select {
   color: inherit;
 }
 /*
- * Drawn checkboxes and radios, the same as in the TaleShelf app (apps/web styles/controls.css).
+ * Drawn checkboxes and radios, the same as in the Taleshelf app (apps/web styles/controls.css).
  * The base sits in :where() so any component rule (hidden inputs in choice cards, sizes) wins;
  * the states are specific enough to beat the generic input hover/focus rules. Switches keep
  * their own track. `--check` changes the colour of a single group.
@@ -932,7 +932,7 @@ html,
   }
 }
 
-/* ───────────── Accent colours (same palette as the TaleShelf profile settings) ───────────── */
+/* ───────────── Accent colours (same palette as the Taleshelf profile settings) ───────────── */
 [data-accent='violet'] {
   --accent: #a497ff;
   --accent-strong: #6e5bf0;

@@ -68,7 +68,7 @@ type Source = {
   /** Neutral icon where no logo may be used without permission (JustWatch) or there is none. */
   icon?: LucideIcon;
 };
-/** What flows into TaleShelf: external catalogues and reviewed community additions. */
+/** What flows into Taleshelf: external catalogues and reviewed community additions. */
 const flowInputs: { key: string; icon: LucideIcon; sources: Source[] }[] = [
   {
     key: 'screen',
@@ -99,7 +99,7 @@ const flowInputs: { key: string; icon: LucideIcon; sources: Source[] }[] = [
     sources: [{ key: 'contrib', icon: FilePenLine }],
   },
 ];
-/** What TaleShelf makes of it. */
+/** What Taleshelf makes of it. */
 const flowOutputs: Source[] = [
   { key: 'you', icon: UserRound },
   { key: 'community', icon: BarChart3 },
@@ -206,7 +206,7 @@ export default async function Page() {
                   <span className="flow-hub-ring is-late" aria-hidden="true" />
                   <AppIcon size={52} />
                 </span>
-                <strong>TaleShelf</strong>
+                <strong>Taleshelf</strong>
                 <span className="flow-hub-text">{t('aboutPage.hub')}</span>
                 <ul className="flow-hub-steps">
                   {hubSteps.map((step) => (

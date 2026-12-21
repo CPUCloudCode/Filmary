@@ -23,7 +23,7 @@ export function isStars(format: ScoreFormat) {
 }
 /**
  * Personal scores are stored on 1–100 and shown on the viewer's chosen scale. Community values
- * (TMDB, TaleShelf means) stay in percent so everyone compares the same number.
+ * (TMDB, Taleshelf means) stay in percent so everyone compares the same number.
  */
 export function useScore() {
   const { session } = useSession();

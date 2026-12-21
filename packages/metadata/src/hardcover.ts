@@ -134,7 +134,7 @@ function workPart(raw: Book): BookSourceRecord['work'] {
   const cover = httpsCover(raw.image?.url);
   const series = raw.featured_book_series?.series?.name?.trim();
   const description = plainText(raw.description);
-  // Hardcover marks characters whose mere presence is a spoiler; TaleShelf hides those by default.
+  // Hardcover marks characters whose mere presence is a spoiler; Taleshelf hides those by default.
   const seen = new Set<string>();
   const characters = (raw.book_characters ?? []).flatMap((item) => {
     const name = item.character?.name.replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -543,7 +543,7 @@ const hardcoverAuthor = z.object({
     .optional()
     .catch(null),
 });
-/** What TaleShelf keeps from a Hardcover author (no reader data, no lists). */
+/** What Taleshelf keeps from a Hardcover author (no reader data, no lists). */
 export interface HardcoverAuthorRecord {
   hardcoverId: number;
   slug: string | null;

@@ -8,8 +8,8 @@ import '@taleshelf/portal/base.css';
 import '@taleshelf/portal/styles.css';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: { default: 'TaleShelf Support', template: '%s · TaleShelf Support' },
-  description: 'Hilfe, Supportanfragen, Ideen, Roadmap und Versionshinweise für TaleShelf.',
+  title: { default: 'Taleshelf Support', template: '%s · Taleshelf Support' },
+  description: 'Hilfe, Supportanfragen, Ideen, Roadmap und Versionshinweise für Taleshelf.',
 };
 export const viewport: Viewport = {
   themeColor: [

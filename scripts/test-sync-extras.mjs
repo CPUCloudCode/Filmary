@@ -231,7 +231,7 @@ try {
     listItemsOut: 2,
     listItemsSkipped: 1,
   });
-  assert.equal(remote.ratings.get(show + ':1:1'), 80, 'TaleShelf 84 becomes 8 of 10');
+  assert.equal(remote.ratings.get(show + ':1:1'), 80, 'Taleshelf 84 becomes 8 of 10');
   assert.equal(await ratingOf(episodes[1].id), 70);
   assert.equal(await ratingOf(episodes[2].id), undefined, 'unwatched episodes stay unrated');
   assert.deepEqual(await listItems('Abend'), { visibility: 'PRIVATE', items: [0, 1, 3] });
@@ -311,7 +311,7 @@ try {
   remote.refuseRename = true;
   const refused = await run(true);
   assert.deepEqual(refused.notes, ['Umbenennen abgelehnt.']);
-  assert.ok(await listItems('Nur hier, neu'), 'the TaleShelf name stays');
+  assert.ok(await listItems('Nur hier, neu'), 'the Taleshelf name stays');
   remote.refuseRename = false;
   await run(true);
   assert.equal(remote.lists.get('new1').name, 'Nur hier, neu');
@@ -322,7 +322,7 @@ try {
   const seventh = await run(true);
   assert.equal(seventh.summary.listsCreatedHere + seventh.summary.listsCreatedThere, 0);
   assert.ok(remote.lists.has('new1'), 'whole lists are never deleted');
-  assert.ok(await listItems('Nur dort'), 'the TaleShelf copy of a deleted remote list stays');
+  assert.ok(await listItems('Nur dort'), 'the Taleshelf copy of a deleted remote list stays');
   const links = await db.syncListLink.findMany({
     where: { userId: ownerId },
     select: { remoteId: true, listId: true, remoteGone: true },

@@ -196,10 +196,10 @@ function Sidebar({ path, onNavigate }: { path: string; onNavigate: () => void })
         </PortalLink>
         <PortalLink href="/" className="sp-sidebar-link is-muted">
           <ArrowUpRight size={16} />
-          <span>{t('Zu TaleShelf')}</span>
+          <span>{t('Zu Taleshelf')}</span>
         </PortalLink>
         <PortalLink href="/support/changelog" className="sp-version-chip">
-          TaleShelf v{APP_VERSION}
+          Taleshelf v{APP_VERSION}
         </PortalLink>
       </div>
     </>
@@ -290,7 +290,7 @@ function Gate({ children }: { children: ReactNode }) {
         <LoginPrompt
           title={t('Willkommen im Staff-Panel')}
           text={t(
-            'Melde dich mit deinem TaleShelf-Konto an. Zugang erhalten Konten mit einer Teamrolle.',
+            'Melde dich mit deinem Taleshelf-Konto an. Zugang erhalten Konten mit einer Teamrolle.',
           )}
           returnTo="/staff"
         />

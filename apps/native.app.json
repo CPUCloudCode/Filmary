@@ -1,6 +1,6 @@
 {
   "$comment": "Single source for the native shells (apps/mobile, apps/desktop). Keep name/appId/scheme in step with NATIVE_APP in packages/contracts/src/native.ts. The app id is fixed per store after the first upload.",
-  "name": "TaleShelf",
+  "name": "Taleshelf",
   "appId": "app.taleshelf",
   "scheme": "app.taleshelf",
   "shellVersion": "0.1.0",

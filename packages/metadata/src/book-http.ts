@@ -11,7 +11,7 @@ export class BookProviderError extends Error {
     super(provider + ' request failed (' + status + ')');
   }
 }
-export const BOOK_USER_AGENT = 'TaleShelf/0.1 book-lookup';
+export const BOOK_USER_AGENT = 'Taleshelf/0.1 book-lookup';
 const bookSourceOrigins = {
   dnb: 'https://services.dnb.de',
   googlebooks: 'https://www.googleapis.com',

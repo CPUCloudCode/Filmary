@@ -35,7 +35,7 @@ try {
   await assert.rejects(
     db.$executeRaw`INSERT INTO "TmdbConnection" ("userId", "tmdbUserId", username, "sessionToken")
     VALUES (${other}::uuid, ${tmdbId}, 'fixture', 'test-encrypted-session')`,
-    'One TMDB account cannot belong to two TaleShelf users',
+    'One TMDB account cannot belong to two Taleshelf users',
   );
   await assert.rejects(
     db.$executeRaw`UPDATE "TmdbConnection" SET mode = 'INVALID' WHERE "userId" = ${owner}::uuid`,

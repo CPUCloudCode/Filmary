@@ -23,7 +23,7 @@ import { publicBookEntries, publishedBookReviews } from './visibility.js';
 type Status = z.infer<typeof readingStatus>;
 
 /**
- * The social side of a book page: TaleShelf's own figures, friends who read it and more books
+ * The social side of a book page: Taleshelf's own figures, friends who read it and more books
  * from the same series or author. Everything is read from the database, never from a source.
  */
 @Injectable()

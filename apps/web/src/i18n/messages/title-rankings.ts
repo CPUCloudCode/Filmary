@@ -1,13 +1,13 @@
-/** Film/series rankings and the discovery data source (TMDB, TaleShelf, combined), all locales. */
+/** Film/series rankings and the discovery data source (TMDB, Taleshelf, combined), all locales. */
 const de = {
   'titleRankings.kind': 'Rangliste für',
   'titleRankings.kindMembers': 'Mitglieder',
   'titleRankings.kindMovies': 'Filme',
   'titleRankings.kindShows': 'Serien',
   'titleRankings.leadMovies':
-    'Welche Filme die TaleShelf-Community am meisten schaut, sammelt und am besten bewertet.',
+    'Welche Filme die Taleshelf-Community am meisten schaut, sammelt und am besten bewertet.',
   'titleRankings.leadShows':
-    'Welche Serien die TaleShelf-Community am meisten schaut, sammelt und am besten bewertet.',
+    'Welche Serien die Taleshelf-Community am meisten schaut, sammelt und am besten bewertet.',
   'titleRankings.categories': 'Disziplinen',
   'titleRankings.cat.watched': 'Am meisten gesehen',
   'titleRankings.cat.score': 'Beste Wertung',
@@ -16,7 +16,7 @@ const de = {
   'titleRankings.hint.watched':
     'Mitglieder, die den Titel abgeschlossen oder mindestens eine Sichtung eingetragen haben',
   'titleRankings.hint.score':
-    'TaleShelf-Wertung: Durchschnitt der Bewertungen, gewichtet nach ihrer Anzahl',
+    'Taleshelf-Wertung: Durchschnitt der Bewertungen, gewichtet nach ihrer Anzahl',
   'titleRankings.hint.favorites': 'Mitglieder, die den Titel zu ihren Favoriten zählen',
   'titleRankings.hint.members':
     'Mitglieder mit dem Titel in ihrer Bibliothek, egal mit welchem Status',
@@ -36,16 +36,16 @@ const de = {
     'Sobald öffentliche Bibliotheken passende Titel enthalten, erscheinen sie hier.',
   'titleRankings.footnote':
     'Gezählt werden nur öffentliche Einträge von öffentlichen Profilen mit öffentlicher Bibliothek und Statistik. Die Werte werden stündlich neu berechnet.',
-  'titleRankings.discover': 'Entdecken nach TaleShelf-Daten',
+  'titleRankings.discover': 'Entdecken nach Taleshelf-Daten',
   'discover.source': 'Datenquelle',
   'discover.source.tmdb': 'TMDB',
-  'discover.source.taleshelf': 'TaleShelf',
+  'discover.source.taleshelf': 'Taleshelf',
   'discover.source.combined': 'Kombiniert',
   'discover.sourceHint.tmdb': 'Weltweite Daten und Sortierung von TMDB.',
   'discover.sourceHint.taleshelf':
-    'Nur Titel mit Aktivität in öffentlichen TaleShelf-Bibliotheken, sortiert nach TaleShelf-Daten.',
+    'Nur Titel mit Aktivität in öffentlichen Taleshelf-Bibliotheken, sortiert nach Taleshelf-Daten.',
   'discover.sourceHint.combined':
-    'Alle Titel, die TaleShelf kennt, sortiert nach TMDB- und TaleShelf-Daten zusammen.',
+    'Alle Titel, die Taleshelf kennt, sortiert nach TMDB- und Taleshelf-Daten zusammen.',
   'discover.sourceSearch': 'Bei einer Suche wird immer nach Relevanz sortiert.',
   'discover.sourceChip': 'Quelle: {source}',
   'discover.ignored': 'Gilt nur für TMDB-Daten und wird hier nicht angewendet: {filters}.',
@@ -55,9 +55,9 @@ const de = {
   'discover.filter.network': 'Sender',
   'sort.watched': 'Am öftesten gesehen',
   'sort.favorites': 'Meiste Favoriten',
-  'sort.filmary.popularity': 'Im Trend auf TaleShelf',
-  'sort.filmary.rating': 'TaleShelf-Wertung',
-  'sort.filmary.votes': 'Meiste TaleShelf-Bewertungen',
+  'sort.filmary.popularity': 'Im Trend auf Taleshelf',
+  'sort.filmary.rating': 'Taleshelf-Wertung',
+  'sort.filmary.votes': 'Meiste Taleshelf-Bewertungen',
 };
 type Messages = Record<keyof typeof de, string>;
 
@@ -67,16 +67,16 @@ const en: Messages = {
   'titleRankings.kindMovies': 'Films',
   'titleRankings.kindShows': 'Series',
   'titleRankings.leadMovies':
-    'The films the TaleShelf community watches and collects most – and rates highest.',
+    'The films the Taleshelf community watches and collects most – and rates highest.',
   'titleRankings.leadShows':
-    'The series the TaleShelf community watches and collects most – and rates highest.',
+    'The series the Taleshelf community watches and collects most – and rates highest.',
   'titleRankings.categories': 'Categories',
   'titleRankings.cat.watched': 'Most watched',
   'titleRankings.cat.score': 'Highest rated',
   'titleRankings.cat.favorites': 'Most favourited',
   'titleRankings.cat.members': 'In most libraries',
   'titleRankings.hint.watched': 'Members who completed the title or logged at least one view',
-  'titleRankings.hint.score': 'TaleShelf score: average rating, weighted by the number of ratings',
+  'titleRankings.hint.score': 'Taleshelf score: average rating, weighted by the number of ratings',
   'titleRankings.hint.favorites': 'Members who count the title among their favourites',
   'titleRankings.hint.members': 'Members with the title in their library, whatever the status',
   'titleRankings.rankedCount': '{count} title|{count} titles',
@@ -95,16 +95,16 @@ const en: Messages = {
     'As soon as public libraries contain matching titles, they appear here.',
   'titleRankings.footnote':
     'Only public entries from public profiles with a public library and statistics are counted. Figures are recalculated every hour.',
-  'titleRankings.discover': 'Discover by TaleShelf data',
+  'titleRankings.discover': 'Discover by Taleshelf data',
   'discover.source': 'Data source',
   'discover.source.tmdb': 'TMDB',
-  'discover.source.taleshelf': 'TaleShelf',
+  'discover.source.taleshelf': 'Taleshelf',
   'discover.source.combined': 'Combined',
   'discover.sourceHint.tmdb': 'Worldwide data and sorting from TMDB.',
   'discover.sourceHint.taleshelf':
-    'Only titles with activity in public TaleShelf libraries, sorted by TaleShelf data.',
+    'Only titles with activity in public Taleshelf libraries, sorted by Taleshelf data.',
   'discover.sourceHint.combined':
-    'Every title TaleShelf knows, sorted by TMDB and TaleShelf data together.',
+    'Every title Taleshelf knows, sorted by TMDB and Taleshelf data together.',
   'discover.sourceSearch': 'Searches are always sorted by relevance.',
   'discover.sourceChip': 'Source: {source}',
   'discover.ignored': 'Only applies to TMDB data and is not used here: {filters}.',
@@ -114,9 +114,9 @@ const en: Messages = {
   'discover.filter.network': 'Network',
   'sort.watched': 'Most watched',
   'sort.favorites': 'Most favourited',
-  'sort.filmary.popularity': 'Trending on TaleShelf',
-  'sort.filmary.rating': 'TaleShelf score',
-  'sort.filmary.votes': 'Most TaleShelf ratings',
+  'sort.filmary.popularity': 'Trending on Taleshelf',
+  'sort.filmary.rating': 'Taleshelf score',
+  'sort.filmary.votes': 'Most Taleshelf ratings',
 };
 
 const fr: Messages = {
@@ -125,9 +125,9 @@ const fr: Messages = {
   'titleRankings.kindMovies': 'Films',
   'titleRankings.kindShows': 'Séries',
   'titleRankings.leadMovies':
-    'Les films que la communauté TaleShelf regarde, collectionne et note le mieux.',
+    'Les films que la communauté Taleshelf regarde, collectionne et note le mieux.',
   'titleRankings.leadShows':
-    'Les séries que la communauté TaleShelf regarde, collectionne et note le mieux.',
+    'Les séries que la communauté Taleshelf regarde, collectionne et note le mieux.',
   'titleRankings.categories': 'Catégories',
   'titleRankings.cat.watched': 'Les plus vus',
   'titleRankings.cat.score': 'Les mieux notés',
@@ -135,7 +135,7 @@ const fr: Messages = {
   'titleRankings.cat.members': 'Dans le plus de bibliothèques',
   'titleRankings.hint.watched':
     'Membres ayant terminé le titre ou enregistré au moins un visionnage',
-  'titleRankings.hint.score': 'Note TaleShelf : moyenne des notes, pondérée par leur nombre',
+  'titleRankings.hint.score': 'Note Taleshelf : moyenne des notes, pondérée par leur nombre',
   'titleRankings.hint.favorites': 'Membres qui comptent le titre parmi leurs favoris',
   'titleRankings.hint.members':
     'Membres ayant le titre dans leur bibliothèque, quel que soit le statut',
@@ -155,16 +155,16 @@ const fr: Messages = {
     'Dès que des bibliothèques publiques contiennent des titres correspondants, ils apparaissent ici.',
   'titleRankings.footnote':
     'Seules les entrées publiques de profils publics avec bibliothèque et statistiques publiques sont comptées. Les valeurs sont recalculées toutes les heures.',
-  'titleRankings.discover': 'Découvrir selon les données TaleShelf',
+  'titleRankings.discover': 'Découvrir selon les données Taleshelf',
   'discover.source': 'Source des données',
   'discover.source.tmdb': 'TMDB',
-  'discover.source.taleshelf': 'TaleShelf',
+  'discover.source.taleshelf': 'Taleshelf',
   'discover.source.combined': 'Combinée',
   'discover.sourceHint.tmdb': 'Données et tri mondiaux de TMDB.',
   'discover.sourceHint.taleshelf':
-    'Uniquement les titres actifs dans des bibliothèques TaleShelf publiques, triés selon les données TaleShelf.',
+    'Uniquement les titres actifs dans des bibliothèques Taleshelf publiques, triés selon les données Taleshelf.',
   'discover.sourceHint.combined':
-    'Tous les titres connus de TaleShelf, triés selon les données TMDB et TaleShelf réunies.',
+    'Tous les titres connus de Taleshelf, triés selon les données TMDB et Taleshelf réunies.',
   'discover.sourceSearch': 'Une recherche est toujours triée par pertinence.',
   'discover.sourceChip': 'Source : {source}',
   'discover.ignored': 'Ne s’applique qu’aux données TMDB et n’est pas utilisé ici : {filters}.',
@@ -174,9 +174,9 @@ const fr: Messages = {
   'discover.filter.network': 'Chaîne',
   'sort.watched': 'Les plus vus',
   'sort.favorites': 'Les plus favoris',
-  'sort.filmary.popularity': 'Tendance sur TaleShelf',
-  'sort.filmary.rating': 'Note TaleShelf',
-  'sort.filmary.votes': 'Le plus de notes TaleShelf',
+  'sort.filmary.popularity': 'Tendance sur Taleshelf',
+  'sort.filmary.rating': 'Note Taleshelf',
+  'sort.filmary.votes': 'Le plus de notes Taleshelf',
 };
 
 const es: Messages = {
@@ -185,9 +185,9 @@ const es: Messages = {
   'titleRankings.kindMovies': 'Películas',
   'titleRankings.kindShows': 'Series',
   'titleRankings.leadMovies':
-    'Las películas que la comunidad de TaleShelf más ve, colecciona y mejor valora.',
+    'Las películas que la comunidad de Taleshelf más ve, colecciona y mejor valora.',
   'titleRankings.leadShows':
-    'Las series que la comunidad de TaleShelf más ve, colecciona y mejor valora.',
+    'Las series que la comunidad de Taleshelf más ve, colecciona y mejor valora.',
   'titleRankings.categories': 'Categorías',
   'titleRankings.cat.watched': 'Más vistos',
   'titleRankings.cat.score': 'Mejor valorados',
@@ -195,7 +195,7 @@ const es: Messages = {
   'titleRankings.cat.members': 'En más bibliotecas',
   'titleRankings.hint.watched':
     'Miembros que completaron el título o registraron al menos un visionado',
-  'titleRankings.hint.score': 'Nota de TaleShelf: media de valoraciones, ponderada por su número',
+  'titleRankings.hint.score': 'Nota de Taleshelf: media de valoraciones, ponderada por su número',
   'titleRankings.hint.favorites': 'Miembros que cuentan el título entre sus favoritos',
   'titleRankings.hint.members': 'Miembros con el título en su biblioteca, sea cual sea el estado',
   'titleRankings.rankedCount': '{count} título|{count} títulos',
@@ -214,16 +214,16 @@ const es: Messages = {
     'En cuanto haya bibliotecas públicas con títulos que encajen, aparecerán aquí.',
   'titleRankings.footnote':
     'Solo cuentan las entradas públicas de perfiles públicos con biblioteca y estadísticas públicas. Los valores se recalculan cada hora.',
-  'titleRankings.discover': 'Descubrir con datos de TaleShelf',
+  'titleRankings.discover': 'Descubrir con datos de Taleshelf',
   'discover.source': 'Fuente de datos',
   'discover.source.tmdb': 'TMDB',
-  'discover.source.taleshelf': 'TaleShelf',
+  'discover.source.taleshelf': 'Taleshelf',
   'discover.source.combined': 'Combinada',
   'discover.sourceHint.tmdb': 'Datos y orden mundiales de TMDB.',
   'discover.sourceHint.taleshelf':
-    'Solo títulos con actividad en bibliotecas públicas de TaleShelf, ordenados según los datos de TaleShelf.',
+    'Solo títulos con actividad en bibliotecas públicas de Taleshelf, ordenados según los datos de Taleshelf.',
   'discover.sourceHint.combined':
-    'Todos los títulos que conoce TaleShelf, ordenados según los datos de TMDB y TaleShelf juntos.',
+    'Todos los títulos que conoce Taleshelf, ordenados según los datos de TMDB y Taleshelf juntos.',
   'discover.sourceSearch': 'Una búsqueda siempre se ordena por relevancia.',
   'discover.sourceChip': 'Fuente: {source}',
   'discover.ignored': 'Solo se aplica a los datos de TMDB y aquí no se usa: {filters}.',
@@ -233,9 +233,9 @@ const es: Messages = {
   'discover.filter.network': 'Cadena',
   'sort.watched': 'Más vistos',
   'sort.favorites': 'Más favoritos',
-  'sort.filmary.popularity': 'Tendencia en TaleShelf',
-  'sort.filmary.rating': 'Nota de TaleShelf',
-  'sort.filmary.votes': 'Más valoraciones en TaleShelf',
+  'sort.filmary.popularity': 'Tendencia en Taleshelf',
+  'sort.filmary.rating': 'Nota de Taleshelf',
+  'sort.filmary.votes': 'Más valoraciones en Taleshelf',
 };
 
 const it: Messages = {
@@ -244,9 +244,9 @@ const it: Messages = {
   'titleRankings.kindMovies': 'Film',
   'titleRankings.kindShows': 'Serie',
   'titleRankings.leadMovies':
-    'I film che la community di TaleShelf guarda, colleziona e vota meglio.',
+    'I film che la community di Taleshelf guarda, colleziona e vota meglio.',
   'titleRankings.leadShows':
-    'Le serie che la community di TaleShelf guarda, colleziona e vota meglio.',
+    'Le serie che la community di Taleshelf guarda, colleziona e vota meglio.',
   'titleRankings.categories': 'Categorie',
   'titleRankings.cat.watched': 'Più visti',
   'titleRankings.cat.score': 'Più votati',
@@ -254,7 +254,7 @@ const it: Messages = {
   'titleRankings.cat.members': 'In più librerie',
   'titleRankings.hint.watched':
     'Membri che hanno completato il titolo o registrato almeno una visione',
-  'titleRankings.hint.score': 'Voto TaleShelf: media dei voti, ponderata per il loro numero',
+  'titleRankings.hint.score': 'Voto Taleshelf: media dei voti, ponderata per il loro numero',
   'titleRankings.hint.favorites': 'Membri che contano il titolo tra i preferiti',
   'titleRankings.hint.members': 'Membri con il titolo in libreria, qualunque sia lo stato',
   'titleRankings.rankedCount': '{count} titolo|{count} titoli',
@@ -273,16 +273,16 @@ const it: Messages = {
     'Appena ci saranno librerie pubbliche con titoli corrispondenti, compariranno qui.',
   'titleRankings.footnote':
     'Contano solo le voci pubbliche di profili pubblici con libreria e statistiche pubbliche. I valori vengono ricalcolati ogni ora.',
-  'titleRankings.discover': 'Scopri con i dati di TaleShelf',
+  'titleRankings.discover': 'Scopri con i dati di Taleshelf',
   'discover.source': 'Fonte dei dati',
   'discover.source.tmdb': 'TMDB',
-  'discover.source.taleshelf': 'TaleShelf',
+  'discover.source.taleshelf': 'Taleshelf',
   'discover.source.combined': 'Combinata',
   'discover.sourceHint.tmdb': 'Dati e ordinamento mondiali di TMDB.',
   'discover.sourceHint.taleshelf':
-    'Solo titoli con attività nelle librerie pubbliche di TaleShelf, ordinati secondo i dati di TaleShelf.',
+    'Solo titoli con attività nelle librerie pubbliche di Taleshelf, ordinati secondo i dati di Taleshelf.',
   'discover.sourceHint.combined':
-    'Tutti i titoli che TaleShelf conosce, ordinati secondo i dati di TMDB e TaleShelf insieme.',
+    'Tutti i titoli che Taleshelf conosce, ordinati secondo i dati di TMDB e Taleshelf insieme.',
   'discover.sourceSearch': 'Una ricerca è sempre ordinata per pertinenza.',
   'discover.sourceChip': 'Fonte: {source}',
   'discover.ignored': 'Vale solo per i dati TMDB e qui non viene applicato: {filters}.',
@@ -292,9 +292,9 @@ const it: Messages = {
   'discover.filter.network': 'Rete',
   'sort.watched': 'Più visti',
   'sort.favorites': 'Più preferiti',
-  'sort.filmary.popularity': 'Di tendenza su TaleShelf',
-  'sort.filmary.rating': 'Voto TaleShelf',
-  'sort.filmary.votes': 'Più voti su TaleShelf',
+  'sort.filmary.popularity': 'Di tendenza su Taleshelf',
+  'sort.filmary.rating': 'Voto Taleshelf',
+  'sort.filmary.votes': 'Più voti su Taleshelf',
 };
 
 export const titleRankingMessages = { de, en, fr, es, it };

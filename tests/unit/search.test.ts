@@ -195,7 +195,7 @@ it('passes advanced discovery filters to TMDB and enriches search without credit
   expect(detailUrl.pathname).toBe('/3/tv/7');
   expect(detailUrl.searchParams.get('append_to_response')).toBe('watch/providers');
 });
-it('keeps the discovery source for browsing and requires TaleShelf data for TaleShelf sorts', () => {
+it('keeps the discovery source for browsing and requires Taleshelf data for Taleshelf sorts', () => {
   expect(catalogQueryInput.safeParse({ sort: 'watched' }).success).toBe(false);
   expect(catalogQueryInput.safeParse({ sort: 'favorites', source: 'tmdb' }).success).toBe(false);
   expect(filters({ sort: 'watched', source: 'taleshelf' })).toMatchObject({

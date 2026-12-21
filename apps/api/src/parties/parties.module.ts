@@ -944,7 +944,7 @@ export class PartiesService {
   }
   /**
    * Host: personal links by e-mail for people without an account. The addresses are only used
-   * to queue the mails; TaleShelf keeps the name and a hash of each link.
+   * to queue the mails; Taleshelf keeps the name and a hash of each link.
    */
   async mail(hostId: string, id: string, body: unknown, locale: Locale, language: string) {
     const parsed = partyMailInput.safeParse(body);
@@ -1424,7 +1424,7 @@ class InvitesController {
     @Param('token') token: string,
     @Body() body: unknown,
   ): Promise<PartyInviteView> {
-    // No session to protect, but answers only come from TaleShelf's own page.
+    // No session to protect, but answers only come from Taleshelf's own page.
     if (req.get('origin') !== this.env.APP_ORIGIN)
       throw new ForbiddenException('Ungültige Herkunft.');
     const session = await this.auth.session(req);

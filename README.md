@@ -1,12 +1,12 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
-  <img alt="TaleShelf – Deine Geschichten. Dein Universum." src=".github/assets/banner-dark.svg" width="100%">
+  <img alt="Taleshelf – Deine Geschichten. Dein Universum." src=".github/assets/banner-dark.svg" width="100%">
 </picture>
 
 <p align="center">
-  <a href="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml"><img alt="TaleShelf checks" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/CPUCloudCode/TaleShelf/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
+  <a href="https://github.com/CPUCloudCode/Taleshelf/actions/workflows/ci.yml"><img alt="Taleshelf checks" src="https://github.com/CPUCloudCode/Taleshelf/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/CPUCloudCode/Taleshelf/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/Taleshelf/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-5a46e0?labelColor=1e2026"></a>
   <img alt="Source-available" src="https://img.shields.io/badge/source-available-9d90ff?labelColor=1e2026">
 </p>
@@ -41,9 +41,9 @@
 
 ---
 
-TaleShelf ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das TaleShelf-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
+Taleshelf ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das Taleshelf-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
 
-> **Früher Filmary.** Seit Dezember 2026 heißt die App TaleShelf, weil sie neben Filmen und Serien auch Bücher abdeckt. Das Repository hieß vorher `CPUCloudCode/Filmary`; alte Links leiten weiter. Bestehende Installationen ziehen mit der Anleitung unter [Umzug vom früheren Namen](docs/OPERATIONS.md#umzug-einer-installation-vom-früheren-namen-filmary) um, ohne Daten oder Sitzungen zu verlieren.
+> **Früher Filmary.** Seit Dezember 2026 heißt die App Taleshelf, weil sie neben Filmen und Serien auch Bücher abdeckt. Das Repository hieß vorher `CPUCloudCode/Filmary`; alte Links leiten weiter. Bestehende Installationen ziehen mit der Anleitung unter [Umzug vom früheren Namen](docs/OPERATIONS.md#umzug-einer-installation-vom-früheren-namen-filmary) um, ohne Daten oder Sitzungen zu verlieren.
 
 ## Funktionen
 
@@ -63,7 +63,7 @@ Geplante Funktionen und bekannte Grenzen stehen im [Ausbauplan](docs/ROADMAP.md)
 
 ## Architektur
 
-TaleShelf ist ein **modularer Monolith** in einem pnpm-/Turborepo-Monorepo. Transaktionen bleiben in einer Datenbank nachvollziehbar, getrennt laufen nur die Prozesse mit eigener Aufgabe: Web, API, Worker, Identity und das Support-Portal. Alle Dienste werden mit Docker Compose reproduzierbar gebaut.
+Taleshelf ist ein **modularer Monolith** in einem pnpm-/Turborepo-Monorepo. Transaktionen bleiben in einer Datenbank nachvollziehbar, getrennt laufen nur die Prozesse mit eigener Aufgabe: Web, API, Worker, Identity und das Support-Portal. Alle Dienste werden mit Docker Compose reproduzierbar gebaut.
 
 ```mermaid
 flowchart LR
@@ -177,7 +177,7 @@ node --env-file=.env scripts/configure-identity.mjs
 
 | Dienst                              | Adresse                                |
 | ----------------------------------- | -------------------------------------- |
-| TaleShelf                           | http://localhost:4180                  |
+| Taleshelf                           | http://localhost:4180                  |
 | Support und Ideen                   | http://localhost:4185                  |
 | Staff-Panel                         | http://localhost:4185/staff            |
 | Keycloak                            | http://localhost:4181                  |
@@ -197,7 +197,7 @@ node --env-file=.env scripts/configure-identity.mjs
 
 ## Marke und Medienpaket
 
-Das Zeichen zeigt zwei Bücher im Regal und ein drittes, das sich anlehnt – die Geschichte, an der du gerade dran bist. Der Name schreibt sich **TaleShelf**, in einem Wort mit großem T und großem S.
+Das Zeichen zeigt zwei Bücher im Regal und ein drittes, das sich anlehnt – die Geschichte, an der du gerade dran bist. Der Name schreibt sich **Taleshelf**, in einem Wort mit großem T und kleinem s.
 
 Alle Logo-Varianten, App-Icons, Farben und Verwendungsregeln stehen im Medienpaket der App unter `/brand` (lokal http://localhost:4180/brand), samt ZIP zum Herunterladen. Die Dateien liegen auch unter [`apps/web/public/brand/taleshelf`](apps/web/public/brand/taleshelf).
 
@@ -277,10 +277,10 @@ Releases werden außerhalb des Servers gebaut, versioniert über GHCR ausgeliefe
 
 ## Sicherheit
 
-Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherheitsmeldungen](https://github.com/CPUCloudCode/TaleShelf/security/advisories/new) melden, nicht als öffentliches Issue. Details stehen in der [Sicherheitsrichtlinie](SECURITY.md).
+Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherheitsmeldungen](https://github.com/CPUCloudCode/Taleshelf/security/advisories/new) melden, nicht als öffentliches Issue. Details stehen in der [Sicherheitsrichtlinie](SECURITY.md).
 
 ## Lizenz
 
-TaleShelfs Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, TaleShelf Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
+Taleshelfs Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, Taleshelf Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
 
-Die Lizenz gewährt keine Rechte an TaleShelf- oder Drittanbietermarken; wie Name und Logo verwendet werden dürfen, steht im [Medienpaket](#marke-und-medienpaket). Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).
+Die Lizenz gewährt keine Rechte an Taleshelf- oder Drittanbietermarken; wie Name und Logo verwendet werden dürfen, steht im [Medienpaket](#marke-und-medienpaket). Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).

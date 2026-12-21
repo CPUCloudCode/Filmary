@@ -101,7 +101,7 @@ export class BookSources {
   }
   /**
    * Sources asked for cross-lookups. Google Books stays configurable in the backend but is not
-   * used: TaleShelf concentrates on Hardcover (plus Open Library and, for German editions, the DNB).
+   * used: Taleshelf concentrates on Hardcover (plus Open Library and, for German editions, the DNB).
    */
   active(): BookProvider[] {
     return (['openlibrary', 'dnb', 'hardcover'] as const).filter((id) => this.enabled(id));

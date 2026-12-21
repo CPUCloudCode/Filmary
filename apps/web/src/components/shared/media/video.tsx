@@ -7,7 +7,7 @@ import { tmdbImage } from '../../../lib/format';
 import { useI18n, type MessageKey } from '../../../i18n';
 
 /**
- * Plays TMDB videos inside TaleShelf. Nothing is requested from YouTube/Google until the viewer
+ * Plays TMDB videos inside Taleshelf. Nothing is requested from YouTube/Google until the viewer
  * explicitly presses play; the embed then uses the privacy-enhanced youtube-nocookie domain.
  */
 export function VideoDialog({ video, onClose }: { video: Video | null; onClose: () => void }) {

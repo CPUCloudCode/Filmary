@@ -67,7 +67,7 @@ export function faqSourceHash(question: string, answer: string) {
     .update(question + '\n' + answer)
     .digest('hex');
 }
-/** Person columns for support views; the avatar is served by the TaleShelf app (same-site). */
+/** Person columns for support views; the avatar is served by the Taleshelf app (same-site). */
 export const personSelect = {
   id: true,
   username: true,

@@ -52,7 +52,7 @@ const de = {
   'value.rotationItem': '{count} Titel',
   'value.none': 'Trage aktive Abos ein, um zu sehen, ob sie sich lohnen.',
   'value.estimate':
-    'TaleShelf weiß nicht, wo du tatsächlich geschaut hast. Bietet mehr als ein eigenes Abo einen Titel an, wird die Zeit aufgeteilt.',
+    'Taleshelf weiß nicht, wo du tatsächlich geschaut hast. Bietet mehr als ein eigenes Abo einen Titel an, wird die Zeit aufgeteilt.',
   'streaming.price': 'Monatspreis',
   'streaming.currency': 'Währung',
   'notif.NOW_STREAMING': 'ist jetzt in deinem Abo',
@@ -115,7 +115,7 @@ const en: Messages = {
   'value.rotationItem': '{count} titles',
   'value.none': 'Add active subscriptions to see whether they are worth it.',
   'value.estimate':
-    'TaleShelf does not know where you actually watched. If more than one own subscription offers a title, the time is split.',
+    'Taleshelf does not know where you actually watched. If more than one own subscription offers a title, the time is split.',
   'streaming.price': 'Monthly price',
   'streaming.currency': 'Currency',
   'notif.NOW_STREAMING': 'is now in your subscription',
@@ -179,7 +179,7 @@ const fr: Messages = {
   'value.rotationItem': '{count} titres',
   'value.none': 'Ajoute tes abonnements actifs pour voir s’ils valent le coup.',
   'value.estimate':
-    'TaleShelf ne sait pas où tu as réellement regardé. Si plusieurs de tes abonnements proposent un titre, le temps est partagé.',
+    'Taleshelf ne sait pas où tu as réellement regardé. Si plusieurs de tes abonnements proposent un titre, le temps est partagé.',
   'streaming.price': 'Prix mensuel',
   'streaming.currency': 'Devise',
   'notif.NOW_STREAMING': 'est maintenant dans ton abonnement',
@@ -243,7 +243,7 @@ const es: Messages = {
   'value.rotationItem': '{count} títulos',
   'value.none': 'Añade tus suscripciones activas para ver si merecen la pena.',
   'value.estimate':
-    'TaleShelf no sabe dónde viste realmente. Si varias de tus suscripciones ofrecen un título, el tiempo se reparte.',
+    'Taleshelf no sabe dónde viste realmente. Si varias de tus suscripciones ofrecen un título, el tiempo se reparte.',
   'streaming.price': 'Precio mensual',
   'streaming.currency': 'Moneda',
   'notif.NOW_STREAMING': 'ya está en tu suscripción',
@@ -307,7 +307,7 @@ const it: Messages = {
   'value.rotationItem': '{count} titoli',
   'value.none': 'Aggiungi gli abbonamenti attivi per vedere se convengono.',
   'value.estimate':
-    'TaleShelf non sa dove hai guardato davvero. Se più abbonamenti tuoi offrono un titolo, il tempo viene diviso.',
+    'Taleshelf non sa dove hai guardato davvero. Se più abbonamenti tuoi offrono un titolo, il tempo viene diviso.',
   'streaming.price': 'Prezzo mensile',
   'streaming.currency': 'Valuta',
   'notif.NOW_STREAMING': 'è ora nel tuo abbonamento',

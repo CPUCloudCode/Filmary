@@ -1,11 +1,11 @@
 ---
 name: Fehler melden
-about: Eine reproduzierbare Fehlfunktion in TaleShelf melden
+about: Eine reproduzierbare Fehlfunktion in Taleshelf melden
 ---
 
 ## Umgebung
 
-<!-- TaleShelf-Version, Betriebssystem, Browser oder Docker-Version. -->
+<!-- Taleshelf-Version, Betriebssystem, Browser oder Docker-Version. -->
 
 ## Schritte und Ergebnis
 

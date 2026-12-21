@@ -17,7 +17,7 @@ export const syncExtrasSummarySchema = z.object({
   episodeRatingsOut: z.number().default(0),
   episodeRatingsRemoved: z.number().default(0),
   episodeRatingConflicts: z.number().default(0),
-  /** Remote ratings of episodes TaleShelf does not know or that are not marked as seen. */
+  /** Remote ratings of episodes Taleshelf does not know or that are not marked as seen. */
   episodeRatingsSkipped: z.number().default(0),
   listsPaired: z.number().default(0),
   listsCreatedHere: z.number().default(0),
@@ -143,9 +143,9 @@ export const traktSyncSummarySchema = z.object({
   conflicts: z.number().default(0),
   removals: z.number().default(0),
   unchanged: z.number().default(0),
-  /** Viewings Trakt has and TaleShelf not yet (imported through an undoable transfer). */
+  /** Viewings Trakt has and Taleshelf not yet (imported through an undoable transfer). */
   historyIn: z.number().default(0),
-  /** Viewings TaleShelf has and Trakt not yet. */
+  /** Viewings Taleshelf has and Trakt not yet. */
   historyOut: z.number().default(0),
   /** Viewings with only a month or year, or without a date: Trakt needs a time. */
   historyInexact: z.number().default(0),
@@ -170,7 +170,7 @@ export interface TraktRunInfo {
   failed: number;
   error: string | null;
   summary: TraktSyncSummary;
-  /** Transfer that brings Trakt viewings into TaleShelf (undo under “Data”). */
+  /** Transfer that brings Trakt viewings into Taleshelf (undo under “Data”). */
   transferId: string | null;
   samples: {
     title: string;

@@ -219,7 +219,7 @@ test(
       expect(ics.headers()['content-type']).toContain('text/calendar');
       const body = await ics.text();
       expect(body.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
-      expect(body).toContain('X-WR-CALNAME:TaleShelf · Watch-Kalender');
+      expect(body).toContain('X-WR-CALNAME:Taleshelf · Watch-Kalender');
       const status = await api.get('/api/calendar/feed').then((r) => r.json());
       expect(status).toMatchObject({ active: true, includeMovies: false });
       expect(status.lastUsedAt).toBeTruthy();

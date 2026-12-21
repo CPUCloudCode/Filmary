@@ -1,10 +1,10 @@
-# TaleShelf · Funktionsrecherche und Ausbauvorschlag
+# Taleshelf · Funktionsrecherche und Ausbauvorschlag
 
 Stand: **11. November 2026**. Entscheidungsgrundlage für die weitere Entwicklung; die hier vorgeschlagenen Erweiterungen sind nicht implementiert.
 
 ## 1. Empfehlung
 
-TaleShelf sollte sich auf drei Fragen konzentrieren:
+Taleshelf sollte sich auf drei Fragen konzentrieren:
 
 1. **Was schaue ich heute?** Wenige passende Vorschläge aus der eigenen Bibliothek, mit Zeitbudget und nachvollziehbaren Gründen.
 2. **Wie komme ich wieder rein?** Serien nach einer Pause fortsetzen, ohne den Faden zu verlieren oder gespoilert zu werden.
@@ -16,7 +16,7 @@ Das passt zur Produktvision und funktioniert bereits für einzelne Personen oder
 
 ## 2. Grundlage und Grenzen der Recherche
 
-- TaleShelf: [Produktvision](PRODUCT.md), [Architektur](ARCHITECTURE.md), [Ausbauplan](ROADMAP.md), [Datentransfers](DATA_TRANSFERS.md), README sowie Stichproben im aktuellen Prisma-Schema und den API-Modulen für Listen, Reviews und Community.
+- Taleshelf: [Produktvision](PRODUCT.md), [Architektur](ARCHITECTURE.md), [Ausbauplan](ROADMAP.md), [Datentransfers](DATA_TRANSFERS.md), README sowie Stichproben im aktuellen Prisma-Schema und den API-Modulen für Listen, Reviews und Community.
 - Markt: offizielle Produktseiten, Hilfeseiten, Änderungsprotokolle und API-Dokumentationen von Letterboxd, AniList, TMDB, Trakt, Serializd, TV Time, Fable und spezialisierten Auswahl-Apps.
 - Kein vollständiger Test aller angemeldeten Oberflächen, Abos, regionalen Varianten oder Experimente. Teilweise waren nur die öffentlich indexierten offiziellen Dokumentationen zugänglich. API-Felder belegen Datenmodell-Fähigkeiten, nicht automatisch einen guten Ablauf in der Oberfläche.
 - **„Bei niemandem vorhanden“ lässt sich damit nicht seriös belegen.** Eigenständige Ideen unten sind Produkthypothesen. Eine fehlende öffentliche Beschreibung beweist keine fehlende Funktion.
@@ -26,18 +26,18 @@ Kennzeichnung der Chancen:
 
 | Kürzel          | Bedeutung                                                                               |
 | --------------- | --------------------------------------------------------------------------------------- |
-| **Übernahme**   | Bei anderen nachweislich vorhanden; sinnvoll für TaleShelf, aber kein Neuheitsargument. |
-| **Kombination** | Bekannte Bausteine ergeben einen für TaleShelf besonders passenden Ablauf.              |
+| **Übernahme**   | Bei anderen nachweislich vorhanden; sinnvoll für Taleshelf, aber kein Neuheitsargument. |
+| **Kombination** | Bekannte Bausteine ergeben einen für Taleshelf besonders passenden Ablauf.              |
 | **Experiment**  | Eigenständiger Vorschlag mit unbewiesenem Bedarf; zuerst klein testen.                  |
 
 ## 3. Was der Markt bereits abdeckt
 
-| Plattform                       | Öffentlich belegte Funktionen                                                                                                                                                                                                                                                                                                                                                                           | Folgerung für TaleShelf                                                                                                        |
+| Plattform                       | Öffentlich belegte Funktionen                                                                                                                                                                                                                                                                                                                                                                           | Folgerung für Taleshelf                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | **TMDB**                        | Kontolisten und kontobezogene Serienempfehlungen sind dokumentiert. [Listen](https://developer.themoviedb.org/reference/account-lists), [Empfehlungen](https://developer.themoviedb.org/v4/reference/account-tv-recommendations)                                                                                                                                                                        | Eine weitere Merkliste oder „ähnliche Titel“ reichen als Unterscheidung nicht.                                                 |
 | **Letterboxd**                  | Tagebuch, Reviews, Listen, Jahres-/Gesamtstatistik; zusätzlich Listenstatistik, Anbieterfilter, Verfügbarkeitshinweise, Freundesdurchschnitt und individuelle Bilder je nach Abo. Auch Themes und Nanogenres sind vorhanden. [Produktumfang](https://embed.letterboxd.com/about/pro/), [Hilfe zu Discovery](https://letterboxd.com/faq/)                                                                | Weder Jahresrückblick noch feinere Genreentdeckung oder andere Poster als neue Erfindung verkaufen.                            |
 | **AniList**                     | Frei benannte Bewertungsdimensionen, eigene Listenabschnitte, Planungspriorität und Wiederholungszähler sind im API-Modell enthalten. Unvollständige Datumsangaben werden unterstützt. [Listenoptionen](https://docs.anilist.co/reference/input/medialistoptionsinput), [Einträge](https://docs.anilist.co/reference/object/medialist), [FuzzyDate](https://docs.anilist.co/reference/object/fuzzydate) | Besonders gute Vorbilder für eine mächtige persönliche Bibliothek und ehrliche historische Daten.                              |
-| **AniList**                     | Tags können Spoilerkennzeichen tragen; ein Episoden-Sendeplan ist dokumentiert. [Tags](https://docs.anilist.co/reference/object/mediatag), [Sendeplan](https://docs.anilist.co/reference/object/airingschedule)                                                                                                                                                                                         | Tags und Kalender sind bewährte Werkzeuge. TaleShelfs Chance liegt im Zusammenspiel mit Film-/Serienfortschritt und Freigaben. |
+| **AniList**                     | Tags können Spoilerkennzeichen tragen; ein Episoden-Sendeplan ist dokumentiert. [Tags](https://docs.anilist.co/reference/object/mediatag), [Sendeplan](https://docs.anilist.co/reference/object/airingschedule)                                                                                                                                                                                         | Tags und Kalender sind bewährte Werkzeuge. Taleshelfs Chance liegt im Zusammenspiel mit Film-/Serienfortschritt und Freigaben. |
 | **Trakt**                       | Das Update vom 15. Oktober 2026 beschreibt bearbeitbare Smart Lists aus Bibliothek/Watchlist/Empfehlungen, Listen mit Mitwirkenden und Staffeln/Episoden sowie Kalenderabos und Plex-Synchronisierung. Geteilte Empfehlungen merken sich die empfehlende Person. [Offizielles Update](https://roadmap.trakt.tv/changelog/rocket-trakt-product-update-october-2026)                                      | Smart Lists, gemeinsame Listen, gemischte Abspielreihenfolgen und Empfehlungshistorie sind bereits besetzt.                    |
 | **Serializd**                   | Serien-Tracking, Community, Listen für Serien und Episoden sowie Import aus TV Time und Trakt. [Offizielle FAQ](https://serializd.com/)                                                                                                                                                                                                                                                                 | „Letterboxd für Serien“ ist allein keine freie Marktlücke.                                                                     |
 | **TV Time / Fable**             | TV Time bewirbt spoilerfreie Fan-Diskussionen; Fable hat TV-Clubs mit episodengebundenen Diskussionsräumen und Meilensteinen. [TV Time](https://play.google.com/store/apps/details?hl=en&id=com.tozelabs.tvshowtime), [Fable](https://fable.co/blog/our-story-world-just-got-bigger-welcome-home-bookworms-and-binge-watchers)                                                                          | Ein Episodenraum mit Spoilerwarnung ist kein Alleinstellungsmerkmal.                                                           |
@@ -45,7 +45,7 @@ Kennzeichnung der Chancen:
 
 Der Ausbauplan sollte deshalb zwischen **nützlicher Vollständigkeit** und **bewusster Differenzierung** unterscheiden. Bei Letterboxds künftigem bzw. aktuellem Serienumfang wird hier keine unbestätigte Annahme getroffen; die Empfehlung hängt nicht davon ab.
 
-## 4. Was TaleShelf bereits hat
+## 4. Was Taleshelf bereits hat
 
 Laut aktuellem Ausbauplan und Bestandsstichprobe sind diese Grundlagen schon vorhanden:
 
@@ -103,7 +103,7 @@ Aufwand: grobe Schätzung in **Personentagen (PT)** für eine mit dem Projekt ve
 
 **Erste Version:** Episodenmetadaten und Beiträge mit explizitem Episodenbezug; dieselbe serverseitige Regel für Feed, Detail, Suche, Benachrichtigung und E-Mail. Unklar zugeordnete Spoiler bleiben verdeckt. Gastansicht konservativ, bewusstes Aufdecken möglich.
 
-**Besonderer Wert:** Ein einheitlicher Schutz über die gesamte App. Dass andere episodengebundene Diskussionen anbieten, ist oben belegt; der hier vorgeschlagene Umfang ist TaleShelfs Differenzierungsansatz, kein belegter Weltneuheitsanspruch.
+**Besonderer Wert:** Ein einheitlicher Schutz über die gesamte App. Dass andere episodengebundene Diskussionen anbieten, ist oben belegt; der hier vorgeschlagene Umfang ist Taleshelfs Differenzierungsansatz, kein belegter Weltneuheitsanspruch.
 
 **Grenzen:** Keine automatische Garantie für falsch markierte Nutzertexte. Cast, Trailer und allgemeine Serienbeschreibungen können ebenfalls spoilern; ein späterer strenger Modus kann sie pauschal ausblenden. Eine vollständige semantische Erkennung ist nicht Teil der ersten Version.
 
@@ -131,7 +131,7 @@ Aufwand: grobe Schätzung in **Personentagen (PT)** für eine mit dem Projekt ve
 
 **Ablauf:** Privaten Kreis anlegen → Titel ausdrücklich vorschlagen → Zeitbudget und gemeinsame Anbieter wählen → unabhängig mit „ja / vielleicht / heute nicht“ abstimmen → kleine gemeinsame Auswahl.
 
-**Erste Version:** Einladungen für TaleShelf-Konten, Rollen für Verwaltung/Mitglieder, manuelle Kandidaten, Abstimmung, eine geplante Sitzung. Ergebnis mit erklärbaren Gründen, etwa „alle haben zugestimmt“. Sichtungen bestätigt jede Person selbst.
+**Erste Version:** Einladungen für Taleshelf-Konten, Rollen für Verwaltung/Mitglieder, manuelle Kandidaten, Abstimmung, eine geplante Sitzung. Ergebnis mit erklärbaren Gründen, etwa „alle haben zugestimmt“. Sichtungen bestätigt jede Person selbst.
 
 **Differenzierung:** Derselbe Kreis kann später eine Serie begleiten. Eigener Fortschritt und Kreisfortschritt bleiben unterscheidbar; niemand wird durch die Aktion einer anderen Person als fertig markiert. Private Bibliotheken werden nicht automatisch zu Gruppenlisten.
 
@@ -153,7 +153,7 @@ Aufwand: grobe Schätzung in **Personentagen (PT)** für eine mit dem Projekt ve
 
 ### F06 · Intelligente Ansichten und eine entspannte Watchlist
 
-**Vorbild:** Trakt dokumentiert regelbasierte Smart Lists. TaleShelf hat bereits Filter und eigene Listen, aber gespeicherte Regeln sind laut Ausbauplan noch vorgesehen. [Trakt-Update](https://roadmap.trakt.tv/changelog/rocket-trakt-product-update-october-2026)
+**Vorbild:** Trakt dokumentiert regelbasierte Smart Lists. Taleshelf hat bereits Filter und eigene Listen, aber gespeicherte Regeln sind laut Ausbauplan noch vorgesehen. [Trakt-Update](https://roadmap.trakt.tv/changelog/rocket-trakt-product-update-october-2026)
 
 **Ablauf:** Filter speichern als „Kurze Filme“, „Pausierte Serien“ oder „Lange vorgemerkt“. Dazu „später wieder zeigen“, persönliche Priorität und optionale eigene Tags. Ein Titel verschwindet aus „Heute schauen“, ohne seinen Status zu verlieren.
 
@@ -207,7 +207,7 @@ Aufwand: grobe Schätzung in **Personentagen (PT)** für eine mit dem Projekt ve
 
 **Erste Version:** Nur für bestätigte Freunde und abschaltbar; keine Lesebestätigung oder automatische Veröffentlichung. Im eigenen Konto bleibt die Herkunft der Empfehlung nachvollziehbar.
 
-**Marktgrenze:** Trakt merkt sich bereits, von wem ein Titel geteilt wurde. TaleShelfs Erweiterung wäre ein bewusst gestalteter Austausch mit Zuständen und Rückmeldung. [Trakt](https://roadmap.trakt.tv/changelog/rocket-trakt-product-update-october-2026)
+**Marktgrenze:** Trakt merkt sich bereits, von wem ein Titel geteilt wurde. Taleshelfs Erweiterung wäre ein bewusst gestalteter Austausch mit Zuständen und Rückmeldung. [Trakt](https://roadmap.trakt.tv/changelog/rocket-trakt-product-update-october-2026)
 
 **Abnahme:** Blockieren beendet Zustellung; private Sichtungen werden nicht durch Antworten oder automatische Statusmeldungen offengelegt. Erst bauen, wenn Freunde tatsächlich regelmäßig Empfehlungen außerhalb der App austauschen.
 
@@ -325,6 +325,6 @@ Falls später Produktmetriken ergänzt werden, nur notwendige Ereignisse erfasse
 - Automatisches Scrobbling und Synchronisierung erst nach einer belastbaren Import-/Konfliktstrategie; vorhandene Sichtungen dürfen nicht doppelt zählen.
 - Große KI-Chatoberfläche oder automatische Serien-Recaps erst nach einem belegten Bedarf und geeigneten Quellen. F01 und F03 funktionieren ohne diese Abhängigkeit.
 - Bücher und weitere Medienarten erst nach einem klaren Film-/Serienkern; der vorhandene Ausbauplan sieht die spätere Erweiterung bereits vor.
-- Zusätzliche öffentliche Bestenlisten und Watchtime-Wettbewerbe nur bei belegtem Wunsch. TaleShelf hat bereits Ranglisten und Meilensteine; daraus entsteht aktuell weniger zusätzlicher Alltagsnutzen als aus Auswahl und Wiedereinstieg.
+- Zusätzliche öffentliche Bestenlisten und Watchtime-Wettbewerbe nur bei belegtem Wunsch. Taleshelf hat bereits Ranglisten und Meilensteine; daraus entsteht aktuell weniger zusätzlicher Alltagsnutzen als aus Auswahl und Wiedereinstieg.
 
 **Konkrete nächste Entscheidung:** Das erste Umsetzungspaket aus **F06 + F01** spezifizieren. Parallel an wenigen echten Nutzern prüfen, ob **F03** genutzt würde. Danach **F02** als gemeinsame Grundlage für die weitere soziale Nutzung ausbauen.

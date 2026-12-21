@@ -150,7 +150,7 @@ for (const gate of ['on', 'off']) {
         for (const auth of [undefined, 'Bearer invalid']) {
           const response = await get(port, host, path, auth);
           assert.equal(response.status, 401, host + path + ': beta gate bypass');
-          assert.match(response.challenge, /Basic.*TaleShelf Beta/);
+          assert.match(response.challenge, /Basic.*Taleshelf Beta/);
         }
       }
       assert.equal((await get(port, host, '/private', credentials)).status, 200);
@@ -246,7 +246,7 @@ for (const gate of ['on', 'off']) {
     ]) {
       const response = await get(port, 'app.validation.invalid', path);
       assert.equal(response.status, 401, path + ': beta gate bypass');
-      assert.match(response.challenge, /Basic.*TaleShelf Beta/);
+      assert.match(response.challenge, /Basic.*Taleshelf Beta/);
     }
     // A guest's background prefetch lands on an empty path instead of a password dialog.
     const prefetch = { 'Next-Router-Prefetch': '1', RSC: '1' };
@@ -287,7 +287,7 @@ for (const gate of ['on', 'off']) {
       [401, 403].includes(account.status),
       'Keycloak must reject an invalid account API token (HTTP ' + account.status + ').',
     );
-    assert.doesNotMatch(account.challenge, /TaleShelf Beta/);
+    assert.doesNotMatch(account.challenge, /Taleshelf Beta/);
     console.log(
       'PASS: beta gate rejects missing/fake Bearer credentials and traversal on all hosts; valid Basic works; capability links and guest prefetches stay on the app host; Keycloak enforces account-token validation.',
     );

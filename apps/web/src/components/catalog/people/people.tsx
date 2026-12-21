@@ -186,7 +186,7 @@ export function EntityAvatar({
   path: string | null;
   name: string;
 }) {
-  // Author pictures and series covers are TaleShelf or Hardcover URLs; the rest are TMDB paths.
+  // Author pictures and series covers are Taleshelf or Hardcover URLs; the rest are TMDB paths.
   const image =
     kind === 'AUTHOR' || kind === 'BOOK_SERIES'
       ? path

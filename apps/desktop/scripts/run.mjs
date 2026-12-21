@@ -4,7 +4,7 @@
  * before the first release stays a one-file change.
  *
  *   node scripts/run.mjs build            production origin, signed updater artifacts
- *   node scripts/run.mjs build --local    local stack (http://localhost:4180), "TaleShelf Local"
+ *   node scripts/run.mjs build --local    local stack (http://localhost:4180), "Taleshelf Local"
  *   node scripts/run.mjs build --store    no self-updater (Microsoft Store builds)
  *   node scripts/run.mjs dev --local
  *

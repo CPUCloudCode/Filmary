@@ -5,7 +5,7 @@ import { getLocale, pageTitle } from '../../i18n/server';
 export const generateMetadata = () => pageTitle('account.deletedTitle');
 
 /**
- * End of account deletion. TaleShelf data is already gone; `login=kept` means Keycloak's own
+ * End of account deletion. Taleshelf data is already gone; `login=kept` means Keycloak's own
  * deletion step was cancelled or failed, so the sign-in identity still exists.
  */
 export default async function Page({

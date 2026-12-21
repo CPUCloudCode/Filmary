@@ -348,7 +348,7 @@ export function RichTextEditor({
             autoFocus
             value={link}
             onChange={(event) => setLink(event.target.value)}
-            placeholder={t('https://… oder /pfad in TaleShelf')}
+            placeholder={t('https://… oder /pfad in Taleshelf')}
             aria-label={t('Linkadresse')}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {

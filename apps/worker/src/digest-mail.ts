@@ -119,7 +119,7 @@ export function renderDigestMail(input: {
     html: `<!doctype html><html lang="${locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">TaleShelf</td></tr>
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
 <tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
 <tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(intro)}<ul style="margin:8px 0 0;padding-left:20px">${lines
       .map((line) => '<li>' + escapeHtml(line) + '</li>')

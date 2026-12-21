@@ -1,7 +1,7 @@
 /** Community home: one search for communities and posts. */
 const de = {
   'forum.customAccentHint':
-    'Eigene Farbe {value} – für gute Lesbarkeit passt TaleShelf Text und Knöpfe im hellen und dunklen Design automatisch an.',
+    'Eigene Farbe {value} – für gute Lesbarkeit passt Taleshelf Text und Knöpfe im hellen und dunklen Design automatisch an.',
   'fx.search': 'Communities und Beiträge durchsuchen',
   'fx.clear': 'Suche leeren',
   'fx.communities': 'Communities',
@@ -16,7 +16,7 @@ const de = {
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
   'forum.customAccentHint':
-    'Own colour {value} – TaleShelf adjusts text and buttons in light and dark mode automatically so they stay readable.',
+    'Own colour {value} – Taleshelf adjusts text and buttons in light and dark mode automatically so they stay readable.',
   'fx.search': 'Search communities and posts',
   'fx.clear': 'Clear search',
   'fx.communities': 'Communities',
@@ -30,7 +30,7 @@ const en: Messages = {
 };
 const fr: Messages = {
   'forum.customAccentHint':
-    'Couleur personnalisée {value} – TaleShelf ajuste automatiquement texte et boutons en mode clair et sombre pour qu’ils restent lisibles.',
+    'Couleur personnalisée {value} – Taleshelf ajuste automatiquement texte et boutons en mode clair et sombre pour qu’ils restent lisibles.',
   'fx.search': 'Rechercher des communautés et des posts',
   'fx.clear': 'Effacer la recherche',
   'fx.communities': 'Communautés',
@@ -44,7 +44,7 @@ const fr: Messages = {
 };
 const es: Messages = {
   'forum.customAccentHint':
-    'Color propio {value}: TaleShelf ajusta automáticamente textos y botones en modo claro y oscuro para que sigan siendo legibles.',
+    'Color propio {value}: Taleshelf ajusta automáticamente textos y botones en modo claro y oscuro para que sigan siendo legibles.',
   'fx.search': 'Buscar comunidades y publicaciones',
   'fx.clear': 'Borrar búsqueda',
   'fx.communities': 'Comunidades',
@@ -58,7 +58,7 @@ const es: Messages = {
 };
 const it: Messages = {
   'forum.customAccentHint':
-    'Colore personale {value}: TaleShelf adatta automaticamente testi e pulsanti in modalità chiara e scura perché restino leggibili.',
+    'Colore personale {value}: Taleshelf adatta automaticamente testi e pulsanti in modalità chiara e scura perché restino leggibili.',
   'fx.search': 'Cerca community e post',
   'fx.clear': 'Cancella ricerca',
   'fx.communities': 'Community',

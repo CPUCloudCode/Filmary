@@ -7,8 +7,8 @@ import { useI18n } from '../../i18n';
 import { ErrorState } from '../shared/feedback/states';
 
 /**
- * Opens an external book (search hit, trending, bestseller) on its TaleShelf page. Known books
- * resolve instantly; new ones are stored once from the sources, then served from TaleShelf.
+ * Opens an external book (search hit, trending, bestseller) on its Taleshelf page. Known books
+ * resolve instantly; new ones are stored once from the sources, then served from Taleshelf.
  */
 export function OpenBook({ provider, externalId }: { provider: string; externalId: string }) {
   const { t } = useI18n();

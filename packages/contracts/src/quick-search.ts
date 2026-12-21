@@ -4,7 +4,7 @@ import type { ChannelIcon, CommunityAccent, MediaCard, PersonResult, UserRef } f
 /**
  * Quick search (Ctrl+K): one request for films, series, people, books, members and
  * communities. Films, series and people come from a single cached TMDB multi search; books
- * (only the TaleShelf catalog, no external sources), members and communities from the database.
+ * (only the Taleshelf catalog, no external sources), members and communities from the database.
  * A scope narrows the search to one group, shows more of it and skips TMDB when it is not needed.
  */
 export const quickSearchScopes = [

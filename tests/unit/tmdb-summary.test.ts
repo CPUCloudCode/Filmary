@@ -25,13 +25,13 @@ it('still reads summaries stored before the media type split', () => {
 it('splits TMDB plans by data kind and side', () => {
   const summary = emptySummary();
   const none = { rating: null, favorite: false, watchlist: false };
-  // TaleShelf sends a rating and a favourite; nothing changes locally.
+  // Taleshelf sends a rating and a favourite; nothing changes locally.
   countByField(summary, {
     local: { ...none, rating: 90, favorite: true },
     next: { ...none, rating: 90, favorite: true },
     push: { rating: 90, favorite: true },
   });
-  // TMDB brings a watchlist entry into TaleShelf.
+  // TMDB brings a watchlist entry into Taleshelf.
   countByField(summary, { local: none, next: { ...none, watchlist: true }, push: {} });
   expect(summary.byField).toEqual({
     rating: { pull: 0, push: 1 },

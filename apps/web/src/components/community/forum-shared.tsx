@@ -332,7 +332,7 @@ export function EntitySearch({
     staleTime: 60_000,
     queryFn: () => api<PeopleResult>('/people?' + new URLSearchParams({ q })),
   });
-  // Books from the TaleShelf catalog; external hits would first need an import.
+  // Books from the Taleshelf catalog; external hits would first need an import.
   const books = useQuery({
     queryKey: ['forum-search', 'books', locale, q],
     enabled: q.length >= 2,

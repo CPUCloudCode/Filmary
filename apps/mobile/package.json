@@ -4,7 +4,7 @@
   "private": true,
   "license": "Elastic-2.0",
   "type": "module",
-  "description": "Capacitor shell for Android and iOS; loads the live TaleShelf origin (docs/APPS.md).",
+  "description": "Capacitor shell for Android and iOS; loads the live Taleshelf origin (docs/APPS.md).",
   "scripts": {
     "native:assets": "node scripts/assets.mjs",
     "native:web": "node ../../scripts/native-offline.mjs www",

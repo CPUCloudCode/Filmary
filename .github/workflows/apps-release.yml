@@ -1,4 +1,4 @@
-name: Publish TaleShelf apps
+name: Publish Taleshelf apps
 
 # Builds the native shells (docs/APPS.md) for one tested main commit and collects them in a DRAFT
 # GitHub release `apps-v<version>`. Publishing the draft stays a manual step; only published
@@ -62,7 +62,7 @@ jobs:
             --branch main --event push --commit "$RELEASE_REVISION" --status success \
             --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [[ -z "$run_id" ]]; then
-            echo '::error::This main commit needs a successful TaleShelf checks run.'
+            echo '::error::This main commit needs a successful Taleshelf checks run.'
             exit 1
           fi
 
@@ -124,16 +124,16 @@ jobs:
           bundle=apps/desktop/src-tauri/target/release/bundle
           case "$RUNNER_OS" in
             Windows)
-              cp "$bundle/nsis/TaleShelf_${RELEASE_VERSION}_x64-setup.exe"* "$out/" ;;
+              cp "$bundle/nsis/Taleshelf_${RELEASE_VERSION}_x64-setup.exe"* "$out/" ;;
             Linux)
-              cp "$bundle/appimage/TaleShelf_${RELEASE_VERSION}_amd64.AppImage"* "$out/"
-              cp "$bundle/deb/TaleShelf_${RELEASE_VERSION}_amd64.deb" "$out/"
-              cp "$bundle/rpm/TaleShelf-${RELEASE_VERSION}-1.x86_64.rpm" "$out/" ;;
+              cp "$bundle/appimage/Taleshelf_${RELEASE_VERSION}_amd64.AppImage"* "$out/"
+              cp "$bundle/deb/Taleshelf_${RELEASE_VERSION}_amd64.deb" "$out/"
+              cp "$bundle/rpm/Taleshelf-${RELEASE_VERSION}-1.x86_64.rpm" "$out/" ;;
             macOS)
               bundle=apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
-              cp "$bundle/dmg/TaleShelf_${RELEASE_VERSION}_universal.dmg" "$out/"
-              cp "$bundle/macos/TaleShelf.app.tar.gz" "$out/TaleShelf_${RELEASE_VERSION}_universal.app.tar.gz"
-              cp "$bundle/macos/TaleShelf.app.tar.gz.sig" "$out/TaleShelf_${RELEASE_VERSION}_universal.app.tar.gz.sig" ;;
+              cp "$bundle/dmg/Taleshelf_${RELEASE_VERSION}_universal.dmg" "$out/"
+              cp "$bundle/macos/Taleshelf.app.tar.gz" "$out/Taleshelf_${RELEASE_VERSION}_universal.app.tar.gz"
+              cp "$bundle/macos/Taleshelf.app.tar.gz.sig" "$out/Taleshelf_${RELEASE_VERSION}_universal.app.tar.gz.sig" ;;
           esac
           ls -l "$out"
       - uses: actions/upload-artifact@v4
@@ -183,8 +183,8 @@ jobs:
           export TALESHELF_JAVA_HOME="$JAVA_HOME"
           pnpm --dir apps/mobile native:release
           out="$RUNNER_TEMP/release" && mkdir -p "$out"
-          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$out/TaleShelf-${RELEASE_VERSION}.apk"
-          cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "$out/TaleShelf-${RELEASE_VERSION}.aab"
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$out/Taleshelf-${RELEASE_VERSION}.apk"
+          cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "$out/Taleshelf-${RELEASE_VERSION}.aab"
           rm -f "$TALESHELF_KEYSTORE_FILE"
       - uses: actions/upload-artifact@v4
         with:
@@ -225,5 +225,5 @@ jobs:
         run: |
           gh release create "apps-v$RELEASE_VERSION" artifacts/* \
             --repo "$GITHUB_REPOSITORY" --target "$RELEASE_REVISION" --draft \
-            --title "TaleShelf Apps $RELEASE_VERSION" \
+            --title "Taleshelf Apps $RELEASE_VERSION" \
             --notes "Native shells $RELEASE_VERSION for Android, Windows, macOS and Linux. Content and features come live from the server; see docs/APPS.md. Verify downloads with SHA256SUMS.txt."

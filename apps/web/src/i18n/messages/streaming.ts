@@ -3,7 +3,7 @@ const de = {
   'settings.streaming': 'Streaming',
   'streaming.title': 'Deine Streamingdienste',
   'streaming.text':
-    'Hinterlege deine Abos. TaleShelf zeigt dir dann auf Titelseiten, bei „In Arbeit“ und bei „Heute schauen“, was du direkt schauen kannst. Zugangsdaten brauchst du nicht.',
+    'Hinterlege deine Abos. Taleshelf zeigt dir dann auf Titelseiten, bei „In Arbeit“ und bei „Heute schauen“, was du direkt schauen kannst. Zugangsdaten brauchst du nicht.',
   'streaming.region': 'Verfügbarkeit für {region} laut JustWatch, bereitgestellt über TMDB.',
   'streaming.mine': 'Deine Abos',
   'streaming.none': 'Noch keine Dienste hinterlegt. Wähle unten aus, was du abonniert hast.',
@@ -47,7 +47,7 @@ const de = {
   'streaming.manage': 'Abos verwalten',
   'streaming.country': 'Land für die Verfügbarkeit',
   'streaming.countryText':
-    'Angebote unterscheiden sich je nach Land. TaleShelf schlägt ein Land anhand deines Geräts vor – gespeichert wird es erst, wenn du bestätigst. Dein Standort wird nicht ermittelt.',
+    'Angebote unterscheiden sich je nach Land. Taleshelf schlägt ein Land anhand deines Geräts vor – gespeichert wird es erst, wenn du bestätigst. Dein Standort wird nicht ermittelt.',
   'streaming.notInRegion': 'In {country} nicht gelistet',
   'streaming.confirmTitle': 'Dein Streaming-Land',
   'streaming.confirmHintTimezone': 'Vorschlag anhand der Zeitzone deines Geräts',
@@ -69,7 +69,7 @@ const en: typeof de = {
   'settings.streaming': 'Streaming',
   'streaming.title': 'Your streaming services',
   'streaming.text':
-    'Add your subscriptions. TaleShelf then shows on title pages, in “In progress” and in “Watch tonight” what you can watch right away. No login details needed.',
+    'Add your subscriptions. Taleshelf then shows on title pages, in “In progress” and in “Watch tonight” what you can watch right away. No login details needed.',
   'streaming.region': 'Availability for {region} according to JustWatch, provided via TMDB.',
   'streaming.mine': 'Your subscriptions',
   'streaming.none': 'No services yet. Pick what you subscribe to below.',
@@ -111,7 +111,7 @@ const en: typeof de = {
   'streaming.manage': 'Manage subscriptions',
   'streaming.country': 'Country for availability',
   'streaming.countryText':
-    'Offers differ by country. TaleShelf suggests one based on your device – it is only saved once you confirm. Your location is never looked up.',
+    'Offers differ by country. Taleshelf suggests one based on your device – it is only saved once you confirm. Your location is never looked up.',
   'streaming.notInRegion': 'Not listed in {country}',
   'streaming.confirmTitle': 'Your streaming country',
   'streaming.confirmHintTimezone': 'Suggested from your device’s time zone',
@@ -133,7 +133,7 @@ const fr: typeof de = {
   'settings.streaming': 'Streaming',
   'streaming.title': 'Tes services de streaming',
   'streaming.text':
-    'Ajoute tes abonnements. TaleShelf t’indique alors sur les fiches, dans « En cours » et dans « Ce soir » ce que tu peux regarder tout de suite. Aucun identifiant nécessaire.',
+    'Ajoute tes abonnements. Taleshelf t’indique alors sur les fiches, dans « En cours » et dans « Ce soir » ce que tu peux regarder tout de suite. Aucun identifiant nécessaire.',
   'streaming.region': 'Disponibilité pour {region} selon JustWatch, fournie via TMDB.',
   'streaming.mine': 'Tes abonnements',
   'streaming.none': 'Aucun service pour l’instant. Choisis ci-dessous tes abonnements.',
@@ -176,7 +176,7 @@ const fr: typeof de = {
   'streaming.manage': 'Gérer les abonnements',
   'streaming.country': 'Pays pour la disponibilité',
   'streaming.countryText':
-    'Les offres varient selon le pays. TaleShelf en suggère un d’après ton appareil – il n’est enregistré qu’après ta confirmation. Ta position n’est jamais déterminée.',
+    'Les offres varient selon le pays. Taleshelf en suggère un d’après ton appareil – il n’est enregistré qu’après ta confirmation. Ta position n’est jamais déterminée.',
   'streaming.notInRegion': 'Non proposé (pays : {country})',
   'streaming.confirmTitle': 'Ton pays de streaming',
   'streaming.confirmHintTimezone': 'Suggéré d’après le fuseau horaire de ton appareil',
@@ -198,7 +198,7 @@ const es: typeof de = {
   'settings.streaming': 'Streaming',
   'streaming.title': 'Tus servicios de streaming',
   'streaming.text':
-    'Añade tus suscripciones. TaleShelf te mostrará en las fichas, en «En curso» y en «Esta noche» lo que puedes ver ya. No necesitas tus credenciales.',
+    'Añade tus suscripciones. Taleshelf te mostrará en las fichas, en «En curso» y en «Esta noche» lo que puedes ver ya. No necesitas tus credenciales.',
   'streaming.region': 'Disponibilidad para {region} según JustWatch, a través de TMDB.',
   'streaming.mine': 'Tus suscripciones',
   'streaming.none': 'Aún no hay servicios. Elige abajo a qué estás suscrito.',
@@ -240,7 +240,7 @@ const es: typeof de = {
   'streaming.manage': 'Gestionar suscripciones',
   'streaming.country': 'País para la disponibilidad',
   'streaming.countryText':
-    'Las ofertas cambian según el país. TaleShelf sugiere uno según tu dispositivo y solo lo guarda cuando lo confirmas. Nunca se determina tu ubicación.',
+    'Las ofertas cambian según el país. Taleshelf sugiere uno según tu dispositivo y solo lo guarda cuando lo confirmas. Nunca se determina tu ubicación.',
   'streaming.notInRegion': 'No disponible en {country}',
   'streaming.confirmTitle': 'Tu país de streaming',
   'streaming.confirmHintTimezone': 'Sugerido según la zona horaria de tu dispositivo',
@@ -262,7 +262,7 @@ const it: typeof de = {
   'settings.streaming': 'Streaming',
   'streaming.title': 'I tuoi servizi di streaming',
   'streaming.text':
-    'Aggiungi i tuoi abbonamenti. TaleShelf ti mostrerà nelle schede, in “In corso” e in “Stasera” cosa puoi guardare subito. Non servono credenziali.',
+    'Aggiungi i tuoi abbonamenti. Taleshelf ti mostrerà nelle schede, in “In corso” e in “Stasera” cosa puoi guardare subito. Non servono credenziali.',
   'streaming.region': 'Disponibilità per {region} secondo JustWatch, fornita tramite TMDB.',
   'streaming.mine': 'I tuoi abbonamenti',
   'streaming.none': 'Nessun servizio ancora. Scegli qui sotto a cosa sei abbonato.',
@@ -304,7 +304,7 @@ const it: typeof de = {
   'streaming.manage': 'Gestisci abbonamenti',
   'streaming.country': 'Paese per la disponibilità',
   'streaming.countryText':
-    'Le offerte cambiano da paese a paese. TaleShelf ne suggerisce uno in base al tuo dispositivo e lo salva solo dopo la tua conferma. La tua posizione non viene mai rilevata.',
+    'Le offerte cambiano da paese a paese. Taleshelf ne suggerisce uno in base al tuo dispositivo e lo salva solo dopo la tua conferma. La tua posizione non viene mai rilevata.',
   'streaming.notInRegion': 'Non disponibile (paese: {country})',
   'streaming.confirmTitle': 'Il tuo paese di streaming',
   'streaming.confirmHintTimezone': 'Suggerito in base al fuso orario del tuo dispositivo',

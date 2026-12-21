@@ -41,7 +41,7 @@ if (smtp) {
   const sender = smtp.from.trim();
   const display = /^(.*?)\s*<([^<>]+)>$/.exec(sender);
   smtp.from = (display?.[2] ?? sender).trim();
-  smtp.fromDisplayName = display?.[1]?.trim() || 'TaleShelf';
+  smtp.fromDisplayName = display?.[1]?.trim() || 'Taleshelf';
   if (
     /^(?:mailpit|localhost|127\.0\.0\.1)$/i.test(smtp.host) ||
     !/^[1-9]\d{0,4}$/.test(smtp.port) ||
@@ -154,8 +154,8 @@ for (const provider of providers) {
 // The browser flow does not continue after an external login. Reuse its configured second
 // factors through a conditional post-broker flow, so adding a provider cannot bypass MFA.
 async function configureBrokerMfa() {
-  const alias = 'TaleShelf broker sign-in';
-  const conditional = 'TaleShelf broker configured MFA';
+  const alias = 'Taleshelf broker sign-in';
+  const conditional = 'Taleshelf broker configured MFA';
   const path = (name) => '/authentication/flows/' + encodeURIComponent(name) + '/executions';
   const flows = await request('/authentication/flows');
   if (!flows.some((flow) => flow.alias === alias))
@@ -321,7 +321,7 @@ if (
 )
   throw new Error('Account deletion configuration verification failed.');
 // Security self-service in the app (Settings → Account): every change runs as one of Keycloak's
-// own application-initiated actions, rendered in the TaleShelf login theme.
+// own application-initiated actions, rendered in the Taleshelf login theme.
 const selfServiceActions = [
   'UPDATE_PASSWORD',
   'UPDATE_EMAIL',

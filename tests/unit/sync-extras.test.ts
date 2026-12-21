@@ -76,7 +76,7 @@ describe('sync directions', () => {
 });
 
 describe('episode ratings', () => {
-  it('rounds TaleShelf scores to the provider precision', () => {
+  it('rounds Taleshelf scores to the provider precision', () => {
     expect(roundRating(84, 10)).toBe(80);
     expect(roundRating(85, 10)).toBe(90);
     expect(roundRating(83, 5)).toBe(85);

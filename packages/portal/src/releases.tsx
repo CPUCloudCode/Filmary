@@ -42,7 +42,7 @@ export function useReleases() {
   });
 }
 
-/** Version history; rendered by the support site and the TaleShelf app's /changelog. */
+/** Version history; rendered by the support site and the Taleshelf app's /changelog. */
 export function ReleaseNotes() {
   const t = useT();
   const query = useReleases();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renders every TaleShelf brand file from packages/ui/src/brand.ts, so a logo change is one command:
+ * Renders every Taleshelf brand file from packages/ui/src/brand.ts, so a logo change is one command:
  *
  *   node scripts/brand-assets.mjs
  *
@@ -79,7 +79,7 @@ const word = (fill, cap, x, y) => {
   };
 };
 
-const svg = (width, height, body, title = 'TaleShelf') =>
+const svg = (width, height, body, title = 'Taleshelf') =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img"><title>${title}</title>${body}</svg>\n`;
 
 /** Horizontal logo: mark at 64 units, wordmark standing on the books' floor (y = 50). */
@@ -240,9 +240,9 @@ const colorList = [
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
 kitFiles['README.txt'] = strToU8(
   [
-    'TaleShelf media kit',
+    'Taleshelf media kit',
     '',
-    'Name: TaleShelf (one word, capital T and S).',
+    'Name: Taleshelf (one word, capital T and S).',
     'Typeface: Figtree (SIL Open Font License 1.1), wordmark at weight 760, -0.03 em tracking.',
     'Clear space: keep at least the width of the tall book (about 1/5 of the mark height) free on every side.',
     'Minimum size: mark 16 px high, logo 96 px wide.',

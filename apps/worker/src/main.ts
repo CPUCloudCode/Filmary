@@ -210,7 +210,7 @@ await queue.upsertJobScheduler(
   },
 );
 /**
- * TaleShelf popularity and per-title figures (title rankings, TaleShelf/combined discovery sort):
+ * Taleshelf popularity and per-title figures (title rankings, Taleshelf/combined discovery sort):
  * hourly, plus once right after start so a deploy shows fresh values.
  */
 const popularityQueue = new Queue('filmary-popularity', { connection });
@@ -219,7 +219,7 @@ const popularity = new Worker(
   async () => {
     const result = await refreshPopularity(db, connection);
     const titles = await refreshMediaStats(db);
-    log.info({ ...result, titleStats: titles }, 'TaleShelf popularity refreshed');
+    log.info({ ...result, titleStats: titles }, 'Taleshelf popularity refreshed');
   },
   { connection, concurrency: 1 },
 );
@@ -242,7 +242,7 @@ const analytics = new Worker(
   'filmary-analytics',
   async () => {
     const result = await refreshAnalytics(db);
-    log.info(result, 'TaleShelf site-stats and user rankings refreshed');
+    log.info(result, 'Taleshelf site-stats and user rankings refreshed');
   },
   { connection, concurrency: 1 },
 );
@@ -294,11 +294,11 @@ const mailQueue = transport
   ? new Queue<MailJob>('notification-mail', { connection: healthConnection })
   : null;
 const supportReplyCopy = {
-  de: ['Neue Antwort im TaleShelf-Support', 'Im Support gibt es eine neue Antwort.'],
-  en: ['New reply from TaleShelf Support', 'A new reply is available in TaleShelf Support.'],
-  fr: ['Nouvelle réponse de l’assistance TaleShelf', 'Une nouvelle réponse est disponible.'],
-  es: ['Nueva respuesta del soporte de TaleShelf', 'Hay una nueva respuesta en el soporte.'],
-  it: ['Nuova risposta dall’assistenza TaleShelf', 'È disponibile una nuova risposta.'],
+  de: ['Neue Antwort im Taleshelf-Support', 'Im Support gibt es eine neue Antwort.'],
+  en: ['New reply from Taleshelf Support', 'A new reply is available in Taleshelf Support.'],
+  fr: ['Nouvelle réponse de l’assistance Taleshelf', 'Une nouvelle réponse est disponible.'],
+  es: ['Nueva respuesta del soporte de Taleshelf', 'Hay una nueva respuesta en el soporte.'],
+  it: ['Nuova risposta dall’assistenza Taleshelf', 'È disponibile una nuova risposta.'],
 } as const;
 async function queueSupportReplies() {
   if (!mailQueue) return;
@@ -316,7 +316,7 @@ async function queueSupportReplies() {
         to: reply.email,
         subject,
         text: message + '\n\n' + url,
-        html: '<p>' + message + '</p><p><a href="' + url + '">TaleShelf Support</a></p>',
+        html: '<p>' + message + '</p><p><a href="' + url + '">Taleshelf Support</a></p>',
       },
       {
         jobId: 'support-reply-' + reply.id,
@@ -583,7 +583,7 @@ await heartbeat();
 const timer = setInterval(() => {
   void heartbeat();
 }, 15000);
-log.info('TaleShelf worker ready');
+log.info('Taleshelf worker ready');
 async function shutdown() {
   clearInterval(timer);
   clearInterval(mailMaintenanceTimer);

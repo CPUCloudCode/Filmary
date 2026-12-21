@@ -298,7 +298,7 @@ export function DownloadPage() {
 }
 
 /**
- * A phone and a desktop window drawn in CSS around the TaleShelf mark. Deliberately no fake
+ * A phone and a desktop window drawn in CSS around the Taleshelf mark. Deliberately no fake
  * screenshots: the frames stand for "same account on every device" without inventing content.
  */
 function DeviceComposition() {

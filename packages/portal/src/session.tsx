@@ -195,7 +195,7 @@ export function useSupport() {
   if (!context) throw new Error('PortalProviders fehlt.');
   return context;
 }
-/** Optional variant for components that also render inside the TaleShelf app. */
+/** Optional variant for components that also render inside the Taleshelf app. */
 export function useOptionalSupport() {
   return useContext(Context);
 }

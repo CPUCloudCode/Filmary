@@ -1,6 +1,6 @@
 ---
 name: Funktion vorschlagen
-about: Einen Vorschlag zur Weiterentwicklung von TaleShelf einreichen
+about: Einen Vorschlag zur Weiterentwicklung von Taleshelf einreichen
 ---
 
 ## Anwendungsfall
@@ -9,4 +9,4 @@ about: Einen Vorschlag zur Weiterentwicklung von TaleShelf einreichen
 
 ## Vorschlag
 
-<!-- Wie sollte TaleShelf dabei unterstützen? -->
+<!-- Wie sollte Taleshelf dabei unterstützen? -->

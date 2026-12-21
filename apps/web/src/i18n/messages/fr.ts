@@ -90,13 +90,13 @@ export const fr: Messages = {
   'review.trakt.export': 'Publier aussi sur Trakt',
   'review.trakt.replace': 'Remplacer la version Trakt sélectionnée lors de la publication',
   'review.trakt.rule':
-    'Ce choix confirme que la critique est en anglais. Trakt exige au moins 200 mots. La critique doit être publique sur TaleShelf.',
+    'Ce choix confirme que la critique est en anglais. Trakt exige au moins 200 mots. La critique doit être publique sur Taleshelf.',
   'review.trakt.remove': 'Supprimer sur Trakt',
   'review.trakt.removeQuestion':
-    'Supprimer la critique sélectionnée sur Trakt ? La version TaleShelf est conservée.',
+    'Supprimer la critique sélectionnée sur Trakt ? La version Taleshelf est conservée.',
   'review.trakt.removed': 'Supprimée sur Trakt.',
   'review.trakt.sent': 'Envoyée à Trakt.',
-  'review.trakt.partial': 'Enregistrée sur TaleShelf. Trakt indique : {problem}',
+  'review.trakt.partial': 'Enregistrée sur Taleshelf. Trakt indique : {problem}',
   'tmdb.conflict.present': 'Présent',
   'tmdb.conflict.choose': 'Résoudre les conflits',
   'tmdb.conflict.chooseHint':
@@ -105,16 +105,16 @@ export const fr: Messages = {
   'tmdb.conflict.use': 'Utiliser la version de {source}',
   'hardcover.reading': 'État et progression de lecture',
   'hardcover.mode.EXPORT': 'Exporter',
-  'hardcover.modeHint.EXPORT': 'Envoyer les données choisies de TaleShelf vers Hardcover.',
-  'hardcover.direction.IMPORT': 'Hardcover → TaleShelf',
-  'hardcover.direction.EXPORT': 'TaleShelf → Hardcover',
+  'hardcover.modeHint.EXPORT': 'Envoyer les données choisies de Taleshelf vers Hardcover.',
+  'hardcover.direction.IMPORT': 'Hardcover → Taleshelf',
+  'hardcover.direction.EXPORT': 'Taleshelf → Hardcover',
   'hardcover.conflict.remote': 'Hardcover est prioritaire',
   'hardcover.removals': 'Synchroniser les notes et critiques liées supprimées',
   'hardcover.reviewChoice': 'Synchronisation Hardcover de cette critique',
-  'hardcover.reviewLocal': 'Garder uniquement dans TaleShelf',
+  'hardcover.reviewLocal': 'Garder uniquement dans Taleshelf',
   'hardcover.reviewExport': 'Envoyer à Hardcover lors de la prochaine synchronisation',
   'hardcover.reviewDirectionHint':
-    'TaleShelf envoie les critiques publiques des bibliothèques et profils publics. Les critiques importées deviennent des brouillons privés.',
+    'Taleshelf envoie les critiques publiques des bibliothèques et profils publics. Les critiques importées deviennent des brouillons privés.',
   'hardcover.reviewConflict': 'Version différente sur Hardcover',
   'hardcover.reviewReplace':
     'Remplacer la version Hardcover affichée à la prochaine synchronisation',
@@ -192,9 +192,9 @@ export const fr: Messages = {
   ...privacyPolicyMessages.fr,
   ...searchMessages.fr,
   'editor.pendingWatch': 'Le visionnage du {date} sera ajouté à l’enregistrement.',
-  'meta.default': 'TaleShelf – Suivez vos films et séries',
+  'meta.default': 'Taleshelf – Suivez vos films, séries et livres',
   'meta.description':
-    'Découvrez, collectionnez et notez films, séries et livres, et suivez-les épisode par épisode ou page par page. Privé, avec de vraies données.',
+    'Découvrez, collectionnez et notez films, séries et livres, et suivez-les épisode par épisode ou page par page. Avec de vraies données, sans superflu.',
   'meta.movies': 'Films',
   'auth.continueTitle': 'Poursuivre la connexion',
   'auth.continueText':
@@ -207,7 +207,7 @@ export const fr: Messages = {
   'meta.diary': 'Journal',
   'meta.stats': 'Statistiques',
   'meta.settings': 'Paramètres',
-  'meta.about': 'À propos de TaleShelf',
+  'meta.about': 'À propos de Taleshelf',
   'meta.roadmap': 'Feuille de route',
   'meta.person': 'Personne',
   'meta.company': 'Studio',
@@ -221,8 +221,8 @@ export const fr: Messages = {
   'nav.skip': 'Aller au contenu',
   'nav.main': 'Navigation principale',
   'nav.mobile': 'Navigation mobile',
-  'nav.homeAria': 'TaleShelf – Accueil',
-  'nav.search': 'Rechercher dans TaleShelf',
+  'nav.homeAria': 'Taleshelf – Accueil',
+  'nav.search': 'Rechercher dans Taleshelf',
   'nav.searchShort': 'Rechercher',
   'nav.searchKey': 'Ctrl K',
   'nav.themeLight': 'Activer le thème clair',
@@ -368,7 +368,7 @@ export const fr: Messages = {
 
   'welcome.title': 'Gardez une vue d’ensemble sur tout ce que vous regardez et lisez.',
   'welcome.text':
-    'TaleShelf est votre liste de films, séries et livres : découvrez des titres, notez statut et appréciation, cochez les épisodes, suivez votre lecture et voyez ce que vous avez vraiment regardé et lu. Un projet communautaire qui réunit le meilleur des trackers que vous connaissez, sans superflu.',
+    'Taleshelf est votre liste de films, séries et livres : découvrez des titres, notez statut et appréciation, cochez les épisodes, suivez votre lecture et voyez ce que vous avez vraiment regardé et lu. Un projet communautaire qui réunit le meilleur des trackers que vous connaissez, sans superflu.',
   'welcome.cta': "S'inscrire gratuitement",
   'welcome.catalog': 'Voir le catalogue',
   'welcome.p1Title': 'Des listes familières',
@@ -516,7 +516,7 @@ export const fr: Messages = {
   'video.play': 'Lire {name}',
   'video.player': 'Lecteur vidéo',
   'video.consent':
-    'À la lecture, TaleShelf charge la vidéo depuis YouTube (Google) en mode de confidentialité renforcée. Des données sont transmises à YouTube.',
+    'À la lecture, Taleshelf charge la vidéo depuis YouTube (Google) en mode de confidentialité renforcée. Des données sont transmises à YouTube.',
   'video.start': 'Charger et lire la vidéo',
   'video.youtube': 'Ouvrir sur YouTube',
   'video.type.Trailer': 'Bande-annonce',
@@ -690,7 +690,7 @@ export const fr: Messages = {
   'stats.directors': 'Réalisation & showrunners',
   'stats.peopleCoverage': 'Sur {count} des {total} titres dont les crédits sont chargés.',
   'stats.peopleEmpty':
-    'Ouvrez des titres de votre bibliothèque pour que TaleShelf connaisse leurs crédits.',
+    'Ouvrez des titres de votre bibliothèque pour que Taleshelf connaisse leurs crédits.',
   'stats.footnote':
     'Les durées et décomptes reposent sur les visionnages enregistrés, pas sur les changements de statut. Les revisionnages comptent séparément. Regroupement selon le fuseau {timezone}.',
   'stats.incomplete':
@@ -701,7 +701,7 @@ export const fr: Messages = {
   'settings.loginText': 'Connectez-vous pour gérer votre profil et vos données.',
   'settings.profile': 'Ton profil',
   'settings.profileText':
-    'Ton apparence dans TaleShelf. Choisis qui voit ton profil dans Visibilité.',
+    'Ton apparence dans Taleshelf. Choisis qui voit ton profil dans Visibilité.',
   'settings.displayName': "Nom d'affichage",
   'settings.displayNameError': "Veuillez saisir un nom d'au plus 60 caractères.",
   'settings.handle': 'Identifiant',
@@ -754,8 +754,8 @@ export const fr: Messages = {
   'footer.userSecondary': 'Voir les statistiques',
   'footer.discover': 'Découvrir',
   'footer.yours': 'Votre espace',
-  'footer.filmary': 'TaleShelf',
-  'footer.about': 'À propos de TaleShelf',
+  'footer.filmary': 'Taleshelf',
+  'footer.about': 'À propos de Taleshelf',
   'footer.roadmap': 'Feuille de route',
   'footer.tmdbLogo': 'Logo TMDB',
   'footer.tmdb': 'Métadonnées par TMDB',
@@ -828,7 +828,7 @@ export const fr: Messages = {
   'detail.tabRatings': 'Notes des épisodes',
   'ratings.title': 'Notes',
   'ratings.tmdb': 'Communauté TMDB',
-  'ratings.filmary': 'Communauté TaleShelf',
+  'ratings.filmary': 'Communauté Taleshelf',
   'ratings.mean': 'Note moyenne',
   'ratings.yours': 'Votre note',
   'ratings.episodeMean': 'Moy. de vos épisodes',
@@ -836,7 +836,7 @@ export const fr: Messages = {
   'ratings.favorites': '{count} favori|{count} favoris',
   'ratings.scored': '{count} note|{count} notes',
   'ratings.tooFew':
-    'Pas encore assez d’entrées TaleShelf. Moyennes et répartitions apparaissent à partir de {count} membres afin qu’aucune entrée privée ne soit identifiable.',
+    'Pas encore assez d’entrées Taleshelf. Moyennes et répartitions apparaissent à partir de {count} membres afin qu’aucune entrée privée ne soit identifiable.',
   'ratings.statusDist': 'Répartition des statuts',
   'ratings.scoreDist': 'Répartition des notes',
   'ratings.none': '–',

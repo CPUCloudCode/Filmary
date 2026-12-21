@@ -65,7 +65,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
           <PortalLink
             href="/support"
             className="sp-brand"
-            aria-label={t('TaleShelf Support – Startseite')}
+            aria-label={t('Taleshelf Support – Startseite')}
           >
             <Logo product="Support" />
           </PortalLink>
@@ -74,7 +74,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="sp-topnav-actions">
             <PortalLink href="/" className="sp-btn sp-btn-ghost sp-btn-sm sp-hide-sm">
-              {t('Zu TaleShelf')} <ArrowUpRight size={15} />
+              {t('Zu Taleshelf')} <ArrowUpRight size={15} />
             </PortalLink>
             {/* On phones theme and language live in the menu. */}
             <span className="sp-hide-sm">
@@ -100,7 +100,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
           <nav id="sp-mobile-nav" className="sp-mobile-nav" aria-label={t('Mobile Navigation')}>
             {links}
             <PortalLink href="/" className="sp-nav-link">
-              <ArrowUpRight size={16} /> {t('Zu TaleShelf')}
+              <ArrowUpRight size={16} /> {t('Zu Taleshelf')}
             </PortalLink>
             <div className="sp-mobile-theme">
               <span>{t('Darstellung')}</span>
@@ -138,7 +138,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
           <div className="sp-footer-brand">
             <Logo product="Support" />
             <p>
-              {t('Hilfe, Ideen und Neuigkeiten rund um TaleShelf. Mit deinem TaleShelf-Konto.')}
+              {t('Hilfe, Ideen und Neuigkeiten rund um Taleshelf. Mit deinem Taleshelf-Konto.')}
             </p>
           </div>
           <div>
@@ -154,14 +154,14 @@ export function SupportShell({ children }: { children: ReactNode }) {
             <PortalLink href="/support/changelog">{t('Versionshinweise')}</PortalLink>
           </div>
           <div>
-            <h2>TaleShelf</h2>
+            <h2>Taleshelf</h2>
             <PortalLink href="/">{t('Zur App')}</PortalLink>
             <PortalLink href="/guidelines">{t('Community-Richtlinien')}</PortalLink>
             <PortalLink href="/privacy">{t('Datenschutz')}</PortalLink>
           </div>
         </div>
         <div className="sp-container sp-footer-bottom">
-          <span>© {new Date().getFullYear()} TaleShelf</span>
+          <span>© {new Date().getFullYear()} Taleshelf</span>
           <PortalLink href="/support/changelog" className="sp-version-chip">
             {t('Version {version}', { version: APP_VERSION })}
           </PortalLink>

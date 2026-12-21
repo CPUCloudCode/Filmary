@@ -40,7 +40,7 @@ import { MediaGrid, PosterImage, StatusMenu } from '../shared/media/media';
 import { CompanyLink, CreditCard, PersonLink } from './people/people';
 import { Seasons } from './seasons';
 import { EpisodeGrid, RatingsPanel } from '../library/editor/ratings';
-import { MediaTaleShelfFacts } from '../support/taleshelf-facts';
+import { MediaTaleshelfFacts } from '../support/taleshelf-facts';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { VideoDialog, VideoGallery } from '../shared/media/video';
 import { useToast } from '../shared/feedback/toast';
@@ -509,7 +509,7 @@ export function MediaDetail({ id }: { id: string }) {
       </div>
       <div className="container detail-body">
         <aside className="detail-facts" aria-label={t('detail.data')}>
-          <MediaTaleShelfFacts mediaId={title.id} />
+          <MediaTaleshelfFacts mediaId={title.id} />
           <dl>
             <Fact label={t('fact.format')}>
               {typeLabel(title.type)}

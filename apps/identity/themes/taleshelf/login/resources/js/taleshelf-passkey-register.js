@@ -43,7 +43,7 @@ function existingIds(input) {
   return input.excludeCredentialIds ? input.excludeCredentialIds.split(',').filter(Boolean) : [];
 }
 
-/** Coarse "Browser · System" like the device list in TaleShelf, no raw user agent. */
+/** Coarse "Browser · System" like the device list in Taleshelf, no raw user agent. */
 function deviceName() {
   const ua = navigator.userAgent;
   const browser = /Edg\//.test(ua)
@@ -75,7 +75,7 @@ function deviceName() {
 
 /**
  * Typed name, otherwise one derived from where the passkey was stored. Keycloak refuses duplicate
- * names, so later ones get a number; the name can be changed in TaleShelf's settings at any time.
+ * names, so later ones get a number; the name can be changed in Taleshelf's settings at any time.
  */
 function credentialName(input, typed, attachment, transports) {
   const own = typed.trim().replace(/\s+/g, ' ').slice(0, 60);
@@ -121,7 +121,7 @@ export function setupRegistration(input) {
   };
   // The passkey already exists on the device: save it as soon as the connection is back.
   window.addEventListener('online', () => created && submit());
-  // Leaving now would leave a passkey on the device that TaleShelf never received.
+  // Leaving now would leave a passkey on the device that Taleshelf never received.
   window.addEventListener('beforeunload', (event) => {
     if (created && !form.dataset.submitted) event.preventDefault();
   });

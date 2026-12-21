@@ -51,7 +51,7 @@ describe('support portal languages', () => {
     expect(translate('en', 'Seite {page}', { page: 3 })).toBe('Page 3');
   });
 
-  it('follows the shared TaleShelf language cookie, then the browser', () => {
+  it('follows the shared Taleshelf language cookie, then the browser', () => {
     expect(resolvePortalLocale('en', 'de-DE')).toBe('en');
     expect(resolvePortalLocale(undefined, 'en-US,en;q=0.8')).toBe('en');
     expect(resolvePortalLocale(undefined, 'fr-FR')).toBe('en');

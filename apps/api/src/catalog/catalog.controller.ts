@@ -91,7 +91,7 @@ export class CatalogController {
     required: false,
     enum: catalogSources,
     description:
-      'tmdb (default), taleshelf (public TaleShelf figures; the former filmary still works) or combined (stored catalog ranked by both). Ignored with q.',
+      'tmdb (default), taleshelf (public Taleshelf figures; the former filmary still works) or combined (stored catalog ranked by both). Ignored with q.',
   })
   @ApiQuery({
     name: 'mine',

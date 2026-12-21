@@ -12,7 +12,7 @@ import {
 /**
  * German National Library (DNB) SRU interface: free, no key, metadata under CC0 1.0. Strong for
  * German editions (title, pages, publisher, translation, GND subjects); it has no descriptions
- * TaleShelf may reuse and no covers.
+ * Taleshelf may reuse and no covers.
  */
 const SRU = 'https://services.dnb.de/sru/dnb';
 type Field = { tag: string; subfields: [string, string][] };

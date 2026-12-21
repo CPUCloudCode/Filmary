@@ -13,7 +13,7 @@ const de = {
   'color.previewButton': 'Knopf',
   'color.previewLink': 'Link',
   'color.accentHint':
-    'Text und Knöpfe passt TaleShelf im hellen und dunklen Design automatisch an, damit sie lesbar bleiben.',
+    'Text und Knöpfe passt Taleshelf im hellen und dunklen Design automatisch an, damit sie lesbar bleiben.',
   'color.typeHint':
     'Für Symbole und Balken wird die Farbe je Design leicht angepasst, damit sie gut sichtbar bleibt.',
   'color.apply': 'Übernehmen',
@@ -33,7 +33,7 @@ const en: Messages = {
   'color.previewButton': 'Button',
   'color.previewLink': 'Link',
   'color.accentHint':
-    'TaleShelf adjusts text and buttons in light and dark mode automatically so they stay readable.',
+    'Taleshelf adjusts text and buttons in light and dark mode automatically so they stay readable.',
   'color.typeHint':
     'For icons and bars the colour is adjusted slightly per theme so it stays clearly visible.',
   'color.apply': 'Apply',
@@ -52,7 +52,7 @@ const fr: Messages = {
   'color.previewButton': 'Bouton',
   'color.previewLink': 'Lien',
   'color.accentHint':
-    'TaleShelf ajuste automatiquement texte et boutons en mode clair et sombre pour qu’ils restent lisibles.',
+    'Taleshelf ajuste automatiquement texte et boutons en mode clair et sombre pour qu’ils restent lisibles.',
   'color.typeHint':
     'Pour les icônes et les barres, la couleur est légèrement ajustée selon le thème afin de rester bien visible.',
   'color.apply': 'Appliquer',
@@ -71,7 +71,7 @@ const es: Messages = {
   'color.previewButton': 'Botón',
   'color.previewLink': 'Enlace',
   'color.accentHint':
-    'TaleShelf ajusta automáticamente textos y botones en modo claro y oscuro para que sigan siendo legibles.',
+    'Taleshelf ajusta automáticamente textos y botones en modo claro y oscuro para que sigan siendo legibles.',
   'color.typeHint':
     'Para iconos y barras, el color se ajusta ligeramente según el tema para que siga viéndose bien.',
   'color.apply': 'Aplicar',
@@ -90,7 +90,7 @@ const it: Messages = {
   'color.previewButton': 'Pulsante',
   'color.previewLink': 'Link',
   'color.accentHint':
-    'TaleShelf adatta automaticamente testi e pulsanti in modalità chiara e scura perché restino leggibili.',
+    'Taleshelf adatta automaticamente testi e pulsanti in modalità chiara e scura perché restino leggibili.',
   'color.typeHint':
     'Per icone e barre il colore viene leggermente adattato al tema, così resta ben visibile.',
   'color.apply': 'Applica',

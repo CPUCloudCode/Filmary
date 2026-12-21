@@ -57,9 +57,9 @@ BEGIN
     failed := false;
   EXCEPTION WHEN unique_violation THEN failed := true;
   END;
-  ASSERT failed, 'A TaleShelf list pairs with one list per provider';
+  ASSERT failed, 'A Taleshelf list pairs with one list per provider';
 
-  -- A deleted TaleShelf list only ends the pairing.
+  -- A deleted Taleshelf list only ends the pairing.
   DELETE FROM "CustomList" WHERE id = list;
   ASSERT (SELECT count(*) FROM "SyncListLink" WHERE "userId" = owner AND "listId" IS NULL) = 2,
     'Pairings outlive a deleted list, without it';

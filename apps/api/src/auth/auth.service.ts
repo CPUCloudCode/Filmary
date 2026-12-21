@@ -389,7 +389,7 @@ export class AuthService {
   }
   /**
    * Password, e-mail, authenticator app, passkeys and recovery codes: the app only starts the
-   * step; Keycloak runs it (asking for the password again where needed) in the TaleShelf theme.
+   * step; Keycloak runs it (asking for the password again where needed) in the Taleshelf theme.
    */
   async securityAction(req: Request, res: Response, step: string) {
     this.assertSecuritySettings();
@@ -419,7 +419,7 @@ export class AuthService {
         subject: link.subject,
       });
     }
-    // From a native shell the step opens in the system browser, which holds no TaleShelf cookie;
+    // From a native shell the step opens in the system browser, which holds no Taleshelf cookie;
     // Keycloak authenticates the person itself (a browser link already works the same way).
     if (!isAppPlatform(req.query.app) && !(await this.session(req)))
       return res.redirect('/api/auth/login?returnTo=' + encodeURIComponent(SECURITY_PAGE));
@@ -557,7 +557,7 @@ export class AuthService {
   /** The settings page exists in the main app only, not in the support portal. */
   private assertSecuritySettings() {
     if (this.env.AUTH_COOKIE_NAMESPACE !== 'web')
-      throw new ForbiddenException('Die Kontosicherheit verwaltest du in TaleShelf.');
+      throw new ForbiddenException('Die Kontosicherheit verwaltest du in Taleshelf.');
   }
   /** Refreshes the session's tokens now and returns the new access token without storing it. */
   private async accountAccessToken(req: Request, session: AuthSession) {
@@ -742,7 +742,7 @@ export class AuthService {
     };
     res.clearCookie(this.suspensionName, this.cookieOptions());
     if (tx.app?.challenge && !verification) {
-      // The system browser never gets a TaleShelf session; the app's WebView redeems the code.
+      // The system browser never gets a Taleshelf session; the app's WebView redeems the code.
       const code = randomBytes(32).toString('base64url');
       const handoff: AppHandoff = {
         challenge: tx.app.challenge,

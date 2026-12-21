@@ -6,7 +6,7 @@ const de = {
   'security.renameLabel': 'Name',
   'security.renamed': 'Umbenannt.',
   'security.loginText':
-    'E-Mail, Passwort und Passkeys. Änderungen bestätigst du auf der TaleShelf-Anmeldeseite, TaleShelf selbst speichert keine Passwörter.',
+    'E-Mail, Passwort und Passkeys. Änderungen bestätigst du auf der Taleshelf-Anmeldeseite, Taleshelf selbst speichert keine Passwörter.',
   'security.email': 'E-Mail-Adresse',
   'security.emailVerified': 'Bestätigt',
   'security.emailUnverified': 'Nicht bestätigt',
@@ -56,9 +56,9 @@ const de = {
   'security.done.link': 'Anmeldemethode hinzugefügt.',
   'security.providers': 'Verknüpfte Anmeldemethoden',
   'security.providersText':
-    'Melde dich über weitere Dienste bei TaleShelf an. Den Datenabgleich verwaltest du unter',
+    'Melde dich über weitere Dienste bei Taleshelf an. Den Datenabgleich verwaltest du unter',
   'security.connectionsLoginText':
-    'Du kannst Google, Hardcover und Trakt auch als Anmeldemethode für dein TaleShelf-Konto verknüpfen.',
+    'Du kannst Google, Hardcover und Trakt auch als Anmeldemethode für dein Taleshelf-Konto verknüpfen.',
   'security.providerLinked': 'Verknüpft',
   'security.providerUnlinked': 'Keine Anmeldeverknüpfung',
   'security.providerLink': 'Verknüpfen',
@@ -78,7 +78,7 @@ const en: Messages = {
   'security.renameLabel': 'Name',
   'security.renamed': 'Renamed.',
   'security.loginText':
-    'E-mail, password and passkeys. You confirm changes on the TaleShelf sign-in page; TaleShelf itself never stores passwords.',
+    'E-mail, password and passkeys. You confirm changes on the Taleshelf sign-in page; Taleshelf itself never stores passwords.',
   'security.email': 'E-mail address',
   'security.emailVerified': 'Verified',
   'security.emailUnverified': 'Not verified',
@@ -127,9 +127,9 @@ const en: Messages = {
   'security.done.link': 'Sign-in method added.',
   'security.providers': 'Linked sign-in methods',
   'security.providersText':
-    'Sign in to TaleShelf through other services. Manage data synchronisation under',
+    'Sign in to Taleshelf through other services. Manage data synchronisation under',
   'security.connectionsLoginText':
-    'You can also link Google, Hardcover and Trakt as sign-in methods for your TaleShelf account.',
+    'You can also link Google, Hardcover and Trakt as sign-in methods for your Taleshelf account.',
   'security.providerLinked': 'Linked',
   'security.providerUnlinked': 'No sign-in link',
   'security.providerLink': 'Link',
@@ -148,7 +148,7 @@ const fr: Messages = {
   'security.renameLabel': 'Nom',
   'security.renamed': 'Renommé.',
   'security.loginText':
-    'E-mail, mot de passe et passkeys. Tu confirmes les modifications sur la page de connexion TaleShelf ; TaleShelf ne stocke jamais de mots de passe.',
+    'E-mail, mot de passe et passkeys. Tu confirmes les modifications sur la page de connexion Taleshelf ; Taleshelf ne stocke jamais de mots de passe.',
   'security.email': 'Adresse e-mail',
   'security.emailVerified': 'Confirmée',
   'security.emailUnverified': 'Non confirmée',
@@ -199,9 +199,9 @@ const fr: Messages = {
   'security.done.link': 'Méthode de connexion ajoutée.',
   'security.providers': 'Méthodes de connexion associées',
   'security.providersText':
-    'Connecte-toi à TaleShelf via d’autres services. Gère la synchronisation des données dans',
+    'Connecte-toi à Taleshelf via d’autres services. Gère la synchronisation des données dans',
   'security.connectionsLoginText':
-    'Tu peux aussi associer Google, Hardcover et Trakt comme méthodes de connexion à ton compte TaleShelf.',
+    'Tu peux aussi associer Google, Hardcover et Trakt comme méthodes de connexion à ton compte Taleshelf.',
   'security.providerLinked': 'Associé',
   'security.providerUnlinked': 'Aucune connexion associée',
   'security.providerLink': 'Associer',
@@ -220,7 +220,7 @@ const es: Messages = {
   'security.renameLabel': 'Nombre',
   'security.renamed': 'Renombrado.',
   'security.loginText':
-    'Correo, contraseña y passkeys. Confirmas los cambios en la página de inicio de sesión de TaleShelf; TaleShelf nunca guarda contraseñas.',
+    'Correo, contraseña y passkeys. Confirmas los cambios en la página de inicio de sesión de Taleshelf; Taleshelf nunca guarda contraseñas.',
   'security.email': 'Correo electrónico',
   'security.emailVerified': 'Confirmado',
   'security.emailUnverified': 'Sin confirmar',
@@ -270,9 +270,9 @@ const es: Messages = {
   'security.done.link': 'Método de acceso añadido.',
   'security.providers': 'Métodos de acceso vinculados',
   'security.providersText':
-    'Inicia sesión en TaleShelf con otros servicios. Gestiona la sincronización de datos en',
+    'Inicia sesión en Taleshelf con otros servicios. Gestiona la sincronización de datos en',
   'security.connectionsLoginText':
-    'También puedes vincular Google, Hardcover y Trakt como métodos de acceso a tu cuenta TaleShelf.',
+    'También puedes vincular Google, Hardcover y Trakt como métodos de acceso a tu cuenta Taleshelf.',
   'security.providerLinked': 'Vinculado',
   'security.providerUnlinked': 'Sin vincular',
   'security.providerLink': 'Vincular',
@@ -291,7 +291,7 @@ const it: Messages = {
   'security.renameLabel': 'Nome',
   'security.renamed': 'Rinominato.',
   'security.loginText':
-    'E-mail, password e passkey. Confermi le modifiche nella pagina di accesso di TaleShelf; TaleShelf non salva mai le password.',
+    'E-mail, password e passkey. Confermi le modifiche nella pagina di accesso di Taleshelf; Taleshelf non salva mai le password.',
   'security.email': 'Indirizzo e-mail',
   'security.emailVerified': 'Confermato',
   'security.emailUnverified': 'Non confermato',
@@ -341,9 +341,9 @@ const it: Messages = {
   'security.done.link': 'Metodo di accesso aggiunto.',
   'security.providers': 'Metodi di accesso collegati',
   'security.providersText':
-    'Accedi a TaleShelf tramite altri servizi. Gestisci la sincronizzazione dei dati in',
+    'Accedi a Taleshelf tramite altri servizi. Gestisci la sincronizzazione dei dati in',
   'security.connectionsLoginText':
-    'Puoi anche collegare Google, Hardcover e Trakt come metodi di accesso al tuo account TaleShelf.',
+    'Puoi anche collegare Google, Hardcover e Trakt come metodi di accesso al tuo account Taleshelf.',
   'security.providerLinked': 'Collegato',
   'security.providerUnlinked': 'Non collegato',
   'security.providerLink': 'Collega',
