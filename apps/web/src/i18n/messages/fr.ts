@@ -763,7 +763,8 @@ export const fr: Messages = {
   'footer.tmdb': 'Métadonnées par TMDB',
   'footer.hardcover': 'Données des livres par Hardcover',
   'footer.tagline': 'Your Stories. Your Universe.',
-  'footer.description': 'Découvrir, collectionner et suivre films et séries épisode par épisode.',
+  'footer.description':
+    'Découvrir, collectionner et suivre films, séries et livres épisode par épisode ou page par page.',
   'footer.note':
     'Ce site web utilise TMDB et les API TMDB, mais n’est ni approuvé, ni certifié, ni autrement validé par TMDB. Disponibilité en streaming par JustWatch. Données des livres par Hardcover, Open Library et la Bibliothèque nationale allemande.',
   'footer.backdrop': 'Affiches tendance actuelles de TMDB',

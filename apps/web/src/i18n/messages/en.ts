@@ -756,7 +756,8 @@ export const en: Messages = {
   'footer.tmdb': 'Metadata by TMDB',
   'footer.hardcover': 'Book data by Hardcover',
   'footer.tagline': 'Your Stories. Your Universe.',
-  'footer.description': 'Discover, collect and track films and series episode by episode.',
+  'footer.description':
+    'Discover, collect and track films, series and books episode by episode or page by page.',
   'footer.note':
     'This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming availability by JustWatch. Book data by Hardcover, Open Library and the German National Library.',
   'footer.backdrop': 'Current trending posters from TMDB',
