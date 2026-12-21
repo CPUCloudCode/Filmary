@@ -2,13 +2,13 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { ErrorState } from '../shared/feedback/states';
 
 /**
- * Opens an external book (search hit, trending, bestseller) on its Filmary page. Known books
- * resolve instantly; new ones are stored once from the sources, then served from Filmary.
+ * Opens an external book (search hit, trending, bestseller) on its TaleShelf page. Known books
+ * resolve instantly; new ones are stored once from the sources, then served from TaleShelf.
  */
 export function OpenBook({ provider, externalId }: { provider: string; externalId: string }) {
   const { t } = useI18n();

@@ -24,8 +24,8 @@ import {
   type Faq,
   type FaqCategory,
   type StaffFaqs,
-} from '@filmary/contracts';
-import { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import { Prisma } from '@taleshelf/database';
 import { StaffDeletions } from './deletions.js';
 import {
   categoryNames as categoryTranslations,

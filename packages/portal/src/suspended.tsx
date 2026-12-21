@@ -1,8 +1,8 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import type { OwnRestriction } from '@filmary/contracts';
+import type { OwnRestriction } from '@taleshelf/contracts';
 import { Ban, ShieldAlert } from 'lucide-react';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { PortalLink } from './links';
 import { useSupport } from './session';
 import { usePortalI18n } from './i18n';

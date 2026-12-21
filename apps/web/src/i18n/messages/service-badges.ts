@@ -1,14 +1,14 @@
 /** Profile badges for connected TMDB and Trakt accounts, in five locales. */
 const de = {
   'service.badgeLabel': '{name}-Konto verbunden',
-  'service.tmdb.tip': 'Dieses Profil hat ein eigenes TMDB-Konto mit Filmary verbunden.',
-  'service.trakt.tip.MEMBER': 'Dieses Profil hat ein eigenes Trakt-Konto mit Filmary verbunden.',
+  'service.tmdb.tip': 'Dieses Profil hat ein eigenes TMDB-Konto mit TaleShelf verbunden.',
+  'service.trakt.tip.MEMBER': 'Dieses Profil hat ein eigenes Trakt-Konto mit TaleShelf verbunden.',
   'service.trakt.tip.VIP':
-    'Dieses Profil hat ein eigenes Trakt-Konto mit Filmary verbunden. Das Konto hat Trakt VIP.',
+    'Dieses Profil hat ein eigenes Trakt-Konto mit TaleShelf verbunden. Das Konto hat Trakt VIP.',
   'service.trakt.tip.VIP_EP':
-    'Dieses Profil hat ein eigenes Trakt-Konto mit Filmary verbunden. Das Konto ist Trakt VIP Executive Producer.',
+    'Dieses Profil hat ein eigenes Trakt-Konto mit TaleShelf verbunden. Das Konto ist Trakt VIP Executive Producer.',
   'service.notEndorsed':
-    'Filmary nutzt {name}, wird aber nicht von {name} unterstützt oder zertifiziert.',
+    'TaleShelf nutzt {name}, wird aber nicht von {name} unterstützt oder zertifiziert.',
   'trakt.tier.VIP_EP': 'Trakt VIP EP',
   'trakt.tier.VIP': 'Trakt VIP',
   'trakt.tier.MEMBER': 'Trakt',
@@ -26,13 +26,13 @@ type Keys = keyof typeof de;
 
 const en: Record<Keys, string> = {
   'service.badgeLabel': '{name} account connected',
-  'service.tmdb.tip': 'This profile has connected its own TMDB account to Filmary.',
-  'service.trakt.tip.MEMBER': 'This profile has connected its own Trakt account to Filmary.',
+  'service.tmdb.tip': 'This profile has connected its own TMDB account to TaleShelf.',
+  'service.trakt.tip.MEMBER': 'This profile has connected its own Trakt account to TaleShelf.',
   'service.trakt.tip.VIP':
-    'This profile has connected its own Trakt account to Filmary. The account has Trakt VIP.',
+    'This profile has connected its own Trakt account to TaleShelf. The account has Trakt VIP.',
   'service.trakt.tip.VIP_EP':
-    'This profile has connected its own Trakt account to Filmary. The account is a Trakt VIP Executive Producer.',
-  'service.notEndorsed': 'Filmary uses {name} but is not endorsed or certified by {name}.',
+    'This profile has connected its own Trakt account to TaleShelf. The account is a Trakt VIP Executive Producer.',
+  'service.notEndorsed': 'TaleShelf uses {name} but is not endorsed or certified by {name}.',
   'trakt.tier.VIP_EP': 'Trakt VIP EP',
   'trakt.tier.VIP': 'Trakt VIP',
   'trakt.tier.MEMBER': 'Trakt',
@@ -49,13 +49,13 @@ const en: Record<Keys, string> = {
 
 const fr: Record<Keys, string> = {
   'service.badgeLabel': 'Compte {name} connecté',
-  'service.tmdb.tip': 'Ce profil a connecté son propre compte TMDB à Filmary.',
-  'service.trakt.tip.MEMBER': 'Ce profil a connecté son propre compte Trakt à Filmary.',
+  'service.tmdb.tip': 'Ce profil a connecté son propre compte TMDB à TaleShelf.',
+  'service.trakt.tip.MEMBER': 'Ce profil a connecté son propre compte Trakt à TaleShelf.',
   'service.trakt.tip.VIP':
-    'Ce profil a connecté son propre compte Trakt à Filmary. Le compte a Trakt VIP.',
+    'Ce profil a connecté son propre compte Trakt à TaleShelf. Le compte a Trakt VIP.',
   'service.trakt.tip.VIP_EP':
-    'Ce profil a connecté son propre compte Trakt à Filmary. Le compte est Trakt VIP Executive Producer.',
-  'service.notEndorsed': 'Filmary utilise {name} mais n’est ni approuvé ni certifié par {name}.',
+    'Ce profil a connecté son propre compte Trakt à TaleShelf. Le compte est Trakt VIP Executive Producer.',
+  'service.notEndorsed': 'TaleShelf utilise {name} mais n’est ni approuvé ni certifié par {name}.',
   'trakt.tier.VIP_EP': 'Trakt VIP EP',
   'trakt.tier.VIP': 'Trakt VIP',
   'trakt.tier.MEMBER': 'Trakt',
@@ -72,13 +72,13 @@ const fr: Record<Keys, string> = {
 
 const es: Record<Keys, string> = {
   'service.badgeLabel': 'Cuenta de {name} conectada',
-  'service.tmdb.tip': 'Este perfil ha conectado su propia cuenta de TMDB con Filmary.',
-  'service.trakt.tip.MEMBER': 'Este perfil ha conectado su propia cuenta de Trakt con Filmary.',
+  'service.tmdb.tip': 'Este perfil ha conectado su propia cuenta de TMDB con TaleShelf.',
+  'service.trakt.tip.MEMBER': 'Este perfil ha conectado su propia cuenta de Trakt con TaleShelf.',
   'service.trakt.tip.VIP':
-    'Este perfil ha conectado su propia cuenta de Trakt con Filmary. La cuenta tiene Trakt VIP.',
+    'Este perfil ha conectado su propia cuenta de Trakt con TaleShelf. La cuenta tiene Trakt VIP.',
   'service.trakt.tip.VIP_EP':
-    'Este perfil ha conectado su propia cuenta de Trakt con Filmary. La cuenta es Trakt VIP Executive Producer.',
-  'service.notEndorsed': 'Filmary usa {name}, pero no está respaldado ni certificado por {name}.',
+    'Este perfil ha conectado su propia cuenta de Trakt con TaleShelf. La cuenta es Trakt VIP Executive Producer.',
+  'service.notEndorsed': 'TaleShelf usa {name}, pero no está respaldado ni certificado por {name}.',
   'trakt.tier.VIP_EP': 'Trakt VIP EP',
   'trakt.tier.VIP': 'Trakt VIP',
   'trakt.tier.MEMBER': 'Trakt',
@@ -95,13 +95,13 @@ const es: Record<Keys, string> = {
 
 const it: Record<Keys, string> = {
   'service.badgeLabel': 'Account {name} collegato',
-  'service.tmdb.tip': 'Questo profilo ha collegato il proprio account TMDB a Filmary.',
-  'service.trakt.tip.MEMBER': 'Questo profilo ha collegato il proprio account Trakt a Filmary.',
+  'service.tmdb.tip': 'Questo profilo ha collegato il proprio account TMDB a TaleShelf.',
+  'service.trakt.tip.MEMBER': 'Questo profilo ha collegato il proprio account Trakt a TaleShelf.',
   'service.trakt.tip.VIP':
-    'Questo profilo ha collegato il proprio account Trakt a Filmary. L’account ha Trakt VIP.',
+    'Questo profilo ha collegato il proprio account Trakt a TaleShelf. L’account ha Trakt VIP.',
   'service.trakt.tip.VIP_EP':
-    'Questo profilo ha collegato il proprio account Trakt a Filmary. L’account è Trakt VIP Executive Producer.',
-  'service.notEndorsed': 'Filmary usa {name}, ma non è approvato né certificato da {name}.',
+    'Questo profilo ha collegato il proprio account Trakt a TaleShelf. L’account è Trakt VIP Executive Producer.',
+  'service.notEndorsed': 'TaleShelf usa {name}, ma non è approvato né certificato da {name}.',
   'trakt.tier.VIP_EP': 'Trakt VIP EP',
   'trakt.tier.VIP': 'Trakt VIP',
   'trakt.tier.MEMBER': 'Trakt',

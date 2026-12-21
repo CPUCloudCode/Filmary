@@ -228,7 +228,7 @@ try {
       idempotencyKey: marker,
     },
   });
-  const existingReview = 'My already published Filmary review. '.repeat(5);
+  const existingReview = 'My already published TaleShelf review. '.repeat(5);
   await db.review.create({
     data: {
       authorId: ownerId,

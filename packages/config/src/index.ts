@@ -77,7 +77,7 @@ const schema = z.object({
   SMTP_TLS: z.enum(['none', 'starttls', 'ssl']).default('starttls'),
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
-  SMTP_FROM: z.string().trim().default('Filmary <hello@filmary.local>'),
+  SMTP_FROM: z.string().trim().default('TaleShelf <hello@taleshelf.local>'),
   /**
    * Optional second source for exact episode air times (TVmaze, no key, CC BY-SA). Only show
    * ids are sent, never personal data. "false" keeps the calendar on TMDB dates only.
@@ -114,7 +114,7 @@ const schema = z.object({
     .string()
     .trim()
     .regex(/^$|^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
-    .default('CPUCloudCode/Filmary'),
+    .default('CPUCloudCode/TaleShelf'),
   APP_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   PLAY_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
   MS_STORE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),

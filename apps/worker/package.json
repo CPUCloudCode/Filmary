@@ -1,5 +1,5 @@
 {
-  "name": "@filmary/worker",
+  "name": "@taleshelf/worker",
   "version": "0.1.0",
   "private": true,
   "license": "Elastic-2.0",
@@ -11,11 +11,11 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@filmary/config": "workspace:*",
-    "@filmary/contracts": "workspace:*",
-    "@filmary/database": "workspace:*",
-    "@filmary/metadata": "workspace:*",
-    "@filmary/utils": "workspace:*",
+    "@taleshelf/config": "workspace:*",
+    "@taleshelf/contracts": "workspace:*",
+    "@taleshelf/database": "workspace:*",
+    "@taleshelf/metadata": "workspace:*",
+    "@taleshelf/utils": "workspace:*",
     "bullmq": "6.7.10",
     "csv-parse": "7.0.3",
     "fflate": "0.8.3",

@@ -14,15 +14,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import {
   type BookDetail,
   type ForumChannelFacets,
   type ForumSort,
   type ForumWindow,
   type MediaDetail,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { DirectoryFilterControls, type DirectoryFilters } from './community-extras';

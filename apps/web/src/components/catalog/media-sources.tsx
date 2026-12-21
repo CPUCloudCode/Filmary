@@ -17,7 +17,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   MEDIA_SOURCE_LIMIT,
   otherMediaSources,
@@ -31,8 +31,8 @@ import {
   type MediaSourceBook,
   type MediaSources,
   type OtherMediaSource,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useBookActions } from '../../lib/books';
 import { bookHref, mediaHref } from '../../lib/links';
 import { useI18n } from '../../i18n';

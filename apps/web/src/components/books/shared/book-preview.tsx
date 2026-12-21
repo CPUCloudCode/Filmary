@@ -1,7 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import { Users } from 'lucide-react';
-import type { BookDetail, BookEditionFields } from '@filmary/contracts';
+import type { BookDetail, BookEditionFields } from '@taleshelf/contracts';
 import { sortCharacters, type DiffRow } from '../../../lib/book-changes';
 import { bookLanguage, editionLanguages, localizeBook } from '../../../lib/books';
 import { useI18n, type MessageKey } from '../../../i18n';

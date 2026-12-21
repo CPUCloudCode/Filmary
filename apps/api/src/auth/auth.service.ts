@@ -39,7 +39,7 @@ import {
   type PrismaClient,
   type Logger,
 } from '../platform.js';
-import { safeReturnPath } from '@filmary/utils';
+import { safeReturnPath } from '@taleshelf/utils';
 import {
   NATIVE_APP,
   appChallenge,
@@ -52,8 +52,8 @@ import {
   type AccountSecurity,
   type SecurityAction,
   type StaffIdentity,
-} from '@filmary/contracts';
-import { SUPPORT_REDIS_PREFIX } from '@filmary/config';
+} from '@taleshelf/contracts';
+import { SUPPORT_REDIS_PREFIX } from '@taleshelf/config';
 import { imageSelect, toProfile } from '../users/access.js';
 import { deviceLabel } from './device.js';
 import {
@@ -382,11 +382,11 @@ export class AuthService {
   }
   /**
    * Password, e-mail, authenticator app, passkeys and recovery codes: the app only starts the
-   * step; Keycloak runs it (asking for the password again where needed) in the Filmary theme.
+   * step; Keycloak runs it (asking for the password again where needed) in the TaleShelf theme.
    */
   async securityAction(req: Request, res: Response, step: string) {
     this.assertSecuritySettings();
-    // From a native shell the step opens in the system browser, which holds no Filmary cookie;
+    // From a native shell the step opens in the system browser, which holds no TaleShelf cookie;
     // Keycloak authenticates the person itself (a browser link already works the same way).
     if (!isAppPlatform(req.query.app) && !(await this.session(req)))
       return res.redirect('/api/auth/login?returnTo=' + encodeURIComponent(SECURITY_PAGE));
@@ -457,7 +457,7 @@ export class AuthService {
   /** The settings page exists in the main app only, not in the support portal. */
   private assertSecuritySettings() {
     if (this.env.AUTH_COOKIE_NAMESPACE !== 'web')
-      throw new ForbiddenException('Die Kontosicherheit verwaltest du in Filmary.');
+      throw new ForbiddenException('Die Kontosicherheit verwaltest du in TaleShelf.');
   }
   /** Refreshes the session's tokens now and returns the new access token without storing it. */
   private async accountAccessToken(req: Request, session: AuthSession) {
@@ -620,7 +620,7 @@ export class AuthService {
     };
     res.clearCookie(this.suspensionName, this.cookieOptions());
     if (tx.app?.challenge && !verification) {
-      // The system browser never gets a Filmary session; the app's WebView redeems the code.
+      // The system browser never gets a TaleShelf session; the app's WebView redeems the code.
       const code = randomBytes(32).toString('base64url');
       const handoff: AppHandoff = {
         challenge: tx.app.challenge,

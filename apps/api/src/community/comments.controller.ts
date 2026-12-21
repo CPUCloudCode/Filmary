@@ -26,7 +26,7 @@ import {
   type ForumComment,
   type ForumCommentPage,
   type ForumState,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthService } from '../auth/auth.service.js';
 import { requestLanguage } from '../i18n.js';
 import { NotificationsService } from '../notifications/notifications.module.js';

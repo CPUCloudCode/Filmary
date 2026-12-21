@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { MessagesSquare } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import { type ForumSort, type ForumWindow } from '@filmary/contracts';
+import { Button } from '@taleshelf/ui';
+import { type ForumSort, type ForumWindow } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { EmptyState } from '../shared/feedback/states';
 import { ProfileShell } from '../profile/profile';

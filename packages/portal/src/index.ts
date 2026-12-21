@@ -1,5 +1,5 @@
 'use client';
-export { api, ApiError } from '@filmary/ui/api';
+export { api, ApiError } from '@taleshelf/ui/api';
 export {
   PortalLink,
   PortalLinksProvider,

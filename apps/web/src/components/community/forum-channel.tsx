@@ -11,7 +11,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import {
   accentColor,
   type BookDetail,
@@ -20,9 +20,9 @@ import {
   type ForumChannelDetail,
   type ForumSort,
   type ForumWindow,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { api, ApiError } from '@filmary/ui/api';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { Avatar } from '../shared/media/media';

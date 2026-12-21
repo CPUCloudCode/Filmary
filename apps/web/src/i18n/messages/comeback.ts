@@ -24,7 +24,7 @@ const de = {
     'Halte kurz fest, wo du stehst. Nach einer Pause findest du so schneller in die Serie zurück.',
   'comeback.promptPaused': 'Du hast diese Serie pausiert. Halte kurz fest, wo du stehst.',
   'comeback.dialogHint':
-    'Fülle aus, was dir hilft – ein Feld reicht. Filmary merkt sich dazu deinen aktuellen Stand. Die Notiz ist privat und Teil deines Kontoexports.',
+    'Fülle aus, was dir hilft – ein Feld reicht. TaleShelf merkt sich dazu deinen aktuellen Stand. Die Notiz ist privat und Teil deines Kontoexports.',
   'comeback.homeTitle': 'Wieder einsteigen',
   'comeback.homeHint': 'Pausierte Serien und solche, die du seit zwei Wochen nicht geschaut hast.',
   'comeback.withNotes': 'Mit Notiz',
@@ -63,7 +63,7 @@ const en: Messages = {
     'Jot down where you are. After a break, it helps you get back into the show faster.',
   'comeback.promptPaused': 'You paused this show. Jot down where you are.',
   'comeback.dialogHint':
-    'Fill in whatever helps – one field is enough. Filmary also keeps your current progress. The note is private and part of your account export.',
+    'Fill in whatever helps – one field is enough. TaleShelf also keeps your current progress. The note is private and part of your account export.',
   'comeback.homeTitle': 'Get back in',
   'comeback.homeHint': 'Paused shows and ones you haven’t watched for two weeks.',
   'comeback.withNotes': 'With note',
@@ -101,7 +101,7 @@ const fr: Messages = {
     'Note brièvement où tu en es. Après une pause, tu retrouveras plus vite le fil.',
   'comeback.promptPaused': 'Tu as mis cette série en pause. Note brièvement où tu en es.',
   'comeback.dialogHint':
-    'Remplis ce qui t’aide – un champ suffit. Filmary retient aussi ta progression actuelle. La note est privée et fait partie de l’export de ton compte.',
+    'Remplis ce qui t’aide – un champ suffit. TaleShelf retient aussi ta progression actuelle. La note est privée et fait partie de l’export de ton compte.',
   'comeback.homeTitle': 'Reprendre',
   'comeback.homeHint': 'Séries en pause et celles que tu n’as pas regardées depuis deux semaines.',
   'comeback.withNotes': 'Avec note',
@@ -139,7 +139,7 @@ const es: Messages = {
     'Apunta brevemente dónde estás. Tras una pausa, volverás a la serie más rápido.',
   'comeback.promptPaused': 'Pausaste esta serie. Apunta brevemente dónde estás.',
   'comeback.dialogHint':
-    'Rellena lo que te ayude: basta con un campo. Filmary guarda también tu progreso actual. La nota es privada y forma parte de la exportación de tu cuenta.',
+    'Rellena lo que te ayude: basta con un campo. TaleShelf guarda también tu progreso actual. La nota es privada y forma parte de la exportación de tu cuenta.',
   'comeback.homeTitle': 'Retomar',
   'comeback.homeHint': 'Series en pausa y las que no ves desde hace dos semanas.',
   'comeback.withNotes': 'Con nota',
@@ -176,7 +176,7 @@ const it: Messages = {
   'comeback.prompt': 'Annota brevemente dove sei. Dopo una pausa ritroverai più in fretta il filo.',
   'comeback.promptPaused': 'Hai messo in pausa questa serie. Annota brevemente dove sei.',
   'comeback.dialogHint':
-    'Compila ciò che ti aiuta: basta un campo. Filmary memorizza anche i tuoi progressi attuali. La nota è privata e fa parte dell’esportazione del tuo account.',
+    'Compila ciò che ti aiuta: basta un campo. TaleShelf memorizza anche i tuoi progressi attuali. La nota è privata e fa parte dell’esportazione del tuo account.',
   'comeback.homeTitle': 'Riprendi',
   'comeback.homeHint': 'Serie in pausa e quelle che non guardi da due settimane.',
   'comeback.withNotes': 'Con nota',

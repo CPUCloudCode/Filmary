@@ -26,7 +26,7 @@ import {
   type ForumJoinRequest,
   type ForumMemberPage,
   type ForumBan,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthService } from '../auth/auth.service.js';
 import { NotificationsService } from '../notifications/notifications.module.js';
 import { refSelect, toRef } from '../users/access.js';

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { StaffFaqPage, RequirePermission } from '@filmary/portal';
+import { StaffFaqPage, RequirePermission } from '@taleshelf/portal';
 export const metadata: Metadata = { title: 'FAQ' };
 export default function Page() {
   return (

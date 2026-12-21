@@ -1,5 +1,5 @@
 {
-  "name": "@filmary/support",
+  "name": "@taleshelf/support",
   "version": "0.2.0",
   "private": true,
   "license": "Elastic-2.0",
@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@filmary/contracts": "workspace:*",
-    "@filmary/portal": "workspace:*",
-    "@filmary/ui": "workspace:*",
+    "@taleshelf/contracts": "workspace:*",
+    "@taleshelf/portal": "workspace:*",
+    "@taleshelf/ui": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "lucide-react": "1.86.0",
     "next": "16.5.0",

@@ -1,5 +1,5 @@
-import type { Visibility } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import type { Visibility } from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { privacyOf, restrictVisibility } from '../users/access.js';
 import { publicStatisticsUser } from '../users/public-statistics.js';
 

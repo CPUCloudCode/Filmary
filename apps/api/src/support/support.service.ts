@@ -29,9 +29,9 @@ import {
   contentLocales,
   type ContentLocale,
   type PublicFaqs,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { createHash } from 'node:crypto';
-import { Prisma } from '@filmary/database';
+import { Prisma } from '@taleshelf/database';
 import { DB, CACHE, type PrismaClient } from '../platform.js';
 import { Redis } from 'ioredis';
 import { AuthService, type AuthSession } from '../auth/auth.service.js';
@@ -67,7 +67,7 @@ export function faqSourceHash(question: string, answer: string) {
     .update(question + '\n' + answer)
     .digest('hex');
 }
-/** Person columns for support views; the avatar is served by the Filmary app (same-site). */
+/** Person columns for support views; the avatar is served by the TaleShelf app (same-site). */
 export const personSelect = {
   id: true,
   username: true,

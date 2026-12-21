@@ -18,8 +18,8 @@ import {
   type SupportPerson,
   type TicketPriority,
   type TicketStatus,
-} from '@filmary/contracts';
-import { Popover, PopoverContent, PopoverPortal, PopoverTrigger, Select } from '@filmary/ui';
+} from '@taleshelf/contracts';
+import { Popover, PopoverContent, PopoverPortal, PopoverTrigger, Select } from '@taleshelf/ui';
 import { PortalLink, useAppAsset } from './links';
 import { useOptionalSupport } from './session';
 import { usePortalI18n, useT } from './i18n';
@@ -404,15 +404,15 @@ export function LoginPrompt({
       <span className="sp-empty-icon">
         <LogIn size={22} />
       </span>
-      <strong>{title ?? t('Melde dich mit deinem Filmary-Konto an')}</strong>
+      <strong>{title ?? t('Melde dich mit deinem TaleShelf-Konto an')}</strong>
       <p>
         {text ??
           t(
-            'Support, Ideen und Abstimmungen nutzen dasselbe Konto wie Filmary. Du musst dich nicht neu registrieren.',
+            'Support, Ideen und Abstimmungen nutzen dasselbe Konto wie TaleShelf. Du musst dich nicht neu registrieren.',
           )}
       </p>
       <a className="sp-btn sp-btn-primary" href={loginHref(returnTo)}>
-        {t('Mit Filmary anmelden')}
+        {t('Mit TaleShelf anmelden')}
       </a>
     </div>
   );
@@ -420,7 +420,7 @@ export function LoginPrompt({
 
 const EMPTY = '__empty__';
 /**
- * Styled dropdown (Radix menu from @filmary/ui) instead of the native select, so options
+ * Styled dropdown (Radix menu from @taleshelf/ui) instead of the native select, so options
  * look the same in every browser and theme. An empty string is a valid option value.
  */
 export function Dropdown({

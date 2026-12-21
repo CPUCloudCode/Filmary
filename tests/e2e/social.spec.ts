@@ -1395,7 +1395,7 @@ test(
       await visitor.goto(shared);
       await expect(visitor.getByRole('button', { name: 'Antwort aktualisieren' })).toBeVisible();
       await expect(visitor.getByLabel('Dein Name')).toHaveValue('Oma Inge');
-      // The link shows counts, never other guests' names; answers only from Filmary's page.
+      // The link shows counts, never other guests' names; answers only from TaleShelf's page.
       const view = await request.get(origin + '/api/invites/' + sharedToken).then((r) => r.json());
       expect(JSON.stringify(view)).not.toContain(guest.username);
       expect(view.options[0]).toMatchObject({ yes: 2 });

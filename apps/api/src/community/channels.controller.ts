@@ -41,7 +41,7 @@ import {
   type ForumChannelFacets,
   type ForumReference,
   communityAccentOf,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthService } from '../auth/auth.service.js';
 import { requestLanguage } from '../i18n.js';
 import { imageInfo } from '../profile/image.js';
@@ -66,7 +66,7 @@ const RESERVED = new Set([
   'mods',
   'moderation',
   'admin',
-  'filmary',
+  'taleshelf',
   'filmary',
   'submit',
   'create',

@@ -25,8 +25,8 @@ import {
   type RecommendationItem,
   type RecommendationPage,
   type ShareResult,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { requestLanguage } from '../i18n.js';
 import { friendshipKey, refSelect, toRef } from '../users/access.js';
@@ -41,7 +41,7 @@ const HOURLY_RECIPIENTS = 100;
 const username = z.string().regex(/^[a-z][a-z0-9_]{2,23}$/);
 
 /**
- * Sharing inside Filmary: a title, a community or a profile goes to accepted friends as an in-app
+ * Sharing inside TaleShelf: a title, a community or a profile goes to accepted friends as an in-app
  * notice with an optional note. Blocks are respected both ways; switched-off notices are skipped.
  * A title shared with `recommend` also lands in the recipients' "Recommended by friends" list.
  */

@@ -15,6 +15,7 @@ import './analytics.css';
 import './insights.css';
 import './title-rankings.css';
 import './about.css';
+import './brand.css';
 import './watch-tools.css';
 import './streaming.css';
 import './roadmap.css';
@@ -36,17 +37,17 @@ import './profile-stats.css';
 import './color-picker.css';
 import './media-sources.css';
 import './verification.css';
-import '@filmary/portal/styles.css';
-import { PortalLinksProvider } from '@filmary/portal';
-import { parseAppShell } from '@filmary/contracts';
+import '@taleshelf/portal/styles.css';
+import { PortalLinksProvider } from '@taleshelf/portal';
+import { parseAppShell } from '@taleshelf/contracts';
 import { AppShellProvider } from '../lib/native/shell-context';
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = createTranslator(await getLocale());
   return {
-    title: { default: t('meta.default'), template: '%s · Filmary' },
+    title: { default: t('meta.default'), template: '%s · TaleShelf' },
     description: t('meta.description'),
-    applicationName: 'Filmary',
-    appleWebApp: { capable: true, title: 'Filmary', statusBarStyle: 'black-translucent' },
+    applicationName: 'TaleShelf',
+    appleWebApp: { capable: true, title: 'TaleShelf', statusBarStyle: 'black-translucent' },
     // Setting `icons` replaces the automatic link to app/icon.svg, so list the favicon here too.
     icons: {
       icon: [
@@ -67,7 +68,7 @@ export const viewport: Viewport = {
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [locale, requestHeaders] = await Promise.all([getLocale(), headers()]);
-  // Inside the Filmary app the layout starts in app mode (no footer, edge-to-edge insets).
+  // Inside the TaleShelf app the layout starts in app mode (no footer, edge-to-edge insets).
   const shell = parseAppShell(requestHeaders.get('user-agent'));
   return (
     <html
@@ -79,7 +80,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     >
       <head>
         <script
-          nonce={requestHeaders.get('x-filmary-nonce') ?? undefined}
+          nonce={requestHeaders.get('x-taleshelf-nonce') ?? undefined}
           dangerouslySetInnerHTML={{
             __html: storageRenameScript + themeBootScript + accentBootScript,
           }}

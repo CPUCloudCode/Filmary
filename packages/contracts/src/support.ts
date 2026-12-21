@@ -76,7 +76,7 @@ export const ideaStatusDescriptions: Record<IdeaStatus, string> = {
   REVIEW: 'Das Team sieht sich den Vorschlag an.',
   ACCEPTED: 'Der Vorschlag ist angenommen und eingeplant.',
   DEVELOPING: 'Wir arbeiten gerade daran.',
-  LIVE: 'Die Umsetzung ist in Filmary verfügbar.',
+  LIVE: 'Die Umsetzung ist in TaleShelf verfügbar.',
   DECLINED: 'Derzeit nicht geplant. Die Begründung steht in der Antwort des Teams.',
 };
 export const ticketStatusLabels: Record<(typeof ticketStatuses)[number], string> = {
@@ -549,7 +549,7 @@ export interface SupportPerson {
   id: string;
   username: string;
   displayName: string;
-  /** Path on the Filmary app; null without a picture. */
+  /** Path on the TaleShelf app; null without a picture. */
   avatarUrl: string | null;
 }
 export interface SupportTicket {

@@ -17,7 +17,7 @@ describe('notification e-mails', () => {
       locale: 'de',
       type: 'FRIEND_REQUEST',
       actor: { ...actor, displayName: 'Mia\r\nBcc: evil@example.test' },
-      origin: 'https://filmary.example',
+      origin: 'https://taleshelf.example',
     });
     expect(mail.subject).not.toMatch(/[\r\n]/);
     expect(mail.subject).toContain('Mia Bcc: evil@example.test');
@@ -26,7 +26,7 @@ describe('notification e-mails', () => {
       locale: 'en',
       type: 'FOLLOW',
       actor,
-      origin: 'https://filmary.example',
+      origin: 'https://taleshelf.example',
     }).html;
     expect(html).not.toContain('<script>');
     expect(html).toContain('&lt;script&gt;');
@@ -37,19 +37,19 @@ describe('notification e-mails', () => {
       locale: 'en',
       type: 'FRIEND_REQUEST',
       actor,
-      origin: 'https://filmary.example',
+      origin: 'https://taleshelf.example',
     });
     expect(request.subject).toMatch(/wants to be friends/);
-    expect(request.text).toContain('https://filmary.example/notifications');
-    expect(request.text).toContain('https://filmary.example/settings?section=notifications');
+    expect(request.text).toContain('https://taleshelf.example/notifications');
+    expect(request.text).toContain('https://taleshelf.example/settings?section=notifications');
     const follow = renderMail({
       to: 'a@example.test',
       locale: 'fr',
       type: 'FOLLOW',
       actor,
-      origin: 'https://filmary.example',
+      origin: 'https://taleshelf.example',
     });
-    expect(follow.text).toContain('https://filmary.example/u/mia_watches');
+    expect(follow.text).toContain('https://taleshelf.example/u/mia_watches');
     expect(follow.subject).toMatch(/te suit/);
   });
   it('bounds and cleans display names', () => {

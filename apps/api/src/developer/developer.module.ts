@@ -22,7 +22,7 @@ import {
   developerClientSettings,
   developerTesterLimit,
   developerTokenInput,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { SessionlessWrite } from '../auth/session-write.guard.js';

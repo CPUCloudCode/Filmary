@@ -1,5 +1,5 @@
 import { strFromU8 } from 'fflate';
-import type { ImportPayload, ImportWatch } from '@filmary/contracts';
+import type { ImportPayload, ImportWatch } from '@taleshelf/contracts';
 import { TitleCollector, instant, type TitleRef } from './collect.js';
 
 type Row = Record<string, unknown>;
@@ -17,20 +17,27 @@ const rating = (value: unknown) =>
     : undefined;
 
 /**
- * Restores the film/TV library from a Filmary archive (`filmary.json`): entries, exact viewing
+ * Restores the film/TV library from a TaleShelf archive (`taleshelf.json`, or `filmary.json` from before the rename): entries, exact viewing
  * times, episode history, episode and season ratings, review drafts and lists. It runs through
  * the normal preview, merge rules and undo; everything else in the archive stays archived.
  */
-export function parseFilmaryArchive(data: Uint8Array) {
+/** Archives written before the rename to TaleShelf say `filmary`. */
+const archiveFormats = ['taleshelf', 'filmary'];
+
+export function parseTaleShelfArchive(data: Uint8Array) {
   let archive: unknown;
   try {
     archive = JSON.parse(strFromU8(data).replace(/^\uFEFF/, ''));
   } catch {
-    throw new Error('filmary.json ist keine gültige JSON-Datei.');
+    throw new Error('taleshelf.json ist keine gültige JSON-Datei.');
   }
   const root = archive as { format?: unknown; version?: unknown; data?: unknown };
-  if (root?.format !== 'filmary' || root.version !== 1 || typeof root.data !== 'object')
-    throw new Error('Keine Filmary-Archivdatei (filmary.json, Version 1).');
+  if (
+    !archiveFormats.includes(root?.format as string) ||
+    root.version !== 1 ||
+    typeof root.data !== 'object'
+  )
+    throw new Error('Keine TaleShelf-Archivdatei (taleshelf.json, Version 1).');
   const snapshot = root.data as Record<string, unknown>;
   const all = (key: string) =>
     (Array.isArray(snapshot[key]) ? snapshot[key] : []).filter(
@@ -162,7 +169,7 @@ export function parseFilmaryArchive(data: Uint8Array) {
     throw new Error('Das Archiv enthält keine wiederherstellbaren Daten.');
   const warnings = collector.warnings;
   warnings.unshift(
-    'Filmary-Archiv: Filme, Serien, Sichtungen, Episodenverlauf, Wertungen, Rezensionsentwürfe und Listen werden wiederhergestellt; Einstellungen, Bücher, Social-Verbindungen und Planung sind vor dem Import einzeln wählbar. Freundschaften, Community-Inhalte, Theorie-Zeitkapseln und Watch-Abende bleiben im Archiv.',
+    'TaleShelf-Archiv: Filme, Serien, Sichtungen, Episodenverlauf, Wertungen, Rezensionsentwürfe und Listen werden wiederhergestellt; Einstellungen, Bücher, Social-Verbindungen und Planung sind vor dem Import einzeln wählbar. Freundschaften, Community-Inhalte, Theorie-Zeitkapseln und Watch-Abende bleiben im Archiv.',
   );
   return {
     rows,

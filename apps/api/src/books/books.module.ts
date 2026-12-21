@@ -45,7 +45,7 @@ import {
   bookMergePair,
   bookMergeInput,
   hardcoverSettingsInput,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { BookCatalogService } from './catalog.js';
@@ -247,7 +247,7 @@ export class BooksController {
   }
   @Get('series/:id')
   @ApiOperation({
-    summary: 'A Hardcover series in reading order (cached), linked to Filmary books',
+    summary: 'A Hardcover series in reading order (cached), linked to TaleShelf books',
   })
   series(@Param('id') id: string, @Query('language') language?: string) {
     return this.catalog.series(id, uiLanguage(language));
@@ -444,7 +444,7 @@ export class BooksController {
     return this.lists.membership((await this.auth.require(req)).userId, id);
   }
   @Get(':id/community')
-  @ApiOperation({ summary: 'Anonymous Filmary figures for a book (from five people on)' })
+  @ApiOperation({ summary: 'Anonymous TaleShelf figures for a book (from five people on)' })
   community(@Param('id') id: string) {
     return this.social.community(id);
   }

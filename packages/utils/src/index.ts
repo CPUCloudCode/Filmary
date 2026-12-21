@@ -6,8 +6,10 @@ export function safeReturnPath(value: unknown): string {
     /[\\\r\n]/.test(value)
   )
     return '/library';
-  const parsed = new URL(value, 'https://filmary.invalid');
-  return parsed.origin === 'https://filmary.invalid' ? parsed.pathname + parsed.search : '/library';
+  const parsed = new URL(value, 'https://taleshelf.invalid');
+  return parsed.origin === 'https://taleshelf.invalid'
+    ? parsed.pathname + parsed.search
+    : '/library';
 }
 export function summarizeWatches(
   events: { runtimeMinutes: number; episodeId: string | null; mediaId: string }[],
@@ -24,7 +26,7 @@ export function summarizeWatches(
   };
 }
 
-/* ───────────── Filmary popularity (shared by API and worker) ───────────── */
+/* ───────────── TaleShelf popularity (shared by API and worker) ───────────── */
 
 /** Shown (and ranked) only from this much activity on, like the other community values. */
 export const POPULARITY_MIN_MEMBERS = 5;

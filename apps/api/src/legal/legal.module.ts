@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Module } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { LegalInfo } from '@filmary/contracts';
+import type { LegalInfo } from '@taleshelf/contracts';
 import { ENV, type Environment } from '../platform.js';
 
 /** Public operator details for the privacy policy; nothing here is secret. */

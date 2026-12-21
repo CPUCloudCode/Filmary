@@ -1,4 +1,4 @@
-/** Communities created by Filmary itself; their names are translated by the app. */
+/** Communities created by TaleShelf itself; their names are translated by the app. */
 export const officialSlugs = [
   'general',
   'recommendations',

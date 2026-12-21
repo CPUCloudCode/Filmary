@@ -1,5 +1,5 @@
 import { conflictPage, conflictPageSize, resolveConflicts } from '../sync/conflicts.js';
-import type { SyncConflictResolution } from '@filmary/contracts';
+import type { SyncConflictResolution } from '@taleshelf/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -18,7 +18,7 @@ import { writeSyncedMediaEntry } from '../sync/media-entry.js';
 import { effectiveDirection, hasExtras, syncExtras, type ExtrasRules } from '../sync/extras.js';
 import { traktExtras } from './trakt-extras.js';
 import { z } from 'zod';
-import type { Prisma } from '@filmary/database';
+import type { Prisma } from '@taleshelf/database';
 import {
   syncExtrasSummarySchema,
   traktSettingsInput,
@@ -28,8 +28,8 @@ import {
   type TraktSettings,
   type TraktSyncSummary,
   currentSyncSettings,
-} from '@filmary/contracts';
-import { persistTitle, TmdbError, TmdbProvider, tmdbGate } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { persistTitle, TmdbError, TmdbProvider, tmdbGate } from '@taleshelf/metadata';
 import {
   CACHE,
   DB,
@@ -107,7 +107,7 @@ const progressSchema = z.object({
 type Progress = z.infer<typeof progressSchema>;
 const emptySummary = (): TraktSyncSummary => traktSyncSummarySchema.parse({});
 const has = (value: unknown) => value !== null && value !== false;
-/** What Trakt shows after a write, in Filmary's scale (whole points). */
+/** What Trakt shows after a write, in TaleShelf's scale (whole points). */
 const remoteValue = (field: Field, value: number | boolean | null) =>
   field === 'rating'
     ? value === null
@@ -127,7 +127,7 @@ interface Context {
 /**
  * Trakt sync: a prepared plan (preview) that is applied on confirmation; automatic runs apply
  * directly. Ratings, watchlist and favourites follow the TMDB merge rules with the state of the
- * last sync as baseline. History is additive: Trakt plays become an undoable transfer, Filmary
+ * last sync as baseline. History is additive: Trakt plays become an undoable transfer, TaleShelf
  * viewings are written to Trakt once and remembered. Every step is resumable after a restart.
  */
 @Injectable()
@@ -558,7 +558,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Reads Trakt and Filmary and stores the plan; writes nothing to either side. */
+  /** Reads Trakt and TaleShelf and stores the plan; writes nothing to either side. */
   private async readStates(client: TraktUserClient, rules: ReturnType<typeof traktRules>) {
     const wanted = (field: Field) => direction(rules, field) !== 'OFF';
     return remoteStates({
@@ -758,7 +758,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       });
     }
   }
-  /** Filmary viewings with TMDB ids and episode numbers, and whether Trakt already knows them. */
+  /** TaleShelf viewings with TMDB ids and episode numbers, and whether Trakt already knows them. */
   private async viewings(userId: string): Promise<LocalViewing[]> {
     const rows = await this.db.watchEvent.findMany({
       where: { userId },
@@ -796,7 +796,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  /** Applies a prepared plan: Trakt writes first (idempotent), then Filmary, then history. */
+  /** Applies a prepared plan: Trakt writes first (idempotent), then TaleShelf, then history. */
   private async apply(context: Context) {
     const { run, progress } = context;
     const save = async () => {
@@ -1005,7 +1005,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       sameState(localState(row), plan.local)
     );
   }
-  /** Filmary side of one title plus its new baseline, in one transaction with a CAS check. */
+  /** TaleShelf side of one title plus its new baseline, in one transaction with a CAS check. */
   private async commit(context: Context, task: Task) {
     const { run, settings, progress } = context;
     const plan = planSchema.parse(task.plan);
@@ -1078,7 +1078,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
       });
     });
   }
-  /** Sends unsent Filmary viewings once; remembers sent, present and unknown ones. */
+  /** Sends unsent TaleShelf viewings once; remembers sent, present and unknown ones. */
   private async pushHistory(context: Context) {
     const { run, client } = context;
     const toSend = new Set(run.historyExport);
@@ -1226,7 +1226,7 @@ export class TraktSyncEngine implements OnModuleInit, OnModuleDestroy {
     const partial =
       summary.conflicts > 0 || summary.skipped > 0 || extrasConflicts > 0 || notes.length > 0;
     const error = notes.join(' ') || null;
-    // The cursor moves only when the plays read in this run are on their way into Filmary.
+    // The cursor moves only when the plays read in this run are on their way into TaleShelf.
     const cursor =
       run.historyReadAt && progress.transfer !== 'DEFERRED' ? run.historyReadAt : undefined;
     await this.db.$transaction(async (tx) => {

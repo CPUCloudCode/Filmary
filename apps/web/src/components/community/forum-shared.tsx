@@ -28,8 +28,8 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
-import { episodeCode } from '@filmary/contracts';
+import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
+import { episodeCode } from '@taleshelf/contracts';
 import type {
   BookSearchResult,
   Discovery,
@@ -38,8 +38,8 @@ import type {
   ForumReference,
   ForumReferenceInput,
   PostFlair,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { directImage } from '../../lib/bio';
 import { tmdbImage, year } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -332,7 +332,7 @@ export function EntitySearch({
     staleTime: 60_000,
     queryFn: () => api<PeopleResult>('/people?' + new URLSearchParams({ q })),
   });
-  // Books from the Filmary catalog; external hits would first need an import.
+  // Books from the TaleShelf catalog; external hits would first need an import.
   const books = useQuery({
     queryKey: ['forum-search', 'books', locale, q],
     enabled: q.length >= 2,

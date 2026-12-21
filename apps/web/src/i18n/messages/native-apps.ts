@@ -1,13 +1,13 @@
-/** Native apps: app mode, "About Filmary" in settings, the download page and the app return. */
+/** Native apps: app mode, "About TaleShelf" in settings, the download page and the app return. */
 const de = {
   'app.loginFailed': 'Die Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
   'app.updateReady': 'Version {version} der App ist bereit.',
   'app.updateRestart': 'Neu starten',
   'app.updateLater': 'Später',
-  'app.outdated': 'Diese App-Version ist veraltet. Bitte aktualisiere Filmary.',
+  'app.outdated': 'Diese App-Version ist veraltet. Bitte aktualisiere TaleShelf.',
   'app.outdatedAction': 'Aktualisieren',
 
-  'about.section': 'Über Filmary',
+  'about.section': 'Über TaleShelf',
   'about.text': 'Version, rechtliche Hinweise und die Quellen unserer Daten.',
   'about.web': 'Web-App',
   'about.shell': 'App für {platform}',
@@ -20,12 +20,12 @@ const de = {
   'about.liveUpdates': 'Inhalte und Funktionen kommen immer live vom Server.',
   'about.links': 'Rechtliches & Hilfe',
   'about.sources': 'Datenquellen',
-  'about.apps': 'Filmary-Apps',
+  'about.apps': 'TaleShelf-Apps',
 
   'download.meta': 'Apps',
   'download.nav': 'Apps',
   'download.eyebrow': 'Apps',
-  'download.title': 'Filmary auf all deinen Geräten',
+  'download.title': 'TaleShelf auf all deinen Geräten',
   'download.lead':
     'Bibliothek, Kalender und Statistik als App für Smartphone und Computer. Ein Konto, überall derselbe Stand.',
   'download.for': 'Für {platform} herunterladen',
@@ -58,20 +58,20 @@ const de = {
   'download.store.microsoftStore': 'Im Microsoft Store laden',
   'download.store.flathub': 'Auf Flathub laden',
   'download.nothingYet':
-    'Die Apps sind in Vorbereitung. Bis dahin kannst du Filmary direkt im Browser installieren.',
+    'Die Apps sind in Vorbereitung. Bis dahin kannst du TaleShelf direkt im Browser installieren.',
   'download.browserTitle': 'Oder direkt im Browser installieren',
   'download.browserText':
-    'Filmary lässt sich auch ohne Store als Web-App installieren, mit eigenem Symbol und Fenster.',
+    'TaleShelf lässt sich auch ohne Store als Web-App installieren, mit eigenem Symbol und Fenster.',
   'download.browserButton': 'Als Web-App installieren',
   'download.browserHint': 'Im Browsermenü „App installieren“ bzw. „Zum Home-Bildschirm“ wählen.',
-  'download.installed': 'Filmary ist auf diesem Gerät installiert.',
+  'download.installed': 'TaleShelf ist auf diesem Gerät installiert.',
   'download.faq': 'Häufige Fragen',
   'download.faqUpdatesQ': 'Wie bekommt die App Updates?',
   'download.faqUpdatesA':
     'Inhalte und Funktionen kommen live vom Server, genau wie im Browser. Die App selbst aktualisiert sich über den Store, am Computer automatisch mit signierten Updates.',
   'download.faqAccountQ': 'Brauche ich ein neues Konto?',
   'download.faqAccountA':
-    'Nein. Du meldest dich mit deinem Filmary-Konto an. Die Anmeldung läuft im Browser deines Geräts, so funktionieren auch Google, Passkeys und Passwortmanager.',
+    'Nein. Du meldest dich mit deinem TaleShelf-Konto an. Die Anmeldung läuft im Browser deines Geräts, so funktionieren auch Google, Passkeys und Passwortmanager.',
   'download.faqWarnQ': 'Windows warnt beim Installer. Ist das sicher?',
   'download.faqWarnA':
     'Der direkte Installer ist noch nicht mit einem Code-Signing-Zertifikat signiert, deshalb zeigt SmartScreen einen Hinweis („Weitere Informationen“ → „Trotzdem ausführen“). Prüfe vorher die Prüfsumme oder nimm den Microsoft Store, sobald er verfügbar ist.',
@@ -82,14 +82,14 @@ const de = {
 
   'appReturn.title': 'Zurück zur App',
   'appReturn.text':
-    'Fertig. Öffne Filmary, um weiterzumachen. Diesen Browser-Tab kannst du danach schließen.',
-  'appReturn.button': 'Filmary öffnen',
+    'Fertig. Öffne TaleShelf, um weiterzumachen. Diesen Browser-Tab kannst du danach schließen.',
+  'appReturn.button': 'TaleShelf öffnen',
   'appReturn.missing': 'Dieser Link ist abgelaufen. Starte den Vorgang in der App erneut.',
-  'policy.apps.title': 'Filmary-Apps und Downloads',
+  'policy.apps.title': 'TaleShelf-Apps und Downloads',
   'policy.apps.text':
     'Die Apps für Android, iOS, Windows, macOS und Linux zeigen dieselbe Oberfläche wie der Browser, es gilt diese Erklärung. Zusätzlich:',
   'policy.apps.points':
-    'Anmeldung::Die App öffnet die Anmeldung in deinem System-Browser. Danach übergibt Filmary die Sitzung mit einem einmaligen, zwei Minuten gültigen Code an die App. Die App bleibt angemeldet wie mit „Angemeldet bleiben“ und erscheint in deiner Geräteliste als „Filmary App“ mit Betriebssystem.\nApp-Kennung::Die App ergänzt die Browserkennung um Version, Betriebssystem und Vertriebsweg (Store oder direkt), damit Filmary die passende Oberfläche zeigt.\nUpdates::Direkt geladene Desktop-Apps fragen beim Start und alle sechs Stunden ohne Anmeldung nach einer neuen Version. Dabei werden nur Betriebssystem, Architektur und Versionsnummer übertragen, Filmary speichert diese Abfragen nicht. Updates kommen von GitHub.\nDownloads::Installationsdateien liegen bei GitHub (GitHub, Inc., USA). Beim Herunterladen erhält GitHub deine IP-Adresse und Browserinformationen. Die Release-Daten der Download-Seite fragt der Filmary-Server ab, beim Aufruf der Seite überträgt dein Browser nichts an GitHub.\nApp-Stores::Installierst du Filmary über Google Play, den App Store oder den Microsoft Store, verarbeitet der Store Installations- und Absturzdaten nach seinen eigenen Datenschutzbestimmungen. Filmary bindet keine Analyse-, Werbe- oder Absturz-SDKs ein.',
+    'Anmeldung::Die App öffnet die Anmeldung in deinem System-Browser. Danach übergibt TaleShelf die Sitzung mit einem einmaligen, zwei Minuten gültigen Code an die App. Die App bleibt angemeldet wie mit „Angemeldet bleiben“ und erscheint in deiner Geräteliste als „TaleShelf App“ mit Betriebssystem.\nApp-Kennung::Die App ergänzt die Browserkennung um Version, Betriebssystem und Vertriebsweg (Store oder direkt), damit TaleShelf die passende Oberfläche zeigt.\nUpdates::Direkt geladene Desktop-Apps fragen beim Start und alle sechs Stunden ohne Anmeldung nach einer neuen Version. Dabei werden nur Betriebssystem, Architektur und Versionsnummer übertragen, TaleShelf speichert diese Abfragen nicht. Updates kommen von GitHub.\nDownloads::Installationsdateien liegen bei GitHub (GitHub, Inc., USA). Beim Herunterladen erhält GitHub deine IP-Adresse und Browserinformationen. Die Release-Daten der Download-Seite fragt der TaleShelf-Server ab, beim Aufruf der Seite überträgt dein Browser nichts an GitHub.\nApp-Stores::Installierst du TaleShelf über Google Play, den App Store oder den Microsoft Store, verarbeitet der Store Installations- und Absturzdaten nach seinen eigenen Datenschutzbestimmungen. TaleShelf bindet keine Analyse-, Werbe- oder Absturz-SDKs ein.',
 };
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
@@ -97,10 +97,10 @@ const en: Messages = {
   'app.updateReady': 'Version {version} of the app is ready.',
   'app.updateRestart': 'Restart',
   'app.updateLater': 'Later',
-  'app.outdated': 'This app version is out of date. Please update Filmary.',
+  'app.outdated': 'This app version is out of date. Please update TaleShelf.',
   'app.outdatedAction': 'Update',
 
-  'about.section': 'About Filmary',
+  'about.section': 'About TaleShelf',
   'about.text': 'Version, legal notices and where our data comes from.',
   'about.web': 'Web app',
   'about.shell': 'App for {platform}',
@@ -113,12 +113,12 @@ const en: Messages = {
   'about.liveUpdates': 'Content and features always come live from the server.',
   'about.links': 'Legal & help',
   'about.sources': 'Data sources',
-  'about.apps': 'Filmary apps',
+  'about.apps': 'TaleShelf apps',
 
   'download.meta': 'Apps',
   'download.nav': 'Apps',
   'download.eyebrow': 'Apps',
-  'download.title': 'Filmary on all your devices',
+  'download.title': 'TaleShelf on all your devices',
   'download.lead':
     'Library, calendar and stats as an app for phone and computer. One account, the same state everywhere.',
   'download.for': 'Download for {platform}',
@@ -151,20 +151,20 @@ const en: Messages = {
   'download.store.microsoftStore': 'Get it from Microsoft',
   'download.store.flathub': 'Get it on Flathub',
   'download.nothingYet':
-    'The apps are on their way. Until then you can install Filmary right from your browser.',
+    'The apps are on their way. Until then you can install TaleShelf right from your browser.',
   'download.browserTitle': 'Or install it from your browser',
   'download.browserText':
-    'Filmary also installs as a web app without a store, with its own icon and window.',
+    'TaleShelf also installs as a web app without a store, with its own icon and window.',
   'download.browserButton': 'Install as web app',
   'download.browserHint': 'Choose “Install app” or “Add to Home Screen” in your browser menu.',
-  'download.installed': 'Filmary is installed on this device.',
+  'download.installed': 'TaleShelf is installed on this device.',
   'download.faq': 'Questions',
   'download.faqUpdatesQ': 'How does the app get updates?',
   'download.faqUpdatesA':
     'Content and features come live from the server, just like in the browser. The app itself updates through the store, or automatically with signed updates on computers.',
   'download.faqAccountQ': 'Do I need a new account?',
   'download.faqAccountA':
-    'No. You sign in with your Filmary account. Signing in runs in your device’s browser, so Google, passkeys and password managers work too.',
+    'No. You sign in with your TaleShelf account. Signing in runs in your device’s browser, so Google, passkeys and password managers work too.',
   'download.faqWarnQ': 'Windows warns about the installer. Is it safe?',
   'download.faqWarnA':
     'The direct installer is not yet signed with a code-signing certificate, so SmartScreen shows a notice (“More info” → “Run anyway”). Check the checksum first, or use the Microsoft Store once it is available.',
@@ -174,24 +174,24 @@ const en: Messages = {
   'footer.apps': 'Apps',
 
   'appReturn.title': 'Back to the app',
-  'appReturn.text': 'Done. Open Filmary to continue. You can close this browser tab afterwards.',
-  'appReturn.button': 'Open Filmary',
+  'appReturn.text': 'Done. Open TaleShelf to continue. You can close this browser tab afterwards.',
+  'appReturn.button': 'Open TaleShelf',
   'appReturn.missing': 'This link has expired. Please start again in the app.',
-  'policy.apps.title': 'Filmary apps and downloads',
+  'policy.apps.title': 'TaleShelf apps and downloads',
   'policy.apps.text':
     'The apps for Android, iOS, Windows, macOS and Linux show the same interface as the browser, and this policy applies. In addition:',
   'policy.apps.points':
-    'Sign-in::The app opens sign-in in your system browser. Filmary then hands the session to the app with a one-time code that is valid for two minutes. The app stays signed in as with “Keep me signed in” and appears in your device list as “Filmary App” with its operating system.\nApp identifier::The app adds its version, operating system and distribution channel (store or direct) to the browser identifier so Filmary can show the right interface.\nUpdates::Directly downloaded desktop apps check for a new version at launch and every six hours without signing in. Only the operating system, architecture and version number are sent, and Filmary does not store these requests. Updates come from GitHub.\nDownloads::Installer files are hosted on GitHub (GitHub, Inc., USA). When you download one, GitHub receives your IP address and browser information. The Filmary server fetches the release data for the download page, so opening the page sends nothing from your browser to GitHub.\nApp stores::If you install Filmary from Google Play, the App Store or the Microsoft Store, that store processes installation and crash data under its own privacy policy. Filmary includes no analytics, advertising or crash-reporting SDKs.',
+    'Sign-in::The app opens sign-in in your system browser. TaleShelf then hands the session to the app with a one-time code that is valid for two minutes. The app stays signed in as with “Keep me signed in” and appears in your device list as “TaleShelf App” with its operating system.\nApp identifier::The app adds its version, operating system and distribution channel (store or direct) to the browser identifier so TaleShelf can show the right interface.\nUpdates::Directly downloaded desktop apps check for a new version at launch and every six hours without signing in. Only the operating system, architecture and version number are sent, and TaleShelf does not store these requests. Updates come from GitHub.\nDownloads::Installer files are hosted on GitHub (GitHub, Inc., USA). When you download one, GitHub receives your IP address and browser information. The TaleShelf server fetches the release data for the download page, so opening the page sends nothing from your browser to GitHub.\nApp stores::If you install TaleShelf from Google Play, the App Store or the Microsoft Store, that store processes installation and crash data under its own privacy policy. TaleShelf includes no analytics, advertising or crash-reporting SDKs.',
 };
 const fr: Messages = {
   'app.loginFailed': 'La connexion n’a pas pu aboutir. Réessaie.',
   'app.updateReady': 'La version {version} de l’app est prête.',
   'app.updateRestart': 'Redémarrer',
   'app.updateLater': 'Plus tard',
-  'app.outdated': 'Cette version de l’app est obsolète. Mets Filmary à jour.',
+  'app.outdated': 'Cette version de l’app est obsolète. Mets TaleShelf à jour.',
   'app.outdatedAction': 'Mettre à jour',
 
-  'about.section': 'À propos de Filmary',
+  'about.section': 'À propos de TaleShelf',
   'about.text': 'Version, mentions légales et sources de nos données.',
   'about.web': 'Application web',
   'about.shell': 'App pour {platform}',
@@ -204,12 +204,12 @@ const fr: Messages = {
   'about.liveUpdates': 'Les contenus et fonctions arrivent toujours en direct du serveur.',
   'about.links': 'Mentions & aide',
   'about.sources': 'Sources de données',
-  'about.apps': 'Apps Filmary',
+  'about.apps': 'Apps TaleShelf',
 
   'download.meta': 'Apps',
   'download.nav': 'Apps',
   'download.eyebrow': 'Apps',
-  'download.title': 'Filmary sur tous tes appareils',
+  'download.title': 'TaleShelf sur tous tes appareils',
   'download.lead':
     'Bibliothèque, calendrier et statistiques en app pour téléphone et ordinateur. Un compte, partout le même état.',
   'download.for': 'Télécharger pour {platform}',
@@ -242,21 +242,21 @@ const fr: Messages = {
   'download.store.microsoftStore': 'Obtenir sur Microsoft Store',
   'download.store.flathub': 'Disponible sur Flathub',
   'download.nothingYet':
-    'Les apps sont en préparation. En attendant, tu peux installer Filmary depuis ton navigateur.',
+    'Les apps sont en préparation. En attendant, tu peux installer TaleShelf depuis ton navigateur.',
   'download.browserTitle': 'Ou installe-la depuis le navigateur',
   'download.browserText':
-    'Filmary s’installe aussi comme app web sans store, avec sa propre icône et sa fenêtre.',
+    'TaleShelf s’installe aussi comme app web sans store, avec sa propre icône et sa fenêtre.',
   'download.browserButton': 'Installer l’app web',
   'download.browserHint':
     'Dans le menu du navigateur, choisis « Installer l’app » ou « Sur l’écran d’accueil ».',
-  'download.installed': 'Filmary est installé sur cet appareil.',
+  'download.installed': 'TaleShelf est installé sur cet appareil.',
   'download.faq': 'Questions fréquentes',
   'download.faqUpdatesQ': 'Comment l’app est-elle mise à jour ?',
   'download.faqUpdatesA':
     'Les contenus et fonctions arrivent en direct du serveur, comme dans le navigateur. L’app elle-même se met à jour via le store, ou automatiquement avec des mises à jour signées sur ordinateur.',
   'download.faqAccountQ': 'Faut-il un nouveau compte ?',
   'download.faqAccountA':
-    'Non. Tu te connectes avec ton compte Filmary. La connexion se fait dans le navigateur de ton appareil, donc Google, les passkeys et les gestionnaires de mots de passe fonctionnent aussi.',
+    'Non. Tu te connectes avec ton compte TaleShelf. La connexion se fait dans le navigateur de ton appareil, donc Google, les passkeys et les gestionnaires de mots de passe fonctionnent aussi.',
   'download.faqWarnQ': 'Windows affiche un avertissement. Est-ce sûr ?',
   'download.faqWarnA':
     'L’installateur direct n’est pas encore signé avec un certificat de signature de code ; SmartScreen affiche donc un avis (« Informations complémentaires » → « Exécuter quand même »). Vérifie d’abord la somme de contrôle, ou utilise le Microsoft Store dès qu’il est disponible.',
@@ -266,24 +266,25 @@ const fr: Messages = {
   'footer.apps': 'Apps',
 
   'appReturn.title': 'Retour à l’app',
-  'appReturn.text': 'C’est fait. Ouvre Filmary pour continuer. Tu peux ensuite fermer cet onglet.',
-  'appReturn.button': 'Ouvrir Filmary',
+  'appReturn.text':
+    'C’est fait. Ouvre TaleShelf pour continuer. Tu peux ensuite fermer cet onglet.',
+  'appReturn.button': 'Ouvrir TaleShelf',
   'appReturn.missing': 'Ce lien a expiré. Recommence depuis l’app.',
-  'policy.apps.title': 'Applications Filmary et téléchargements',
+  'policy.apps.title': 'Applications TaleShelf et téléchargements',
   'policy.apps.text':
     'Les applications pour Android, iOS, Windows, macOS et Linux affichent la même interface que le navigateur, et la présente politique s’applique. En plus :',
   'policy.apps.points':
-    'Connexion::L’application ouvre la connexion dans ton navigateur système. Filmary transmet ensuite la session à l’application avec un code à usage unique valable deux minutes. L’application reste connectée comme avec « Rester connecté » et apparaît dans ta liste d’appareils sous le nom « Filmary App » avec son système.\nIdentifiant de l’app::L’application ajoute sa version, son système et son canal de distribution (store ou direct) à l’identifiant du navigateur afin que Filmary affiche la bonne interface.\nMises à jour::Les applications de bureau téléchargées directement vérifient au démarrage puis toutes les six heures, sans connexion, si une nouvelle version existe. Seuls le système, l’architecture et le numéro de version sont transmis, et Filmary n’enregistre pas ces requêtes. Les mises à jour viennent de GitHub.\nTéléchargements::Les fichiers d’installation sont hébergés chez GitHub (GitHub, Inc., États-Unis). Lors du téléchargement, GitHub reçoit ton adresse IP et des informations sur ton navigateur. Le serveur Filmary récupère les données de version pour la page de téléchargement : l’ouvrir n’envoie rien de ton navigateur à GitHub.\nStores d’applications::Si tu installes Filmary via Google Play, l’App Store ou le Microsoft Store, ce store traite les données d’installation et de plantage selon sa propre politique de confidentialité. Filmary n’intègre aucun SDK d’analyse, de publicité ou de rapport de plantage.',
+    'Connexion::L’application ouvre la connexion dans ton navigateur système. TaleShelf transmet ensuite la session à l’application avec un code à usage unique valable deux minutes. L’application reste connectée comme avec « Rester connecté » et apparaît dans ta liste d’appareils sous le nom « TaleShelf App » avec son système.\nIdentifiant de l’app::L’application ajoute sa version, son système et son canal de distribution (store ou direct) à l’identifiant du navigateur afin que TaleShelf affiche la bonne interface.\nMises à jour::Les applications de bureau téléchargées directement vérifient au démarrage puis toutes les six heures, sans connexion, si une nouvelle version existe. Seuls le système, l’architecture et le numéro de version sont transmis, et TaleShelf n’enregistre pas ces requêtes. Les mises à jour viennent de GitHub.\nTéléchargements::Les fichiers d’installation sont hébergés chez GitHub (GitHub, Inc., États-Unis). Lors du téléchargement, GitHub reçoit ton adresse IP et des informations sur ton navigateur. Le serveur TaleShelf récupère les données de version pour la page de téléchargement : l’ouvrir n’envoie rien de ton navigateur à GitHub.\nStores d’applications::Si tu installes TaleShelf via Google Play, l’App Store ou le Microsoft Store, ce store traite les données d’installation et de plantage selon sa propre politique de confidentialité. TaleShelf n’intègre aucun SDK d’analyse, de publicité ou de rapport de plantage.',
 };
 const es: Messages = {
   'app.loginFailed': 'No se pudo completar el inicio de sesión. Inténtalo de nuevo.',
   'app.updateReady': 'La versión {version} de la app está lista.',
   'app.updateRestart': 'Reiniciar',
   'app.updateLater': 'Más tarde',
-  'app.outdated': 'Esta versión de la app está desactualizada. Actualiza Filmary.',
+  'app.outdated': 'Esta versión de la app está desactualizada. Actualiza TaleShelf.',
   'app.outdatedAction': 'Actualizar',
 
-  'about.section': 'Acerca de Filmary',
+  'about.section': 'Acerca de TaleShelf',
   'about.text': 'Versión, avisos legales y de dónde vienen nuestros datos.',
   'about.web': 'App web',
   'about.shell': 'App para {platform}',
@@ -296,12 +297,12 @@ const es: Messages = {
   'about.liveUpdates': 'Los contenidos y funciones llegan siempre en directo del servidor.',
   'about.links': 'Legal y ayuda',
   'about.sources': 'Fuentes de datos',
-  'about.apps': 'Apps de Filmary',
+  'about.apps': 'Apps de TaleShelf',
 
   'download.meta': 'Apps',
   'download.nav': 'Apps',
   'download.eyebrow': 'Apps',
-  'download.title': 'Filmary en todos tus dispositivos',
+  'download.title': 'TaleShelf en todos tus dispositivos',
   'download.lead':
     'Biblioteca, calendario y estadísticas como app para móvil y ordenador. Una cuenta, el mismo estado en todas partes.',
   'download.for': 'Descargar para {platform}',
@@ -334,21 +335,21 @@ const es: Messages = {
   'download.store.microsoftStore': 'Obtenlo en Microsoft Store',
   'download.store.flathub': 'Disponible en Flathub',
   'download.nothingYet':
-    'Las apps están en preparación. Mientras tanto puedes instalar Filmary desde el navegador.',
+    'Las apps están en preparación. Mientras tanto puedes instalar TaleShelf desde el navegador.',
   'download.browserTitle': 'O instálala desde el navegador',
   'download.browserText':
-    'Filmary también se instala como app web sin tienda, con su propio icono y ventana.',
+    'TaleShelf también se instala como app web sin tienda, con su propio icono y ventana.',
   'download.browserButton': 'Instalar como app web',
   'download.browserHint':
     'En el menú del navegador elige «Instalar app» o «Añadir a pantalla de inicio».',
-  'download.installed': 'Filmary está instalado en este dispositivo.',
+  'download.installed': 'TaleShelf está instalado en este dispositivo.',
   'download.faq': 'Preguntas frecuentes',
   'download.faqUpdatesQ': '¿Cómo se actualiza la app?',
   'download.faqUpdatesA':
     'Los contenidos y funciones llegan en directo del servidor, igual que en el navegador. La app se actualiza por la tienda o, en el ordenador, automáticamente con actualizaciones firmadas.',
   'download.faqAccountQ': '¿Necesito una cuenta nueva?',
   'download.faqAccountA':
-    'No. Inicias sesión con tu cuenta de Filmary. El inicio de sesión se hace en el navegador del dispositivo, así que Google, las passkeys y los gestores de contraseñas también funcionan.',
+    'No. Inicias sesión con tu cuenta de TaleShelf. El inicio de sesión se hace en el navegador del dispositivo, así que Google, las passkeys y los gestores de contraseñas también funcionan.',
   'download.faqWarnQ': 'Windows avisa al instalar. ¿Es seguro?',
   'download.faqWarnA':
     'El instalador directo aún no está firmado con un certificado de firma de código, por eso SmartScreen muestra un aviso («Más información» → «Ejecutar de todas formas»). Comprueba antes la suma de comprobación o usa Microsoft Store cuando esté disponible.',
@@ -358,24 +359,24 @@ const es: Messages = {
   'footer.apps': 'Apps',
 
   'appReturn.title': 'Volver a la app',
-  'appReturn.text': 'Listo. Abre Filmary para continuar. Después puedes cerrar esta pestaña.',
-  'appReturn.button': 'Abrir Filmary',
+  'appReturn.text': 'Listo. Abre TaleShelf para continuar. Después puedes cerrar esta pestaña.',
+  'appReturn.button': 'Abrir TaleShelf',
   'appReturn.missing': 'Este enlace ha caducado. Vuelve a empezar desde la app.',
-  'policy.apps.title': 'Apps de Filmary y descargas',
+  'policy.apps.title': 'Apps de TaleShelf y descargas',
   'policy.apps.text':
     'Las apps para Android, iOS, Windows, macOS y Linux muestran la misma interfaz que el navegador y se aplica esta política. Además:',
   'policy.apps.points':
-    'Inicio de sesión::La app abre el inicio de sesión en el navegador del sistema. Después, Filmary pasa la sesión a la app con un código de un solo uso válido durante dos minutos. La app sigue con la sesión iniciada como con «Mantener la sesión iniciada» y aparece en tu lista de dispositivos como «Filmary App» con su sistema operativo.\nIdentificador de la app::La app añade su versión, sistema operativo y canal de distribución (tienda o directo) al identificador del navegador para que Filmary muestre la interfaz adecuada.\nActualizaciones::Las apps de escritorio descargadas directamente comprueban al iniciarse y cada seis horas, sin iniciar sesión, si hay una versión nueva. Solo se envían el sistema operativo, la arquitectura y el número de versión, y Filmary no guarda estas consultas. Las actualizaciones se descargan de GitHub.\nDescargas::Los instaladores están alojados en GitHub (GitHub, Inc., EE. UU.). Al descargarlos, GitHub recibe tu dirección IP y datos del navegador. El servidor de Filmary consulta los datos de versión para la página de descargas, así que abrirla no envía nada desde tu navegador a GitHub.\nTiendas de apps::Si instalas Filmary desde Google Play, App Store o Microsoft Store, la tienda trata los datos de instalación y de fallos según su propia política de privacidad. Filmary no incluye SDK de analítica, publicidad ni informes de fallos.',
+    'Inicio de sesión::La app abre el inicio de sesión en el navegador del sistema. Después, TaleShelf pasa la sesión a la app con un código de un solo uso válido durante dos minutos. La app sigue con la sesión iniciada como con «Mantener la sesión iniciada» y aparece en tu lista de dispositivos como «TaleShelf App» con su sistema operativo.\nIdentificador de la app::La app añade su versión, sistema operativo y canal de distribución (tienda o directo) al identificador del navegador para que TaleShelf muestre la interfaz adecuada.\nActualizaciones::Las apps de escritorio descargadas directamente comprueban al iniciarse y cada seis horas, sin iniciar sesión, si hay una versión nueva. Solo se envían el sistema operativo, la arquitectura y el número de versión, y TaleShelf no guarda estas consultas. Las actualizaciones se descargan de GitHub.\nDescargas::Los instaladores están alojados en GitHub (GitHub, Inc., EE. UU.). Al descargarlos, GitHub recibe tu dirección IP y datos del navegador. El servidor de TaleShelf consulta los datos de versión para la página de descargas, así que abrirla no envía nada desde tu navegador a GitHub.\nTiendas de apps::Si instalas TaleShelf desde Google Play, App Store o Microsoft Store, la tienda trata los datos de instalación y de fallos según su propia política de privacidad. TaleShelf no incluye SDK de analítica, publicidad ni informes de fallos.',
 };
 const it: Messages = {
   'app.loginFailed': 'Non è stato possibile completare l’accesso. Riprova.',
   'app.updateReady': 'La versione {version} dell’app è pronta.',
   'app.updateRestart': 'Riavvia',
   'app.updateLater': 'Più tardi',
-  'app.outdated': 'Questa versione dell’app è obsoleta. Aggiorna Filmary.',
+  'app.outdated': 'Questa versione dell’app è obsoleta. Aggiorna TaleShelf.',
   'app.outdatedAction': 'Aggiorna',
 
-  'about.section': 'Informazioni su Filmary',
+  'about.section': 'Informazioni su TaleShelf',
   'about.text': 'Versione, note legali e da dove arrivano i nostri dati.',
   'about.web': 'App web',
   'about.shell': 'App per {platform}',
@@ -388,12 +389,12 @@ const it: Messages = {
   'about.liveUpdates': 'Contenuti e funzioni arrivano sempre in diretta dal server.',
   'about.links': 'Note legali e aiuto',
   'about.sources': 'Fonti dei dati',
-  'about.apps': 'App di Filmary',
+  'about.apps': 'App di TaleShelf',
 
   'download.meta': 'App',
   'download.nav': 'App',
   'download.eyebrow': 'App',
-  'download.title': 'Filmary su tutti i tuoi dispositivi',
+  'download.title': 'TaleShelf su tutti i tuoi dispositivi',
   'download.lead':
     'Libreria, calendario e statistiche come app per telefono e computer. Un account, ovunque lo stesso stato.',
   'download.for': 'Scarica per {platform}',
@@ -426,21 +427,21 @@ const it: Messages = {
   'download.store.microsoftStore': 'Scarica da Microsoft Store',
   'download.store.flathub': 'Disponibile su Flathub',
   'download.nothingYet':
-    'Le app sono in preparazione. Nel frattempo puoi installare Filmary dal browser.',
+    'Le app sono in preparazione. Nel frattempo puoi installare TaleShelf dal browser.',
   'download.browserTitle': 'Oppure installala dal browser',
   'download.browserText':
-    'Filmary si installa anche come app web senza store, con icona e finestra proprie.',
+    'TaleShelf si installa anche come app web senza store, con icona e finestra proprie.',
   'download.browserButton': 'Installa come app web',
   'download.browserHint':
     'Nel menu del browser scegli «Installa app» o «Aggiungi alla schermata Home».',
-  'download.installed': 'Filmary è installato su questo dispositivo.',
+  'download.installed': 'TaleShelf è installato su questo dispositivo.',
   'download.faq': 'Domande frequenti',
   'download.faqUpdatesQ': 'Come si aggiorna l’app?',
   'download.faqUpdatesA':
     'Contenuti e funzioni arrivano in diretta dal server, proprio come nel browser. L’app si aggiorna tramite lo store o, sul computer, automaticamente con aggiornamenti firmati.',
   'download.faqAccountQ': 'Mi serve un nuovo account?',
   'download.faqAccountA':
-    'No. Accedi con il tuo account Filmary. L’accesso avviene nel browser del dispositivo, quindi funzionano anche Google, passkey e gestori di password.',
+    'No. Accedi con il tuo account TaleShelf. L’accesso avviene nel browser del dispositivo, quindi funzionano anche Google, passkey e gestori di password.',
   'download.faqWarnQ': 'Windows mostra un avviso. È sicuro?',
   'download.faqWarnA':
     'Il programma di installazione diretto non è ancora firmato con un certificato di firma del codice, per questo SmartScreen mostra un avviso («Ulteriori informazioni» → «Esegui comunque»). Controlla prima il checksum o usa Microsoft Store appena disponibile.',
@@ -450,13 +451,13 @@ const it: Messages = {
   'footer.apps': 'App',
 
   'appReturn.title': 'Torna all’app',
-  'appReturn.text': 'Fatto. Apri Filmary per continuare. Poi puoi chiudere questa scheda.',
-  'appReturn.button': 'Apri Filmary',
+  'appReturn.text': 'Fatto. Apri TaleShelf per continuare. Poi puoi chiudere questa scheda.',
+  'appReturn.button': 'Apri TaleShelf',
   'appReturn.missing': 'Questo link è scaduto. Ricomincia dall’app.',
-  'policy.apps.title': 'App Filmary e download',
+  'policy.apps.title': 'App TaleShelf e download',
   'policy.apps.text':
     'Le app per Android, iOS, Windows, macOS e Linux mostrano la stessa interfaccia del browser e vale questa informativa. Inoltre:',
   'policy.apps.points':
-    'Accesso::L’app apre l’accesso nel browser di sistema. Poi Filmary passa la sessione all’app con un codice monouso valido due minuti. L’app resta connessa come con «Resta connesso» e compare nell’elenco dei dispositivi come «Filmary App» con il sistema operativo.\nIdentificativo dell’app::L’app aggiunge versione, sistema operativo e canale di distribuzione (store o diretto) all’identificativo del browser, così Filmary mostra l’interfaccia giusta.\nAggiornamenti::Le app desktop scaricate direttamente controllano all’avvio e ogni sei ore, senza accesso, se c’è una nuova versione. Vengono inviati solo sistema operativo, architettura e numero di versione, e Filmary non salva queste richieste. Gli aggiornamenti arrivano da GitHub.\nDownload::I file di installazione sono ospitati su GitHub (GitHub, Inc., USA). Quando scarichi un file, GitHub riceve il tuo indirizzo IP e le informazioni del browser. I dati delle versioni per la pagina dei download li recupera il server di Filmary, quindi aprirla non invia nulla dal tuo browser a GitHub.\nApp store::Se installi Filmary da Google Play, App Store o Microsoft Store, lo store tratta i dati di installazione e di arresto anomalo secondo la propria informativa. Filmary non include SDK di analisi, pubblicità o segnalazione degli arresti anomali.',
+    'Accesso::L’app apre l’accesso nel browser di sistema. Poi TaleShelf passa la sessione all’app con un codice monouso valido due minuti. L’app resta connessa come con «Resta connesso» e compare nell’elenco dei dispositivi come «TaleShelf App» con il sistema operativo.\nIdentificativo dell’app::L’app aggiunge versione, sistema operativo e canale di distribuzione (store o diretto) all’identificativo del browser, così TaleShelf mostra l’interfaccia giusta.\nAggiornamenti::Le app desktop scaricate direttamente controllano all’avvio e ogni sei ore, senza accesso, se c’è una nuova versione. Vengono inviati solo sistema operativo, architettura e numero di versione, e TaleShelf non salva queste richieste. Gli aggiornamenti arrivano da GitHub.\nDownload::I file di installazione sono ospitati su GitHub (GitHub, Inc., USA). Quando scarichi un file, GitHub riceve il tuo indirizzo IP e le informazioni del browser. I dati delle versioni per la pagina dei download li recupera il server di TaleShelf, quindi aprirla non invia nulla dal tuo browser a GitHub.\nApp store::Se installi TaleShelf da Google Play, App Store o Microsoft Store, lo store tratta i dati di installazione e di arresto anomalo secondo la propria informativa. TaleShelf non include SDK di analisi, pubblicità o segnalazione degli arresti anomali.',
 };
 export const nativeAppMessages = { de, en, fr, es, it };

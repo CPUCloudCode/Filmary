@@ -47,8 +47,8 @@ import {
   type StaffMember,
   type StaffOverview,
   type TicketBoard,
-} from '@filmary/contracts';
-import { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import { Prisma } from '@taleshelf/database';
 import { StaffDeletions } from './deletions.js';
 import {
   parse,
@@ -214,7 +214,7 @@ export class StaffController {
       where: { username: parse(staffHandleInput, username) },
       select: { ...personSelect, staffRoles: true, staffRealmRoles: true, staffOwnership: true },
     });
-    if (!target) throw new NotFoundException('Das Konto muss sich zuerst bei Filmary anmelden.');
+    if (!target) throw new NotFoundException('Das Konto muss sich zuerst bei TaleShelf anmelden.');
     return this.member(target);
   }
   @Put('team') async setMember(@Req() req: Request, @Body() body: unknown) {
@@ -286,7 +286,7 @@ export class StaffController {
   ) {
     const { row, session, identity } = await this.support.ticket(req, id, true);
     const { version, ...input } = parse(ticketUpdateInput, body);
-    // A proposal ticket mirrors the review in Filmary. Only once the proposal is gone can the
+    // A proposal ticket mirrors the review in TaleShelf. Only once the proposal is gone can the
     // team close it by hand.
     if (row.targetKind === 'BOOK_PROPOSAL' && input.status && input.status !== row.status) {
       const proposal = row.targetId
@@ -297,7 +297,7 @@ export class StaffController {
         : null;
       if (proposal)
         throw new BadRequestException(
-          'Der Status folgt der Prüfung des Buchvorschlags in Filmary.',
+          'Der Status folgt der Prüfung des Buchvorschlags in TaleShelf.',
         );
     }
     let assigneeLabel = 'Nicht zugewiesen';

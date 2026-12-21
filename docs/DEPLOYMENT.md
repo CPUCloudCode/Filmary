@@ -1,6 +1,6 @@
 # Deployment auf einen VPS
 
-Verbindlicher Ablauf für Releases und den Produktionsbetrieb von Filmary. Agenten und Menschen folgen diesem Dokument; Abweichungen hier nachtragen. Ergänzend: [OPERATIONS.md](OPERATIONS.md) (Backup/Restore, Rollen, Beobachtbarkeit).
+Verbindlicher Ablauf für Releases und den Produktionsbetrieb von TaleShelf. Agenten und Menschen folgen diesem Dokument; Abweichungen hier nachtragen. Ergänzend: [OPERATIONS.md](OPERATIONS.md) (Backup/Restore, Rollen, Beobachtbarkeit).
 
 ## Grundsätze
 
@@ -15,7 +15,7 @@ Verbindlicher Ablauf für Releases und den Produktionsbetrieb von Filmary. Agent
 
 Gemessen im Leerlauf (lokaler Stack): Keycloak ≈ 520 MB, API ≈ 245 MB, Worker ≈ 175 MB, Web/Support/Support-API/Staff je 45–85 MB, Postgres/Redis/Identity-DB/Caddy je 20–85 MB, zusammen ≈ 1,4 GB. Unter Last 2–2,5 GB einplanen.
 
-- **Empfehlung:** x86-VPS (`linux/amd64`, passend zu den Images) mit 4 GB RAM, 2 vCPU, 2 GB Swap, Standort Deutschland/EU. ARM-Server brauchen `FILMARY_PLATFORM=linux/arm64` beim Release.
+- **Empfehlung:** x86-VPS (`linux/amd64`, passend zu den Images) mit 4 GB RAM, 2 vCPU, 2 GB Swap, Standort Deutschland/EU. ARM-Server brauchen `TALESHELF_PLATFORM=linux/arm64` beim Release.
 - **Redis:** Sitzungen, Rate Limits und Queues verwenden `redis` mit `REDIS_MAXMEMORY` (Standard 512 MB) und `noeviction`. Der TMDB-Antwortcache verwendet getrennt `redis-cache` mit `REDIS_CACHE_MAXMEMORY` (Standard 256 MB), `allkeys-lru` und ohne Persistenz. In Produktion ist diese Trennung verpflichtend. Die Readiness prüft Schreibbarkeit und verweigert ab 90 % Kern-Redis-Belegung die Bereitschaft. Auf dem Host `vm.overcommit_memory=1` setzen, damit Redis' Hintergrundspeicherung nicht an `fork` scheitert.
 - **Grenzen:** Das Produktions-Overlay setzt pro Dienst RAM-, CPU- und PID-Grenzen sowie rotierende Containerlogs. Die Speichergrenzen dürfen zusammen über dem Host-RAM liegen; sie ersetzen keine Messung von Spitzenlast, Swap, Disk und OOM-Neustarts auf dem konkreten VPS. Überschreibungen stehen in `.env.production.example`.
 - **Bilder** (Avatare, Banner, Community-Bilder) liegen bewusst in Postgres (Limits 1–3 MB, im Browser zugeschnitten). Sie respektieren die Profil-Sichtbarkeit und sind automatisch im Datenbank-Backup. Ein Objektspeicher (S3-kompatibel, EU-Region, privat mit signierten URLs) lohnt erst ab mehreren GB oder bei neuen Bildfunktionen.
@@ -34,8 +34,8 @@ TMDB nennt als Obergrenze „somewhere in the 40 requests per second range“ ([
 Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die App zeigt das offen an (Details und Lizenzregeln: [Bücher](BOOKS.md#quellen-architektur-014)).
 
 - `OPEN_LIBRARY_ENABLED` / `OPEN_LIBRARY_CONTACT` wie bisher; `DNB_ENABLED=true` (Deutsche Nationalbibliothek, ohne Schlüssel, CC0).
-- `HARDCOVER_API_TOKEN`: persönliches Token eines Betreiberkontos unter hardcover.app → Settings → API (nur Server, nie im Browser; läuft nach der gewählten Frist ab und kann in der Beta ohne Ankündigung zurückgesetzt werden). Gratisplan 60/min, 5.000/Tag; Filmary nutzt höchstens 4.500/Tag und nur Katalogdaten. Hardcover verlangt für öffentlich gezeigte Bilder eine DMCA-/Takedown-Seite: `/copyright` (Footer „Urheberrecht (DMCA)“) beschreibt Meldung, Entfernung, Gegendarstellung und Wiederholungsfälle; die Kontaktadresse kommt aus `LEGAL_NAME`/`LEGAL_ADDRESS`/`LEGAL_EMAIL`. Vor dem öffentlichen Start müssen diese Werte gesetzt sein, sonst zeigt die Seite offen, dass der Kontakt fehlt. Für US-Safe-Harbor zusätzlich einen DMCA-Agenten beim U.S. Copyright Office registrieren (optional, kostenpflichtig).
-- `GOOGLE_BOOKS_API_KEY`: Google-Cloud-Projekt → „Books API“ aktivieren → API-Schlüssel, auf die Books API und die Server-IP beschränken. 1.000 Anfragen/Tag frei, Filmary nutzt höchstens 900. Google-Werte werden nur 30 Tage gehalten.
+- `HARDCOVER_API_TOKEN`: persönliches Token eines Betreiberkontos unter hardcover.app → Settings → API (nur Server, nie im Browser; läuft nach der gewählten Frist ab und kann in der Beta ohne Ankündigung zurückgesetzt werden). Gratisplan 60/min, 5.000/Tag; TaleShelf nutzt höchstens 4.500/Tag und nur Katalogdaten. Hardcover verlangt für öffentlich gezeigte Bilder eine DMCA-/Takedown-Seite: `/copyright` (Footer „Urheberrecht (DMCA)“) beschreibt Meldung, Entfernung, Gegendarstellung und Wiederholungsfälle; die Kontaktadresse kommt aus `LEGAL_NAME`/`LEGAL_ADDRESS`/`LEGAL_EMAIL`. Vor dem öffentlichen Start müssen diese Werte gesetzt sein, sonst zeigt die Seite offen, dass der Kontakt fehlt. Für US-Safe-Harbor zusätzlich einen DMCA-Agenten beim U.S. Copyright Office registrieren (optional, kostenpflichtig).
+- `GOOGLE_BOOKS_API_KEY`: Google-Cloud-Projekt → „Books API“ aktivieren → API-Schlüssel, auf die Books API und die Server-IP beschränken. 1.000 Anfragen/Tag frei, TaleShelf nutzt höchstens 900. Google-Werte werden nur 30 Tage gehalten.
 - `HARDCOVER_OAUTH_CLIENT_ID` / `HARDCOVER_OAUTH_CLIENT_SECRET`: Developer-App vom Typ „Web app (server-side)“ für die Kontoverbindung. Als Redirect-URI `https://<APP_HOST>/api/books/hardcover/callback` eintragen (lokal `http://localhost:4180/api/books/hardcover/callback`); abweichende öffentliche Adressen über `HARDCOVER_OAUTH_REDIRECT_URI`. Das Secret zeigt Hardcover nur einmal; es gehört nur in `.env.production`.
 - `TRAKT_CLIENT_ID` (optional `TRAKT_CLIENT_SECRET`): App unter trakt.tv/oauth/applications für Import und optionalen Abgleich mit einem Trakt-Konto. Die Anmeldung läuft über PKCE, die Client-ID genügt; ein Secret wird nur mitgeschickt, wenn Trakt eines ausgestellt hat. Development-Apps lassen nur den Inhaber und bis zu 16 eingeladene Personen zu, für den Betrieb braucht es den Production-Zugang (eigene Client-ID, nur `https://`-Redirects). Redirect-URI `https://<APP_HOST>/api/me/trakt/callback` (lokal `http://localhost:4180/api/me/trakt/callback`); abweichende öffentliche Adressen über `TRAKT_REDIRECT_URI`. Leere Client-ID schaltet die Verbindung ab, der Datei-Import bleibt. Details zu PKCE, Production-Zugang und Token-Erneuerung: [TRAKT.md](TRAKT.md).
 - `NYT_BOOKS_API_KEY`: developer.nytimes.com → App mit „Books API“ (nur der API-Key wird gebraucht, das Secret nicht). 500/Tag, 5/min; die Übersicht wird höchstens alle 12 Stunden abgerufen. Pflichtnennung „Data provided by The New York Times“ steht unter der Liste.
@@ -43,12 +43,12 @@ Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die 
 
 ## Release bauen und pushen
 
-Wenn „Filmary checks“ für den Release-Commit auf `main` grün ist, den Workflow „Publish Filmary images“ für `main` mit der Version und dem vollständigen Commit-SHA starten. Der Workflow prüft den SHA und den CI-Lauf und nutzt das Repository-Token für GHCR. Nach erfolgreichem Image-Push den Git-Tag auf genau diesen SHA setzen.
+Wenn „TaleShelf checks“ für den Release-Commit auf `main` grün ist, den Workflow „Publish TaleShelf images“ für `main` mit der Version und dem vollständigen Commit-SHA starten. Der Workflow prüft den SHA und den CI-Lauf und nutzt das Repository-Token für GHCR. Nach erfolgreichem Image-Push den Git-Tag auf genau diesen SHA setzen.
 
-Wenn GHCR einzelne Pakete beim Push mit `denied` abweist, in den Einstellungen des betroffenen Pakets unter „Manage Actions access“ die Schreibberechtigung für `CPUCloudCode/Filmary` prüfen. `packages: write` im Workflow gilt im Rahmen des Paket-Zugriffs. Das ist besonders wichtig für Pakete, die vor der Verknüpfung mit dem aktuellen Repository entstanden sind. Ein abgebrochener Lauf kann bereits einzelne Images veröffentlicht haben. Den nächsten vollständigen Lauf mit einer neuen Versionsnummer starten. [GitHub-Paketberechtigungen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+Wenn GHCR einzelne Pakete beim Push mit `denied` abweist, in den Einstellungen des betroffenen Pakets unter „Manage Actions access“ die Schreibberechtigung für `CPUCloudCode/TaleShelf` prüfen. `packages: write` im Workflow gilt im Rahmen des Paket-Zugriffs. Pakete, die der Workflow selbst anlegt, sind automatisch mit dem Repository verknüpft. Das betrifft vor allem ältere, von Hand angelegte Pakete. Ein abgebrochener Lauf kann bereits einzelne Images veröffentlicht haben. Den nächsten vollständigen Lauf mit einer neuen Versionsnummer starten. [GitHub-Paketberechtigungen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
 
 ```sh
-git tag -a v0.20.0-alpha.1 <geprüfter-commit-sha> -m "Filmary 0.20.0-alpha.1"
+git tag -a v0.20.0-alpha.1 <geprüfter-commit-sha> -m "TaleShelf 0.20.0-alpha.1"
 git push origin v0.20.0-alpha.1
 ```
 
@@ -60,16 +60,16 @@ Einmalig: GitHub Personal Access Token (classic) mit `write:packages` anlegen un
 pnpm format:check && pnpm check            # bzw. Docker-Toolchain laut README
 git commit …                               # Arbeitsbaum muss sauber sein
 sh scripts/release-images.sh 0.14.0-beta.1 # baut database, migrate, api, worker, web, support-api, support, staff, identity, gateway nacheinander und pusht
-git tag -a v0.14.0-beta.1 -m "Filmary 0.14.0-beta.1" && git push origin v0.14.0-beta.1
+git tag -a v0.14.0-beta.1 -m "TaleShelf 0.14.0-beta.1" && git push origin v0.14.0-beta.1
 ```
 
-Ergebnis: `ghcr.io/cpucloudcode/filmary-<dienst>:<version>` mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
+Ergebnis: `ghcr.io/cpucloudcode/taleshelf-<dienst>:<version>` (Releases vor der Umbenennung liegen weiter unter `ghcr.io/cpucloudcode/filmary-<dienst>`; Umzug bestehender Server: [OPERATIONS.md](OPERATIONS.md)) mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
 
-Für den Browserlauf mit echten Metadaten den Workflow „Filmary checks“ manuell mit `provider_e2e` und dem Actions-Secret `FILMARY_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
+Für den Browserlauf mit echten Metadaten den Workflow „TaleShelf checks“ manuell mit `provider_e2e` und dem Actions-Secret `TALESHELF_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
 
 ### App-Releases (Android, Windows, macOS, Linux)
 
-Die nativen Hüllen haben eine eigene Versionslinie (`apps-v<version>`, Version in `apps/native.app.json`). Sie werden über den Workflow „Publish Filmary apps“ als Draft-Release mit Installern, APK, Updater-Signaturen und `SHA256SUMS.txt` gebaut und nach dem Test manuell veröffentlicht. Server-Releases brauchen dafür kein neues Image: Download-Seite und Desktop-Updater lesen die GitHub-Releases über die API (`APP_RELEASES_REPO`, 15 min Cache). Ablauf, Secrets, Signierung und Store-Checklisten: [Native Apps](APPS.md).
+Die nativen Hüllen haben eine eigene Versionslinie (`apps-v<version>`, Version in `apps/native.app.json`). Sie werden über den Workflow „Publish TaleShelf apps“ als Draft-Release mit Installern, APK, Updater-Signaturen und `SHA256SUMS.txt` gebaut und nach dem Test manuell veröffentlicht. Server-Releases brauchen dafür kein neues Image: Download-Seite und Desktop-Updater lesen die GitHub-Releases über die API (`APP_RELEASES_REPO`, 15 min Cache). Ablauf, Secrets, Signierung und Store-Checklisten: [Native Apps](APPS.md).
 
 ## VPS einrichten (einmalig)
 
@@ -77,12 +77,12 @@ Die nativen Hüllen haben eine eigene Versionslinie (`apps-v<version>`, Version 
 2. **Firewall:** `ufw` nur 22, 80, 443. Docker umgeht `ufw` für veröffentlichte Ports; deshalb veröffentlicht in Produktion nur das Gateway (Caddy) 80/443, alle anderen Dienste sind intern (`docker ps` nach dem Start prüfen).
 3. **Docker:** Docker Engine + Compose-Plugin aus dem offiziellen Docker-Repository. Die Gruppe `docker` ist root-gleich: nur der Deploy-Benutzer.
 4. **DNS:** A/AAAA-Records für `APP_HOST`, `IDENTITY_HOST` (z. B. `auth.`) und `SUPPORT_HOST` auf den VPS. Caddy holt TLS-Zertifikate automatisch (`ACME_EMAIL`).
-5. **Konfiguration:** Repository auf dem Server klonen (es liefert Compose-Dateien, Caddyfile, Realm-Import und DB-Init), Release-Tag auschecken. `.env.production` aus `.env.production.example` anlegen, `chmod 600`. Jedes Secret einzeln mit `openssl rand -hex 32` erzeugen (`SESSION_ENCRYPTION_KEY` exakt 64 Hexzeichen), keine Werte aus der Entwicklung übernehmen. `FILMARY_VERSION`, Hosts, SMTP, TMDB, `BETA_PASSWORD_HASH` (siehe Geschlossene Beta) und Betreiberangaben (`LEGAL_*`) ausfüllen.
+5. **Konfiguration:** Repository auf dem Server klonen (es liefert Compose-Dateien, Caddyfile, Realm-Import und DB-Init), Release-Tag auschecken. `.env.production` aus `.env.production.example` anlegen, `chmod 600`. Jedes Secret einzeln mit `openssl rand -hex 32` erzeugen (`SESSION_ENCRYPTION_KEY` exakt 64 Hexzeichen), keine Werte aus der Entwicklung übernehmen. `TALESHELF_VERSION`, Hosts, SMTP, TMDB, `BETA_PASSWORD_HASH` (siehe Geschlossene Beta) und Betreiberangaben (`LEGAL_*`) ausfüllen.
 6. **Registry:** `docker login ghcr.io` mit einem Token, das nur `read:packages` darf.
 7. **Erststart:**
 
 ```sh
-alias fc='docker compose -p filmary-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml'
+alias fc='docker compose -p taleshelf-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml'
 fc config --quiet
 fc pull
 fc up -d --no-build --wait
@@ -97,7 +97,7 @@ fc up -d --no-build --wait
 Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity- und Support-Host ein gemeinsames Passwort (HTTP Basic Auth, Benutzer `BETA_USER`, Standard `beta`). Registrierung, Anmeldung, Einwilligung und der Browserzugriff auf die API sind damit für Eingeladene erreichbar. Suchmaschinen erhalten `X-Robots-Tag: noindex`. Keycloaks Token-Austausch und Back-Channel-Logout laufen intern. Die Keycloak-Konto-API auf dem Identity-Host prüft eigene Bearer-Tokens. Ein beliebiger Bearer-Header schaltet keine anderen Pfade oder Hosts frei. `node scripts/test-beta-gate.mjs` prüft diese Grenze gegen den lokalen Stack. Das Gateway entfernt das Beta-Passwort vor der Weitergabe an die Dienste.
 
 - Ausnahmen nur auf dem App-Host: Watch-Abend-Einladungen (`/invite/<token>` samt `/api/invites/<token>`) und iCal-Abos (`/api/calendar/ical/<token>.ics`) funktionieren ohne Beta-Passwort, weil der 43-stellige Token selbst der Schlüssel ist. Dazu kommen die Dateien, die die Einladungsseite braucht (statische Next-Dateien, Fonts, Icon, Sitzungsabfrage, Avatare nach Profilsichtbarkeit), und die statischen Installationsdateien der App (`/manifest.webmanifest`, `/sw.js`, `/offline.html`, `/icons/*.png`) ohne persönliche Inhalte. Hintergrund-Prefetches ohne Beta-Zugang landen auf einem leeren Pfad, damit Gäste keinen Passwortdialog sehen. `scripts/test-beta-gate.mjs` prüft Freigaben und Umgehungsversuche.
-- [Entwickler-API](DEVELOPER.md): Der App-Host gibt die OAuth-Metadaten und die fest definierten Maschinenpfade frei. Filmary prüft an diesen Endpunkten Client-Credentials, Grants und Scopes. HTTP Basic auf den POST-Routen für Token und Widerruf dient der OAuth-Client-Authentifizierung.
+- [Entwickler-API](DEVELOPER.md): Der App-Host gibt die OAuth-Metadaten und die fest definierten Maschinenpfade frei. TaleShelf prüft an diesen Endpunkten Client-Credentials, Grants und Scopes. HTTP Basic auf den POST-Routen für Token und Widerruf dient der OAuth-Client-Authentifizierung.
 - Passwort und Hash stehen lokal in `.local/beta-access.txt` (git-ignoriert, nie committen). Auf dem Server nur den Hash in `.env.production` setzen: `BETA_PASSWORD_HASH='…'` mit einfachen Anführungszeichen, weil der Hash `$` enthält.
 - Passwort wechseln: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (verdeckte Eingabe; kein Passwort als CLI-Argument), Hash eintragen, `fc up -d --no-build gateway`.
 - Native Apps: WebViews zeigen keinen Basic-Auth-Dialog. Gegen Produktion funktionieren die Apps deshalb erst mit `BETA_GATE=off`. Ohne Passwort erreichbar ist nur der Desktop-Update-Endpunkt (`GET /api/apps/desktop/update/<system>/<arch>/<version>`), der ausschließlich öffentliche Release-Metadaten liefert.
@@ -108,7 +108,7 @@ Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity-
 
 ```sh
 git fetch --tags && git checkout v<version>   # Compose-/Caddy-/Realm-Dateien passend zum Release
-# FILMARY_VERSION=<version> in .env.production setzen
+# TALESHELF_VERSION=<version> in .env.production setzen
 fc pull && fc up -d --no-build --wait          # migrate läuft vor API und Worker
 fc ps && fc logs --since 10m api worker migrate
 ```
@@ -138,7 +138,7 @@ Keycloak (Bestätigung, Passwort-Reset) und Worker (Benachrichtigungen, Digest) 
 
 - Releases nur mit `scripts/release-images.sh` und sauberem Arbeitsbaum; nie Images ohne Version pushen, nie auf dem VPS bauen oder `--build` in Produktion verwenden.
 - Neue Laufzeitkonfiguration immer in `.env.production.example` und hier dokumentieren; Secrets nie in Git, Logs oder Images.
-- Neue Dienste: Image-Zeile im Muster `${FILMARY_IMAGE_PREFIX:-filmary}-<dienst>:${FILMARY_VERSION:-local}`, Ziel im Release-Skript ergänzen, nur das Gateway darf Ports öffentlich veröffentlichen.
+- Neue Dienste: Image-Zeile im Muster `${TALESHELF_IMAGE_PREFIX:-taleshelf}-<dienst>:${TALESHELF_VERSION:-local}`, Ziel im Release-Skript ergänzen, nur das Gateway darf Ports öffentlich veröffentlichen.
 - TMDB-Zugriffe über `TmdbProvider` beziehungsweise `TmdbAccountClient` mit `tmdbGate`; teure Metadaten-Lesepfade über den SWR-Cache. Persönliche TMDB-Antworten nicht cachen.
 
 ## TMDB-Kontoverbindung

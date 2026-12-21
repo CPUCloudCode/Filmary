@@ -28,7 +28,7 @@ import {
   postUpdateInput,
   type ForumPostDetail,
   type ForumPostPage,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthService } from '../auth/auth.service.js';
 import { requestLanguage } from '../i18n.js';
 import { withdrawPosts } from './withdraw.js';

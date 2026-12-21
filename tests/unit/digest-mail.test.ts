@@ -9,12 +9,12 @@ describe('daily reminder e-mail', () => {
       episodes: 3,
       series: 2,
       titles: ['Severance', 'The Bear'],
-      origin: 'https://filmary.example',
+      origin: 'https://taleshelf.example',
     });
     expect(mail.subject).toBe('Heute laufen 3 neue Folgen deiner Serien');
     expect(mail.text).toContain('• Severance');
-    expect(mail.text).toContain('https://filmary.example/calendar');
-    expect(mail.text).toContain('https://filmary.example/settings?section=notifications');
+    expect(mail.text).toContain('https://taleshelf.example/calendar');
+    expect(mail.text).toContain('https://taleshelf.example/settings?section=notifications');
     expect(mail.html).toContain('<li>The Bear</li>');
   });
   it('uses the singular, escapes titles and falls back to German', () => {
@@ -24,7 +24,7 @@ describe('daily reminder e-mail', () => {
       episodes: 1,
       series: 1,
       titles: ['<script>alert(1)</script>\nX'],
-      origin: 'https://filmary.example',
+      origin: 'https://taleshelf.example',
     });
     expect(mail.subject).toBe('Heute läuft 1 neue Folge deiner Serien');
     expect(mail.html).not.toContain('<script>');
@@ -38,7 +38,7 @@ describe('daily reminder e-mail', () => {
       episodes: 7,
       series: 7,
       titles: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
-      origin: 'https://filmary.example',
+      origin: 'https://taleshelf.example',
     });
     expect(mail.subject).toBe('7 new episodes of your shows air today');
     expect(mail.text).toContain('and 2 more');

@@ -1,4 +1,4 @@
-import { type ProviderFullTitle } from '@filmary/metadata';
+import { type ProviderFullTitle } from '@taleshelf/metadata';
 import {
   type Credit,
   type EntityRef,
@@ -8,7 +8,7 @@ import {
   type Video,
   type WatchProvider,
   type WatchProviders,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 
 export type Extras = Omit<
   MediaDetail,

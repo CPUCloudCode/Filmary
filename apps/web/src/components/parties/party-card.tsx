@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { CalendarClock, CalendarPlus, MapPin, Pencil, Ticket } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import { type WatchPartyItem } from '@filmary/contracts';
+import { Button } from '@taleshelf/ui';
+import { type WatchPartyItem } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { PosterImage } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';

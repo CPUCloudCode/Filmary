@@ -2,13 +2,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   defaultFavoritesLayout,
   type FavoriteBlock,
   type FavoriteBlockItem,
   type FavoritesLayout,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { SortableGrid } from '../shared/forms/sortable-grid';

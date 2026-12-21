@@ -4,10 +4,10 @@ import {
   type LibraryStats,
   type TypeSummary,
   type Visibility,
-} from '@filmary/contracts';
-import { summarizeWatches } from '@filmary/utils';
+} from '@taleshelf/contracts';
+import { summarizeWatches } from '@taleshelf/utils';
 import { DB, type PrismaClient } from '../platform.js';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { CatalogService } from '../catalog/catalog.module.js';
 import { localDay, userTimezone } from '../tracking/progress.js';
 

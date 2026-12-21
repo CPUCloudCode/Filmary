@@ -23,8 +23,8 @@ import {
   supportAttachmentTypes,
   type SupportAttachment,
   type SupportAttachmentType,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { inflateSync } from 'node:zlib';
 import { imageInfo } from '../profile/image.js';
 import { attachmentSelect, toAttachment } from './attachment-format.js';

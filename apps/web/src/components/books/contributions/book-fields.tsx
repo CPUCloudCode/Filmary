@@ -16,7 +16,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   characterRoles,
   hasTranslation,
@@ -28,9 +28,9 @@ import {
   type BookTranslation,
   type BookTranslations,
   type Locale,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useBookActions } from '../../../lib/books';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { intlLocales } from '../../../i18n/core';
 import { useToast } from '../../shared/feedback/toast';

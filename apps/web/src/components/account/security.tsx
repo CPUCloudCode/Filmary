@@ -14,27 +14,27 @@ import {
   Usb,
   type LucideIcon,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog } from '@taleshelf/ui';
+import { api } from '@taleshelf/ui/api';
 import {
   securityActions,
   type AccountSecurity,
   type SecurityAction,
   type SecurityCredential,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
 import { ErrorState } from '../shared/feedback/states';
 
-/** Every change is a page navigation into Keycloak's own action, rendered in the Filmary theme. */
+/** Every change is a page navigation into Keycloak's own action, rendered in the TaleShelf theme. */
 const stepHref = (step: SecurityAction, credential?: string) =>
   '/api/auth/security/' +
   step +
   (credential ? '?credential=' + encodeURIComponent(credential) : '');
 
 /**
- * Sign-in security: e-mail, password, passkeys and the second factor. Filmary shows the state;
+ * Sign-in security: e-mail, password, passkeys and the second factor. TaleShelf shows the state;
  * Keycloak carries out each change (and asks for the password again where needed).
  */
 export function SecuritySections() {

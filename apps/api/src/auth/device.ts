@@ -1,4 +1,4 @@
-import { parseAppShell, type AppPlatform } from '@filmary/contracts';
+import { parseAppShell, type AppPlatform } from '@taleshelf/contracts';
 
 const appSystems: Record<AppPlatform, string> = {
   android: 'Android',
@@ -14,7 +14,7 @@ const appSystems: Record<AppPlatform, string> = {
 export function deviceLabel(userAgent: string | undefined | null): string {
   const ua = (userAgent ?? '').slice(0, 1024);
   const app = parseAppShell(ua);
-  if (app) return 'Filmary App · ' + appSystems[app.platform];
+  if (app) return 'TaleShelf App · ' + appSystems[app.platform];
   const browser = /Edg(e|A|iOS)?\//.test(ua)
     ? 'Edge'
     : /OPR\/|Opera/.test(ua)

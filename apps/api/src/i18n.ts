@@ -5,7 +5,7 @@ import {
   localeCookie,
   tmdbLanguages,
   type Locale,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 
 /** Interface locale of a request: explicit cookie first, then the browser preference. */
 export function requestLocale(req: Request): Locale {

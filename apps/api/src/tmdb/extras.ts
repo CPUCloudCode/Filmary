@@ -1,4 +1,4 @@
-import type { TmdbAccountClient } from '@filmary/metadata';
+import type { TmdbAccountClient } from '@taleshelf/metadata';
 
 /** Upper bounds per request so a huge account cannot occupy the API for long. */
 const MAX_PAGES = 100;

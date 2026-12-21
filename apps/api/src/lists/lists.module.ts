@@ -35,8 +35,8 @@ import {
   type CustomListSummary,
   type PublicListHit,
   type Visibility,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AuthModule } from '../auth/auth.module.js';

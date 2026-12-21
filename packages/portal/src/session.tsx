@@ -10,9 +10,9 @@ import {
 } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
-import type { Session, StaffIdentity } from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
-import { Dialog } from '@filmary/ui';
+import type { Session, StaffIdentity } from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
+import { Dialog } from '@taleshelf/ui';
 import { PortalLinksProvider, type PortalApp } from './links';
 import { useAccent } from './theme';
 import { PortalI18nProvider, usePortalI18n, type PortalLocale } from './i18n';
@@ -195,7 +195,7 @@ export function useSupport() {
   if (!context) throw new Error('PortalProviders fehlt.');
   return context;
 }
-/** Optional variant for components that also render inside the Filmary app. */
+/** Optional variant for components that also render inside the TaleShelf app. */
 export function useOptionalSupport() {
   return useContext(Context);
 }

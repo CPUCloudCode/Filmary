@@ -1,6 +1,6 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import type { Prisma } from '@filmary/database';
+import type { Prisma } from '@taleshelf/database';
 import type { AuthSession } from '../auth/auth.service.js';
 
 export type CommunityViewer = Pick<AuthSession, 'userId' | 'roles'> | null;

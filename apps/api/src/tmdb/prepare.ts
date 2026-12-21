@@ -1,5 +1,5 @@
-import type { TmdbSyncSummary } from '@filmary/contracts';
-import { persistTitle, TmdbError } from '@filmary/metadata';
+import type { TmdbSyncSummary } from '@taleshelf/contracts';
+import { persistTitle, TmdbError } from '@taleshelf/metadata';
 import {
   direction,
   emptyState,
@@ -134,7 +134,7 @@ export async function prepareRun(
   }
   const summary = emptySummary();
   if (extras) summary.extras = extras;
-  // What the account holds on TMDB; titles known only in Filmary carry an empty state.
+  // What the account holds on TMDB; titles known only in TaleShelf carry an empty state.
   for (const item of items.values()) {
     if (item.state.rating !== null) summary.remote!.rating++;
     if (item.state.favorite) summary.remote!.favorite++;

@@ -55,5 +55,5 @@ try {
 }
 console.log('Start: docker compose up -d --build --wait');
 console.log(
-  'Filmary: http://localhost:4180 | Support: http://localhost:4185 | Identity: http://localhost:4181 | Mail: http://localhost:4182',
+  'TaleShelf: http://localhost:4180 | Support: http://localhost:4185 | Identity: http://localhost:4181 | Mail: http://localhost:4182',
 );

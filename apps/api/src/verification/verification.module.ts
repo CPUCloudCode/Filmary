@@ -48,8 +48,8 @@ import {
   type VerificationQueueItem,
   type VerificationRequestItem,
   type VerificationStatus,
-} from '@filmary/contracts';
-import { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import { Prisma } from '@taleshelf/database';
 import { DB, ENV, LOG, type Environment, type Logger, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';

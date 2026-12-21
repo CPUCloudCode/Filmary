@@ -1,4 +1,4 @@
-import { defaultTimeZone, type TrackingStatus } from '@filmary/contracts';
+import { defaultTimeZone, type TrackingStatus } from '@taleshelf/contracts';
 import type { Translate } from '../i18n/core';
 
 export const statusOrder: TrackingStatus[] = [

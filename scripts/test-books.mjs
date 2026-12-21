@@ -10,10 +10,10 @@ if (
 )
   throw new Error('Local book fixtures only.');
 const { createDatabase } = await import(
-  runtime ? '@filmary/database' : '../packages/database/dist/index.js'
+  runtime ? '@taleshelf/database' : '../packages/database/dist/index.js'
 );
 const contracts = await import(
-  runtime ? '@filmary/contracts' : '../packages/contracts/dist/index.js'
+  runtime ? '@taleshelf/contracts' : '../packages/contracts/dist/index.js'
 );
 const { Redis } = await import(
   runtime ? 'ioredis' : '../apps/api/node_modules/ioredis/built/index.js'

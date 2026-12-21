@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CalendarPlus, PartyPopper, Plus, Ticket, X } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import { DateTimeField } from '../shared/forms/fields';
 import {
   PARTY_GUEST_OPTIONS_MAX,
@@ -12,8 +12,8 @@ import {
   type PartyKind,
   type UserRef,
   type WatchPartyItem,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';

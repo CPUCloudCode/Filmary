@@ -1,7 +1,7 @@
 'use client';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { FileCheck2, Upload, X } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import { useI18n } from '../../../i18n';
 
 export function ImportFileInput({

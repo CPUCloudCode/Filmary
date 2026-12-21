@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CheckCheck, ExternalLink, Library, Loader2, Sparkles } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import type {
   BookSearchItem,
   BookSeriesDetail,
   BookSeriesRef,
   BookSeriesSummary,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import {
   providerNames,
   readingTone,
@@ -196,7 +196,7 @@ export function SeriesCards({ series }: { series: BookSeriesSummary[] }) {
 const markStatuses: ReadingStatus[] = ['COMPLETED', 'PLANNING'];
 /**
  * Marks several volumes of a series at once: main volumes are preselected (minus those already
- * in the chosen status), extras can be added. Volumes Filmary does not store yet are imported
+ * in the chosen status), extras can be added. Volumes TaleShelf does not store yet are imported
  * first (two at a time, like opening them), then one request sets the status for all.
  */
 function SeriesMarkDialog({ series, onClose }: { series: BookSeriesDetail; onClose: () => void }) {
@@ -426,7 +426,7 @@ export function SeriesPage({ id }: { id: string }) {
     );
   const primary = series.books.filter((book) => book.primary);
   const others = series.books.filter((book) => !book.primary);
-  // Own progress through the main volumes (only books Filmary stores can be on the shelf).
+  // Own progress through the main volumes (only books TaleShelf stores can be on the shelf).
   const counted = primary.length ? primary : series.books;
   const isRead = ({ item }: BookSeriesDetail['books'][number]) => {
     const status = item.bookId ? map.get(item.bookId)?.status : undefined;

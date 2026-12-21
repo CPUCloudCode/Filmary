@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { CalendarPlus, Check, CircleHelp, Vote, X } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import { type PartyVote, type WatchPartyItem } from '@filmary/contracts';
+import { Button } from '@taleshelf/ui';
+import { type PartyVote, type WatchPartyItem } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';

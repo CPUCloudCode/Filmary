@@ -32,7 +32,7 @@ export type AuthSession = {
   createdAt?: number;
   /** Coarse device summary such as "Firefox · Windows" (no raw user agent, no IP address). */
   device?: string;
-  /** Signed in through a native shell's hand-off (WebView session of the Filmary app). */
+  /** Signed in through a native shell's hand-off (WebView session of the TaleShelf app). */
   app?: 'android' | 'ios' | 'windows' | 'macos' | 'linux';
 };
 

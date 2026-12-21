@@ -22,7 +22,7 @@ import {
   type QuickMember,
   type QuickSearch,
   type QuickSearchScope,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
@@ -152,7 +152,7 @@ export class QuickSearchService {
       }));
   }
 
-  /** Only the Filmary book catalog: external book sources have daily quotas. */
+  /** Only the TaleShelf book catalog: external book sources have daily quotas. */
   private async bookResults(q: string, locale: string, take: number): Promise<QuickBook[]> {
     const result = await this.books.search({
       q,

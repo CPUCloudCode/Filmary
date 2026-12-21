@@ -14,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   canonicalIsbn,
   isBookCoverUrl,
@@ -28,8 +28,8 @@ import {
   type BookTranslation,
   type BookTranslations,
   type BookWorkFields,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { bookLanguage, splitList, useBookActions } from '../../../lib/books';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { intlLocales } from '../../../i18n/core';

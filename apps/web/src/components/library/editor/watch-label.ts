@@ -1,4 +1,4 @@
-import type { WatchEntry } from '@filmary/contracts';
+import type { WatchEntry } from '@taleshelf/contracts';
 import { episodeCode } from '../../../lib/format';
 import type { Translate, TranslatePlural } from '../../../i18n/core';
 

@@ -6,7 +6,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { createHash, randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
-import { APP_VERSION } from '@filmary/contracts';
+import { APP_VERSION } from '@taleshelf/contracts';
 import { AuthService } from './auth/auth.service.js';
 import { SessionWriteGuard } from './auth/session-write.guard.js';
 import { publicError } from './http-errors.js';
@@ -155,7 +155,7 @@ export async function startApi(module: Type<unknown>) {
   const document = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
-      .setTitle('Filmary API')
+      .setTitle('TaleShelf API')
       .setDescription(
         'Same-origin BFF. Schreibzugriffe: Sitzung + Origin + X-CSRF-Token aus /auth/session.',
       )
@@ -169,5 +169,5 @@ export async function startApi(module: Type<unknown>) {
   });
   app.enableShutdownHooks();
   await app.listen(env.PORT, '0.0.0.0');
-  logger.info({ port: env.PORT }, 'Filmary API ready');
+  logger.info({ port: env.PORT }, 'TaleShelf API ready');
 }

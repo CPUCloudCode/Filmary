@@ -55,7 +55,7 @@ test('account deletion cancels clearly and removes the app, identity and other s
     const page = await login();
     const other = await login();
     const session = await page.request.get('/api/auth/session').then((r) => r.json());
-    // Cancelling Keycloak's confirmation must not provision or delete a Filmary profile.
+    // Cancelling Keycloak's confirmation must not provision or delete a TaleShelf profile.
     await page.goto('/api/auth/delete-login');
     if (await page.locator('#password').isVisible()) {
       await page.locator('#password').fill(password);

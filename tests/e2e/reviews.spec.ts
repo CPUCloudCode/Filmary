@@ -88,7 +88,7 @@ test(
         viewport: { width: 1440, height: 1000 },
         reducedMotion: 'reduce',
       });
-      await context.addInitScript(() => localStorage.setItem('filmary-theme', 'dark'));
+      await context.addInitScript(() => localStorage.setItem('taleshelf-theme', 'dark'));
       contexts.push(context);
       const page = await context.newPage();
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -802,7 +802,7 @@ test(
       '/api/me/transfers/' + exportJob.id + '/download',
     );
     const archive = unzipSync(await exportResponse.body());
-    const exported = JSON.parse(strFromU8(archive['filmary.json']!)).data;
+    const exported = JSON.parse(strFromU8(archive['taleshelf.json']!)).data;
     expect(exported.Review.some((item: { id: string }) => item.id === id)).toBe(true);
     expect((await owner.page.request.delete(path, { headers: owner.headers })).status()).toBe(204);
     expect(await (await owner.page.request.get(me)).json()).toBeNull();

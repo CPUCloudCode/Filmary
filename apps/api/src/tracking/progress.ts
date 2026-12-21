@@ -1,6 +1,6 @@
-import { mediaCard, type MediaRecord } from '@filmary/metadata';
-import type { LibraryEntry, Progress, SeasonProgress, TrackingStatus } from '@filmary/contracts';
-import { criteriaOf } from '@filmary/contracts';
+import { mediaCard, type MediaRecord } from '@taleshelf/metadata';
+import type { LibraryEntry, Progress, SeasonProgress, TrackingStatus } from '@taleshelf/contracts';
+import { criteriaOf } from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 import { refSelect, toRef } from '../users/access.js';
 

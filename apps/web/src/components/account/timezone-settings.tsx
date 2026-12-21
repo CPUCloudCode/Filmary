@@ -1,7 +1,7 @@
 'use client';
 import { useId, useMemo, useState } from 'react';
 import { Check, ChevronDown, Clock3 } from 'lucide-react';
-import { Button, Popover, PopoverTrigger, PopoverPortal, PopoverContent } from '@filmary/ui';
+import { Button, Popover, PopoverTrigger, PopoverPortal, PopoverContent } from '@taleshelf/ui';
 import { useI18n } from '../../i18n';
 import { intlLocales } from '../../i18n/core';
 import { useActions } from '../../lib/hooks';

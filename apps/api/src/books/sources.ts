@@ -7,7 +7,7 @@ import {
   type BookProviderState,
   type BookSourceRecord,
   authorKey,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import {
   DnbProvider,
   GoogleBooksProvider,
@@ -20,7 +20,7 @@ import {
   openLibrarySearchData,
   openLibraryWorkData,
   normalizeBookQuery,
-} from '@filmary/metadata';
+} from '@taleshelf/metadata';
 import { ENV, LOG, type Environment, type Logger } from '../platform.js';
 import { BOOK_CACHE, BookProviderCache } from './provider-cache.js';
 
@@ -101,7 +101,7 @@ export class BookSources {
   }
   /**
    * Sources asked for cross-lookups. Google Books stays configurable in the backend but is not
-   * used: Filmary concentrates on Hardcover (plus Open Library and, for German editions, the DNB).
+   * used: TaleShelf concentrates on Hardcover (plus Open Library and, for German editions, the DNB).
    */
   active(): BookProvider[] {
     return (['openlibrary', 'dnb', 'hardcover'] as const).filter((id) => this.enabled(id));

@@ -4,9 +4,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Check, Film, Plus, Sparkles, Tv, Users } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import type { AiringItem, ContinueItem, Discovery, LibraryStats } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button } from '@taleshelf/ui';
+import type { AiringItem, ContinueItem, Discovery, LibraryStats } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { episodeCode, tmdbImage } from '../../lib/format';
 import { loginHref, useActions, useYearReviewWindow } from '../../lib/hooks';
 import { useScore } from '../../lib/score';
@@ -58,7 +58,7 @@ function CatalogRow({
 type Scope = 'following' | 'global' | 'mine';
 function readScope(): Scope {
   try {
-    const value = localStorage.getItem('filmary-feed');
+    const value = localStorage.getItem('taleshelf-feed');
     return value === 'global' || value === 'mine' ? value : 'following';
   } catch {
     return 'following';
@@ -72,7 +72,7 @@ function Feed() {
   function change(value: Scope) {
     setScope(value);
     try {
-      localStorage.setItem('filmary-feed', value);
+      localStorage.setItem('taleshelf-feed', value);
     } catch {
       /* Remembered per browser only. */
     }

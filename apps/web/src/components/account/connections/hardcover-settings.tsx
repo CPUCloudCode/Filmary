@@ -10,14 +10,14 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
+import { Button, Select } from '@taleshelf/ui';
 import {
   hardcoverSettingsInput,
   type HardcoverBadge as Badge,
   type HardcoverConnectionInfo,
   type HardcoverSettings,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useBookActions } from '../../../lib/books';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { Avatar } from '../../shared/media/media';

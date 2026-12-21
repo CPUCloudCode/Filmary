@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Heart, MonitorPlay, AlarmClock } from 'lucide-react';
-import { Select } from '@filmary/ui';
-import type { LibraryFacets } from '@filmary/contracts';
+import { Select } from '@taleshelf/ui';
+import type { LibraryFacets } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useStreaming } from '../planning/streaming';
 import { useScore } from '../../lib/score';

@@ -3,7 +3,7 @@ const reservedUsernames = new Set([
   'api',
   'auth',
   'support',
-  'filmary',
+  'taleshelf',
   'filmary',
   'settings',
   'moderator',

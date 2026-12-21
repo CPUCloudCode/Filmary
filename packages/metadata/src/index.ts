@@ -9,8 +9,8 @@ export {
   type TmdbGateOptions,
 } from './rate-limit.js';
 export type { ProviderGate } from './rate-limit.js';
-import type { PrismaClient, Prisma } from '@filmary/database';
-import type { MediaCard } from '@filmary/contracts';
+import type { PrismaClient, Prisma } from '@taleshelf/database';
+import type { MediaCard } from '@taleshelf/contracts';
 
 const nullableDate = z.string().nullish();
 const named = z.object({

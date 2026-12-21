@@ -17,9 +17,9 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
-import { Dialog } from '@filmary/ui';
-import type { QuickCommunity, QuickSearch, QuickSearchScope } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Dialog } from '@taleshelf/ui';
+import type { QuickCommunity, QuickSearch, QuickSearchScope } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { communityPercent, tmdbImage, year } from '../../../lib/format';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { startNavigationProgress } from '../../shell/navigation-progress';
@@ -85,7 +85,7 @@ function prefixScope(term: string): QuickSearchScope | null {
 /** Recently opened results, kept on this device only (per account), newest first. */
 const RECENT_MAX = 6;
 function useRecent(owner: string) {
-  const storageKey = 'filmary.palette.recent.' + owner;
+  const storageKey = 'taleshelf.palette.recent.' + owner;
   const [items, setItems] = useState<PaletteItem[]>([]);
   useEffect(() => {
     try {

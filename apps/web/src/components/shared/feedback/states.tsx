@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CircleAlert, Film, KeyRound, LogIn } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import { loginHref } from '../../../lib/hooks';
 import { useI18n } from '../../../i18n';
 

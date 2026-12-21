@@ -27,6 +27,7 @@ import { ratingCriteriaMessages } from './rating-criteria';
 import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
+import { brandKitMessages } from './brand-kit';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
@@ -88,13 +89,13 @@ export const de = {
   'review.trakt.export': 'Beim Veröffentlichen auch an Trakt senden',
   'review.trakt.replace': 'Beim Veröffentlichen die ausgewählte Trakt-Version ersetzen',
   'review.trakt.rule':
-    'Damit bestätigst du, dass die Rezension auf Englisch ist. Trakt braucht mindestens 200 Wörter. Auf Filmary muss sie öffentlich sichtbar sein.',
+    'Damit bestätigst du, dass die Rezension auf Englisch ist. Trakt braucht mindestens 200 Wörter. Auf TaleShelf muss sie öffentlich sichtbar sein.',
   'review.trakt.remove': 'Auf Trakt löschen',
   'review.trakt.removeQuestion':
-    'Diese ausgewählte Rezension auf Trakt löschen? Die Filmary-Version bleibt erhalten.',
+    'Diese ausgewählte Rezension auf Trakt löschen? Die TaleShelf-Version bleibt erhalten.',
   'review.trakt.removed': 'Auf Trakt gelöscht.',
   'review.trakt.sent': 'An Trakt übertragen.',
-  'review.trakt.partial': 'In Filmary gespeichert. Trakt meldet: {problem}',
+  'review.trakt.partial': 'In TaleShelf gespeichert. Trakt meldet: {problem}',
   'tmdb.conflict.present': 'Vorhanden',
   'tmdb.conflict.choose': 'Konflikte auflösen',
   'tmdb.conflict.chooseHint':
@@ -103,16 +104,16 @@ export const de = {
   'tmdb.conflict.use': 'Stand von {source} übernehmen',
   'hardcover.reading': 'Lesestatus und Fortschritt',
   'hardcover.mode.EXPORT': 'Exportieren',
-  'hardcover.modeHint.EXPORT': 'Ausgewählte Daten von Filmary an Hardcover senden.',
-  'hardcover.direction.IMPORT': 'Hardcover → Filmary',
-  'hardcover.direction.EXPORT': 'Filmary → Hardcover',
+  'hardcover.modeHint.EXPORT': 'Ausgewählte Daten von TaleShelf an Hardcover senden.',
+  'hardcover.direction.IMPORT': 'Hardcover → TaleShelf',
+  'hardcover.direction.EXPORT': 'TaleShelf → Hardcover',
   'hardcover.conflict.remote': 'Hardcover gewinnt',
   'hardcover.removals': 'Entfernte Wertungen und verknüpfte Rezensionen abgleichen',
   'hardcover.reviewChoice': 'Hardcover-Abgleich für diese Rezension',
-  'hardcover.reviewLocal': 'Nur in Filmary behalten',
+  'hardcover.reviewLocal': 'Nur in TaleShelf behalten',
   'hardcover.reviewExport': 'Beim nächsten Abgleich an Hardcover senden',
   'hardcover.reviewDirectionHint':
-    'Filmary sendet öffentliche Rezensionen nur aus öffentlichen Bücherregalen und Profilen. Eingehende Rezensionen werden private Entwürfe.',
+    'TaleShelf sendet öffentliche Rezensionen nur aus öffentlichen Bücherregalen und Profilen. Eingehende Rezensionen werden private Entwürfe.',
   'hardcover.reviewConflict': 'Andere Version auf Hardcover',
   'hardcover.reviewReplace': 'Die angezeigte Hardcover-Version beim nächsten Abgleich ersetzen',
   ...earlyAccessMessages.de,
@@ -138,6 +139,7 @@ export const de = {
   ...criteriaCustomMessages.de,
   ...profileStatsMessages.de,
   ...copyrightMessages.de,
+  ...brandKitMessages.de,
   ...modlogMessages.de,
   ...communityBanMessages.de,
   ...circleMessages.de,
@@ -188,9 +190,9 @@ export const de = {
   ...privacyPolicyMessages.de,
   ...searchMessages.de,
   'editor.pendingWatch': 'Sichtung am {date} wird beim Speichern eingetragen.',
-  'meta.default': 'Filmary – Filme und Serien verfolgen',
+  'meta.default': 'TaleShelf – Filme und Serien verfolgen',
   'meta.description':
-    'Filme und Serien entdecken, sammeln, bewerten und Episode für Episode verfolgen. Privat und mit echten TMDB-Daten.',
+    'Filme, Serien und Bücher entdecken, sammeln, bewerten und Episode für Episode oder Seite für Seite verfolgen. Privat und mit echten Daten.',
   'meta.movies': 'Filme',
   'auth.continueTitle': 'Anmeldung fortsetzen',
   'auth.continueText':
@@ -203,7 +205,7 @@ export const de = {
   'meta.diary': 'Tagebuch',
   'meta.stats': 'Statistik',
   'meta.settings': 'Einstellungen',
-  'meta.about': 'Über Filmary',
+  'meta.about': 'Über TaleShelf',
   'meta.roadmap': 'Roadmap',
   'meta.person': 'Person',
   'meta.company': 'Studio',
@@ -217,8 +219,8 @@ export const de = {
   'nav.skip': 'Zum Inhalt springen',
   'nav.main': 'Hauptnavigation',
   'nav.mobile': 'Mobile Navigation',
-  'nav.homeAria': 'Filmary – Startseite',
-  'nav.search': 'Filmary durchsuchen',
+  'nav.homeAria': 'TaleShelf – Startseite',
+  'nav.search': 'TaleShelf durchsuchen',
   'nav.searchShort': 'Suchen',
   'nav.searchKey': 'Strg K',
   'nav.themeLight': 'Helles Design aktivieren',
@@ -363,9 +365,9 @@ export const de = {
   'palette.scopeAll': 'Alle',
   'palette.scope': 'Bereich',
 
-  'welcome.title': 'Behalte den Überblick über alles, was du schaust.',
+  'welcome.title': 'Behalte den Überblick über alles, was du schaust und liest.',
   'welcome.text':
-    'Filmary ist deine private Film- und Serienliste: Titel entdecken, Status und Bewertung festhalten, Episoden abhaken und sehen, was du wirklich geschaut hast. Ein Community-Projekt mit dem Besten aus bekannten Trackern, ohne Ballast.',
+    'TaleShelf ist deine Liste für Filme, Serien und Bücher: Titel entdecken, Status und Bewertung festhalten, Episoden abhaken, den Lesefortschritt verfolgen und sehen, was du wirklich geschaut und gelesen hast. Ein Community-Projekt mit dem Besten aus bekannten Trackern, ohne Ballast.',
   'welcome.cta': 'Kostenlos registrieren',
   'welcome.catalog': 'Katalog ansehen',
   'welcome.p1Title': 'Listen wie du sie kennst',
@@ -514,7 +516,7 @@ export const de = {
   'video.play': '{name} abspielen',
   'video.player': 'Videoplayer',
   'video.consent':
-    'Beim Abspielen lädt Filmary das Video von YouTube (Google) im erweiterten Datenschutzmodus. Dabei werden Daten an YouTube übertragen.',
+    'Beim Abspielen lädt TaleShelf das Video von YouTube (Google) im erweiterten Datenschutzmodus. Dabei werden Daten an YouTube übertragen.',
   'video.start': 'Video laden und abspielen',
   'video.youtube': 'Auf YouTube öffnen',
   'video.type.Trailer': 'Trailer',
@@ -687,7 +689,7 @@ export const de = {
   'stats.cast': 'Häufigste Darsteller',
   'stats.directors': 'Regie & Showrunner',
   'stats.peopleCoverage': 'Aus {count} von {total} Titeln mit geladenen Credits.',
-  'stats.peopleEmpty': 'Öffne Titel aus deiner Bibliothek, damit Filmary ihre Credits kennt.',
+  'stats.peopleEmpty': 'Öffne Titel aus deiner Bibliothek, damit TaleShelf ihre Credits kennt.',
   'stats.footnote':
     'Zeiten und Zählungen basieren auf protokollierten Sichtungen, nicht auf Statuswechseln. Rewatches zählen als eigene Sichtung. Gruppierung nach Zeitzone {timezone}.',
   'stats.incomplete':
@@ -698,7 +700,7 @@ export const de = {
   'settings.loginText': 'Melde dich an, um dein Profil und deine Daten zu verwalten.',
   'settings.profile': 'Dein Profil',
   'settings.profileText':
-    'So erscheinst du in Filmary. Wer dein Profil sieht, legst du unter Sichtbarkeit fest.',
+    'So erscheinst du in TaleShelf. Wer dein Profil sieht, legst du unter Sichtbarkeit fest.',
   'settings.displayName': 'Anzeigename',
   'settings.displayNameError': 'Bitte gib einen Namen mit bis zu 60 Zeichen an.',
   'settings.handle': 'Handle',
@@ -751,8 +753,8 @@ export const de = {
   'footer.userSecondary': 'Statistik ansehen',
   'footer.discover': 'Entdecken',
   'footer.yours': 'Deine Bereiche',
-  'footer.filmary': 'Filmary',
-  'footer.about': 'Über Filmary',
+  'footer.filmary': 'TaleShelf',
+  'footer.about': 'Über TaleShelf',
   'footer.roadmap': 'Roadmap',
   'footer.tmdbLogo': 'TMDB-Logo',
   'footer.tmdb': 'Metadaten von TMDB',
@@ -825,7 +827,7 @@ export const de = {
   'detail.tabRatings': 'Episodenwertungen',
   'ratings.title': 'Bewertungen',
   'ratings.tmdb': 'TMDB-Community',
-  'ratings.filmary': 'Filmary-Community',
+  'ratings.filmary': 'TaleShelf-Community',
   'ratings.mean': 'Mean Score',
   'ratings.yours': 'Deine Wertung',
   'ratings.episodeMean': 'Ø deine Episoden',
@@ -833,7 +835,7 @@ export const de = {
   'ratings.favorites': '{count} Favorit|{count} Favoriten',
   'ratings.scored': '{count} Wertung|{count} Wertungen',
   'ratings.tooFew':
-    'Noch zu wenige Filmary-Einträge. Durchschnitt und Verteilungen erscheinen ab {count} Mitgliedern, damit keine einzelnen privaten Einträge erkennbar werden.',
+    'Noch zu wenige TaleShelf-Einträge. Durchschnitt und Verteilungen erscheinen ab {count} Mitgliedern, damit keine einzelnen privaten Einträge erkennbar werden.',
   'ratings.statusDist': 'Status-Verteilung',
   'ratings.scoreDist': 'Wertungs-Verteilung',
   'ratings.none': '–',

@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import {
   developerScopes,
   developerTokenInput,
@@ -13,9 +13,9 @@ import {
   type DeveloperScope,
   type DeveloperTokenInput,
   type DeveloperTokenView,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { useSession } from '../shell/providers';
 import { ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';

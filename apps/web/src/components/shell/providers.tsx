@@ -1,9 +1,9 @@
 'use client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { parseAppShell, type Locale, type Session } from '@filmary/contracts';
+import { parseAppShell, type Locale, type Session } from '@taleshelf/contracts';
 import { I18nProvider } from '../../i18n';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { applyAccent } from '../../lib/accent';
 import { ToastProvider } from '../shared/feedback/toast';
 import { ConfirmProvider } from '../shared/feedback/confirm';
@@ -58,7 +58,9 @@ export function Providers({ children, locale }: { children: ReactNode; locale: L
         await Promise.all(registrations.map((registration) => registration.unregister()));
         const keys = await caches.keys().catch(() => [] as string[]);
         await Promise.all(
-          keys.filter((key) => key.startsWith('filmary-static-')).map((key) => caches.delete(key)),
+          keys
+            .filter((key) => /^(taleshelf|filmary)-static-/.test(key))
+            .map((key) => caches.delete(key)),
         );
         // This page came through the worker; load it once more as the app.
         if (!document.documentElement.dataset.shell) window.location.reload();

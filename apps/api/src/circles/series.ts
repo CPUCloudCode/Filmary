@@ -1,5 +1,5 @@
-import type { CircleSeriesItem } from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+import type { CircleSeriesItem } from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import type { PrismaClient } from '../platform.js';
 import { refSelect, toRef } from '../users/access.js';
 

@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Injectable, Module, Param, Res } from '@nestjs
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Redis } from 'ioredis';
-import type { AppDownloads } from '@filmary/contracts';
+import type { AppDownloads } from '@taleshelf/contracts';
 import { CACHE, ENV, LOG, type Environment, type Logger } from '../platform.js';
 import {
   desktopUpdate,
@@ -40,7 +40,7 @@ export class AppReleases {
 
   private async fetchText(url: string, accept = 'application/octet-stream') {
     const response = await fetch(url, {
-      headers: { accept, 'user-agent': 'Filmary-App-Releases' },
+      headers: { accept, 'user-agent': 'TaleShelf-App-Releases' },
       redirect: 'follow',
       signal: AbortSignal.timeout(8000),
     });

@@ -11,8 +11,8 @@ import type {
   BookListSummary,
   bookListInput,
   bookListItemInput,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import {

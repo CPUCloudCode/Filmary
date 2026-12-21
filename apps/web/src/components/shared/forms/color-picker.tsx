@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { Check, Pipette } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import { useI18n } from '../../../i18n';
 import { accentProps, contrast, typeColorValue } from '../../../lib/community-accent';
 

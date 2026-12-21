@@ -21,8 +21,8 @@ import {
   Underline,
   type LucideIcon,
 } from 'lucide-react';
-import { BIO_MAX } from '@filmary/contracts';
-import { Dialog } from '@filmary/ui';
+import { BIO_MAX } from '@taleshelf/contracts';
+import { Dialog } from '@taleshelf/ui';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Markdown } from '../shared/media/markdown';
 

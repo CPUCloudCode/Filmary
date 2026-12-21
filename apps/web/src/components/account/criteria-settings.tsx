@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Plus, SlidersHorizontal, Trash2, Users } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
+import { Button, Select } from '@taleshelf/ui';
 import {
   CUSTOM_CRITERIA_MAX,
   CUSTOM_CRITERION_NAME_MAX,
@@ -12,7 +12,7 @@ import {
   type CriteriaSettings,
   type CriterionWeight,
   type CustomCriterion,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { useActions } from '../../lib/hooks';
 import { useSession } from '../shell/providers';

@@ -41,7 +41,7 @@ export function usePortalLinks() {
 
 /**
  * Canonical portal paths: `/support/...` is the public support site, `/staff/...` the
- * staff panel, `/api/...` the current origin's BFF, everything else the Filmary app.
+ * staff panel, `/api/...` the current origin's BFF, everything else the TaleShelf app.
  */
 export function portalHref(href: string, origins: { appOrigin: string; supportOrigin: string }) {
   if (!href.startsWith('/') || href.startsWith('//') || href.startsWith('/api/')) return href;
@@ -71,7 +71,7 @@ export function PortalLink({
   if (local !== null && !props.target) return <NextLink {...props} href={local} />;
   return <a {...props} href={portalHref(href, origins)} />;
 }
-/** Absolute URL for an image path served by the Filmary app (avatars, banners). */
+/** Absolute URL for an image path served by the TaleShelf app (avatars, banners). */
 export function useAppAsset(path: string | null | undefined) {
   const { appOrigin } = usePortalLinks();
   if (!path) return null;

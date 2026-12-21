@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { reviewSort, reviewCommentSort } from '@filmary/contracts';
+import { reviewSort, reviewCommentSort } from '@taleshelf/contracts';
 
 export const reviewListInput = z
   .object({

@@ -28,7 +28,7 @@ test('a creator asks for verification, two moderators approve and the profile sh
     const form = creator.page.locator('.verify-form');
     await expect(form).toBeVisible();
     const code = (await form.locator('.verify-code code').textContent())!.trim();
-    expect(code).toMatch(/^filmary-[0-9a-z]{8}$/);
+    expect(code).toMatch(/^taleshelf-[0-9a-z]{8}$/);
     await form.getByText('Kritik & Journalismus', { exact: true }).click();
     await form.getByLabel('Öffentlicher Name').fill('E2E Filmkritik');
     await form.getByLabel('Link 1').fill('https://www.youtube.com/@e2e-filmkritik');

@@ -23,7 +23,7 @@ import type { Request, Response } from 'express';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import { Prisma } from '@filmary/database';
+import { Prisma } from '@taleshelf/database';
 import {
   CALENDAR_REQUEST_QUEUE,
   calendarFeedInput,
@@ -48,8 +48,8 @@ import {
   type CalendarUpcoming,
   type CalendarWeek,
   type WatchProvider,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { DB, ENV, LOG, type Environment, type Logger, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { SpoilersModule, SpoilerService } from '../spoilers/spoilers.module.js';
@@ -1018,7 +1018,7 @@ class CalendarController {
       .status(200)
       .set({
         'content-type': 'text/calendar; charset=utf-8',
-        'content-disposition': 'inline; filename="filmary.ics"',
+        'content-disposition': 'inline; filename="taleshelf.ics"',
         'cache-control': 'private, max-age=900',
         'x-robots-tag': 'noindex',
       })

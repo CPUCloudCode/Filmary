@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { CircleCheck, Flag, LockKeyhole } from 'lucide-react';
-import { composeReportReason, type ReportReason } from '@filmary/contracts';
+import { composeReportReason, type ReportReason } from '@taleshelf/contracts';
 import { PortalLink } from './links';
 import { ReportReasonPicker, reportReady } from './report-fields';
 import { useSupport } from './session';

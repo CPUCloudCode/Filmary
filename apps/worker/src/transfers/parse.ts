@@ -2,10 +2,10 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { gunzipSync } from 'node:zlib';
 import { parse } from 'csv-parse/sync';
 import readXlsxFile from 'read-excel-file/node';
-import type { ImportPayload, TransferOptions } from '@filmary/contracts';
+import type { ImportPayload, TransferOptions } from '@taleshelf/contracts';
 import { finalizeEpisodes, hash, normalizeTitle } from './collect.js';
 import { parseTrakt } from './trakt.js';
-import { parseFilmaryArchive, type ArchiveExtra } from './archive.js';
+import { parseTaleShelfArchive, type ArchiveExtra } from './archive.js';
 import { parseNetflix } from './netflix.js';
 
 export { normalizeTitle };
@@ -13,7 +13,7 @@ export { normalizeTitle };
 const MAX_ROWS = 10000;
 export const MAX_UPLOAD = 10 * 1024 * 1024;
 const MAX_EXPANDED = 40 * 1024 * 1024;
-/** JSON exports (Trakt, Filmary archives) compress well; they may expand further. */
+/** JSON exports (Trakt, TaleShelf archives) compress well; they may expand further. */
 const MAX_EXPANDED_JSON = 120 * 1024 * 1024;
 const headerKey = (value: string) => normalizeTitle(value.trim());
 const aliases: Record<string, string> = {
@@ -184,7 +184,7 @@ export interface ParsedUpload {
   warnings: string[];
   inputRows: number;
   rejected: number;
-  /** Filmary archives: restorable data beyond titles. */
+  /** TaleShelf archives: restorable data beyond titles. */
   extras?: ArchiveExtra[];
 }
 
@@ -222,13 +222,15 @@ export async function parseUpload(
     return parseNetflix(bytes);
   }
   if (options.source === 'filmary') {
-    if (/\.json$/i.test(filename)) return parseFilmaryArchive(bytes);
+    if (/\.json$/i.test(filename)) return parseTaleShelfArchive(bytes);
     if (!/\.zip$/i.test(filename))
-      throw new Error('Bitte das Filmary-Archiv als ZIP oder filmary.json hochladen.');
+      throw new Error('Bitte das TaleShelf-Archiv als ZIP oder taleshelf.json hochladen.');
     const files = boundedZip(bytes, MAX_EXPANDED_JSON);
-    const archive = Object.entries(files).find(([name]) => /(^|\/)filmary\.json$/i.test(name));
-    if (!archive) throw new Error('Das ZIP enthält keine filmary.json.');
-    return parseFilmaryArchive(archive[1]);
+    const archive = Object.entries(files).find(([name]) =>
+      /(^|\/)(taleshelf|filmary)\.json$/i.test(name),
+    );
+    if (!archive) throw new Error('Das ZIP enthält keine taleshelf.json.');
+    return parseTaleShelfArchive(archive[1]);
   }
   const warnings: string[] = [];
   let tables: Table[];

@@ -10,7 +10,9 @@ test('site statistics and public rankings render the nightly snapshot and switch
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
 
   await page.goto('/site-stats');
-  await expect(page.getByRole('heading', { name: 'Filmary in Zahlen', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'TaleShelf in Zahlen', exact: true }),
+  ).toBeVisible();
   await expect(page.locator('.stats-freshness')).toContainText('nächste Aktualisierung');
   await expect(page.locator('.site-figure')).toHaveCount(4);
 
@@ -60,7 +62,7 @@ test('site statistics and public rankings render the nightly snapshot and switch
 });
 
 test(
-  'film and series rankings, Filmary discovery sources and the community guidelines',
+  'film and series rankings, TaleShelf discovery sources and the community guidelines',
   { tag: '@tmdb' },
   async ({ page, request }) => {
     const errors: string[] = [];
@@ -87,7 +89,7 @@ test(
     ).json();
     expect(titles).toMatchObject({ type: 'TV', category: 'watched', page: 1 });
     expect((await request.get('/api/rankings/titles?type=PERSON')).status()).toBe(400);
-    // Filmary-only sorts need a Filmary source; unsupported filters are reported, not hidden.
+    // TaleShelf-only sorts need a TaleShelf source; unsupported filters are reported, not hidden.
     expect((await request.get('/api/catalog?type=MOVIE&sort=watched')).status()).toBe(400);
     const local = await (
       await request.get('/api/catalog?type=MOVIE&source=combined&sort=rating&providers=8')
@@ -95,12 +97,12 @@ test(
     expect(local.ignoredFilters).toEqual(['providers']);
 
     await page.goto('/movies');
-    await page.locator('.catalog-source button').filter({ hasText: 'Filmary' }).click();
-    await expect(page).toHaveURL(/source=filmary/);
+    await page.locator('.catalog-source button').filter({ hasText: 'TaleShelf' }).click();
+    await expect(page).toHaveURL(/source=taleshelf/);
     await expect(page.locator('.catalog-source-hint')).toContainText(
-      'öffentlichen Filmary-Bibliotheken',
+      'öffentlichen TaleShelf-Bibliotheken',
     );
-    await expect(page.locator('#search-sort')).toContainText('Im Trend auf Filmary');
+    await expect(page.locator('#search-sort')).toContainText('Im Trend auf TaleShelf');
 
     await page.goto('/guidelines');
     await expect(
@@ -113,7 +115,7 @@ test(
   },
 );
 
-test('about page explains Filmary and the privacy policy states missing operator details', async ({
+test('about page explains TaleShelf and the privacy policy states missing operator details', async ({
   page,
   request,
 }) => {
@@ -140,10 +142,37 @@ test('about page explains Filmary and the privacy policy states missing operator
   ).toBeVisible();
   await expect(page.locator('.policy-section')).toHaveCount(15);
   await expect(page.getByRole('heading', { name: 'Verbundene Entwickler-Apps' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Filmary-Apps und Downloads' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'TaleShelf-Apps und Downloads' })).toBeVisible();
   if (legal.configured) await expect(page.locator('.policy-operator')).toContainText(legal.email);
   else await expect(page.locator('.policy-missing')).toBeVisible();
   await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();
 
+  expect(errors).toEqual([]);
+});
+
+test('media kit offers every logo file, the ZIP and the brand colours', async ({
+  page,
+  request,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/brand');
+  await expect(page.getByRole('heading', { level: 1, name: 'Medienpaket' })).toBeVisible();
+  await expect(page.locator('.bk-asset')).toHaveCount(15);
+  await expect(page.locator('.bk-colors li')).toHaveCount(6);
+  await expect(page.locator('.bk-colors')).toContainText('#5a46e0');
+
+  const links = await page
+    .locator('a[href^="/brand/taleshelf/"]')
+    .evaluateAll((anchors) => [...new Set(anchors.map((a) => a.getAttribute('href')!))]);
+  expect(links).toHaveLength(31);
+  for (const href of links) {
+    const response = await request.get(href);
+    expect(response.status(), href).toBe(200);
+  }
+  const zip = await request.get('/brand/taleshelf/taleshelf-media-kit.zip');
+  expect((await zip.body()).subarray(0, 2).toString()).toBe('PK');
+
+  await expect(page.locator('footer a[href="/brand"]')).toBeVisible();
   expect(errors).toEqual([]);
 });

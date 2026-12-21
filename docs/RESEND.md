@@ -1,6 +1,6 @@
 # Mailversand mit Resend in Produktion einrichten
 
-Filmary verschickt Mails aus zwei Prozessen:
+TaleShelf verschickt Mails aus zwei Prozessen:
 
 - **Keycloak:** Bestätigung der E-Mail-Adresse und Passwort-Reset.
 - **Worker:** Benachrichtigungen, Digests und Einladungen.
@@ -37,7 +37,7 @@ Rechne mit etwa 30 Minuten Arbeit. Dazu kommt die Wartezeit, bis sich die DNS-Ei
 ## 2. API-Key erzeugen
 
 1. **API Keys → Create API Key:**
-   - Name: `filmary-production`
+   - Name: `taleshelf-production`
    - Permission: **Sending access**, auf keinen Fall Full access.
    - Domain: nur `mail.filmary.net`.
 2. Den Key sofort kopieren. Resend zeigt ihn nur einmal an.
@@ -56,7 +56,7 @@ SMTP_FROM=hello@mail.filmary.net
 ```
 
 - `SMTP_USER` lautet wörtlich `resend`. Das ist nicht die Konto-E-Mail.
-- `SMTP_FROM` ist nur die Adresse, ohne `Filmary <…>`. Den Anzeigenamen setzt Keycloak selbst. Die Adresse muss zur verifizierten Domain gehören. Ein echtes Postfach braucht sie nicht, Antworten gehen dann aber ins Leere.
+- `SMTP_FROM` ist nur die Adresse, ohne `TaleShelf <…>`. Den Anzeigenamen setzt Keycloak selbst. Die Adresse muss zur verifizierten Domain gehören. Ein echtes Postfach braucht sie nicht, Antworten gehen dann aber ins Leere.
 - STARTTLS auf Port 587 ist in `docker-compose.prod.yml` fest eingestellt. Die Ports 25 und 465 sperren viele Hoster, darunter Hetzner; 587 funktioniert.
 
 ## 4. Konfiguration prüfen
@@ -88,7 +88,7 @@ Keycloak ist am öffentlichen Host für Administration gesperrt. Deshalb geht es
 
 1. Auf dem Server die interne Adresse von Keycloak ermitteln:
    ```sh
-   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' filmary-production-identity-1
+   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' taleshelf-production-identity-1
    ```
 2. Auf deinem Rechner den Tunnel öffnen und offen lassen:
    ```sh

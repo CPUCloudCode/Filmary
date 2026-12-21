@@ -21,7 +21,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { Prisma } from '@filmary/database';
+import { Prisma } from '@taleshelf/database';
 import {
   reviewInput,
   criteriaOf,
@@ -38,7 +38,7 @@ import {
   type MediaNetworkPage,
   type ReviewReportItem,
   type SpoilerGate,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';

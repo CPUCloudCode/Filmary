@@ -122,7 +122,7 @@ test('sign-in security: managed in the app, carried out by the identity provider
     expect(overview.ok()).toBeTruthy();
     expect(await overview.text()).not.toMatch(/algorithm|hashIterations|secretData/);
 
-    // Authenticator app: Keycloak's own setup page in the Filmary theme.
+    // Authenticator app: Keycloak's own setup page in the TaleShelf theme.
     await twoFactor.getByRole('link', { name: 'Einrichten' }).first().click();
     await expect(page).toHaveURL(new RegExp('^' + identity));
     await expect(page.locator('#kc-totp-secret-qr-code')).toBeVisible();

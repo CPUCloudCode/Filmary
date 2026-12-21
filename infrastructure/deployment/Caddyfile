@@ -3,7 +3,7 @@
   admin off
 }
 # Closed beta: one shared password in front of every public host (BETA_GATE=off opens them).
-# Keycloak's account API and Filmary's dedicated OAuth machine endpoints authenticate
+# Keycloak's account API and TaleShelf's dedicated OAuth machine endpoints authenticate
 # their own requests. Browser login, client registration and consent stay behind the gate.
 # Guest invitations and calendar subscriptions carry their own 43-character capability token.
 # On the app host they, the anonymous session probe, avatars (the API applies profile
@@ -48,7 +48,7 @@
       path_regexp beta_app_update ^/api/apps/desktop/update/(?:windows|darwin|linux)/(?:x86_64|aarch64)/\d{1,4}\.\d{1,4}\.\d{1,4}$
     }
   }
-  basic_auth @beta_locked bcrypt "Filmary Beta" {
+  basic_auth @beta_locked bcrypt "TaleShelf Beta" {
     {$BETA_USER:beta} {$BETA_PASSWORD_HASH}
   }
   # The gate's credentials are not meant for the apps behind it.

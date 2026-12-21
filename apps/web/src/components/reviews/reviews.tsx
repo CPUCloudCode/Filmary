@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { useId, useState, type ReactNode, type CSSProperties } from 'react';
 import { ArrowUp, BookOpen, Flag, Heart, MessageSquare, Pencil, Shield, Users } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   reviewInput,
   scoreFilterBounds,
@@ -27,8 +27,8 @@ import {
   type ReviewSort,
   type ReviewCommentSort,
   type EpisodeMark,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { loginHref } from '../../lib/hooks';
 import { scoreTone, statusTone } from '../../lib/format';
 import { useScore } from '../../lib/score';

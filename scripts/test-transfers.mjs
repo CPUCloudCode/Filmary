@@ -528,7 +528,7 @@ try {
   const complete = await db.dataTransfer.findUniqueOrThrow({ where: { id: exp.id } });
   assert.equal(complete.status, 'COMPLETED');
   const files = unzipSync(complete.download);
-  const text = strFromU8(files['filmary.json']);
+  const text = strFromU8(files['taleshelf.json']);
   const exported = JSON.parse(text);
   assert.equal(exported.data.profile.id, owner.id);
   assert(!text.includes('NEVER_EXPORT_THIS_PEER_SECRET'));
@@ -573,7 +573,7 @@ try {
     (await db.dataTransfer.findUniqueOrThrow({ where: { id: booksJob.id } })).download,
   );
   assert.equal(booksFiles['library.csv'], undefined);
-  const selected = JSON.parse(strFromU8(booksFiles['filmary.json']));
+  const selected = JSON.parse(strFromU8(booksFiles['taleshelf.json']));
   assert.deepEqual(selected.sections, ['books']);
   assert.equal(selected.data.BookEntry[0].pagesRead, 42);
   assert.deepEqual(
@@ -584,7 +584,7 @@ try {
   assert(!('UserMediaEntry' in selected.data));
   assert(!('WatchParty' in selected.data));
   assert(!('Media' in selected.data));
-  // Episode-level imports (Trakt, Filmary archive): viewings, progress, ratings, undo.
+  // Episode-level imports (Trakt, TaleShelf archive): viewings, progress, ratings, undo.
   const show = await db.media.create({
     data: {
       type: 'TV',

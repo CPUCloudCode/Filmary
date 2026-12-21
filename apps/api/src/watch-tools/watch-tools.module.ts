@@ -38,9 +38,9 @@ import {
   type TonightPick,
   type TonightResult,
   type WatchProvider,
-} from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';

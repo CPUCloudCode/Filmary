@@ -1,28 +1,29 @@
 /** The about page (/about), in all five locales. No "|" in texts: it separates plural forms. */
 const de = {
   'aboutPage.traktNotice':
-    'Filmary nutzt Trakt, wird aber nicht von Trakt unterstützt oder zertifiziert.',
-  'aboutPage.title': 'Über Filmary',
-  'aboutPage.headline': 'Für alle, die Filme und Serien lieben und den Überblick behalten wollen.',
+    'TaleShelf nutzt Trakt, wird aber nicht von Trakt unterstützt oder zertifiziert.',
+  'aboutPage.title': 'Über TaleShelf',
+  'aboutPage.headline':
+    'Für alle, die Filme, Serien und Bücher lieben und den Überblick behalten wollen.',
   'aboutPage.lead':
-    'Filmary ist ein Community-Projekt: eine Film- und Serienliste, die das Beste aus bekannten Trackern zusammenbringt, ohne Werbung und ohne Ballast. Hier steht, was Filmary kann, woher die Daten kommen und wie wir mit deinen umgehen.',
-  'aboutPage.statsLabel': 'Filmary heute',
+    'TaleShelf ist ein Community-Projekt: eine Liste für Filme, Serien und Bücher, die das Beste aus bekannten Trackern zusammenbringt, ohne Werbung und ohne Ballast. Hier steht, was TaleShelf kann, woher die Daten kommen und wie wir mit deinen umgehen.',
+  'aboutPage.statsLabel': 'TaleShelf heute',
   'aboutPage.statMembers': 'Mitglieder',
   'aboutPage.statTitles': 'Titel im Katalog',
   'aboutPage.statViews': 'Sichtungen',
   'aboutPage.statReviews': 'Reviews',
-  'aboutPage.statsLink': 'Mehr in „Filmary in Zahlen“',
-  'aboutPage.whyTitle': 'Warum Filmary?',
+  'aboutPage.statsLink': 'Mehr in „TaleShelf in Zahlen“',
+  'aboutPage.whyTitle': 'Warum TaleShelf?',
   'aboutPage.why1Title': 'Von der Community, für die Community',
   'aboutPage.why1Text':
-    'Filmary ist nicht kommerziell und zeigt keine Werbung. Ideen und Fehlermeldungen aus der Community fließen direkt in die Entwicklung ein.',
+    'TaleShelf ist nicht kommerziell und zeigt keine Werbung. Ideen und Fehlermeldungen aus der Community fließen direkt in die Entwicklung ein.',
   'aboutPage.why2Title': 'Das Beste aus bekannten Trackern',
   'aboutPage.why2Text':
     'Listen mit Status und Bewertung, Episoden-Tracking, Tagebuch, Statistik, Rezensionen und Community an einem Ort statt verteilt auf mehrere Apps.',
   'aboutPage.why3Title': 'Deine Daten, deine Regeln',
   'aboutPage.why3Text':
     'Du legst für jeden Bereich deines Profils fest, wer was sieht, und kannst deine Daten in den Einstellungen exportieren.',
-  'aboutPage.featuresTitle': 'Was Filmary kann',
+  'aboutPage.featuresTitle': 'Was TaleShelf kann',
   'aboutPage.featuresLead':
     'Alles hier funktioniert heute schon. Was noch kommt, steht auf der Roadmap.',
   'aboutPage.f.library.title': 'Bibliothek mit Status',
@@ -53,27 +54,27 @@ const de = {
     'Communities zu Filmen, Serien und Themen mit Beiträgen, Umfragen und Diskussionen.',
   'aboutPage.f.discover.title': 'Entdecken',
   'aboutPage.f.discover.text':
-    'Filter nach Genre, Jahr, Streamingdienst und mehr, sortiert nach TMDB, Filmary oder beidem.',
+    'Filter nach Genre, Jahr, Streamingdienst und mehr, sortiert nach TMDB, TaleShelf oder beidem.',
   'aboutPage.f.rankings.title': 'Ranglisten und Zahlen',
   'aboutPage.f.rankings.text':
-    'Die meistgeschauten Filme und Serien, aktive Mitglieder und Filmary in Zahlen.',
+    'Die meistgeschauten Filme und Serien, aktive Mitglieder und TaleShelf in Zahlen.',
   'aboutPage.f.languages.title': 'Fünf Sprachen',
   'aboutPage.f.languages.text':
     'Deutsch, Englisch, Französisch, Spanisch und Italienisch, dazu ein heller und ein dunkler Modus.',
   'aboutPage.sourcesTitle': 'Woher die Daten kommen',
   'aboutPage.sourcesLead':
-    'Filmary erfindet keine Daten. Film-, Serien- und Buchdaten kommen von spezialisierten Quellen und aus geprüften Ergänzungen der Community. Filmary führt sie zusammen, daraus entstehen deine Bibliothek und die Filmary-Werte.',
+    'TaleShelf erfindet keine Daten. Film-, Serien- und Buchdaten kommen von spezialisierten Quellen und aus geprüften Ergänzungen der Community. TaleShelf führt sie zusammen, daraus entstehen deine Bibliothek und die TaleShelf-Werte.',
   'aboutPage.src.tmdb.title': 'The Movie Database',
   'aboutPage.src.tmdb.text':
-    'Titel, Poster, Besetzung, Episoden, Genres und Wertungen. Gespeicherte Titel aktualisiert Filmary laufend im Hintergrund.',
+    'Titel, Poster, Besetzung, Episoden, Genres und Wertungen. Gespeicherte Titel aktualisiert TaleShelf laufend im Hintergrund.',
   'aboutPage.src.justwatch.title': 'JustWatch',
   'aboutPage.src.justwatch.text':
     'Wo ein Titel im Stream, zum Leihen oder zum Kaufen verfügbar ist, über TMDB.',
   'aboutPage.src.youtube.title': 'YouTube',
   'aboutPage.src.youtube.text': 'Trailer im erweiterten Datenschutzmodus, erst nach deinem Klick.',
-  'aboutPage.src.community.title': 'Filmary-Community',
+  'aboutPage.src.community.title': 'TaleShelf-Community',
   'aboutPage.src.community.text':
-    'Trends, Filmary-Wertung und Ranglisten aus öffentlichen Bibliotheken, stündlich bzw. nächtlich berechnet.',
+    'Trends, TaleShelf-Wertung und Ranglisten aus öffentlichen Bibliotheken, stündlich bzw. nächtlich berechnet.',
   'aboutPage.srcGroup.screen': 'Filme & Serien',
   'aboutPage.srcGroup.books': 'Bücher',
   'aboutPage.srcGroup.community': 'Aus der Community',
@@ -101,20 +102,20 @@ const de = {
   'aboutPage.privacyTitle': 'Datenschutz auf einen Blick',
   'aboutPage.p1Title': 'Keine Werbung, kein Tracking',
   'aboutPage.p1Text':
-    'Filmary nutzt keine Analyse- oder Werbedienste und setzt nur technisch notwendige Cookies.',
+    'TaleShelf nutzt keine Analyse- oder Werbedienste und setzt nur technisch notwendige Cookies.',
   'aboutPage.p2Title': 'Du bestimmst die Sichtbarkeit',
   'aboutPage.p2Text':
     'Bibliothek, Statistik, Aktivität, Favoriten, Listen und Social lassen sich einzeln freigeben, bis hinunter zu einzelnen Titeln.',
   'aboutPage.p3Title': 'Anonyme Zahlen',
   'aboutPage.p3Text':
-    'Aufrufe von Titelseiten zählt Filmary ohne gespeicherte IP-Adressen. Ranglisten nutzen nur öffentliche Einträge.',
+    'Aufrufe von Titelseiten zählt TaleShelf ohne gespeicherte IP-Adressen. Ranglisten nutzen nur öffentliche Einträge.',
   'aboutPage.p4Title': 'Getrennte Anmeldung',
   'aboutPage.p4Text':
-    'Passwörter und Zwei-Faktor-Anmeldung liegen bei einem eigenständigen Identitätsdienst. Filmary speichert keine Passwörter.',
+    'Passwörter und Zwei-Faktor-Anmeldung liegen bei einem eigenständigen Identitätsdienst. TaleShelf speichert keine Passwörter.',
   'aboutPage.privacyLink': 'Zur Datenschutzerklärung',
   'aboutPage.joinTitle': 'Mach mit',
   'aboutPage.joinText':
-    'Filmary wächst mit seiner Community. Teile Ideen und Fehler, diskutiere über Filme oder schau, was als Nächstes kommt.',
+    'TaleShelf wächst mit seiner Community. Teile Ideen und Fehler, diskutiere über Filme oder schau, was als Nächstes kommt.',
   'aboutPage.joinFeedback': 'Feedback geben',
   'aboutPage.joinGuidelines': 'Community-Richtlinien',
   'aboutPage.joinRoadmap': 'Roadmap',
@@ -122,28 +123,28 @@ const de = {
 type Messages = Record<keyof typeof de, string>;
 
 const en: Messages = {
-  'aboutPage.traktNotice': 'Filmary uses Trakt but is not endorsed or certified by Trakt.',
-  'aboutPage.title': 'About Filmary',
-  'aboutPage.headline': 'For everyone who loves films and series and wants to keep track.',
+  'aboutPage.traktNotice': 'TaleShelf uses Trakt but is not endorsed or certified by Trakt.',
+  'aboutPage.title': 'About TaleShelf',
+  'aboutPage.headline': 'For everyone who loves films, series and books and wants to keep track.',
   'aboutPage.lead':
-    'Filmary is a community project: a film and series list that brings together the best of the trackers you know, without ads and without clutter. Here is what Filmary can do, where the data comes from and how we handle yours.',
-  'aboutPage.statsLabel': 'Filmary today',
+    'TaleShelf is a community project: a list for films, series and books that brings together the best of the trackers you know, without ads and without clutter. Here is what TaleShelf can do, where the data comes from and how we handle yours.',
+  'aboutPage.statsLabel': 'TaleShelf today',
   'aboutPage.statMembers': 'Members',
   'aboutPage.statTitles': 'Titles in the catalogue',
   'aboutPage.statViews': 'Views',
   'aboutPage.statReviews': 'Reviews',
-  'aboutPage.statsLink': 'More in “Filmary in numbers”',
-  'aboutPage.whyTitle': 'Why Filmary?',
+  'aboutPage.statsLink': 'More in “TaleShelf in numbers”',
+  'aboutPage.whyTitle': 'Why TaleShelf?',
   'aboutPage.why1Title': 'By the community, for the community',
   'aboutPage.why1Text':
-    'Filmary is non-commercial and shows no ads. Ideas and bug reports from the community go straight into development.',
+    'TaleShelf is non-commercial and shows no ads. Ideas and bug reports from the community go straight into development.',
   'aboutPage.why2Title': 'The best of the trackers you know',
   'aboutPage.why2Text':
     'Lists with status and ratings, episode tracking, diary, statistics, reviews and community in one place instead of spread across several apps.',
   'aboutPage.why3Title': 'Your data, your rules',
   'aboutPage.why3Text':
     'You decide who sees what for every part of your profile, and you can export your data in the settings.',
-  'aboutPage.featuresTitle': 'What Filmary can do',
+  'aboutPage.featuresTitle': 'What TaleShelf can do',
   'aboutPage.featuresLead':
     'Everything here already works today. What comes next is on the roadmap.',
   'aboutPage.f.library.title': 'Library with status',
@@ -172,26 +173,26 @@ const en: Messages = {
     'Communities about films, series and topics with posts, polls and discussions.',
   'aboutPage.f.discover.title': 'Discover',
   'aboutPage.f.discover.text':
-    'Filter by genre, year, streaming service and more, sorted by TMDB, Filmary or both.',
+    'Filter by genre, year, streaming service and more, sorted by TMDB, TaleShelf or both.',
   'aboutPage.f.rankings.title': 'Rankings and numbers',
   'aboutPage.f.rankings.text':
-    'The most watched films and series, active members and Filmary in numbers.',
+    'The most watched films and series, active members and TaleShelf in numbers.',
   'aboutPage.f.languages.title': 'Five languages',
   'aboutPage.f.languages.text':
     'German, English, French, Spanish and Italian, plus a light and a dark mode.',
   'aboutPage.sourcesTitle': 'Where the data comes from',
   'aboutPage.sourcesLead':
-    'Filmary does not invent data. Film, series and book data come from specialised sources and from reviewed community additions. Filmary brings them together into your library and the Filmary values.',
+    'TaleShelf does not invent data. Film, series and book data come from specialised sources and from reviewed community additions. TaleShelf brings them together into your library and the TaleShelf values.',
   'aboutPage.src.tmdb.title': 'The Movie Database',
   'aboutPage.src.tmdb.text':
-    'Titles, posters, cast, episodes, genres and ratings. Filmary keeps stored titles up to date in the background.',
+    'Titles, posters, cast, episodes, genres and ratings. TaleShelf keeps stored titles up to date in the background.',
   'aboutPage.src.justwatch.title': 'JustWatch',
   'aboutPage.src.justwatch.text': 'Where a title can be streamed, rented or bought, via TMDB.',
   'aboutPage.src.youtube.title': 'YouTube',
   'aboutPage.src.youtube.text': 'Trailers in privacy-enhanced mode, only after you click.',
-  'aboutPage.src.community.title': 'Filmary community',
+  'aboutPage.src.community.title': 'TaleShelf community',
   'aboutPage.src.community.text':
-    'Trends, Filmary score and rankings from public libraries, calculated hourly or nightly.',
+    'Trends, TaleShelf score and rankings from public libraries, calculated hourly or nightly.',
   'aboutPage.srcGroup.screen': 'Films & series',
   'aboutPage.srcGroup.books': 'Books',
   'aboutPage.srcGroup.community': 'From the community',
@@ -219,49 +220,49 @@ const en: Messages = {
   'aboutPage.privacyTitle': 'Privacy at a glance',
   'aboutPage.p1Title': 'No ads, no tracking',
   'aboutPage.p1Text':
-    'Filmary uses no analytics or advertising services and only sets essential cookies.',
+    'TaleShelf uses no analytics or advertising services and only sets essential cookies.',
   'aboutPage.p2Title': 'You control visibility',
   'aboutPage.p2Text':
     'Library, statistics, activity, favourites, lists and social can be shared separately, down to single titles.',
   'aboutPage.p3Title': 'Anonymous numbers',
   'aboutPage.p3Text':
-    'Filmary counts title page views without storing IP addresses. Rankings only use public entries.',
+    'TaleShelf counts title page views without storing IP addresses. Rankings only use public entries.',
   'aboutPage.p4Title': 'Separate sign-in',
   'aboutPage.p4Text':
-    'Passwords and two-factor sign-in live in a separate identity service. Filmary stores no passwords.',
+    'Passwords and two-factor sign-in live in a separate identity service. TaleShelf stores no passwords.',
   'aboutPage.privacyLink': 'Read the privacy policy',
   'aboutPage.joinTitle': 'Join in',
   'aboutPage.joinText':
-    'Filmary grows with its community. Share ideas and bugs, talk about films or see what comes next.',
+    'TaleShelf grows with its community. Share ideas and bugs, talk about films or see what comes next.',
   'aboutPage.joinFeedback': 'Give feedback',
   'aboutPage.joinGuidelines': 'Community guidelines',
   'aboutPage.joinRoadmap': 'Roadmap',
 };
 
 const fr: Messages = {
-  'aboutPage.traktNotice': 'Filmary utilise Trakt mais n’est ni approuvé ni certifié par Trakt.',
-  'aboutPage.title': 'À propos de Filmary',
+  'aboutPage.traktNotice': 'TaleShelf utilise Trakt mais n’est ni approuvé ni certifié par Trakt.',
+  'aboutPage.title': 'À propos de TaleShelf',
   'aboutPage.headline':
-    'Pour tous ceux qui aiment les films et les séries et veulent garder une vue d’ensemble.',
+    'Pour tous ceux qui aiment les films, les séries et les livres et veulent garder une vue d’ensemble.',
   'aboutPage.lead':
-    'Filmary est un projet communautaire : une liste de films et de séries qui réunit le meilleur des trackers que tu connais, sans publicité ni superflu. Voici ce que Filmary sait faire, d’où viennent les données et comment nous traitons les tiennes.',
-  'aboutPage.statsLabel': 'Filmary aujourd’hui',
+    'TaleShelf est un projet communautaire : une liste de films, de séries et de livres qui réunit le meilleur des trackers que tu connais, sans publicité ni superflu. Voici ce que TaleShelf sait faire, d’où viennent les données et comment nous traitons les tiennes.',
+  'aboutPage.statsLabel': 'TaleShelf aujourd’hui',
   'aboutPage.statMembers': 'Membres',
   'aboutPage.statTitles': 'Titres au catalogue',
   'aboutPage.statViews': 'Visionnages',
   'aboutPage.statReviews': 'Critiques',
-  'aboutPage.statsLink': 'Plus dans « Filmary en chiffres »',
-  'aboutPage.whyTitle': 'Pourquoi Filmary ?',
+  'aboutPage.statsLink': 'Plus dans « TaleShelf en chiffres »',
+  'aboutPage.whyTitle': 'Pourquoi TaleShelf ?',
   'aboutPage.why1Title': 'Par la communauté, pour la communauté',
   'aboutPage.why1Text':
-    'Filmary n’est pas commercial et n’affiche aucune publicité. Les idées et signalements de la communauté alimentent directement le développement.',
+    'TaleShelf n’est pas commercial et n’affiche aucune publicité. Les idées et signalements de la communauté alimentent directement le développement.',
   'aboutPage.why2Title': 'Le meilleur des trackers que tu connais',
   'aboutPage.why2Text':
     'Listes avec statut et note, suivi des épisodes, journal, statistiques, critiques et communauté au même endroit plutôt que dans plusieurs applis.',
   'aboutPage.why3Title': 'Tes données, tes règles',
   'aboutPage.why3Text':
     'Tu décides qui voit quoi pour chaque partie de ton profil et tu peux exporter tes données dans les paramètres.',
-  'aboutPage.featuresTitle': 'Ce que Filmary sait faire',
+  'aboutPage.featuresTitle': 'Ce que TaleShelf sait faire',
   'aboutPage.featuresLead':
     'Tout ce qui figure ici fonctionne déjà. La suite est sur la feuille de route.',
   'aboutPage.f.library.title': 'Bibliothèque avec statut',
@@ -293,28 +294,28 @@ const fr: Messages = {
     'Des communautés autour de films, séries et thèmes avec publications, sondages et discussions.',
   'aboutPage.f.discover.title': 'Découvrir',
   'aboutPage.f.discover.text':
-    'Filtres par genre, année, service de streaming et plus, triés selon TMDB, Filmary ou les deux.',
+    'Filtres par genre, année, service de streaming et plus, triés selon TMDB, TaleShelf ou les deux.',
   'aboutPage.f.rankings.title': 'Classements et chiffres',
   'aboutPage.f.rankings.text':
-    'Les films et séries les plus vus, les membres actifs et Filmary en chiffres.',
+    'Les films et séries les plus vus, les membres actifs et TaleShelf en chiffres.',
   'aboutPage.f.languages.title': 'Cinq langues',
   'aboutPage.f.languages.text':
     'Allemand, anglais, français, espagnol et italien, avec un mode clair et un mode sombre.',
   'aboutPage.sourcesTitle': 'D’où viennent les données',
   'aboutPage.sourcesLead':
-    'Filmary n’invente aucune donnée. Les données sur les films, séries et livres viennent de sources spécialisées et d’ajouts vérifiés de la communauté. Filmary les réunit : il en ressort ta bibliothèque et les valeurs Filmary.',
+    'TaleShelf n’invente aucune donnée. Les données sur les films, séries et livres viennent de sources spécialisées et d’ajouts vérifiés de la communauté. TaleShelf les réunit : il en ressort ta bibliothèque et les valeurs TaleShelf.',
   'aboutPage.src.tmdb.title': 'The Movie Database',
   'aboutPage.src.tmdb.text':
-    'Titres, affiches, distribution, épisodes, genres et notes. Filmary met à jour les titres enregistrés en arrière-plan.',
+    'Titres, affiches, distribution, épisodes, genres et notes. TaleShelf met à jour les titres enregistrés en arrière-plan.',
   'aboutPage.src.justwatch.title': 'JustWatch',
   'aboutPage.src.justwatch.text':
     'Où un titre est disponible en streaming, à la location ou à l’achat, via TMDB.',
   'aboutPage.src.youtube.title': 'YouTube',
   'aboutPage.src.youtube.text':
     'Bandes-annonces en mode confidentialité renforcée, seulement après ton clic.',
-  'aboutPage.src.community.title': 'Communauté Filmary',
+  'aboutPage.src.community.title': 'Communauté TaleShelf',
   'aboutPage.src.community.text':
-    'Tendances, note Filmary et classements issus des bibliothèques publiques, calculés toutes les heures ou chaque nuit.',
+    'Tendances, note TaleShelf et classements issus des bibliothèques publiques, calculés toutes les heures ou chaque nuit.',
   'aboutPage.srcGroup.screen': 'Films et séries',
   'aboutPage.srcGroup.books': 'Livres',
   'aboutPage.srcGroup.community': 'De la communauté',
@@ -342,49 +343,49 @@ const fr: Messages = {
   'aboutPage.privacyTitle': 'La confidentialité en bref',
   'aboutPage.p1Title': 'Ni publicité, ni pistage',
   'aboutPage.p1Text':
-    'Filmary n’utilise aucun service d’analyse ou de publicité et ne dépose que des cookies strictement nécessaires.',
+    'TaleShelf n’utilise aucun service d’analyse ou de publicité et ne dépose que des cookies strictement nécessaires.',
   'aboutPage.p2Title': 'Tu contrôles la visibilité',
   'aboutPage.p2Text':
     'Bibliothèque, statistiques, activité, favoris, listes et social se partagent séparément, jusqu’à chaque titre.',
   'aboutPage.p3Title': 'Des chiffres anonymes',
   'aboutPage.p3Text':
-    'Filmary compte les visites des pages de titres sans enregistrer d’adresses IP. Les classements n’utilisent que des entrées publiques.',
+    'TaleShelf compte les visites des pages de titres sans enregistrer d’adresses IP. Les classements n’utilisent que des entrées publiques.',
   'aboutPage.p4Title': 'Connexion séparée',
   'aboutPage.p4Text':
-    'Mots de passe et double authentification sont gérés par un service d’identité distinct. Filmary n’enregistre aucun mot de passe.',
+    'Mots de passe et double authentification sont gérés par un service d’identité distinct. TaleShelf n’enregistre aucun mot de passe.',
   'aboutPage.privacyLink': 'Lire la politique de confidentialité',
   'aboutPage.joinTitle': 'Participe',
   'aboutPage.joinText':
-    'Filmary grandit avec sa communauté. Partage tes idées et les bugs, discute de films ou découvre ce qui arrive.',
+    'TaleShelf grandit avec sa communauté. Partage tes idées et les bugs, discute de films ou découvre ce qui arrive.',
   'aboutPage.joinFeedback': 'Donner un avis',
   'aboutPage.joinGuidelines': 'Règles de la communauté',
   'aboutPage.joinRoadmap': 'Feuille de route',
 };
 
 const es: Messages = {
-  'aboutPage.traktNotice': 'Filmary usa Trakt, pero no está respaldado ni certificado por Trakt.',
-  'aboutPage.title': 'Acerca de Filmary',
+  'aboutPage.traktNotice': 'TaleShelf usa Trakt, pero no está respaldado ni certificado por Trakt.',
+  'aboutPage.title': 'Acerca de TaleShelf',
   'aboutPage.headline':
-    'Para quienes aman las películas y las series y quieren no perder la cuenta.',
+    'Para quienes aman las películas, las series y los libros y quieren no perder la cuenta.',
   'aboutPage.lead':
-    'Filmary es un proyecto de la comunidad: una lista de películas y series que reúne lo mejor de los trackers que ya conoces, sin publicidad ni complicaciones. Aquí verás qué hace Filmary, de dónde salen los datos y cómo tratamos los tuyos.',
-  'aboutPage.statsLabel': 'Filmary hoy',
+    'TaleShelf es un proyecto de la comunidad: una lista de películas, series y libros que reúne lo mejor de los trackers que ya conoces, sin publicidad ni complicaciones. Aquí verás qué hace TaleShelf, de dónde salen los datos y cómo tratamos los tuyos.',
+  'aboutPage.statsLabel': 'TaleShelf hoy',
   'aboutPage.statMembers': 'Miembros',
   'aboutPage.statTitles': 'Títulos en el catálogo',
   'aboutPage.statViews': 'Visionados',
   'aboutPage.statReviews': 'Reseñas',
-  'aboutPage.statsLink': 'Más en «Filmary en cifras»',
-  'aboutPage.whyTitle': '¿Por qué Filmary?',
+  'aboutPage.statsLink': 'Más en «TaleShelf en cifras»',
+  'aboutPage.whyTitle': '¿Por qué TaleShelf?',
   'aboutPage.why1Title': 'De la comunidad, para la comunidad',
   'aboutPage.why1Text':
-    'Filmary no es comercial y no muestra publicidad. Las ideas y los avisos de errores de la comunidad van directos al desarrollo.',
+    'TaleShelf no es comercial y no muestra publicidad. Las ideas y los avisos de errores de la comunidad van directos al desarrollo.',
   'aboutPage.why2Title': 'Lo mejor de los trackers que conoces',
   'aboutPage.why2Text':
     'Listas con estado y valoración, seguimiento de episodios, diario, estadísticas, reseñas y comunidad en un solo lugar en vez de repartidos en varias apps.',
   'aboutPage.why3Title': 'Tus datos, tus reglas',
   'aboutPage.why3Text':
     'Decides quién ve qué en cada parte de tu perfil y puedes exportar tus datos desde los ajustes.',
-  'aboutPage.featuresTitle': 'Qué puede hacer Filmary',
+  'aboutPage.featuresTitle': 'Qué puede hacer TaleShelf',
   'aboutPage.featuresLead':
     'Todo lo que ves aquí ya funciona. Lo que viene está en la hoja de ruta.',
   'aboutPage.f.library.title': 'Biblioteca con estado',
@@ -414,27 +415,27 @@ const es: Messages = {
     'Comunidades sobre películas, series y temas con publicaciones, encuestas y debates.',
   'aboutPage.f.discover.title': 'Descubrir',
   'aboutPage.f.discover.text':
-    'Filtros por género, año, plataforma y más, ordenados según TMDB, Filmary o ambos.',
+    'Filtros por género, año, plataforma y más, ordenados según TMDB, TaleShelf o ambos.',
   'aboutPage.f.rankings.title': 'Clasificaciones y cifras',
   'aboutPage.f.rankings.text':
-    'Las películas y series más vistas, los miembros más activos y Filmary en cifras.',
+    'Las películas y series más vistas, los miembros más activos y TaleShelf en cifras.',
   'aboutPage.f.languages.title': 'Cinco idiomas',
   'aboutPage.f.languages.text':
     'Alemán, inglés, francés, español e italiano, además de un modo claro y uno oscuro.',
   'aboutPage.sourcesTitle': 'De dónde salen los datos',
   'aboutPage.sourcesLead':
-    'Filmary no inventa datos. Los datos de películas, series y libros vienen de fuentes especializadas y de aportaciones revisadas de la comunidad. Filmary los une: de ahí salen tu biblioteca y los valores de Filmary.',
+    'TaleShelf no inventa datos. Los datos de películas, series y libros vienen de fuentes especializadas y de aportaciones revisadas de la comunidad. TaleShelf los une: de ahí salen tu biblioteca y los valores de TaleShelf.',
   'aboutPage.src.tmdb.title': 'The Movie Database',
   'aboutPage.src.tmdb.text':
-    'Títulos, pósters, reparto, episodios, géneros y valoraciones. Filmary actualiza en segundo plano los títulos guardados.',
+    'Títulos, pósters, reparto, episodios, géneros y valoraciones. TaleShelf actualiza en segundo plano los títulos guardados.',
   'aboutPage.src.justwatch.title': 'JustWatch',
   'aboutPage.src.justwatch.text':
     'Dónde se puede ver, alquilar o comprar un título en streaming, a través de TMDB.',
   'aboutPage.src.youtube.title': 'YouTube',
   'aboutPage.src.youtube.text': 'Tráileres en modo de privacidad mejorada, solo tras tu clic.',
-  'aboutPage.src.community.title': 'Comunidad de Filmary',
+  'aboutPage.src.community.title': 'Comunidad de TaleShelf',
   'aboutPage.src.community.text':
-    'Tendencias, nota de Filmary y clasificaciones de bibliotecas públicas, calculadas cada hora o cada noche.',
+    'Tendencias, nota de TaleShelf y clasificaciones de bibliotecas públicas, calculadas cada hora o cada noche.',
   'aboutPage.srcGroup.screen': 'Películas y series',
   'aboutPage.srcGroup.books': 'Libros',
   'aboutPage.srcGroup.community': 'De la comunidad',
@@ -462,48 +463,48 @@ const es: Messages = {
   'aboutPage.privacyTitle': 'Privacidad de un vistazo',
   'aboutPage.p1Title': 'Sin publicidad ni rastreo',
   'aboutPage.p1Text':
-    'Filmary no usa servicios de análisis ni de publicidad y solo utiliza cookies técnicamente necesarias.',
+    'TaleShelf no usa servicios de análisis ni de publicidad y solo utiliza cookies técnicamente necesarias.',
   'aboutPage.p2Title': 'Tú decides la visibilidad',
   'aboutPage.p2Text':
     'Biblioteca, estadísticas, actividad, favoritos, listas y social se comparten por separado, hasta títulos sueltos.',
   'aboutPage.p3Title': 'Cifras anónimas',
   'aboutPage.p3Text':
-    'Filmary cuenta las visitas a fichas de títulos sin guardar direcciones IP. Las clasificaciones solo usan entradas públicas.',
+    'TaleShelf cuenta las visitas a fichas de títulos sin guardar direcciones IP. Las clasificaciones solo usan entradas públicas.',
   'aboutPage.p4Title': 'Inicio de sesión separado',
   'aboutPage.p4Text':
-    'Las contraseñas y la verificación en dos pasos están en un servicio de identidad independiente. Filmary no guarda contraseñas.',
+    'Las contraseñas y la verificación en dos pasos están en un servicio de identidad independiente. TaleShelf no guarda contraseñas.',
   'aboutPage.privacyLink': 'Leer la política de privacidad',
   'aboutPage.joinTitle': 'Participa',
   'aboutPage.joinText':
-    'Filmary crece con su comunidad. Comparte ideas y errores, habla de películas o mira lo que viene.',
+    'TaleShelf crece con su comunidad. Comparte ideas y errores, habla de películas o mira lo que viene.',
   'aboutPage.joinFeedback': 'Enviar comentarios',
   'aboutPage.joinGuidelines': 'Normas de la comunidad',
   'aboutPage.joinRoadmap': 'Hoja de ruta',
 };
 
 const it: Messages = {
-  'aboutPage.traktNotice': 'Filmary usa Trakt ma non è approvato né certificato da Trakt.',
-  'aboutPage.title': 'Informazioni su Filmary',
-  'aboutPage.headline': 'Per chi ama film e serie e vuole tenere tutto sotto controllo.',
+  'aboutPage.traktNotice': 'TaleShelf usa Trakt ma non è approvato né certificato da Trakt.',
+  'aboutPage.title': 'Informazioni su TaleShelf',
+  'aboutPage.headline': 'Per chi ama film, serie e libri e vuole tenere tutto sotto controllo.',
   'aboutPage.lead':
-    'Filmary è un progetto della community: una lista di film e serie che riunisce il meglio dei tracker che conosci, senza pubblicità e senza fronzoli. Qui trovi cosa sa fare Filmary, da dove arrivano i dati e come trattiamo i tuoi.',
-  'aboutPage.statsLabel': 'Filmary oggi',
+    'TaleShelf è un progetto della community: una lista di film, serie e libri che riunisce il meglio dei tracker che conosci, senza pubblicità e senza fronzoli. Qui trovi cosa sa fare TaleShelf, da dove arrivano i dati e come trattiamo i tuoi.',
+  'aboutPage.statsLabel': 'TaleShelf oggi',
   'aboutPage.statMembers': 'Membri',
   'aboutPage.statTitles': 'Titoli in catalogo',
   'aboutPage.statViews': 'Visioni',
   'aboutPage.statReviews': 'Recensioni',
-  'aboutPage.statsLink': 'Di più in «Filmary in numeri»',
-  'aboutPage.whyTitle': 'Perché Filmary?',
+  'aboutPage.statsLink': 'Di più in «TaleShelf in numeri»',
+  'aboutPage.whyTitle': 'Perché TaleShelf?',
   'aboutPage.why1Title': 'Dalla community, per la community',
   'aboutPage.why1Text':
-    'Filmary non è commerciale e non mostra pubblicità. Idee e segnalazioni di errori della community entrano direttamente nello sviluppo.',
+    'TaleShelf non è commerciale e non mostra pubblicità. Idee e segnalazioni di errori della community entrano direttamente nello sviluppo.',
   'aboutPage.why2Title': 'Il meglio dei tracker che conosci',
   'aboutPage.why2Text':
     'Liste con stato e voto, tracciamento degli episodi, diario, statistiche, recensioni e community in un unico posto invece che in più app.',
   'aboutPage.why3Title': 'I tuoi dati, le tue regole',
   'aboutPage.why3Text':
     'Decidi chi vede cosa per ogni parte del profilo e puoi esportare i tuoi dati dalle impostazioni.',
-  'aboutPage.featuresTitle': 'Cosa sa fare Filmary',
+  'aboutPage.featuresTitle': 'Cosa sa fare TaleShelf',
   'aboutPage.featuresLead': 'Tutto ciò che vedi qui funziona già. Il resto è nella roadmap.',
   'aboutPage.f.library.title': 'Libreria con stato',
   'aboutPage.f.library.text':
@@ -531,27 +532,27 @@ const it: Messages = {
     'Community su film, serie e argomenti con post, sondaggi e discussioni.',
   'aboutPage.f.discover.title': 'Scopri',
   'aboutPage.f.discover.text':
-    'Filtri per genere, anno, servizio di streaming e altro, ordinati secondo TMDB, Filmary o entrambi.',
+    'Filtri per genere, anno, servizio di streaming e altro, ordinati secondo TMDB, TaleShelf o entrambi.',
   'aboutPage.f.rankings.title': 'Classifiche e numeri',
   'aboutPage.f.rankings.text':
-    'I film e le serie più visti, i membri più attivi e Filmary in numeri.',
+    'I film e le serie più visti, i membri più attivi e TaleShelf in numeri.',
   'aboutPage.f.languages.title': 'Cinque lingue',
   'aboutPage.f.languages.text':
     'Tedesco, inglese, francese, spagnolo e italiano, con una modalità chiara e una scura.',
   'aboutPage.sourcesTitle': 'Da dove arrivano i dati',
   'aboutPage.sourcesLead':
-    'Filmary non inventa dati. I dati su film, serie e libri provengono da fonti specializzate e da integrazioni verificate della community. Filmary li riunisce: ne nascono la tua libreria e i valori di Filmary.',
+    'TaleShelf non inventa dati. I dati su film, serie e libri provengono da fonti specializzate e da integrazioni verificate della community. TaleShelf li riunisce: ne nascono la tua libreria e i valori di TaleShelf.',
   'aboutPage.src.tmdb.title': 'The Movie Database',
   'aboutPage.src.tmdb.text':
-    'Titoli, locandine, cast, episodi, generi e voti. Filmary aggiorna in background i titoli salvati.',
+    'Titoli, locandine, cast, episodi, generi e voti. TaleShelf aggiorna in background i titoli salvati.',
   'aboutPage.src.justwatch.title': 'JustWatch',
   'aboutPage.src.justwatch.text':
     'Dove un titolo è disponibile in streaming, a noleggio o in acquisto, tramite TMDB.',
   'aboutPage.src.youtube.title': 'YouTube',
   'aboutPage.src.youtube.text': 'Trailer in modalità privacy avanzata, solo dopo il tuo clic.',
-  'aboutPage.src.community.title': 'Community di Filmary',
+  'aboutPage.src.community.title': 'Community di TaleShelf',
   'aboutPage.src.community.text':
-    'Tendenze, voto Filmary e classifiche dalle librerie pubbliche, calcolati ogni ora o ogni notte.',
+    'Tendenze, voto TaleShelf e classifiche dalle librerie pubbliche, calcolati ogni ora o ogni notte.',
   'aboutPage.srcGroup.screen': 'Film e serie',
   'aboutPage.srcGroup.books': 'Libri',
   'aboutPage.srcGroup.community': 'Dalla community',
@@ -579,20 +580,20 @@ const it: Messages = {
   'aboutPage.privacyTitle': 'La privacy in breve',
   'aboutPage.p1Title': 'Niente pubblicità, niente tracciamento',
   'aboutPage.p1Text':
-    'Filmary non usa servizi di analisi o pubblicità e imposta solo cookie tecnicamente necessari.',
+    'TaleShelf non usa servizi di analisi o pubblicità e imposta solo cookie tecnicamente necessari.',
   'aboutPage.p2Title': 'Decidi tu la visibilità',
   'aboutPage.p2Text':
     'Libreria, statistiche, attività, preferiti, liste e social si condividono separatamente, fino ai singoli titoli.',
   'aboutPage.p3Title': 'Numeri anonimi',
   'aboutPage.p3Text':
-    'Filmary conta le visite alle pagine dei titoli senza salvare indirizzi IP. Le classifiche usano solo voci pubbliche.',
+    'TaleShelf conta le visite alle pagine dei titoli senza salvare indirizzi IP. Le classifiche usano solo voci pubbliche.',
   'aboutPage.p4Title': 'Accesso separato',
   'aboutPage.p4Text':
-    'Password e verifica in due passaggi sono gestite da un servizio di identità separato. Filmary non salva password.',
+    'Password e verifica in due passaggi sono gestite da un servizio di identità separato. TaleShelf non salva password.',
   'aboutPage.privacyLink': 'Leggi l’informativa sulla privacy',
   'aboutPage.joinTitle': 'Partecipa',
   'aboutPage.joinText':
-    'Filmary cresce con la sua community. Condividi idee e bug, parla di film o scopri cosa arriva.',
+    'TaleShelf cresce con la sua community. Condividi idee e bug, parla di film o scopri cosa arriva.',
   'aboutPage.joinFeedback': 'Lascia un feedback',
   'aboutPage.joinGuidelines': 'Linee guida della community',
   'aboutPage.joinRoadmap': 'Roadmap',

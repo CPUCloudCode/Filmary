@@ -5,7 +5,7 @@ import {
   type CriteriaKind,
   type SharedEntryExtras,
   type Visibility,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { privacyOf, restrictVisibility } from '../users/access.js';
 
 /** Owner fields that decide whether criteria and notes of an entry reach other people. */

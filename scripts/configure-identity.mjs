@@ -39,7 +39,7 @@ if (smtp) {
   const sender = smtp.from.trim();
   const display = /^(.*?)\s*<([^<>]+)>$/.exec(sender);
   smtp.from = (display?.[2] ?? sender).trim();
-  smtp.fromDisplayName = display?.[1]?.trim() || 'Filmary';
+  smtp.fromDisplayName = display?.[1]?.trim() || 'TaleShelf';
   if (
     /^(?:mailpit|localhost|127\.0\.0\.1)$/i.test(smtp.host) ||
     !/^[1-9]\d{0,4}$/.test(smtp.port) ||
@@ -120,13 +120,31 @@ const sessionSettings = {
   ssoSessionIdleTimeoutRememberMe: realm.ssoSessionIdleTimeoutRememberMe,
   ssoSessionMaxLifespanRememberMe: realm.ssoSessionMaxLifespanRememberMe,
 };
+// Display name, login theme and mail sender name follow realm.json, so a realm imported under an
+// earlier product name shows the current one; realm and client ids stay (issuer, sessions).
+const sender =
+  smtp ??
+  (currentRealm.smtpServer?.fromDisplayName &&
+  currentRealm.smtpServer.fromDisplayName !== realm.smtpServer.fromDisplayName
+    ? { fromDisplayName: realm.smtpServer.fromDisplayName }
+    : null);
 await request('', 'PUT', {
+  displayName: realm.displayName,
+  loginTheme: realm.loginTheme,
   registrationEmailAsUsername: realm.registrationEmailAsUsername,
   loginWithEmailAllowed: realm.loginWithEmailAllowed,
   editUsernameAllowed: realm.editUsernameAllowed,
   ...sessionSettings,
-  ...(smtp ? { smtpServer: { ...currentRealm.smtpServer, ...smtp } } : {}),
+  ...(sender ? { smtpServer: { ...currentRealm.smtpServer, ...sender } } : {}),
 });
+for (const client of realm.clients ?? []) {
+  const [current] = await request('/clients?clientId=' + encodeURIComponent(client.clientId));
+  if (current && client.name && current.name !== client.name)
+    await request('/clients/' + encodeURIComponent(current.id), 'PUT', {
+      ...current,
+      name: client.name,
+    });
+}
 if (google) {
   const provider = {
     ...existingGoogle,
@@ -195,7 +213,7 @@ if (
 )
   throw new Error('Account deletion configuration verification failed.');
 // Security self-service in the app (Settings → Account): every change runs as one of Keycloak's
-// own application-initiated actions, rendered in the Filmary login theme.
+// own application-initiated actions, rendered in the TaleShelf login theme.
 const selfServiceActions = [
   'UPDATE_PASSWORD',
   'UPDATE_EMAIL',

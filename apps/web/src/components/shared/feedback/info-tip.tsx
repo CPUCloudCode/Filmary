@@ -1,7 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
-import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
+import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
 
 /** Small "i" next to a label; the explanation opens in a popover instead of taking up room. */
 export function InfoTip({

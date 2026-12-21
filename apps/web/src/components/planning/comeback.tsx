@@ -3,15 +3,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, ChevronDown, NotebookPen, Pencil, RotateCcw, Trash2 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import type {
   ComebackEpisodes,
   ComebackItem,
   ComebackState,
   MediaDetail,
   SeriesBookmark,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { episodeCode } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';

@@ -13,15 +13,15 @@ import {
   Play,
   Trash2,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   savedLibraryFilters,
   type MediaDetail,
   type SavedLibraryView,
   type TheoryCapsule,
   type TonightResult,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { episodeCode, tmdbImage } from '../../lib/format';
 import { useActions, useLibraryIndex } from '../../lib/hooks';
 import { useI18n } from '../../i18n';
@@ -79,7 +79,7 @@ export function WatchTonight() {
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
-  const storageKey = 'filmary-tonight-' + session.user?.id;
+  const storageKey = 'taleshelf-tonight-' + session.user?.id;
   const [ready, setReady] = useState(false);
   useEffect(() => {
     try {

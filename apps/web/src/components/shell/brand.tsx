@@ -1,44 +1,74 @@
 import { useId } from 'react';
+import {
+  LEAN_TRANSFORM,
+  MARK_BOOKS,
+  MARK_BOOKS_SMALL,
+  MARK_INK,
+  MARK_INK_SMALL,
+  MARK_LEAN,
+  MARK_VIEWBOX,
+  shelfPath,
+} from '@taleshelf/ui/brand';
 
-/** Film reel with tape running out, cut from one path (28px grid, holes via even-odd). */
-export const REEL_PATH =
-  'M4.2 12.6a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0ZM10.65 8.1a1.95 1.95 0 1 0 3.9 0a1.95 1.95 0 1 0 -3.9 0ZM14.93 11.21a1.95 1.95 0 1 0 3.9 0a1.95 1.95 0 1 0 -3.9 0ZM13.3 16.24a1.95 1.95 0 1 0 3.9 0a1.95 1.95 0 1 0 -3.9 0ZM8 16.24a1.95 1.95 0 1 0 3.9 0a1.95 1.95 0 1 0 -3.9 0ZM6.37 11.21a1.95 1.95 0 1 0 3.9 0a1.95 1.95 0 1 0 -3.9 0ZM11.6 12.6a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z';
-
-/** Filmary mark: a white reel on an accent tile with a soft top light. */
-export function LogoMark({ size = 26 }: { size?: number }) {
-  const gloss = 'logo-gloss' + useId().replace(/:/g, '');
+/**
+ * TaleShelf mark without a tile: two books on a shelf in the text colour, the leaning one in the
+ * accent. Height is the given size; the mark is a little wider than tall.
+ */
+export function LogoMark({ size = 24 }: { size?: number }) {
+  const small = size <= 32;
   return (
     <svg
       className="logo-mark"
-      width={size}
+      width={Math.round(size * 1.16)}
       height={size}
-      viewBox="0 0 28 28"
+      viewBox={MARK_VIEWBOX}
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient id={gloss} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="28" height="28" rx="8.5" fill="currentColor" />
-      <rect width="28" height="28" rx="8.5" fill={`url(#${gloss})`} />
-      <path fillRule="evenodd" fill="#fff" d={REEL_PATH} />
-      <rect x="12.6" y="18.95" width="10.9" height="2.05" rx="1.02" fill="#fff" />
+      <path fill="currentColor" d={small ? MARK_INK_SMALL : MARK_INK} />
+      <path className="logo-mark-lean" transform={LEAN_TRANSFORM} d={MARK_LEAN} />
     </svg>
   );
 }
 
-/** Lowercase wordmark with an accent full stop. */
+/**
+ * The app icon: the mark on an accent tile with the shelf running past both edges, so the books
+ * live in the tile rather than sitting on a badge. Same artwork as the PWA and native icons.
+ */
+export function AppIcon({ size = 40 }: { size?: number }) {
+  const clip = 'app-icon' + useId().replace(/:/g, '');
+  const small = size <= 32;
+  return (
+    <svg
+      className="app-icon"
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <clipPath id={clip}>
+          <rect width="100" height="100" rx="23" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <rect className="app-icon-tile" width="100" height="100" fill="#5a46e0" />
+        <g transform="translate(3.54 7.5) scale(1.28)">
+          <path fill="#fff" d={(small ? MARK_BOOKS_SMALL : MARK_BOOKS) + shelfPath(-30, 94)} />
+          <path fill="#cfc8ff" transform={LEAN_TRANSFORM} d={MARK_LEAN} />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/** Mark and wordmark; the word is live Figtree text set like the outlined brand wordmark. */
 export function Logo() {
   return (
     <span className="logo">
       <LogoMark />
-      <span className="logo-word">
-        filmary
-        <span className="logo-dot" aria-hidden="true" />
-      </span>
+      <span className="logo-word">TaleShelf</span>
     </span>
   );
 }

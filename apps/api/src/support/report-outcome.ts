@@ -1,5 +1,5 @@
-import type { Prisma } from '@filmary/database';
-import type { ReportKind } from '@filmary/contracts';
+import type { Prisma } from '@taleshelf/database';
+import type { ReportKind } from '@taleshelf/contracts';
 
 type ReportTarget = { targetKind: ReportKind; targetId: string };
 const notices = {

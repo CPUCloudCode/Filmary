@@ -57,5 +57,5 @@ export function clientCredentials(req: Request, body: Record<string, unknown>) {
       }
     }
   }
-  throw new OAuthError('invalid_client', 401, 'Basic realm="Filmary OAuth"');
+  throw new OAuthError('invalid_client', 401, 'Basic realm="TaleShelf OAuth"');
 }

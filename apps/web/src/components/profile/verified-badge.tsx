@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
-import type { ProfileVerification } from '@filmary/contracts';
+import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
+import type { ProfileVerification } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 
 /** Rosette with a check: the verified mark. Filled, so it stays legible at 14px. */

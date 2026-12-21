@@ -13,7 +13,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   rankingCategories,
   titleRankingCategories,
@@ -22,8 +22,8 @@ import {
   type SiteStats,
   type UserRankingItem,
   type UserRankingPage,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { parseDay, scoreTone, statusTone } from '../../lib/format';
 import { runningTotals } from '../../lib/running-totals';
 import { useScore } from '../../lib/score';

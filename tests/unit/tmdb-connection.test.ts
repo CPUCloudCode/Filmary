@@ -66,7 +66,7 @@ function fixture(taken = false) {
   );
   vi.stubGlobal('fetch', fetch);
   async function start() {
-    const url = new URL(await service.start(userId, 'filmary-session'));
+    const url = new URL(await service.start(userId, 'taleshelf-session'));
     const callback = new URL(url.searchParams.get('redirect_to')!);
     return {
       state: callback.searchParams.get('state')!,
@@ -117,41 +117,43 @@ it('can disconnect or delete an account even when an old encryption key is unava
   expect(second.fetch).not.toHaveBeenCalled();
 });
 
-it('binds approval to the initiating Filmary session and consumes state exactly once', async () => {
+it('binds approval to the initiating TaleShelf session and consumes state exactly once', async () => {
   const { service, start, fetch, connection } = fixture();
   const query = await start();
   expect(await service.callback(userId, 'different-session', query)).toContain('tmdb=expired');
-  expect(await service.callback(userId, 'filmary-session', query)).toContain('tmdb=expired');
+  expect(await service.callback(userId, 'taleshelf-session', query)).toContain('tmdb=expired');
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(connection.upsert).not.toHaveBeenCalled();
 });
 it('rejects substituted request tokens and cancelled approval', async () => {
   const { service, start, connection } = fixture();
   expect(
-    await service.callback(userId, 'filmary-session', {
+    await service.callback(userId, 'taleshelf-session', {
       ...(await start()),
       request_token: 'substituted',
     }),
   ).toContain('tmdb=failed');
   expect(
-    await service.callback(userId, 'filmary-session', { ...(await start()), approved: 'false' }),
+    await service.callback(userId, 'taleshelf-session', { ...(await start()), approved: 'false' }),
   ).toContain('tmdb=denied');
   expect(connection.upsert).not.toHaveBeenCalled();
 });
 it('exchanges the token once and stores only an encrypted session', async () => {
   const { service, start, connection } = fixture();
   const query = await start();
-  expect(await service.callback(userId, 'filmary-session', query)).toContain('tmdb=connected');
+  expect(await service.callback(userId, 'taleshelf-session', query)).toContain('tmdb=connected');
   const input = connection.upsert.mock.calls[0] as unknown as [
     { create: { sessionToken: string } },
   ];
   expect(input[0].create.sessionToken).not.toContain('session-secret');
   expect(decrypt(input[0].create.sessionToken, key)).toBe('session-secret');
-  expect(await service.callback(userId, 'filmary-session', query)).toContain('tmdb=expired');
+  expect(await service.callback(userId, 'taleshelf-session', query)).toContain('tmdb=expired');
 });
 it('rejects accounts linked elsewhere and revokes the unused upstream session', async () => {
   const { service, start, connection, fetch } = fixture(true);
-  expect(await service.callback(userId, 'filmary-session', await start())).toContain('tmdb=taken');
+  expect(await service.callback(userId, 'taleshelf-session', await start())).toContain(
+    'tmdb=taken',
+  );
   expect(connection.upsert).not.toHaveBeenCalled();
   const call = fetch.mock.calls.at(-1) as unknown as [URL, RequestInit];
   expect(call[0].pathname).toBe('/3/authentication/session');

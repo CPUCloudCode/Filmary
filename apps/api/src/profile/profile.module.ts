@@ -26,10 +26,10 @@ import {
   criteriaSettingsOf,
   profileInput,
   type FriendItem,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
-import type { Prisma } from '@filmary/database';
+import type { Prisma } from '@taleshelf/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { imageSelect, refSelect, toProfile, toRef } from '../users/access.js';
 import { imageInfo } from './image.js';
@@ -41,7 +41,7 @@ const reserved = [
   'api',
   'auth',
   'support',
-  'filmary',
+  'taleshelf',
   'filmary',
   'settings',
   'moderator',

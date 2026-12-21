@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import {
   composeReportReason,
   reportDetailsMin,
   reportReasonsFor,
   type ReportReason,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { useToast } from '../shared/feedback/toast';
 

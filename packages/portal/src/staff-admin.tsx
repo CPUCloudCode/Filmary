@@ -19,7 +19,7 @@ import {
   UserPlus,
   Vote,
 } from 'lucide-react';
-import { Dialog, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
+import { Dialog, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
 import {
   ideaStatusLabels,
   permissionsFor,
@@ -40,8 +40,8 @@ import {
   type StaffMember,
   type StaffRole,
   type SupportPage,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { auditAreas, auditLabels, permissionLabels, roleDescriptions } from './labels';
 import { PortalLink } from './links';
 import { useStaff, useSupport } from './session';
@@ -90,8 +90,8 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
         }}
       >
         <Field
-          label={t('Filmary-Benutzername')}
-          hint={t('Das Konto muss sich bereits bei Filmary angemeldet haben.')}
+          label={t('TaleShelf-Benutzername')}
+          hint={t('Das Konto muss sich bereits bei TaleShelf angemeldet haben.')}
         >
           <input
             value={handle}
@@ -150,7 +150,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
           { userId: member.id, previousRoles: member.roles, roles },
           {
             method: 'PUT',
-            success: t('Filmary-Rollen gespeichert'),
+            success: t('TaleShelf-Rollen gespeichert'),
             done: onClose,
           },
         );
@@ -213,7 +213,7 @@ function MemberEditor({ member, onClose }: { member: StaffMember; onClose: () =>
             className={cx('sp-btn', roles.length ? 'sp-btn-primary' : 'sp-btn-danger-solid')}
             disabled={!roles.length && !member.roles.length}
           >
-            {roles.length ? t('Rollen speichern') : t('Filmary-Rollen entfernen')}
+            {roles.length ? t('Rollen speichern') : t('TaleShelf-Rollen entfernen')}
           </button>
         </div>
       </fieldset>
@@ -236,7 +236,7 @@ export function TeamPage() {
         eyebrow={t('Verwaltung')}
         title={t('Team & Rollen')}
         description={t(
-          'Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im Filmary-Profil.',
+          'Rollen gelten sofort bei der nächsten Anfrage und werden im Audit-Protokoll festgehalten. Staff-Rollen erscheinen als Abzeichen im TaleShelf-Profil.',
         )}
         actions={
           <button type="button" className="sp-btn sp-btn-primary" onClick={() => setEditing('new')}>
@@ -365,7 +365,7 @@ export function TeamPage() {
         }
         description={
           editing === 'new'
-            ? t('Vergib einem bestehenden Filmary-Konto eine oder mehrere Rollen.')
+            ? t('Vergib einem bestehenden TaleShelf-Konto eine oder mehrere Rollen.')
             : undefined
         }
         size="lg"
@@ -719,7 +719,7 @@ function ActorCard({ actor }: { actor: StaffAuditActor }) {
               rel="noreferrer"
               className="sp-btn sp-btn-secondary sp-btn-sm"
             >
-              <ArrowUpRight size={14} /> {t('Profil in Filmary')}
+              <ArrowUpRight size={14} /> {t('Profil in TaleShelf')}
             </PortalLink>
             <button
               type="button"

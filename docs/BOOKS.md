@@ -7,7 +7,7 @@ Film-/TV-Verträge erhalten keine neuen Medientypen.
 ## Quellen-Architektur (0.14)
 
 Open Library allein liefert für viele (vor allem deutsche) Ausgaben zu wenig: oft weder
-Beschreibung noch Cover, teils falsche Themen. Filmary verbindet deshalb mehrere **kostenlose**
+Beschreibung noch Cover, teils falsche Themen. TaleShelf verbindet deshalb mehrere **kostenlose**
 Quellen und baut daraus einen eigenen, dauerhaften Katalog auf:
 
 ```text
@@ -37,11 +37,11 @@ Ohne Schlüssel ist eine Quelle aus; die Oberfläche zeigt das offen („nicht e
 nicht nutzbar (geteiltes Kontingent 0) und wird daher gar nicht erst angefragt.
 
 **Ablauf wie bei Filmen:** Suchtreffer, „Gerade beliebt“ und Bestseller verlinken direkt auf
-`/books/open/<quelle>/<id>` (bzw. `/books/open/isbn/<isbn>`). Kennt Filmary das Buch, geht es sofort
+`/books/open/<quelle>/<id>` (bzw. `/books/open/isbn/<isbn>`). Kennt TaleShelf das Buch, geht es sofort
 zur Buchseite; sonst wird es einmal aus den Quellen gespeichert (inkl. ISBN-Abfrage bei den übrigen
 Quellen) und danach nur noch aus der Datenbank ausgeliefert – auch ohne Anmeldung, wie Filmseiten.
 Neue Importe sind auf 60 pro Stunde und Besucher:in begrenzt, zusätzlich zum globalen API-Limit.
-Ist ein Buch beim Aufruf älter als 30 Tage, gleicht Filmary es nach der Auslieferung im Hintergrund
+Ist ein Buch beim Aufruf älter als 30 Tage, gleicht TaleShelf es nach der Auslieferung im Hintergrund
 mit den Quellen ab (höchstens einmal täglich pro Buch, instanzübergreifend per Redis gesperrt).
 Lesestand, Bewertung, Rezension und Vorschläge funktionieren auf jeder Buchseite.
 
@@ -111,17 +111,17 @@ Bibliotheksbereich und Eintrag freigeben; Notizen nie.
 ## Hardcover-Kontoverbindung (0.15)
 
 Unter Einstellungen → Verbindungen verbinden Leser:innen ihr eigenes Hardcover-Konto per OAuth
-(vertraulicher Client mit PKCE S256, `state` an das angemeldete Filmary-Konto gebunden,
+(vertraulicher Client mit PKCE S256, `state` an das angemeldete TaleShelf-Konto gebunden,
 Issuer-Prüfung `https://api.hardcover.app`). Access- und Refresh-Token liegen AES-256-GCM-
 verschlüsselt (Schlüssel `SESSION_ENCRYPTION_KEY`) in `HardcoverConnection`; „Trennen“ widerruft
-sie bei Hardcover und löscht sie. Ein Hardcover-Konto kann nur mit einem Filmary-Konto verbunden
+sie bei Hardcover und löscht sie. Ein Hardcover-Konto kann nur mit einem TaleShelf-Konto verbunden
 sein. Angefragte Scopes: `read:me:content`, `read:me:roles`, `read:library`, `read:catalog:data`,
 `write:library`, `write:reviews`, `read:lists`, `write:lists`, `read:goals`, `write:goals`,
 `read:social`, `write:social`, `offline_access`.
 
 | Einstellung                                           | Wirkung                                                                                                                                                                                                                                                                                        |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Abgleich: Aus / Nur importieren / In beide Richtungen | Aus behält die Verbindung ohne Sync. Import: Hardcover → Filmary. Zwei-Wege: zusätzlich Filmary → Hardcover.                                                                                                                                                                                   |
+| Abgleich: Aus / Nur importieren / In beide Richtungen | Aus behält die Verbindung ohne Sync. Import: Hardcover → TaleShelf. Zwei-Wege: zusätzlich TaleShelf → Hardcover.                                                                                                                                                                               |
 | Zeitpunkt: Automatisch / Nur manuell                  | Automatisch im gewählten Abstand von 1, 3, 6, 12 oder 24 Stunden (Standard 6; API-Prozess, alle 10 Minuten bis zu 5 fällige Konten, instanzübergreifend gesperrt); manuell höchstens alle 2 Minuten.                                                                                           |
 | Rezensionen, Listen, Leseziele, Follows               | einzeln abschaltbar; Bibliothek, Status, Wertung, Fortschritt und Lesedaten immer.                                                                                                                                                                                                             |
 | Hardcover-Abzeichen                                   | Jedes verbundene Konto: „Hardcover-Leser:in“; Supporter-Abo (`pro`): „Hardcover-Supporter“; jede Rolle außer den Standardrollen `""`/`appender` (z. B. `librarian`, `editor`, `book_mapper`): „Hardcover-Bibliothekar:in“; `hardcover_admin`: „Hardcover-Team“. Standardmäßig an, abschaltbar. |
@@ -130,10 +130,10 @@ sein. Angefragte Scopes: `read:me:content`, `read:me:roles`, `read:library`, `re
 ich/Gelesen/Pausiert/Abgebrochen („Ignored“ wird übersprungen, „Erneut lesen“ wird zu Currently
 Reading). Wertung 0,5–5 Sterne ↔ 1–100 (×20, zurück auf halbe Sterne gerundet). Fortschritt und
 Lesedaten über den neuesten Hardcover-Lesedurchgang; Neulesen über `read_count`. Die Ausgabe wird
-per ISBN zugeordnet. Bücher, die Filmary noch nicht kennt, werden aus den mitgelieferten
+per ISBN zugeordnet. Bücher, die TaleShelf noch nicht kennt, werden aus den mitgelieferten
 Hardcover-Buchdaten gespeichert (keine zusätzlichen Katalogabfragen).
 
-**Konflikte:** Pro Eintrag merkt sich Filmary den Zeitpunkt des letzten Syncs
+**Konflikte:** Pro Eintrag merkt sich TaleShelf den Zeitpunkt des letzten Syncs
 (`hardcoverSyncedAt` = `updatedAt` nach dem Sync, per SQL ohne `@updatedAt`). Geändert hat sich,
 was danach bearbeitet wurde; sind beide Seiten geändert, gewinnt die neuere Änderung.
 Löschungen von Bibliothekseinträgen, Rezensionen, Listen und Zielen werden **nicht** übertragen.
@@ -141,10 +141,10 @@ Listeneinträge und Follows werden mit dem Stand des letzten Syncs verglichen
 (`hardcoverSnapshot`, `followSnapshot`), sodass Hinzufügen und Entfernen auf beiden Seiten
 übernommen werden. Hardcovers automatische Liste „Owned“ wird übersprungen.
 
-**Datenschutz:** Importierte Einträge, Listen und Rezensionen starten in Filmary privat;
-importierte Rezensionen sind Entwürfe. Nach Hardcover gehen nur veröffentlichte Rezensionen mit öffentlicher Profil-, Bibliotheks-, Eintrags- und Rezensionsfreigabe. Neue Einträge werden mit der Filmary-Sichtbarkeit (öffentlich/Freund:innen/privat → Public/Followers/Private) übertragen. Private Notizen verlassen Filmary nie. Follows werden nur zwischen Personen gespiegelt,
+**Datenschutz:** Importierte Einträge, Listen und Rezensionen starten in TaleShelf privat;
+importierte Rezensionen sind Entwürfe. Nach Hardcover gehen nur veröffentlichte Rezensionen mit öffentlicher Profil-, Bibliotheks-, Eintrags- und Rezensionsfreigabe. Neue Einträge werden mit der TaleShelf-Sichtbarkeit (öffentlich/Freund:innen/privat → Public/Followers/Private) übertragen. Private Notizen verlassen TaleShelf nie. Follows werden nur zwischen Personen gespiegelt,
 die beide Hardcover verbunden und Follows nicht abgeschaltet haben; Blocks verhindern sie. Status,
-Rezensionen oder Bibliotheken anderer Hardcover-Nutzer:innen importiert Filmary nicht (Hardcover-
+Rezensionen oder Bibliotheken anderer Hardcover-Nutzer:innen importiert TaleShelf nicht (Hardcover-
 API-Bedingungen). Kontoexport enthält Listen, Ziele und die Verbindung ohne Tokens.
 
 **Grenzen eines Laufs:** bis 2.000 Bibliothekseinträge lesen, 100 geänderte Einträge schreiben,
@@ -158,7 +158,7 @@ API-Bedingungen). Kontoexport enthält Listen, Ziele und die Verbindung ohne Tok
 | `GET /books/hardcover/callback`                                                          | Redirect-Ziel; leitet nach `/settings?section=connections&hardcover=…`. |
 | `PUT /books/hardcover`                                                                   | Einstellungen speichern.                                                |
 | `POST /books/hardcover/sync`                                                             | Manuellen Sync im Hintergrund starten (202).                            |
-| `DELETE /books/hardcover`                                                                | Trennen, Tokens widerrufen; Filmary-Daten bleiben.                      |
+| `DELETE /books/hardcover`                                                                | Trennen, Tokens widerrufen; TaleShelf-Daten bleiben.                    |
 | `GET/POST /books/lists`, `GET/PUT/DELETE /books/lists/:id`                               | Eigene Buchlisten.                                                      |
 | `PUT/DELETE /books/lists/:id/books/:bookId`                                              | Buch auf eine Liste setzen bzw. entfernen.                              |
 | `GET /books/users/:handle/lists`, `GET /books/:id/lists`                                 | Sichtbare Listen einer Person; eigene Listen mit „enthält dieses Buch“. |
@@ -263,7 +263,7 @@ veröffentlichte Änderungen mit Art, geänderten Feldern, vorschlagender Person
 Begründung, den zählenden Prüfungen (nur Rolle, kein Name) und der Veröffentlichungs-Begründung.
 Buchseiten zeigen „Zuletzt geändert“ im Faktenblatt.
 
-**Eine Version zurück:** Vor jedem Veröffentlichen speichert Filmary den Community-Stand
+**Eine Version zurück:** Vor jedem Veröffentlichen speichert TaleShelf den Community-Stand
 (`snapshot`: lokale Felder und Sperren von Werk und Ausgaben bzw. Autor:in, dazu neu angelegte
 Ausgaben). Die jeweils letzte veröffentlichte Änderung eines Buchs oder einer Autorenseite kann
 die Moderation mit Begründung zurücknehmen lassen (`POST
@@ -346,7 +346,7 @@ Wiederholungsfälle; Kontakt aus `LEGAL_*`.
 
 ## Ausgaben, Vorschläge im Support, Charakter-Sprachen (0.19)
 
-**Ausgaben von Hardcover:** Beim Import und beim Quellenabgleich holt Filmary zu jedem
+**Ausgaben von Hardcover:** Beim Import und beim Quellenabgleich holt TaleShelf zu jedem
 Hardcover-Buch dessen Ausgabenliste (`editions` nach `book_id`, ohne von Hardcover
 zusammengeführte Dubletten, `users_count` absteigend, höchstens 40) in einer Abfrage
 (`hardcoverEditions`, Cache-Schlüssel `editions:<id>`, Metadaten-Frist). Jede Ausgabe wird ein
@@ -363,7 +363,7 @@ veröffentlicht `RESOLVED`, abgelehnt/zurückgezogen `CLOSED`; Einreichen, neue 
 Prüfungen (mit Rolle und Kommentar), Veröffentlichung und Rückzug stehen im Ticketverlauf.
 Entwürfe bleiben privat und haben kein Ticket. Das Staff-Panel zeigt Buch, Begründung und alle
 Bilder des Vorschlags (Uploads und verlinkte Bilder, `proposalImages`) mit dem Link zur Prüfseite;
-geprüft und freigegeben wird weiterhin in Filmary. Migration
+geprüft und freigegeben wird weiterhin in TaleShelf. Migration
 `202611290001_book_proposal_tickets` trägt Tickets für offene Vorschläge nach. Ein Fehler beim
 Ticket blockiert den Vorschlag nie (Log-Warnung).
 
@@ -427,7 +427,7 @@ Innerhalb der Sprache gewinnt eine Ausgabe mit Seitenzahl, dann Druck vor E-Book
 dann die Referenzausgabe (`referenceEditionId` in `GET /books/:id`: die Standardausgabe von
 Hardcover, `default_physical_edition`).
 
-**Schnellerer Import:** Ein neues Buch speichert Filmary jetzt, sobald Hardcover-Datensatz und
+**Schnellerer Import:** Ein neues Buch speichert TaleShelf jetzt, sobald Hardcover-Datensatz und
 Ausgabenliste da sind (Hardcover-Takt 1,1 s je Abfrage). Die ISBN-Querabfragen bei DNB und
 Open Library liefen vorher seriell davor (rund 4 s) und laufen jetzt im Hintergrund
 (`BookIngestService.complete`); die Buchseite fragt in den ersten 20 Sekunden nach dem Import
@@ -512,13 +512,13 @@ aus `/auth/session`. Strikte Zod-Eingaben und Antworttypen: `packages/contracts/
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /books/search?q=…&source=local\|external&language=de&page=1` | Standard lokal. `external` (Alias `openlibrary`) fragt alle aktiven Quellen parallel, führt Treffer per ISBN/Titel+Autor zusammen (`sources`, `seed`) und meldet `providers[].state`. Eine gültige ISBN wird bei jeder Quelle direkt nachgeschlagen (`isbn`). |
 | `GET /books/resolve/:provider/:externalId?isbn=`                  | Öffnen wie bei Filmen: liefert `{id}` eines bekannten Buchs oder importiert es einmalig (`provider` auch `isbn`). Ohne Anmeldung; max. 60 neue Importe/Stunde je Besucher:in.                                                                                 |
-| `GET /books/:id/community`                                        | Anonyme Filmary-Werte (Leser:innen, Favoriten, Rezensionen, Status-Verteilung, gewichtete Wertung) erst ab 5 Personen, wie bei Filmen.                                                                                                                        |
+| `GET /books/:id/community`                                        | Anonyme TaleShelf-Werte (Leser:innen, Favoriten, Rezensionen, Status-Verteilung, gewichtete Wertung) erst ab 5 Personen, wie bei Filmen.                                                                                                                      |
 | `GET /books/:id/friends`                                          | Bestätigte Freund:innen mit dem Buch (Status, Wertung, Fortschritt, Favorit, Rezension) – nur soweit Profil, Bibliotheksbereich und Eintrag es erlauben.                                                                                                      |
-| `GET /books/:id/related`                                          | Bücher derselben Reihe (nach Band sortiert) und derselben Erstautor:in aus dem Filmary-Katalog, ohne Quellenabfrage.                                                                                                                                          |
+| `GET /books/:id/related`                                          | Bücher derselben Reihe (nach Band sortiert) und derselben Erstautor:in aus dem TaleShelf-Katalog, ohne Quellenabfrage.                                                                                                                                        |
 | `POST /books/import`                                              | `{refs:[{provider,externalId}],isbn?}` (aus `seed`), `{isbn}` oder wie bisher `{workId,editionId?}`. Fragt die ISBN zusätzlich bei allen übrigen Quellen an. Nur angemeldet; idempotent.                                                                      |
 | `POST /books/:id/sync`                                            | „Mit Quellen abgleichen“: verknüpfte Quellen + ISBN-Abfrage bei den übrigen; einmal pro Buch und Tag, je Konto höchstens alle 5 Minuten und 30/Tag (Moderation jederzeit). Bücher aktualisieren sich zusätzlich selbst (älter als 30 Tage).                   |
 | `GET /books/providers`                                            | Quellen mit Status, Lizenz, Speicherart und fehlender Konfiguration.                                                                                                                                                                                          |
-| `GET /books/bestsellers`                                          | NYT-Listen (gecacht) samt bekannter Filmary-Bücher; `enabled:false` ohne Schlüssel.                                                                                                                                                                           |
+| `GET /books/bestsellers`                                          | NYT-Listen (gecacht) samt bekannter TaleShelf-Bücher; `enabled:false` ohne Schlüssel.                                                                                                                                                                         |
 | `GET /books/trending?period=week\|month\|year&language=de`        | Von Hardcover-Leser:innen am häufigsten beendete Bücher (aggregierte Katalogdaten, 2 Anfragen, 12 h gecacht) als importierbare Treffer.                                                                                                                       |
 | `GET /books/:id?page=1`                                           | Werk, Provenienz und 40 gespeicherte Ausgaben pro Seite.                                                                                                                                                                                                      |
 | `GET /books/library?status=READING&q=…&page=1`                    | Eigene Bibliothek, 20 Einträge pro Seite.                                                                                                                                                                                                                     |
@@ -602,17 +602,17 @@ Lesestatistiken sind inzwischen umgesetzt (siehe oben und [Roadmap](ROADMAP.md))
 
 ## Oberfläche
 
-| Route                   | Inhalt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/books`                | Suche im Filmary-Katalog; „Alle Quellen“ nur nach ausdrücklicher Umschaltung, mit Quellen-Badges und Quellenstatus. Ohne Suche: „Gerade beliebt“ (Hardcover, Woche/Monat/Jahr) und NYT-Bestseller als Cover-Regale mit Rang. Angemeldet: „Gerade am Lesen“.                                                                                                                                                                                                                                  |
-| `/books/[id]`           | Werk mit Cover, Untertitel, Reihe/Band, Autor:innen, Herz direkt neben dem Lesestand, Freund:innen-Leiste; Überblick mit Beschreibung (Herkunft), Themen, Charakter-Vorschau, Freund:innen, „Mehr aus der Reihe“ und „Mehr von …“; Faktenblatt mit Filmary-Werten (ab 5 Leser:innen), Hardcover-Kennzahlen (als Hardcover-Daten gekennzeichnet), Seiten, Lesezeit, Verlag, Sprache, Quellen und Abgleich. Tabs Überblick, Charaktere (mit Filter und Spoiler-Schutz), Ausgaben, Rezensionen. |
-| `/books/library`        | Eigene Lesebibliothek mit Status-Filter, Titelsuche, Fortschritt, Bewertung, Freigabe und JSON-Export (`/api/books/export`).                                                                                                                                                                                                                                                                                                                                                                 |
-| `/books/contributions`  | Reiter „Eingereicht“ und „Entwürfe“; Entwürfe bearbeiten/einreichen/löschen, Vorschlagsseite öffnen, offene oder zurückgegebene Vorschläge zurückziehen, neues Buch vorschlagen (`?new=1`).                                                                                                                                                                                                                                                                                                  |
-| `/books/[id]/edit`      | Bearbeiten-Seite mit Tabs, Herkunft je Feld, Entwurf, „Meine Änderungen“, Vorschau und Einreichen.                                                                                                                                                                                                                                                                                                                                                                                           |
-| `/books/proposals/[id]` | Vorschlagsseite wie ein Pull Request: Diff, Vorschau, Verlauf, Person, Freigabestand, Prüfen und Veröffentlichen.                                                                                                                                                                                                                                                                                                                                                                            |
-| `/books/reviews/[id]`   | Einzelne lesbare Rezension.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/u/[username]/books`   | Profil-Tab mit den für Betrachtende freigegebenen Einträgen, ohne Notizen.                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/moderation/books`     | Vorschläge freigeben/ablehnen und gemeldete Buchrezensionen verbergen/abweisen, jeweils mit protokollierter Begründung.                                                                                                                                                                                                                                                                                                                                                                      |
+| Route                   | Inhalt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/books`                | Suche im TaleShelf-Katalog; „Alle Quellen“ nur nach ausdrücklicher Umschaltung, mit Quellen-Badges und Quellenstatus. Ohne Suche: „Gerade beliebt“ (Hardcover, Woche/Monat/Jahr) und NYT-Bestseller als Cover-Regale mit Rang. Angemeldet: „Gerade am Lesen“.                                                                                                                                                                                                                                  |
+| `/books/[id]`           | Werk mit Cover, Untertitel, Reihe/Band, Autor:innen, Herz direkt neben dem Lesestand, Freund:innen-Leiste; Überblick mit Beschreibung (Herkunft), Themen, Charakter-Vorschau, Freund:innen, „Mehr aus der Reihe“ und „Mehr von …“; Faktenblatt mit TaleShelf-Werten (ab 5 Leser:innen), Hardcover-Kennzahlen (als Hardcover-Daten gekennzeichnet), Seiten, Lesezeit, Verlag, Sprache, Quellen und Abgleich. Tabs Überblick, Charaktere (mit Filter und Spoiler-Schutz), Ausgaben, Rezensionen. |
+| `/books/library`        | Eigene Lesebibliothek mit Status-Filter, Titelsuche, Fortschritt, Bewertung, Freigabe und JSON-Export (`/api/books/export`).                                                                                                                                                                                                                                                                                                                                                                   |
+| `/books/contributions`  | Reiter „Eingereicht“ und „Entwürfe“; Entwürfe bearbeiten/einreichen/löschen, Vorschlagsseite öffnen, offene oder zurückgegebene Vorschläge zurückziehen, neues Buch vorschlagen (`?new=1`).                                                                                                                                                                                                                                                                                                    |
+| `/books/[id]/edit`      | Bearbeiten-Seite mit Tabs, Herkunft je Feld, Entwurf, „Meine Änderungen“, Vorschau und Einreichen.                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/books/proposals/[id]` | Vorschlagsseite wie ein Pull Request: Diff, Vorschau, Verlauf, Person, Freigabestand, Prüfen und Veröffentlichen.                                                                                                                                                                                                                                                                                                                                                                              |
+| `/books/reviews/[id]`   | Einzelne lesbare Rezension.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/u/[username]/books`   | Profil-Tab mit den für Betrachtende freigegebenen Einträgen, ohne Notizen.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/moderation/books`     | Vorschläge freigeben/ablehnen und gemeldete Buchrezensionen verbergen/abweisen, jeweils mit protokollierter Begründung.                                                                                                                                                                                                                                                                                                                                                                        |
 
 Der Leseeintrag-Editor (Buchseite, Lesebibliothek) bearbeitet Status, Ausgabe, gelesene und
 gesamte Seiten, Bewertung auf der persönlichen Skala, Favorit, Lesedaten, Wiederholungen,

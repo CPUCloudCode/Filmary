@@ -2,8 +2,8 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Clapperboard, Search } from 'lucide-react';
-import { api } from '@filmary/ui/api';
-import type { Discovery, MediaCard } from '@filmary/contracts';
+import { api } from '@taleshelf/ui/api';
+import type { Discovery, MediaCard } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { tmdbImage } from '../../lib/format';
 import { useToast } from '../shared/feedback/toast';

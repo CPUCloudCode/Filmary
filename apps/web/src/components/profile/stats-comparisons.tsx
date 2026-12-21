@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { Button, Select } from '@filmary/ui';
+import { Button, Select } from '@taleshelf/ui';
 import { z } from 'zod';
-import type { BookStats, LibraryStats } from '@filmary/contracts';
+import type { BookStats, LibraryStats } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 
 const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
@@ -27,7 +27,7 @@ export function StatsComparisons({
   books?: BookStats;
 }) {
   const { t, f } = useI18n();
-  const key = 'filmary:stats-comparisons:' + owner;
+  const key = 'taleshelf:stats-comparisons:' + owner;
   const [panels, setPanels] = useState<Comparison[]>([]);
   const [kind, setKind] = useState<Comparison['kind']>('months');
   const [name, setName] = useState('');

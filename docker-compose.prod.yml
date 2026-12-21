@@ -1,6 +1,6 @@
 # Production overlay. Images are built off the server and pulled from the registry: see docs/DEPLOYMENT.md.
-# docker compose -p filmary-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml pull
-# docker compose -p filmary-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build --wait
+# docker compose -p taleshelf-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml pull
+# docker compose -p taleshelf-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build --wait
 x-production-logging: &production-logging
   driver: local
   options: { max-size: '10m', max-file: '5' }
@@ -72,7 +72,7 @@ services:
     build:
       context: .
       dockerfile: apps/identity/Dockerfile
-    image: ${FILMARY_IMAGE_PREFIX:-filmary}-identity:${FILMARY_VERSION:-production}
+    image: ${TALESHELF_IMAGE_PREFIX:-taleshelf}-identity:${TALESHELF_VERSION:-production}
     command: [start, --optimized, --import-realm]
     ports: !reset []
     environment:
@@ -80,14 +80,14 @@ services:
       KC_HTTP_ENABLED: 'true'
       KC_PROXY_HEADERS: xforwarded
       KC_HOSTNAME_STRICT: 'true'
-      FILMARY_SMTP_HOST: ${SMTP_HOST:?Configure production SMTP}
-      FILMARY_SMTP_PORT: ${SMTP_PORT:-587}
-      FILMARY_SMTP_FROM: ${SMTP_FROM:?Configure sender address}
-      FILMARY_SMTP_AUTH: 'true'
-      FILMARY_SMTP_USER: ${SMTP_USER:?Configure SMTP user}
-      FILMARY_SMTP_PASSWORD: ${SMTP_PASSWORD:?Configure SMTP password}
-      FILMARY_SMTP_STARTTLS: 'true'
-      FILMARY_SMTP_SSL: 'false'
+      TALESHELF_SMTP_HOST: ${SMTP_HOST:?Configure production SMTP}
+      TALESHELF_SMTP_PORT: ${SMTP_PORT:-587}
+      TALESHELF_SMTP_FROM: ${SMTP_FROM:?Configure sender address}
+      TALESHELF_SMTP_AUTH: 'true'
+      TALESHELF_SMTP_USER: ${SMTP_USER:?Configure SMTP user}
+      TALESHELF_SMTP_PASSWORD: ${SMTP_PASSWORD:?Configure SMTP password}
+      TALESHELF_SMTP_STARTTLS: 'true'
+      TALESHELF_SMTP_SSL: 'false'
     volumes: !override
       - ./apps/identity/realm.json:/opt/keycloak/data/import/filmary-realm.json:ro
   mailpit:

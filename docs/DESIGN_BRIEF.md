@@ -1,10 +1,10 @@
-# Filmary · Übergabe an den Design-Agenten
+# TaleShelf · Übergabe an den Design-Agenten
 
 ## Auftrag
 
-Überarbeite die bestehende Filmary-App zu einem eigenständigen, hochwertigen und konsistenten Produkt. Implementiere das neue Design im vorhandenen Monorepo. Die funktionierende Anwendung mit echten Daten, Anmeldung und gespeicherter Bibliothek ist die Grundlage.
+Überarbeite die bestehende TaleShelf-App zu einem eigenständigen, hochwertigen und konsistenten Produkt. Implementiere das neue Design im vorhandenen Monorepo. Die funktionierende Anwendung mit echten Daten, Anmeldung und gespeicherter Bibliothek ist die Grundlage.
 
-Filmary ist eine persönliche und perspektivisch soziale Plattform zum Entdecken, Sammeln, Bewerten und Verfolgen von Filmen und Serien. Leitidee: **Your Stories. Your Universe.** AniList inspiriert Informationsarchitektur, Tracking, Bibliothek und spätere Profile/Statistiken; Letterboxd inspiriert Tagebuch, Reviews und Filmkultur; TMDB liefert Metadaten. Eine Streaming-Wiedergabe gehört nicht zum Produkt.
+TaleShelf ist eine persönliche und perspektivisch soziale Plattform zum Entdecken, Sammeln, Bewerten und Verfolgen von Filmen und Serien. Leitidee: **Your Stories. Your Universe.** AniList inspiriert Informationsarchitektur, Tracking, Bibliothek und spätere Profile/Statistiken; Letterboxd inspiriert Tagebuch, Reviews und Filmkultur; TMDB liefert Metadaten. Eine Streaming-Wiedergabe gehört nicht zum Produkt.
 
 ## Aktueller Stand
 
@@ -51,7 +51,7 @@ Vermeide austauschbare SaaS-Kartenlandschaften, einen Netflix-artigen Streaming-
 | Design-Tokens und Styles    | apps/web/src/app/globals.css                                   |
 | Gemeinsame UI               | packages/ui/src/index.tsx                                      |
 | Transportverträge           | packages/contracts/src/index.ts                                |
-| Keycloak-Theme              | apps/identity/themes/filmary/login/                            |
+| Keycloak-Theme              | apps/identity/themes/taleshelf/login/                          |
 | Credits / Produkt-Roadmap   | /about, /roadmap                                               |
 | Ursprüngliche Produktvision | docs/PRODUCT.md                                                |
 | Architektur / Ausbau        | docs/ARCHITECTURE.md; docs/ROADMAP.md                          |

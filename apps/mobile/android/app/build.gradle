@@ -4,13 +4,13 @@ apply plugin: 'com.android.application'
 def nativeApp = new groovy.json.JsonSlurper().parse(rootProject.file('../../native.app.json'))
 def shellVersion = nativeApp.shellVersion.tokenize('.').collect { it as int }
 // Release signing only from the environment (CI secrets or a local shell); never from files in git.
-def keystore = System.getenv('FILMARY_KEYSTORE_FILE')
+def keystore = System.getenv('TALESHELF_KEYSTORE_FILE')
 
 android {
-    namespace = "app.filmary"
+    namespace = "app.taleshelf"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.filmary"
+        applicationId "app.taleshelf"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode shellVersion[0] * 10000 + shellVersion[1] * 100 + shellVersion[2]
@@ -27,9 +27,9 @@ android {
         if (keystore) {
             release {
                 storeFile file(keystore)
-                storePassword System.getenv('FILMARY_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('FILMARY_KEY_ALIAS')
-                keyPassword System.getenv('FILMARY_KEY_PASSWORD')
+                storePassword System.getenv('TALESHELF_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('TALESHELF_KEY_ALIAS')
+                keyPassword System.getenv('TALESHELF_KEY_PASSWORD')
             }
         }
     }

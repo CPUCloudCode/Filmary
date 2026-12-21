@@ -6,7 +6,7 @@ const de = {
   'security.renameLabel': 'Name',
   'security.renamed': 'Umbenannt.',
   'security.loginText':
-    'E-Mail, Passwort und Passkeys. Änderungen bestätigst du auf der Filmary-Anmeldeseite, Filmary selbst speichert keine Passwörter.',
+    'E-Mail, Passwort und Passkeys. Änderungen bestätigst du auf der TaleShelf-Anmeldeseite, TaleShelf selbst speichert keine Passwörter.',
   'security.email': 'E-Mail-Adresse',
   'security.emailVerified': 'Bestätigt',
   'security.emailUnverified': 'Nicht bestätigt',
@@ -64,7 +64,7 @@ const en: Messages = {
   'security.renameLabel': 'Name',
   'security.renamed': 'Renamed.',
   'security.loginText':
-    'E-mail, password and passkeys. You confirm changes on the Filmary sign-in page; Filmary itself never stores passwords.',
+    'E-mail, password and passkeys. You confirm changes on the TaleShelf sign-in page; TaleShelf itself never stores passwords.',
   'security.email': 'E-mail address',
   'security.emailVerified': 'Verified',
   'security.emailUnverified': 'Not verified',
@@ -120,7 +120,7 @@ const fr: Messages = {
   'security.renameLabel': 'Nom',
   'security.renamed': 'Renommé.',
   'security.loginText':
-    'E-mail, mot de passe et passkeys. Tu confirmes les modifications sur la page de connexion Filmary ; Filmary ne stocke jamais de mots de passe.',
+    'E-mail, mot de passe et passkeys. Tu confirmes les modifications sur la page de connexion TaleShelf ; TaleShelf ne stocke jamais de mots de passe.',
   'security.email': 'Adresse e-mail',
   'security.emailVerified': 'Confirmée',
   'security.emailUnverified': 'Non confirmée',
@@ -178,7 +178,7 @@ const es: Messages = {
   'security.renameLabel': 'Nombre',
   'security.renamed': 'Renombrado.',
   'security.loginText':
-    'Correo, contraseña y passkeys. Confirmas los cambios en la página de inicio de sesión de Filmary; Filmary nunca guarda contraseñas.',
+    'Correo, contraseña y passkeys. Confirmas los cambios en la página de inicio de sesión de TaleShelf; TaleShelf nunca guarda contraseñas.',
   'security.email': 'Correo electrónico',
   'security.emailVerified': 'Confirmado',
   'security.emailUnverified': 'Sin confirmar',
@@ -235,7 +235,7 @@ const it: Messages = {
   'security.renameLabel': 'Nome',
   'security.renamed': 'Rinominato.',
   'security.loginText':
-    'E-mail, password e passkey. Confermi le modifiche nella pagina di accesso di Filmary; Filmary non salva mai le password.',
+    'E-mail, password e passkey. Confermi le modifiche nella pagina di accesso di TaleShelf; TaleShelf non salva mai le password.',
   'security.email': 'Indirizzo e-mail',
   'security.emailVerified': 'Confermato',
   'security.emailUnverified': 'Non confermato',

@@ -1,4 +1,4 @@
-import type { TonightPick, TonightResult } from '@filmary/contracts';
+import type { TonightPick, TonightResult } from '@taleshelf/contracts';
 
 type Director = { id: number; name: string };
 export type ProgramFilm = { pick: TonightPick; directors: Director[]; genres: string[] };

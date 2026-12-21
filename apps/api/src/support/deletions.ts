@@ -15,8 +15,8 @@ import {
   type DeletionStatus,
   type StaffIdentity,
   type StaffPermission,
-} from '@filmary/contracts';
-import { Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import { Prisma } from '@taleshelf/database';
 import { personSelect, SupportService, toPerson } from './support.service.js';
 
 type Tx = Prisma.TransactionClient;

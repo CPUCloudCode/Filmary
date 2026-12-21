@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 // Read-only. Compose output contains credentials: inspect it in memory, never print it.
 const root = fileURLToPath(new URL('../', import.meta.url));
-const envFile = process.env.FILMARY_ENV_FILE ?? '.env.production';
+const envFile = process.env.TALESHELF_ENV_FILE ?? '.env.production';
 let config;
 try {
   config = JSON.parse(
@@ -12,7 +12,7 @@ try {
       [
         'compose',
         '-p',
-        'filmary-production',
+        'taleshelf-production',
         '--env-file',
         envFile,
         '-f',
@@ -81,14 +81,14 @@ check(
 check(Boolean(worker.SMTP_USER && worker.SMTP_PASSWORD), 'worker: SMTP credentials are required');
 check(worker.SMTP_TLS === 'starttls', 'worker: production STARTTLS is required');
 check(
-  identity.FILMARY_SMTP_AUTH === 'true' &&
-    identity.FILMARY_SMTP_STARTTLS === 'true' &&
-    identity.FILMARY_SMTP_SSL === 'false',
+  identity.TALESHELF_SMTP_AUTH === 'true' &&
+    identity.TALESHELF_SMTP_STARTTLS === 'true' &&
+    identity.TALESHELF_SMTP_SSL === 'false',
   'Keycloak: authenticated STARTTLS is required',
 );
 for (const key of ['HOST', 'PORT', 'FROM', 'USER', 'PASSWORD'])
   check(
-    Boolean(worker['SMTP_' + key]) && worker['SMTP_' + key] === identity['FILMARY_SMTP_' + key],
+    Boolean(worker['SMTP_' + key]) && worker['SMTP_' + key] === identity['TALESHELF_SMTP_' + key],
     'Mail configuration differs between Worker and Keycloak: SMTP_' + key,
   );
 check(!/^mailpit$/i.test(worker.SMTP_HOST), 'Production requires a real SMTP relay');

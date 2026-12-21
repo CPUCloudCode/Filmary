@@ -1,4 +1,4 @@
-import type { EpisodeMark } from '@filmary/contracts';
+import type { EpisodeMark } from '@taleshelf/contracts';
 
 /** One regular episode of a series from the viewer's point of view, in viewing order. */
 export type SeenEpisode = { season: number; episode: number; watched: boolean };

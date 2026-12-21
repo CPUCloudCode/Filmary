@@ -17,10 +17,10 @@ import {
   Vote,
   X,
 } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import { DateTimeField } from '../shared/forms/fields';
-import type { PartyInviteView, PartyResponse, PartyVote } from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+import type { PartyInviteView, PartyResponse, PartyVote } from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
@@ -32,7 +32,7 @@ import { AddPollDate } from './party-poll';
 const answers = ['YES', 'MAYBE', 'NO'] as const;
 const voteIcon = { YES: Check, MAYBE: CircleHelp, NO: X } as const;
 /** Shared link → the personal link handed out after answering on this device. */
-const personalKey = (token: string) => 'filmary-invite:' + token;
+const personalKey = (token: string) => 'taleshelf-invite:' + token;
 
 /**
  * Invitation page for people without an account (/invite/<token>). The shared link asks for a

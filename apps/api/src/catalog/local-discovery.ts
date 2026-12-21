@@ -1,14 +1,14 @@
-import { Prisma } from '@filmary/database';
-import { tmdbOnlyFilters, type CatalogQuery } from '@filmary/contracts';
+import { Prisma } from '@taleshelf/database';
+import { tmdbOnlyFilters, type CatalogQuery } from '@taleshelf/contracts';
 
 export const LOCAL_PAGE_SIZE = 20;
 /** Bayesian prior for TMDB ratings in the combined score: 50 votes at 6.5/10. */
 const TMDB_PRIOR_VOTES = 50;
 const TMDB_PRIOR_MEAN = 65;
-/** Filmary ratings count at most half; with five ratings they reach a quarter. */
-const FILMARY_WEIGHT_MAX = 0.5;
-const FILMARY_WEIGHT_HALF = 5;
-/** Share of TMDB in the combined popularity; Filmary activity fills the rest. */
+/** TaleShelf ratings count at most half; with five ratings they reach a quarter. */
+const TALESHELF_WEIGHT_MAX = 0.5;
+const TALESHELF_WEIGHT_HALF = 5;
+/** Share of TMDB in the combined popularity; TaleShelf activity fills the rest. */
 const TMDB_POPULARITY_SHARE = 0.6;
 
 const tvStatusNames = {
@@ -26,9 +26,9 @@ export function ignoredLocalFilters(input: CatalogQuery) {
 }
 
 /**
- * Ordered ids (and the total) of Filmary's known catalog for the Filmary or combined source.
- * "filmary" keeps titles with public Filmary activity or a visible Filmary popularity; "combined"
- * ranks every stored title by TMDB and Filmary figures together. Filters use stored metadata.
+ * Ordered ids (and the total) of TaleShelf's known catalog for the TaleShelf or combined source.
+ * "taleshelf" keeps titles with public TaleShelf activity or a visible TaleShelf popularity; "combined"
+ * ranks every stored title by TMDB and TaleShelf figures together. Filters use stored metadata.
  */
 /** SQL: the snapshot column lists one of `ids` as subscription/free offer in `region`. */
 export function subscriptionCondition(
@@ -49,7 +49,7 @@ export function localDiscoveryQuery(
   subscription: { region: string; ids: number[] } | null = null,
 ) {
   const type = input.type === 'TV' ? 'TV' : 'MOVIE';
-  const source = input.source === 'combined' ? 'combined' : 'filmary';
+  const source = input.source === 'combined' ? 'combined' : 'taleshelf';
   const genreId = (id: number) => 'tmdb:' + type + ':' + id;
   const where: Prisma.Sql[] = [Prisma.sql`m."type" = ${type}::"MediaType"`];
   const required = [...new Set([...(input.genres ?? []), ...(input.genre ? [input.genre] : [])])];
@@ -74,21 +74,21 @@ export function localDiscoveryQuery(
   if (input.lang) where.push(Prisma.sql`m."originalLanguage" = ${input.lang}`);
   if (input.tvStatus && type === 'TV')
     where.push(Prisma.sql`m."productionStatus" = ${tvStatusNames[input.tvStatus]}`);
-  if (source === 'filmary')
+  if (source === 'taleshelf')
     where.push(Prisma.sql`(s."mediaId" IS NOT NULL OR p."rank" IS NOT NULL)`);
   if (subscription) where.push(subscriptionCondition(Prisma.sql`m."watchProviders"`, subscription));
 
   const tmdbBayes = Prisma.sql`CASE WHEN tmdb_rating IS NOT NULL THEN
     (tmdb_votes * tmdb_rating + ${TMDB_PRIOR_VOTES}::float8 * ${TMDB_PRIOR_MEAN}::float8)
       / (tmdb_votes + ${TMDB_PRIOR_VOTES}::float8) END`;
-  const filmaryWeight = Prisma.sql`(${FILMARY_WEIGHT_MAX}::float8 * ratings / (ratings + ${FILMARY_WEIGHT_HALF}::float8))`;
+  const filmaryWeight = Prisma.sql`(${TALESHELF_WEIGHT_MAX}::float8 * ratings / (ratings + ${TALESHELF_WEIGHT_HALF}::float8))`;
   const combinedScore = Prisma.sql`CASE
     WHEN tmdb_rating IS NULL THEN filmary_score
     WHEN filmary_score IS NULL THEN ${tmdbBayes}
     ELSE (1 - ${filmaryWeight}) * ${tmdbBayes} + ${filmaryWeight} * filmary_score END`;
   const sort = input.sort ?? 'popularity';
   const order: Record<typeof sort, Prisma.Sql> =
-    source === 'filmary'
+    source === 'taleshelf'
       ? {
           popularity: Prisma.sql`trend DESC, members DESC, watchers DESC, tmdb_pop DESC NULLS LAST`,
           rating: Prisma.sql`filmary_score DESC NULLS LAST, ratings DESC`,

@@ -40,7 +40,7 @@ import {
   type LibraryPage,
   type LibraryStats,
   type TrackingStatus,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { StatsCache } from './stats-cache.js';
 import { AuthService } from '../auth/auth.service.js';

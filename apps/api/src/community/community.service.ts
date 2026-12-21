@@ -1,4 +1,4 @@
-import type { Prisma } from '@filmary/database';
+import type { Prisma } from '@taleshelf/database';
 import {
   BadRequestException,
   ForbiddenException,
@@ -23,7 +23,7 @@ import {
   type ForumRole,
   type ForumState,
   communityAccentOf,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { type AuthSession } from '../auth/auth.service.js';
 import { CatalogService } from '../catalog/catalog.module.js';
 import { NotificationsService } from '../notifications/notifications.module.js';

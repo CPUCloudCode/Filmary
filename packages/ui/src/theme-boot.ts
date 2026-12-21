@@ -1,11 +1,12 @@
-export const themeStorageKey = 'filmary-theme';
+export const themeStorageKey = 'taleshelf-theme';
 
 /**
- * One-time move of browser settings saved before the rename to Filmary (`reelio-…` keys), so the
- * theme, accent and view choices survive. Runs first, before the theme is read.
+ * One-time move of browser settings saved under earlier product names (`reelio-…`, `filmary-…`,
+ * `filmary:…`, `filmary.…` keys) to `taleshelf…`, so the theme, accent and view choices survive.
+ * Runs first, before the theme is read.
  */
 export const storageRenameScript =
-  "(function(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&/^reelio[-:]/.test(k)){var n='filmary'+k.slice(6);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k);}}}catch(e){}})();";
+  "(function(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);var m=k&&/^(reelio|filmary)[-:.]/.exec(k);if(m){var n='taleshelf'+k.slice(m[1].length);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k);}}}catch(e){}})();";
 export const themeBootScript =
   "(function(){try{var s=localStorage.getItem('" +
   themeStorageKey +

@@ -9,9 +9,9 @@ import {
   type BookFieldSource,
   type BookLibraryEntry,
   type BookWorkFields,
-} from '@filmary/contracts';
-import { type Prisma } from '@filmary/database';
-import { openLibraryCoverUrl } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { type Prisma } from '@taleshelf/database';
+import { openLibraryCoverUrl } from '@taleshelf/metadata';
 import { z } from 'zod';
 
 export type WorkRow = Prisma.BookWorkGetPayload<object>;

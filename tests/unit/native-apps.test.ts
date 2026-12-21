@@ -16,9 +16,9 @@ import { deviceLabel } from '../../apps/api/src/auth/device.js';
 import { pageSecurity } from '../../packages/ui/src/csp.js';
 
 const androidUa =
-  'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Mobile Safari/537.36 FilmaryApp/0.1.0 (android; direct)';
+  'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Mobile Safari/537.36 TaleShelfApp/0.1.0 (android; direct)';
 const windowsUa =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36 Edg/142.0 FilmaryApp/1.2.3 (windows; store)';
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36 Edg/142.0 TaleShelfApp/1.2.3 (windows; store)';
 
 describe('native shell identity', () => {
   it('keeps the contracts and the native build config in step', () => {
@@ -37,12 +37,12 @@ describe('native shell identity', () => {
       kind: 'mobile',
     });
     expect(parseAppShell(windowsUa)).toMatchObject({ platform: 'windows', kind: 'desktop' });
-    expect(parseAppShell('Mozilla/5.0 FilmaryApp/1.0 (android; direct)')).toBeNull();
-    expect(parseAppShell('Mozilla/5.0 FilmaryApp/1.0.0 (beos; direct)')).toBeNull();
+    expect(parseAppShell('Mozilla/5.0 TaleShelfApp/1.0 (android; direct)')).toBeNull();
+    expect(parseAppShell('Mozilla/5.0 TaleShelfApp/1.0.0 (beos; direct)')).toBeNull();
     expect(parseAppShell(null)).toBeNull();
   });
   it('labels app sessions in the device list', () => {
-    expect(deviceLabel(androidUa)).toBe('Filmary App · Android');
+    expect(deviceLabel(androidUa)).toBe('TaleShelf App · Android');
     expect(deviceLabel('Mozilla/5.0 (Windows NT 10.0) Firefox/140.0')).toBe('Firefox · Windows');
   });
   it('compares versions numerically', () => {
@@ -91,14 +91,17 @@ describe('app releases', () => {
   });
   it('offers only known installers with their checksums', () => {
     const sums = parseChecksums(
-      'a'.repeat(64) + '  Filmary-1.2.0.apk\n' + 'B'.repeat(64) + ' *Filmary_1.2.0_x64-setup.exe\n',
+      'a'.repeat(64) +
+        '  TaleShelf-1.2.0.apk\n' +
+        'B'.repeat(64) +
+        ' *TaleShelf_1.2.0_x64-setup.exe\n',
     );
     const result = downloadRelease(
       release('apps-v1.2.0', {
         assets: [
-          asset('Filmary-1.2.0.apk', 9_000_000),
-          asset('Filmary_1.2.0_x64-setup.exe'),
-          asset('Filmary_1.2.0_x64-setup.exe.sig'),
+          asset('TaleShelf-1.2.0.apk', 9_000_000),
+          asset('TaleShelf_1.2.0_x64-setup.exe'),
+          asset('TaleShelf_1.2.0_x64-setup.exe.sig'),
           asset('app-release.aab'),
           asset('SHA256SUMS.txt'),
         ],
@@ -110,20 +113,20 @@ describe('app releases', () => {
       ['android-apk', 'a'],
       ['windows-exe', 'b'],
     ]);
-    expect(assetKind('Filmary_1.2.0_amd64.deb')).toBe('linux-deb');
-    expect(assetKind('Filmary-1.2.0-1.x86_64.rpm')).toBe('linux-rpm');
-    expect(assetKind('Filmary_1.2.0_universal.dmg')).toBe('macos-dmg');
+    expect(assetKind('TaleShelf_1.2.0_amd64.deb')).toBe('linux-deb');
+    expect(assetKind('TaleShelf-1.2.0-1.x86_64.rpm')).toBe('linux-rpm');
+    expect(assetKind('TaleShelf_1.2.0_universal.dmg')).toBe('macos-dmg');
   });
   it('answers the desktop updater only with a signed, newer bundle', () => {
     const latest = release('apps-v1.2.0', {
       assets: [
-        asset('Filmary_1.2.0_x64-setup.exe'),
-        asset('Filmary_1.2.0_x64-setup.exe.sig'),
-        asset('Filmary_1.2.0_amd64.AppImage'),
+        asset('TaleShelf_1.2.0_x64-setup.exe'),
+        asset('TaleShelf_1.2.0_x64-setup.exe.sig'),
+        asset('TaleShelf_1.2.0_amd64.AppImage'),
       ],
     });
     const windows = updateBundle(latest, 'windows', 'x86_64')!;
-    expect(windows.bundle.name).toBe('Filmary_1.2.0_x64-setup.exe');
+    expect(windows.bundle.name).toBe('TaleShelf_1.2.0_x64-setup.exe');
     // Unsigned bundles are never offered.
     expect(updateBundle(latest, 'linux', 'x86_64')).toBeNull();
     expect(updateBundle(latest, 'windows', 'arm')).toBeNull();
@@ -140,7 +143,7 @@ describe('app releases', () => {
 });
 
 describe('app sign-in hand-off', () => {
-  const appOrigin = 'https://filmary.example';
+  const appOrigin = 'https://taleshelf.example';
   function fixture() {
     const stored = new Map<string, string>();
     const redis = {
@@ -219,7 +222,7 @@ describe('app sign-in hand-off', () => {
     expect(session).toMatchObject({
       app: 'android',
       persistent: true,
-      device: 'Filmary App · Android',
+      device: 'TaleShelf App · Android',
     });
     expect(session.csrf).not.toBe('old');
   });

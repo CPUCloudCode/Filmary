@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TmdbSettings } from '@filmary/contracts';
+import type { TmdbSettings } from '@taleshelf/contracts';
 
 export const fields = ['rating', 'favorite', 'watchlist'] as const;
 export type Field = (typeof fields)[number];

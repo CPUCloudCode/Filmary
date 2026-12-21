@@ -20,7 +20,7 @@ const de = {
   'fy.emptyText':
     'Alles Passende steht schon in deiner Bibliothek oder ist ausgeblendet. Unter „Steuerung“ kannst du Ausgeblendetes zurückholen.',
   'fy.emptyCold':
-    'Plane, bewerte oder favorisiere ein paar Titel, damit Filmary etwas vorschlagen kann.',
+    'Plane, bewerte oder favorisiere ein paar Titel, damit TaleShelf etwas vorschlagen kann.',
   'fy.discover': 'Titel entdecken',
   'fy.allSuggestions': 'Alle Vorschläge',
   'fy.why': 'Warum dieser Titel?',
@@ -90,7 +90,7 @@ const en: Messages = {
   'fy.empty': 'No suggestions right now',
   'fy.emptyText':
     'Everything that fits is already in your library or hidden. Use “Steering” to bring hidden things back.',
-  'fy.emptyCold': 'Plan, rate or favourite a few titles so Filmary has something to go on.',
+  'fy.emptyCold': 'Plan, rate or favourite a few titles so TaleShelf has something to go on.',
   'fy.discover': 'Discover titles',
   'fy.allSuggestions': 'All suggestions',
   'fy.why': 'Why this title?',
@@ -159,7 +159,7 @@ const fr: Messages = {
   'fy.emptyText':
     'Tout ce qui correspond est déjà dans ta bibliothèque ou masqué. « Réglages » permet de tout récupérer.',
   'fy.emptyCold':
-    'Planifie, note ou mets en favori quelques titres pour que Filmary puisse proposer.',
+    'Planifie, note ou mets en favori quelques titres pour que TaleShelf puisse proposer.',
   'fy.discover': 'Découvrir des titres',
   'fy.allSuggestions': 'Toutes les suggestions',
   'fy.why': 'Pourquoi ce titre ?',
@@ -229,7 +229,7 @@ const es: Messages = {
   'fy.emptyText':
     'Todo lo que encaja ya está en tu biblioteca u oculto. En «Ajustes» puedes recuperarlo.',
   'fy.emptyCold':
-    'Planea, valora o marca como favoritos algunos títulos para que Filmary pueda sugerir.',
+    'Planea, valora o marca como favoritos algunos títulos para que TaleShelf pueda sugerir.',
   'fy.discover': 'Descubrir títulos',
   'fy.allSuggestions': 'Todas las sugerencias',
   'fy.why': '¿Por qué este título?',
@@ -299,7 +299,7 @@ const it: Messages = {
   'fy.emptyText':
     'Tutto ciò che è adatto è già nella tua libreria o nascosto. Da «Regolazioni» puoi recuperarlo.',
   'fy.emptyCold':
-    'Pianifica, vota o aggiungi ai preferiti qualche titolo così Filmary può suggerire.',
+    'Pianifica, vota o aggiungi ai preferiti qualche titolo così TaleShelf può suggerire.',
   'fy.discover': 'Scopri titoli',
   'fy.allSuggestions': 'Tutti i suggerimenti',
   'fy.why': 'Perché questo titolo?',

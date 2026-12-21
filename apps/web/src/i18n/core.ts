@@ -1,4 +1,4 @@
-import { defaultLocale, isLocale, type Locale } from '@filmary/contracts';
+import { defaultLocale, isLocale, type Locale } from '@taleshelf/contracts';
 import { de, type MessageKey, type Messages } from './messages/de';
 import { en } from './messages/en';
 import { fr } from './messages/fr';

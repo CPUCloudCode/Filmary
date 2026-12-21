@@ -11,7 +11,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
+import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   WATCH_NOTE_MAX,
   WATCH_CONTEXT_MAX,
@@ -20,7 +20,7 @@ import {
   type WatchEntry,
   type WatchPlace,
   type WatchPrecision,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useActions } from '../../../lib/hooks';
 import { useI18n } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';

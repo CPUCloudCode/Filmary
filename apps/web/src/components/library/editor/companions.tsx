@@ -9,8 +9,8 @@ import {
   type LibraryEntry,
   type LibraryFacets,
   type UserRef,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../../i18n';
 import { Avatar } from '../../shared/media/media';
 import { useSession } from '../../shell/providers';

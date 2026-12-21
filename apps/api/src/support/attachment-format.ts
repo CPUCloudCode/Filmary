@@ -1,4 +1,4 @@
-import type { SupportAttachment, SupportAttachmentType } from '@filmary/contracts';
+import type { SupportAttachment, SupportAttachmentType } from '@taleshelf/contracts';
 
 /** Columns a ticket view needs; the bytes are only read by the download route. */
 export const attachmentSelect = { id: true, name: true, mime: true, size: true } as const;

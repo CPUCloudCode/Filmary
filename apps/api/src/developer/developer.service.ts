@@ -20,8 +20,8 @@ import {
   type DeveloperClientSettings,
   type DeveloperClientView,
   type DeveloperGrantView,
-} from '@filmary/contracts';
-import type { DeveloperClient, Prisma } from '@filmary/database';
+} from '@taleshelf/contracts';
+import type { DeveloperClient, Prisma } from '@taleshelf/database';
 import { DB, LOG, type Logger, type PrismaClient } from '../platform.js';
 import { activeSanction } from '../users/sanctions.js';
 import { credential, digest } from './credentials.js';

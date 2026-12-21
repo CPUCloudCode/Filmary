@@ -24,7 +24,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import { DateTimeField } from '../shared/forms/fields';
 import type {
   CalendarMine,
@@ -33,8 +33,8 @@ import type {
   LibraryPage,
   MediaCard,
   WatchPartyItem,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { episodeCode, todayIso } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar, PosterImage } from '../shared/media/media';

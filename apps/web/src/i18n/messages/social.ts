@@ -20,7 +20,7 @@ const de = {
   'with.hint':
     'Nur für dich sichtbar. Wähle Freund:innen aus der Liste oder tippe einen Namen und drücke Enter.',
   'with.hintNoFriends':
-    'Nur für dich sichtbar. Tippe einen Namen und drücke Enter – Freund:innen auf Filmary erscheinen hier als Vorschlag.',
+    'Nur für dich sichtbar. Tippe einen Namen und drücke Enter – Freund:innen auf TaleShelf erscheinen hier als Vorschlag.',
   'with.remove': '{name} entfernen',
   'with.badge': 'mit {names}',
   'with.badgeTitle': 'Zusammen schauen mit {names}',
@@ -162,7 +162,7 @@ const en: Messages = {
   'with.placeholder': 'Search a friend or type a name',
   'with.hint': 'Only visible to you. Pick friends from the list or type a name and press Enter.',
   'with.hintNoFriends':
-    'Only visible to you. Type a name and press Enter – friends on Filmary show up here as suggestions.',
+    'Only visible to you. Type a name and press Enter – friends on TaleShelf show up here as suggestions.',
   'with.remove': 'Remove {name}',
   'with.badge': 'with {names}',
   'with.badgeTitle': 'Watch together with {names}',
@@ -303,7 +303,7 @@ const fr: Messages = {
   'with.hint':
     'Visible par toi seul·e. Choisis des ami·es dans la liste ou saisis un nom et appuie sur Entrée.',
   'with.hintNoFriends':
-    'Visible par toi seul·e. Saisis un nom et appuie sur Entrée – tes ami·es sur Filmary apparaissent ici en suggestion.',
+    'Visible par toi seul·e. Saisis un nom et appuie sur Entrée – tes ami·es sur TaleShelf apparaissent ici en suggestion.',
   'with.remove': 'Retirer {name}',
   'with.badge': 'avec {names}',
   'with.badgeTitle': 'Regarder avec {names}',
@@ -446,7 +446,7 @@ const es: Messages = {
   'with.placeholder': 'Busca a un amigo o escribe un nombre',
   'with.hint': 'Solo tú lo ves. Elige amigos de la lista o escribe un nombre y pulsa Intro.',
   'with.hintNoFriends':
-    'Solo tú lo ves. Escribe un nombre y pulsa Intro: tus amigos en Filmary aparecen aquí como sugerencia.',
+    'Solo tú lo ves. Escribe un nombre y pulsa Intro: tus amigos en TaleShelf aparecen aquí como sugerencia.',
   'with.remove': 'Quitar a {name}',
   'with.badge': 'con {names}',
   'with.badgeTitle': 'Ver junto con {names}',
@@ -588,7 +588,7 @@ const it: Messages = {
   'with.placeholder': 'Cerca un amico o scrivi un nome',
   'with.hint': 'Visibile solo a te. Scegli amici dalla lista o scrivi un nome e premi Invio.',
   'with.hintNoFriends':
-    'Visibile solo a te. Scrivi un nome e premi Invio: gli amici su Filmary compaiono qui come suggerimento.',
+    'Visibile solo a te. Scrivi un nome e premi Invio: gli amici su TaleShelf compaiono qui come suggerimento.',
   'with.remove': 'Rimuovi {name}',
   'with.badge': 'con {names}',
   'with.badgeTitle': 'Guardare insieme a {names}',

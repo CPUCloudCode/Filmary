@@ -20,7 +20,7 @@ const de = {
   'verify.badge': 'Verifiziert',
   'verify.popTitle': 'Verifiziertes Profil',
   'verify.since': 'seit {date}',
-  'verify.popText': 'Das Filmary-Team hat bestätigt, dass dieses Konto zu {name} gehört.',
+  'verify.popText': 'Das TaleShelf-Team hat bestätigt, dass dieses Konto zu {name} gehört.',
   'verify.popChannels': 'Bestätigt über',
   'verify.popNote':
     'Die Verifizierung bestätigt die Identität – keine Meinungen, Bewertungen oder Empfehlungen.',
@@ -42,7 +42,7 @@ const de = {
   'verify.means1': 'Das Konto gehört nachweislich der genannten Person oder Organisation.',
   'verify.means2': 'Ein Admin oder zwei Moderator:innen haben den Nachweis geprüft.',
   'verify.meansNot1':
-    'Keine Empfehlung durch Filmary und keine Aussage über Inhalte oder Meinungen.',
+    'Keine Empfehlung durch TaleShelf und keine Aussage über Inhalte oder Meinungen.',
   'verify.meansNot2': 'Keine Sonderrechte: Bewertungen und Reviews zählen wie alle anderen.',
   'verify.whoTitle': 'Wer sich verifizieren lassen kann',
   'verify.whoNote':
@@ -111,7 +111,7 @@ const de = {
     'Sie erscheinen in der Erklärung zum Häkchen. Ohne Haken zeigen wir nur Name und Kategorie.',
   'verify.submit': 'Antrag senden',
   'verify.loginTitle': 'Melde dich an, um einen Antrag zu stellen',
-  'verify.loginText': 'Die Verifizierung gehört zu deinem Filmary-Profil.',
+  'verify.loginText': 'Die Verifizierung gehört zu deinem TaleShelf-Profil.',
   'verify.login': 'Anmelden',
   'verify.mod.title': 'Verifizierungen',
   'verify.mod.rule':
@@ -223,7 +223,7 @@ const de = {
   'verify.settingsText':
     'Das blaue Häkchen zeigt anderen, dass dein Profil wirklich dir gehört – für Creator, Kritik, Film & Fernsehen, Organisationen und bekannte Personen.',
   'verify.settingsTextAccount':
-    'Bestätige, dass dieses Konto zu dir oder deiner Organisation gehört. Die Prüfung übernimmt das Filmary-Team; dein Login ändert sich dadurch nicht.',
+    'Bestätige, dass dieses Konto zu dir oder deiner Organisation gehört. Die Prüfung übernimmt das TaleShelf-Team; dein Login ändert sich dadurch nicht.',
   'verify.settingsNone': 'Dein Profil ist nicht verifiziert.',
   'verify.settingsApply': 'Verifizierung beantragen',
   'verify.settingsPending': 'Antrag in Prüfung seit {date}',
@@ -249,7 +249,7 @@ const en: Messages = {
   'verify.badge': 'Verified',
   'verify.popTitle': 'Verified profile',
   'verify.since': 'since {date}',
-  'verify.popText': 'The Filmary team confirmed that this account belongs to {name}.',
+  'verify.popText': 'The TaleShelf team confirmed that this account belongs to {name}.',
   'verify.popChannels': 'Confirmed through',
   'verify.popNote': 'Verification confirms identity – not opinions, ratings or endorsements.',
   'verify.popMore': 'Learn more',
@@ -269,7 +269,7 @@ const en: Messages = {
   'verify.meansTitle': 'What the check means',
   'verify.means1': 'The account provably belongs to the named person or organisation.',
   'verify.means2': 'One admin or two moderators checked the proof.',
-  'verify.meansNot1': 'No endorsement by Filmary and no statement about content or opinions.',
+  'verify.meansNot1': 'No endorsement by TaleShelf and no statement about content or opinions.',
   'verify.meansNot2': 'No special rights: ratings and reviews count like everyone else’s.',
   'verify.whoTitle': 'Who can get verified',
   'verify.whoNote':
@@ -336,7 +336,7 @@ const en: Messages = {
     'They appear in the explanation of the check. Unticked, only name and category are shown.',
   'verify.submit': 'Send request',
   'verify.loginTitle': 'Sign in to send a request',
-  'verify.loginText': 'Verification belongs to your Filmary profile.',
+  'verify.loginText': 'Verification belongs to your TaleShelf profile.',
   'verify.login': 'Sign in',
   'verify.mod.title': 'Verifications',
   'verify.mod.rule':
@@ -446,7 +446,7 @@ const en: Messages = {
   'verify.settingsText':
     'The blue check shows others that your profile really is yours – for creators, critics, film & TV, organisations and well-known people.',
   'verify.settingsTextAccount':
-    'Confirm that this account belongs to you or your organisation. The Filmary team reviews it; your sign-in does not change.',
+    'Confirm that this account belongs to you or your organisation. The TaleShelf team reviews it; your sign-in does not change.',
   'verify.settingsNone': 'Your profile is not verified.',
   'verify.settingsApply': 'Ask for verification',
   'verify.settingsPending': 'Request under review since {date}',
@@ -470,7 +470,7 @@ const fr: Messages = {
   'verify.badge': 'Vérifié',
   'verify.popTitle': 'Profil vérifié',
   'verify.since': 'depuis {date}',
-  'verify.popText': 'L’équipe Filmary a confirmé que ce compte appartient à {name}.',
+  'verify.popText': 'L’équipe TaleShelf a confirmé que ce compte appartient à {name}.',
   'verify.popChannels': 'Confirmé via',
   'verify.popNote':
     'La vérification confirme l’identité – pas les opinions, les notes ni une recommandation.',
@@ -491,7 +491,8 @@ const fr: Messages = {
   'verify.meansTitle': 'Ce que signifie la coche',
   'verify.means1': 'Le compte appartient de façon prouvée à la personne ou l’organisation nommée.',
   'verify.means2': 'Un·e admin ou deux modérateur·rices ont vérifié la preuve.',
-  'verify.meansNot1': 'Aucune recommandation de Filmary, aucun avis sur les contenus ou opinions.',
+  'verify.meansNot1':
+    'Aucune recommandation de TaleShelf, aucun avis sur les contenus ou opinions.',
   'verify.meansNot2': 'Aucun privilège : notes et critiques comptent comme toutes les autres.',
   'verify.whoTitle': 'Qui peut être vérifié',
   'verify.whoNote':
@@ -559,7 +560,7 @@ const fr: Messages = {
     'Elles apparaissent dans l’explication de la coche. Sinon, seuls le nom et la catégorie sont affichés.',
   'verify.submit': 'Envoyer la demande',
   'verify.loginTitle': 'Connecte-toi pour envoyer une demande',
-  'verify.loginText': 'La vérification fait partie de ton profil Filmary.',
+  'verify.loginText': 'La vérification fait partie de ton profil TaleShelf.',
   'verify.login': 'Se connecter',
   'verify.mod.title': 'Vérifications',
   'verify.mod.rule':
@@ -670,7 +671,7 @@ const fr: Messages = {
   'verify.settingsText':
     'La coche bleue montre aux autres que ton profil t’appartient vraiment – pour les créateurs, la critique, le cinéma et la télévision, les organisations et les personnalités.',
   'verify.settingsTextAccount':
-    'Confirme que ce compte t’appartient, à toi ou à ton organisation. L’équipe Filmary vérifie ; ta connexion ne change pas.',
+    'Confirme que ce compte t’appartient, à toi ou à ton organisation. L’équipe TaleShelf vérifie ; ta connexion ne change pas.',
   'verify.settingsNone': 'Ton profil n’est pas vérifié.',
   'verify.settingsApply': 'Demander la vérification',
   'verify.settingsPending': 'Demande en cours d’examen depuis le {date}',
@@ -695,7 +696,7 @@ const es: Messages = {
   'verify.badge': 'Verificado',
   'verify.popTitle': 'Perfil verificado',
   'verify.since': 'desde {date}',
-  'verify.popText': 'El equipo de Filmary confirmó que esta cuenta pertenece a {name}.',
+  'verify.popText': 'El equipo de TaleShelf confirmó que esta cuenta pertenece a {name}.',
   'verify.popChannels': 'Confirmado a través de',
   'verify.popNote':
     'La verificación confirma la identidad, no opiniones, valoraciones ni recomendaciones.',
@@ -715,7 +716,7 @@ const es: Messages = {
   'verify.meansTitle': 'Qué significa la marca',
   'verify.means1': 'La cuenta pertenece de forma demostrada a la persona u organización indicada.',
   'verify.means2': 'Un admin o dos moderadores revisaron la prueba.',
-  'verify.meansNot1': 'No es una recomendación de Filmary ni una opinión sobre contenidos.',
+  'verify.meansNot1': 'No es una recomendación de TaleShelf ni una opinión sobre contenidos.',
   'verify.meansNot2': 'Sin privilegios: valoraciones y reseñas cuentan como las de los demás.',
   'verify.whoTitle': 'Quién puede verificarse',
   'verify.whoNote':
@@ -782,7 +783,7 @@ const es: Messages = {
     'Aparecen en la explicación de la marca. Si no, solo mostramos nombre y categoría.',
   'verify.submit': 'Enviar solicitud',
   'verify.loginTitle': 'Inicia sesión para enviar una solicitud',
-  'verify.loginText': 'La verificación forma parte de tu perfil de Filmary.',
+  'verify.loginText': 'La verificación forma parte de tu perfil de TaleShelf.',
   'verify.login': 'Iniciar sesión',
   'verify.mod.title': 'Verificaciones',
   'verify.mod.rule':
@@ -893,7 +894,7 @@ const es: Messages = {
   'verify.settingsText':
     'La marca azul muestra a los demás que tu perfil es de verdad tuyo: para creadores, crítica, cine y televisión, organizaciones y personas conocidas.',
   'verify.settingsTextAccount':
-    'Confirma que esta cuenta es tuya o de tu organización. La revisa el equipo de Filmary; tu inicio de sesión no cambia.',
+    'Confirma que esta cuenta es tuya o de tu organización. La revisa el equipo de TaleShelf; tu inicio de sesión no cambia.',
   'verify.settingsNone': 'Tu perfil no está verificado.',
   'verify.settingsApply': 'Solicitar verificación',
   'verify.settingsPending': 'Solicitud en revisión desde el {date}',
@@ -917,7 +918,7 @@ const it: Messages = {
   'verify.badge': 'Verificato',
   'verify.popTitle': 'Profilo verificato',
   'verify.since': 'dal {date}',
-  'verify.popText': 'Il team di Filmary ha confermato che questo account appartiene a {name}.',
+  'verify.popText': 'Il team di TaleShelf ha confermato che questo account appartiene a {name}.',
   'verify.popChannels': 'Confermato tramite',
   'verify.popNote': 'La verifica conferma l’identità, non opinioni, valutazioni o raccomandazioni.',
   'verify.popMore': 'Scopri di più',
@@ -937,7 +938,7 @@ const it: Messages = {
   'verify.means1':
     'L’account appartiene in modo dimostrato alla persona o organizzazione indicata.',
   'verify.means2': 'Un admin o due moderatori hanno controllato la prova.',
-  'verify.meansNot1': 'Nessuna raccomandazione di Filmary né giudizio su contenuti o opinioni.',
+  'verify.meansNot1': 'Nessuna raccomandazione di TaleShelf né giudizio su contenuti o opinioni.',
   'verify.meansNot2': 'Nessun privilegio: voti e recensioni contano come quelli di tutti.',
   'verify.whoTitle': 'Chi può essere verificato',
   'verify.whoNote':
@@ -1004,7 +1005,7 @@ const it: Messages = {
     'Compaiono nella spiegazione della spunta. Altrimenti mostriamo solo nome e categoria.',
   'verify.submit': 'Invia richiesta',
   'verify.loginTitle': 'Accedi per inviare una richiesta',
-  'verify.loginText': 'La verifica fa parte del tuo profilo Filmary.',
+  'verify.loginText': 'La verifica fa parte del tuo profilo TaleShelf.',
   'verify.login': 'Accedi',
   'verify.mod.title': 'Verifiche',
   'verify.mod.rule':
@@ -1115,7 +1116,7 @@ const it: Messages = {
   'verify.settingsText':
     'La spunta blu mostra agli altri che il profilo è davvero tuo: per creator, critica, cinema e TV, organizzazioni e persone note.',
   'verify.settingsTextAccount':
-    'Conferma che questo account appartiene a te o alla tua organizzazione. La verifica la fa il team di Filmary; il tuo accesso non cambia.',
+    'Conferma che questo account appartiene a te o alla tua organizzazione. La verifica la fa il team di TaleShelf; il tuo accesso non cambia.',
   'verify.settingsNone': 'Il tuo profilo non è verificato.',
   'verify.settingsApply': 'Richiedi la verifica',
   'verify.settingsPending': 'Richiesta in verifica dal {date}',

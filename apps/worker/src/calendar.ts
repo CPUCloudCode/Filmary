@@ -1,13 +1,13 @@
 import type { Logger } from 'pino';
-import type { Prisma, PrismaClient } from '@filmary/database';
-import { seasonRange } from '@filmary/contracts';
+import type { Prisma, PrismaClient } from '@taleshelf/database';
+import { seasonRange } from '@taleshelf/contracts';
 import {
   persistSeason,
   persistTitle,
   watchProviderSnapshot,
   type ProviderFullTitle,
   type TmdbProvider,
-} from '@filmary/metadata';
+} from '@taleshelf/metadata';
 import { lookupShow, matchAirTimes, showEpisodes } from './tvmaze.js';
 
 /**

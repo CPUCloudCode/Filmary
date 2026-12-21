@@ -1,5 +1,5 @@
 'use client';
-import type { BookProvider } from '@filmary/contracts';
+import type { BookProvider } from '@taleshelf/contracts';
 import { providerNames, providerShort } from '../../../lib/books';
 
 const logos: Partial<Record<BookProvider, string>> = {

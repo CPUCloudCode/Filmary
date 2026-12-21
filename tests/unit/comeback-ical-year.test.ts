@@ -63,7 +63,7 @@ describe('iCal feed', () => {
     );
     expect(body.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);
     expect(body.endsWith('END:VCALENDAR\r\n')).toBe(true);
-    expect(body).toContain('X-WR-CALNAME:Filmary · Watch calendar');
+    expect(body).toContain('X-WR-CALNAME:TaleShelf · Watch calendar');
     expect(body).toContain('DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101');
     expect(body).toContain('DTSTART:20261120T020000Z\r\nDTEND:20261120T024500Z');
     expect(body).toContain('DTSTAMP:20261114T100000Z');

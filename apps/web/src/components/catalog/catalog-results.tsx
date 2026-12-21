@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { MonitorPlay, Search } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import type { Discovery, MediaCard } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button } from '@taleshelf/ui';
+import type { Discovery, MediaCard } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { MediaGrid, SkeletonGrid } from '../shared/media/media';
 import { EmptyState, ErrorState, NotConfigured } from '../shared/feedback/states';

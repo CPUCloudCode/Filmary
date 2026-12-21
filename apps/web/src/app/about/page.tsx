@@ -33,7 +33,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AboutStats } from '../../components/support/about';
-import { LogoMark } from '../../components/shell/brand';
+import { AppIcon } from '../../components/shell/brand';
 import { createTranslator, type MessageKey } from '../../i18n/core';
 import { getLocale, pageTitle } from '../../i18n/server';
 
@@ -68,7 +68,7 @@ type Source = {
   /** Neutral icon where no logo may be used without permission (JustWatch) or there is none. */
   icon?: LucideIcon;
 };
-/** What flows into Filmary: external catalogues and reviewed community additions. */
+/** What flows into TaleShelf: external catalogues and reviewed community additions. */
 const flowInputs: { key: string; icon: LucideIcon; sources: Source[] }[] = [
   {
     key: 'screen',
@@ -99,7 +99,7 @@ const flowInputs: { key: string; icon: LucideIcon; sources: Source[] }[] = [
     sources: [{ key: 'contrib', icon: FilePenLine }],
   },
 ];
-/** What Filmary makes of it. */
+/** What TaleShelf makes of it. */
 const flowOutputs: Source[] = [
   { key: 'you', icon: UserRound },
   { key: 'community', icon: BarChart3 },
@@ -204,9 +204,9 @@ export default async function Page() {
                 <span className="flow-hub-mark">
                   <span className="flow-hub-ring" aria-hidden="true" />
                   <span className="flow-hub-ring is-late" aria-hidden="true" />
-                  <LogoMark size={52} />
+                  <AppIcon size={52} />
                 </span>
-                <strong>Filmary</strong>
+                <strong>TaleShelf</strong>
                 <span className="flow-hub-text">{t('aboutPage.hub')}</span>
                 <ul className="flow-hub-steps">
                   {hubSteps.map((step) => (

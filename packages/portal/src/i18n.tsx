@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { localeCookie } from '@filmary/contracts';
-import { ApiError } from '@filmary/ui/api';
+import { localeCookie } from '@taleshelf/contracts';
+import { ApiError } from '@taleshelf/ui/api';
 import { en } from './i18n-en';
 import type { PortalLocale } from './locale';
 
@@ -48,7 +48,7 @@ function build(locale: PortalLocale) {
 }
 type PortalI18n = ReturnType<typeof build> & { setLocale: (value: PortalLocale) => void };
 const Context = createContext<PortalI18n | null>(null);
-// Portal components also render inside the Filmary app, which has its own i18n; there they
+// Portal components also render inside the TaleShelf app, which has its own i18n; there they
 // keep the German source texts.
 const fallback: PortalI18n = { ...build('de'), setLocale: () => undefined };
 
@@ -61,7 +61,7 @@ export function PortalI18nProvider({
 }) {
   const [locale, setState] = useState(initial);
   const setLocale = useCallback((value: PortalLocale) => {
-    // The cookie is shared with the Filmary app on the same host.
+    // The cookie is shared with the TaleShelf app on the same host.
     document.cookie = localeCookie + '=' + value + '; path=/; max-age=31536000; samesite=lax';
     document.documentElement.lang = value;
     setState(value);

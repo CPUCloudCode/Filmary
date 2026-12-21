@@ -20,7 +20,7 @@ import {
   PopoverPortal,
   PopoverTrigger,
   Select,
-} from '@filmary/ui';
+} from '@taleshelf/ui';
 import {
   ownStreaming,
   subscriptionCurrencies,
@@ -30,8 +30,8 @@ import {
   type WatchProvider,
   type StreamingProviderOption,
   type WatchProviders,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { tmdbImage } from '../../lib/format';
 import {
   browserRegionSignals,
@@ -394,7 +394,7 @@ export function StreamingCountry({ variant }: { variant: 'compact' | 'settings' 
   const [changing, setChanging] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [later, setLater] = useState(true);
-  const laterKey = 'filmary-region-later-' + session.user?.id;
+  const laterKey = 'taleshelf-region-later-' + session.user?.id;
   useEffect(() => {
     try {
       setLater(sessionStorage.getItem(laterKey) === '1');

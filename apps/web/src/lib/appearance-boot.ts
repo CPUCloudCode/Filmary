@@ -1,8 +1,8 @@
-export { storageRenameScript, themeBootScript } from '@filmary/ui/theme-boot';
+export { storageRenameScript, themeBootScript } from '@taleshelf/ui/theme-boot';
 
-export const accentStorageKey = 'filmary-accent';
+export const accentStorageKey = 'taleshelf-accent';
 /** Derived theme variables of an own profile colour, so the first paint needs no colour maths. */
-export const accentVarsStorageKey = 'filmary-accent-vars';
+export const accentVarsStorageKey = 'taleshelf-accent-vars';
 export const accentBootScript =
   "(function(){try{var r=document.documentElement,a=localStorage.getItem('" +
   accentStorageKey +

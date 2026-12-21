@@ -34,7 +34,7 @@ import {
   X,
   Clapperboard,
 } from 'lucide-react';
-import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
+import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
 import {
   appOnlyNotificationTypes,
   notificationTypes,
@@ -45,8 +45,8 @@ import {
   type NotificationPreferences,
   type NotificationSettings,
   type NotificationType,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from './providers';

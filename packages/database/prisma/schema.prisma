@@ -24,7 +24,7 @@ enum FavoriteKind {
   PERSON
   COMPANY
   NETWORK
-  /// Filmary author page (externalId = BookAuthor id)
+  /// TaleShelf author page (externalId = BookAuthor id)
   AUTHOR
   /// Role in a film or series (externalId = "<Media id>_<TMDB person id>")
   CHARACTER
@@ -697,7 +697,7 @@ model TmdbSyncTask {
 /// request through the reviewable transfer pipeline.
 model TraktConnection {
   userId String @id @db.Uuid
-  /// Trakt user uuid; one Filmary account per Trakt account.
+  /// Trakt user uuid; one TaleShelf account per Trakt account.
   traktUserId String @unique @db.VarChar(64)
   username String @db.VarChar(100)
   /// Trakt membership from /users/settings: MEMBER, VIP or VIP_EP (refreshed on connect and sync).
@@ -709,7 +709,7 @@ model TraktConnection {
   expiresAt DateTime @db.Timestamptz(3)
   lastImportAt DateTime? @db.Timestamptz(3)
   lastTransferId String? @db.Uuid
-  /// OFF | IMPORT (Trakt → Filmary) | EXPORT | TWO_WAY
+  /// OFF | IMPORT (Trakt → TaleShelf) | EXPORT | TWO_WAY
   mode String @default("IMPORT") @db.VarChar(16)
   /// MANUAL | AUTO (every intervalHours after a first confirmed run)
   schedule String @default("MANUAL") @db.VarChar(16)
@@ -765,9 +765,9 @@ model TraktSyncRun {
   summary Json @default("{}")
   error String? @db.VarChar(500)
   preparedAt DateTime? @db.Timestamptz(3)
-  /// Compressed Trakt plays Filmary does not have yet; becomes an undoable transfer.
+  /// Compressed Trakt plays TaleShelf does not have yet; becomes an undoable transfer.
   historyUpload Bytes?
-  /// Filmary viewings to send to Trakt / already present there (WatchEvent ids).
+  /// TaleShelf viewings to send to Trakt / already present there (WatchEvent ids).
   historyExport String[] @default([]) @db.Uuid
   historyPresent String[] @default([]) @db.Uuid
   /// Trakt history read up to here (becomes the connection's cursor on success).
@@ -814,7 +814,7 @@ model SyncEpisodeRating {
   @@id([userId, provider, episodeId])
   @@index([episodeId])
 }
-/// A Filmary list paired with an own Trakt/TMDB list. Lists are never deleted by the sync:
+/// A TaleShelf list paired with an own Trakt/TMDB list. Lists are never deleted by the sync:
 /// deleting one side only ends the pairing (listId null, remoteGone).
 model SyncListLink {
   id String @id @default(uuid()) @db.Uuid
@@ -828,7 +828,7 @@ model SyncListLink {
   remoteName String @default("") @db.VarChar(100)
   localDescription String @default("") @db.VarChar(500)
   remoteDescription String @default("") @db.VarChar(500)
-  /// Per title ("MOVIE:603"): [in the Filmary list, in the remote list] after the last sync.
+  /// Per title ("MOVIE:603"): [in the TaleShelf list, in the remote list] after the last sync.
   base Json @default("{}")
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
@@ -838,7 +838,7 @@ model SyncListLink {
   @@unique([provider, listId])
   @@index([listId])
 }
-/// Filmary viewings Trakt knows (sent, already there or unknown to Trakt): never sent twice.
+/// TaleShelf viewings Trakt knows (sent, already there or unknown to Trakt): never sent twice.
 model TraktHistoryExport {
   watchEventId String @id @db.Uuid
   userId String @db.Uuid
@@ -1365,7 +1365,7 @@ model WatchParty {
   startsAt DateTime? @db.Timestamptz(3)
   /// HOME (watch night) or CINEMA (going to the cinema together).
   kind String @default("HOME") @db.VarChar(8)
-  /// People without a Filmary account, shown by name only.
+  /// People without a TaleShelf account, shown by name only.
   guestNames String[] @default([]) @db.VarChar(40)
   location String @default("") @db.VarChar(120)
   note String @default("") @db.VarChar(500)
@@ -1875,7 +1875,7 @@ model Community {
   accent String @default("violet") @db.VarChar(16)
   /// Key of a curated icon shown when no picture was uploaded.
   icon String @default("clapperboard") @db.VarChar(16)
-  /// Created by Filmary itself: no owner, moderated by the app team, cannot be deleted.
+  /// Created by TaleShelf itself: no owner, moderated by the app team, cannot be deleted.
   official Boolean @default(false)
   /// GENERAL, TITLE (fan community), GENRE, CLUB (watch club) or REGION.
   kind String @default("GENERAL") @db.VarChar(12)
@@ -2155,7 +2155,7 @@ model CommunityPollVote {
   @@index([optionId])
 }
 
-/// Filmary's own popularity per title, recomputed hourly by the worker from aggregate signals
+/// TaleShelf's own popularity per title, recomputed hourly by the worker from aggregate signals
 /// (never from individual rows). Visible only above the community threshold.
 model MediaPopularity {
   mediaId String @id @db.Uuid
@@ -2250,7 +2250,7 @@ model UserRanking {
   @@index([reviewsRank, reviewsCount(sort: Desc)])
 }
 
-/// Filmary figures per title from public libraries only (refreshed hourly with the popularity).
+/// TaleShelf figures per title from public libraries only (refreshed hourly with the popularity).
 /// Bumped by database triggers whenever a user's entries or viewings change.
 model UserStatsVersion {
   userId String @id @db.Uuid
@@ -2456,7 +2456,7 @@ model ImprovementComment {
 model SupportFaqCategory {
   id String @id @default(uuid()) @db.Uuid
   name String @unique @db.VarChar(60)
-  /// Names in the other Filmary languages, e.g. { "en": "Account" }.
+  /// Names in the other TaleShelf languages, e.g. { "en": "Account" }.
   translations Json @default("{}")
   position Int @default(0)
   createdById String? @db.Uuid
@@ -2480,7 +2480,7 @@ model SupportFaq {
   @@index([published, position])
   @@index([categoryId])
 }
-/// A question and answer in another Filmary language. The German text stays the source.
+/// A question and answer in another TaleShelf language. The German text stays the source.
 model SupportFaqTranslation {
   faqId String @db.Uuid
   locale String @db.VarChar(5)

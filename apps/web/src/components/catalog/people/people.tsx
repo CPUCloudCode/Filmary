@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Building2, Heart, Library, Loader2, Tv, UserRound, VenetianMask } from 'lucide-react';
-import { Button } from '@filmary/ui';
+import { Button } from '@taleshelf/ui';
 import {
   characterFavoriteId,
   parseCharacterFavoriteId,
@@ -12,8 +12,8 @@ import {
   type EntityRef,
   type FavoriteKind,
   type PersonPreview,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { ageOn, tmdbImage } from '../../../lib/format';
 import { loginHref, useActions, useFavorites } from '../../../lib/hooks';
 import { useI18n } from '../../../i18n';
@@ -186,7 +186,7 @@ export function EntityAvatar({
   path: string | null;
   name: string;
 }) {
-  // Author pictures and series covers are Filmary or Hardcover URLs; the rest are TMDB paths.
+  // Author pictures and series covers are TaleShelf or Hardcover URLs; the rest are TMDB paths.
   const image =
     kind === 'AUTHOR' || kind === 'BOOK_SERIES'
       ? path

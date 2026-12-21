@@ -41,8 +41,8 @@ import {
   type WatchEntry,
   type TrackingState,
   type TrackingStatus,
-} from '@filmary/contracts';
-import { mediaCard, mediaInclude, type MediaRecord } from '@filmary/metadata';
+} from '@taleshelf/contracts';
+import { mediaCard, mediaInclude, type MediaRecord } from '@taleshelf/metadata';
 import { requestLanguage } from '../i18n.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { AuthService } from '../auth/auth.service.js';

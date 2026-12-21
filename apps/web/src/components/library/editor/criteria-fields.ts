@@ -6,7 +6,7 @@ import {
   type CriterionField,
   type CriterionKey,
   type TitleCriteria,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 

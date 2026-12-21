@@ -6,8 +6,8 @@ import {
   type ForumPostPage,
   type ForumSort,
   type ForumWindow,
-} from '@filmary/contracts';
-import { api, ApiError } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api, ApiError } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { officialSlugs } from '../../lib/community';

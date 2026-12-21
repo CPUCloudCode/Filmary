@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, ChevronDown, Plus, Trash2, UserPlus } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import {
   developerClientInput,
   developerClientLimit,
@@ -17,9 +17,9 @@ import {
   type DeveloperGrantView,
   type DeveloperRedirectProblem,
   type DeveloperScope,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 import { useSession } from '../shell/providers';
 import { ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';

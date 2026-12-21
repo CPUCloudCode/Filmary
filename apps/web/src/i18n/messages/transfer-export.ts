@@ -3,20 +3,20 @@ const de = {
   'transfer.importTitle': 'Bibliothek importieren',
   'transfer.exportTitle': 'Daten exportieren',
   'transfer.exportLead':
-    'Lade deine Daten jederzeit herunter: als vollständiges Filmary-Archiv zur Wiederherstellung oder als CSV für andere Dienste. Die Datei steht 7 Tage lang bereit.',
+    'Lade deine Daten jederzeit herunter: als vollständiges TaleShelf-Archiv zur Wiederherstellung oder als CSV für andere Dienste. Die Datei steht 7 Tage lang bereit.',
   'transfer.exportFormat': 'Dateiformat',
   'transfer.exportSections': 'Daten auswählen',
   'transfer.exportAll': 'Alle auswählen',
   'transfer.exportNone': 'Auswahl leeren',
-  'transfer.format.archive': 'Filmary-Archiv (JSON + Bibliotheks-CSV)',
+  'transfer.format.archive': 'TaleShelf-Archiv (JSON + Bibliotheks-CSV)',
   'transfer.format.spreadsheet': 'Bibliothekstabelle (CSV)',
   'transfer.format.letterboxd': 'Letterboxd (CSV)',
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph & Hardcover (CSV)',
   'transfer.hint.archive':
-    'Das ZIP enthält die ausgewählten Daten. Filme und Serien samt Episodenverlauf lassen sich mit der Quelle „Filmary-Archiv“ wiederherstellen; Bücher, Social-Daten und Einstellungen bleiben archiviert.',
+    'Das ZIP enthält die ausgewählten Daten. Filme und Serien samt Episodenverlauf lassen sich mit der Quelle „TaleShelf-Archiv“ wiederherstellen; Bücher, Social-Daten und Einstellungen bleiben archiviert.',
   'transfer.hint.spreadsheet':
-    'Film- und Serieneinträge, Bewertungen, Sichtungen sowie Folgen und Staffelwertungen (Spalten Season/Episode). In Filmary mit „Eigene Tabelle“ und Skala 100 importierbar.',
+    'Film- und Serieneinträge, Bewertungen, Sichtungen sowie Folgen und Staffelwertungen (Spalten Season/Episode). In TaleShelf mit „Eigene Tabelle“ und Skala 100 importierbar.',
   'transfer.hint.letterboxd':
     'Filmtagebuch, Watchlist und Filmlisten als separate CSVs. Bewertungen werden auf halbe Sterne gerundet. Öffentliche Rezensionen ohne Spoiler werden übernommen.',
   'transfer.hint.simkl':
@@ -48,20 +48,20 @@ const en: Messages = {
   'transfer.importTitle': 'Import library',
   'transfer.exportTitle': 'Export data',
   'transfer.exportLead':
-    'Download your data at any time: as a complete Filmary archive for restoring, or as a CSV for other services. The file stays available for 7 days.',
+    'Download your data at any time: as a complete TaleShelf archive for restoring, or as a CSV for other services. The file stays available for 7 days.',
   'transfer.exportFormat': 'File format',
   'transfer.exportSections': 'Choose data',
   'transfer.exportAll': 'Select all',
   'transfer.exportNone': 'Clear selection',
-  'transfer.format.archive': 'Filmary archive (JSON + library CSV)',
+  'transfer.format.archive': 'TaleShelf archive (JSON + library CSV)',
   'transfer.format.spreadsheet': 'Library spreadsheet (CSV)',
   'transfer.format.letterboxd': 'Letterboxd (CSV)',
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph & Hardcover (CSV)',
   'transfer.hint.archive':
-    'The ZIP contains the selected data. Films and TV shows, including episode history, can be restored with the “Filmary archive” source; books, social data and settings stay archived.',
+    'The ZIP contains the selected data. Films and TV shows, including episode history, can be restored with the “TaleShelf archive” source; books, social data and settings stay archived.',
   'transfer.hint.spreadsheet':
-    'Film and TV entries, ratings, viewings plus episodes and season ratings (Season/Episode columns). Import into Filmary using Spreadsheet and scale 100.',
+    'Film and TV entries, ratings, viewings plus episodes and season ratings (Season/Episode columns). Import into TaleShelf using Spreadsheet and scale 100.',
   'transfer.hint.letterboxd':
     'Separate CSVs for film diary, watchlist and film lists. Ratings round to half stars. Includes public reviews without spoilers.',
   'transfer.hint.simkl':
@@ -91,20 +91,20 @@ const fr: Messages = {
   'transfer.importTitle': 'Importer la bibliothèque',
   'transfer.exportTitle': 'Exporter les données',
   'transfer.exportLead':
-    'Télécharge tes données à tout moment : en archive Filmary complète pour la restauration ou en CSV pour d’autres services. Le fichier reste disponible 7 jours.',
+    'Télécharge tes données à tout moment : en archive TaleShelf complète pour la restauration ou en CSV pour d’autres services. Le fichier reste disponible 7 jours.',
   'transfer.exportFormat': 'Format de fichier',
   'transfer.exportSections': 'Choisir les données',
   'transfer.exportAll': 'Tout sélectionner',
   'transfer.exportNone': 'Effacer la sélection',
-  'transfer.format.archive': 'Archive Filmary (JSON + CSV)',
+  'transfer.format.archive': 'Archive TaleShelf (JSON + CSV)',
   'transfer.format.spreadsheet': 'Tableur de bibliothèque (CSV)',
   'transfer.format.letterboxd': 'Letterboxd (CSV)',
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph et Hardcover (CSV)',
   'transfer.hint.archive':
-    'Le ZIP contient les données choisies. Films et séries, historique des épisodes compris, se restaurent avec la source « Archive Filmary » ; livres, données sociales et réglages restent archivés.',
+    'Le ZIP contient les données choisies. Films et séries, historique des épisodes compris, se restaurent avec la source « Archive TaleShelf » ; livres, données sociales et réglages restent archivés.',
   'transfer.hint.spreadsheet':
-    'Films, séries, notes, visionnages ainsi qu’épisodes et notes de saisons (colonnes Season/Episode). Dans Filmary, choisissez Tableur et l’échelle 100.',
+    'Films, séries, notes, visionnages ainsi qu’épisodes et notes de saisons (colonnes Season/Episode). Dans TaleShelf, choisissez Tableur et l’échelle 100.',
   'transfer.hint.letterboxd':
     'CSV distincts pour le journal, la liste à voir et les listes de films. Notes arrondies au demi-point. Inclut les critiques publiques sans spoilers.',
   'transfer.hint.simkl':
@@ -134,20 +134,20 @@ const es: Messages = {
   'transfer.importTitle': 'Importar biblioteca',
   'transfer.exportTitle': 'Exportar datos',
   'transfer.exportLead':
-    'Descarga tus datos cuando quieras: como archivo completo de Filmary para restaurar o como CSV para otros servicios. El archivo está disponible durante 7 días.',
+    'Descarga tus datos cuando quieras: como archivo completo de TaleShelf para restaurar o como CSV para otros servicios. El archivo está disponible durante 7 días.',
   'transfer.exportFormat': 'Formato de archivo',
   'transfer.exportSections': 'Elegir datos',
   'transfer.exportAll': 'Seleccionar todo',
   'transfer.exportNone': 'Borrar selección',
-  'transfer.format.archive': 'Archivo de Filmary (JSON + CSV)',
+  'transfer.format.archive': 'Archivo de TaleShelf (JSON + CSV)',
   'transfer.format.spreadsheet': 'Tabla de biblioteca (CSV)',
   'transfer.format.letterboxd': 'Letterboxd (CSV)',
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph y Hardcover (CSV)',
   'transfer.hint.archive':
-    'El ZIP contiene los datos seleccionados. Películas y series, con el historial de episodios, se restauran con la fuente «Archivo de Filmary»; libros, datos sociales y ajustes quedan archivados.',
+    'El ZIP contiene los datos seleccionados. Películas y series, con el historial de episodios, se restauran con la fuente «Archivo de TaleShelf»; libros, datos sociales y ajustes quedan archivados.',
   'transfer.hint.spreadsheet':
-    'Películas, series, valoraciones, visionados y también episodios y puntuaciones de temporadas (columnas Season/Episode). En Filmary usa Tabla y escala 100.',
+    'Películas, series, valoraciones, visionados y también episodios y puntuaciones de temporadas (columnas Season/Episode). En TaleShelf usa Tabla y escala 100.',
   'transfer.hint.letterboxd':
     'CSV separados para diario, pendientes y listas de películas. Las notas se redondean a media estrella. Incluye reseñas públicas sin spoilers.',
   'transfer.hint.simkl':
@@ -178,20 +178,20 @@ const it: Messages = {
   'transfer.importTitle': 'Importa la libreria',
   'transfer.exportTitle': 'Esporta dati',
   'transfer.exportLead':
-    'Scarica i tuoi dati quando vuoi: come archivio Filmary completo per il ripristino o come CSV per altri servizi. Il file resta disponibile per 7 giorni.',
+    'Scarica i tuoi dati quando vuoi: come archivio TaleShelf completo per il ripristino o come CSV per altri servizi. Il file resta disponibile per 7 giorni.',
   'transfer.exportFormat': 'Formato del file',
   'transfer.exportSections': 'Scegli i dati',
   'transfer.exportAll': 'Seleziona tutto',
   'transfer.exportNone': 'Azzera selezione',
-  'transfer.format.archive': 'Archivio Filmary (JSON + CSV)',
+  'transfer.format.archive': 'Archivio TaleShelf (JSON + CSV)',
   'transfer.format.spreadsheet': 'Tabella della libreria (CSV)',
   'transfer.format.letterboxd': 'Letterboxd (CSV)',
   'transfer.format.simkl': 'Simkl (CSV)',
   'transfer.format.goodreads': 'Goodreads, The StoryGraph e Hardcover (CSV)',
   'transfer.hint.archive':
-    'Lo ZIP contiene i dati scelti. Film e serie, cronologia degli episodi inclusa, si ripristinano con la fonte «Archivio Filmary»; libri, dati social e impostazioni restano archiviati.',
+    'Lo ZIP contiene i dati scelti. Film e serie, cronologia degli episodi inclusa, si ripristinano con la fonte «Archivio TaleShelf»; libri, dati social e impostazioni restano archiviati.',
   'transfer.hint.spreadsheet':
-    'Film, serie, valutazioni, visioni e inoltre episodi e voti delle stagioni (colonne Season/Episode). In Filmary usa Tabella e scala 100.',
+    'Film, serie, valutazioni, visioni e inoltre episodi e voti delle stagioni (colonne Season/Episode). In TaleShelf usa Tabella e scala 100.',
   'transfer.hint.letterboxd':
     'CSV distinti per diario, lista da vedere ed elenchi di film. Voti arrotondati a mezza stella. Include recensioni pubbliche senza spoiler.',
   'transfer.hint.simkl':

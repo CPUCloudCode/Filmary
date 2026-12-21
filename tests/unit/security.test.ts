@@ -65,24 +65,24 @@ describe('production configuration', () => {
     CACHE_REDIS_URL: 'redis://metadata-cache:6379',
     OIDC_CLIENT_SECRET: 'a'.repeat(64),
     SESSION_ENCRYPTION_KEY: 'b'.repeat(64),
-    APP_ORIGIN: 'https://filmary.example',
-    SUPPORT_ORIGIN: 'https://support.filmary.example',
+    APP_ORIGIN: 'https://taleshelf.example',
+    SUPPORT_ORIGIN: 'https://support.taleshelf.example',
     OIDC_ISSUER: 'https://identity.example/realms/filmary',
     TMDB_ACCESS_TOKEN: 'synthetic-unit-test-token',
     LEGAL_NAME: 'Unit Test Operator',
     LEGAL_ADDRESS: 'Teststraße 1',
-    LEGAL_EMAIL: 'privacy@filmary.example',
-    SMTP_HOST: 'smtp.filmary.example',
-    SMTP_FROM: 'Filmary <mail@filmary.example>',
+    LEGAL_EMAIL: 'privacy@taleshelf.example',
+    SMTP_HOST: 'smtp.taleshelf.example',
+    SMTP_FROM: 'TaleShelf <mail@taleshelf.example>',
     SMTP_USER: 'unit-test',
     SMTP_PASSWORD: 'synthetic-unit-test-password',
   };
   it('requires HTTPS and explicit strong secrets', () => {
     expect(parseEnvironment(config).NODE_ENV).toBe('production');
-    expect(() => parseEnvironment({ ...config, APP_ORIGIN: 'http://filmary.example' })).toThrow();
+    expect(() => parseEnvironment({ ...config, APP_ORIGIN: 'http://taleshelf.example' })).toThrow();
     expect(() => parseEnvironment({ ...config, SESSION_ENCRYPTION_KEY: 'password' })).toThrow();
     expect(() =>
-      parseEnvironment({ ...config, APP_ORIGIN: 'https://filmary.example/extra' }),
+      parseEnvironment({ ...config, APP_ORIGIN: 'https://taleshelf.example/extra' }),
     ).toThrow();
   });
   it('refuses incomplete public operation and a shared cache/session Redis', () => {
@@ -95,11 +95,11 @@ describe('production configuration', () => {
     ])
       expect(() => parseEnvironment({ ...config, [key]: '' })).toThrow();
     expect(() =>
-      parseEnvironment({ ...config, SUPPORT_ORIGIN: 'http://support.filmary.example' }),
+      parseEnvironment({ ...config, SUPPORT_ORIGIN: 'http://support.taleshelf.example' }),
     ).toThrow();
     expect(() => parseEnvironment({ ...config, CACHE_REDIS_URL: config.REDIS_URL })).toThrow();
     expect(() =>
-      parseEnvironment({ ...config, SMTP_FROM: 'Filmary <hello@filmary.local>' }),
+      parseEnvironment({ ...config, SMTP_FROM: 'TaleShelf <hello@taleshelf.local>' }),
     ).toThrow();
     expect(() => parseWorkerEnvironment({ ...config, SMTP_PASSWORD: '' })).toThrow();
   });

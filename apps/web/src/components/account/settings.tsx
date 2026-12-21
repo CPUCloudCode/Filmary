@@ -14,7 +14,7 @@ import {
   type ProfileInput,
   type ScoreFormat,
   type UserRef,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import {
   Bell,
   Check,
@@ -37,14 +37,14 @@ import {
   Code2,
   Info,
 } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog } from '@taleshelf/ui';
+import { api } from '@taleshelf/ui/api';
 import { accents } from '../../lib/accent';
 import { ColorPicker, CustomColorSwatch } from '../shared/forms/color-picker';
 import { useActions, useLists } from '../../lib/hooks';
 import { scoreFormats } from '../../lib/score';
-import { useTheme, type ThemePreference } from '@filmary/ui/theme';
-import { scoreToScale } from '@filmary/contracts';
+import { useTheme, type ThemePreference } from '@taleshelf/ui/theme';
+import { scoreToScale } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { localeNames } from '../../i18n/core';
 import { useSession } from '../shell/providers';

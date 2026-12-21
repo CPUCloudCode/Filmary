@@ -1,12 +1,12 @@
 import type { Redis } from 'ioredis';
-import type { createDatabase } from '@filmary/database';
-import { popularityRanks, popularityScore, popularityVisible, windowDays } from '@filmary/utils';
+import type { createDatabase } from '@taleshelf/database';
+import { popularityRanks, popularityScore, popularityVisible, windowDays } from '@taleshelf/utils';
 
 type Database = ReturnType<typeof createDatabase>;
 type Signal = { mediaId: string; activity: number; members: number };
 
 /**
- * Recomputes Filmary's popularity for every title with recent activity or visits. Reads only the
+ * Recomputes TaleShelf's popularity for every title with recent activity or visits. Reads only the
  * aggregate view (no user ids) and the anonymous per-day visitor counters.
  */
 export async function refreshPopularity(db: Database, redis: Redis, now = Date.now()) {

@@ -1,6 +1,6 @@
 'use client';
 import { useId, useRef } from 'react';
-import type { PublicProfile } from '@filmary/contracts';
+import type { PublicProfile } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 
 /** Permanent mark for people who joined during the closed alpha test or the open beta. */

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Module } from '@nestjs/common';
-import { Prisma } from '@filmary/database';
-import { endedSeriesStatuses as endedStatuses, runningSeriesWhere } from '@filmary/contracts';
-import type { EpisodeMark, SpoilerGate } from '@filmary/contracts';
+import { Prisma } from '@taleshelf/database';
+import { endedSeriesStatuses as endedStatuses, runningSeriesWhere } from '@taleshelf/contracts';
+import type { EpisodeMark, SpoilerGate } from '@taleshelf/contracts';
 import { DB, type PrismaClient } from '../platform.js';
 import { clearsMark, furthestSeen, type SeenEpisode } from './rules.js';
 

@@ -1,7 +1,7 @@
 /** Trakt account connection, in five locales (sync texts: trakt-sync.ts). */
 const de = {
   'traktc.disclaimer':
-    'Filmary nutzt Trakt, wird aber nicht von Trakt unterstützt oder zertifiziert.',
+    'TaleShelf nutzt Trakt, wird aber nicht von Trakt unterstützt oder zertifiziert.',
   'connections.expand': '{name} ausklappen',
   'connections.collapse': '{name} einklappen',
   'traktc.title': 'Trakt',
@@ -30,11 +30,11 @@ const de = {
   'traktc.result.expired': 'Die Anmeldung ist abgelaufen. Bitte erneut verbinden.',
   'traktc.result.failed': 'Die Verbindung mit Trakt ist fehlgeschlagen.',
   'traktc.result.taken':
-    'Dieses Trakt-Konto ist bereits mit einem anderen Filmary-Konto verbunden.',
+    'Dieses Trakt-Konto ist bereits mit einem anderen TaleShelf-Konto verbunden.',
   'traktc.orConnect': 'Ohne Datei: Trakt-Konto unter „Verbindungen“ verbinden und direkt abrufen.',
 };
 const en: Record<keyof typeof de, string> = {
-  'traktc.disclaimer': 'Filmary uses Trakt but is not endorsed or certified by Trakt.',
+  'traktc.disclaimer': 'TaleShelf uses Trakt but is not endorsed or certified by Trakt.',
   'connections.expand': 'Expand {name}',
   'connections.collapse': 'Collapse {name}',
   'traktc.title': 'Trakt',
@@ -62,12 +62,12 @@ const en: Record<keyof typeof de, string> = {
   'traktc.result.denied': 'The connection was declined at Trakt.',
   'traktc.result.expired': 'The sign-in expired. Please connect again.',
   'traktc.result.failed': 'Connecting to Trakt failed.',
-  'traktc.result.taken': 'This Trakt account is already connected to another Filmary account.',
+  'traktc.result.taken': 'This Trakt account is already connected to another TaleShelf account.',
   'traktc.orConnect':
     'No file needed: connect your Trakt account under “Connections” and fetch directly.',
 };
 const fr: Record<keyof typeof de, string> = {
-  'traktc.disclaimer': 'Filmary utilise Trakt mais n’est ni approuvé ni certifié par Trakt.',
+  'traktc.disclaimer': 'TaleShelf utilise Trakt mais n’est ni approuvé ni certifié par Trakt.',
   'connections.expand': 'Déplier {name}',
   'connections.collapse': 'Replier {name}',
   'traktc.title': 'Trakt',
@@ -95,12 +95,12 @@ const fr: Record<keyof typeof de, string> = {
   'traktc.result.denied': 'La connexion a été refusée sur Trakt.',
   'traktc.result.expired': 'La connexion a expiré. Veuillez recommencer.',
   'traktc.result.failed': 'La connexion à Trakt a échoué.',
-  'traktc.result.taken': 'Ce compte Trakt est déjà lié à un autre compte Filmary.',
+  'traktc.result.taken': 'Ce compte Trakt est déjà lié à un autre compte TaleShelf.',
   'traktc.orConnect':
     'Sans fichier : connectez votre compte Trakt sous « Connexions » et récupérez directement.',
 };
 const es: Record<keyof typeof de, string> = {
-  'traktc.disclaimer': 'Filmary usa Trakt, pero no está respaldado ni certificado por Trakt.',
+  'traktc.disclaimer': 'TaleShelf usa Trakt, pero no está respaldado ni certificado por Trakt.',
   'connections.expand': 'Desplegar {name}',
   'connections.collapse': 'Contraer {name}',
   'traktc.title': 'Trakt',
@@ -128,12 +128,12 @@ const es: Record<keyof typeof de, string> = {
   'traktc.result.denied': 'La conexión fue rechazada en Trakt.',
   'traktc.result.expired': 'El inicio de sesión caducó. Vuelve a conectar.',
   'traktc.result.failed': 'No se pudo conectar con Trakt.',
-  'traktc.result.taken': 'Esta cuenta de Trakt ya está conectada a otra cuenta de Filmary.',
+  'traktc.result.taken': 'Esta cuenta de Trakt ya está conectada a otra cuenta de TaleShelf.',
   'traktc.orConnect':
     'Sin archivo: conecta tu cuenta de Trakt en «Conexiones» y tráela directamente.',
 };
 const it: Record<keyof typeof de, string> = {
-  'traktc.disclaimer': 'Filmary usa Trakt ma non è approvato né certificato da Trakt.',
+  'traktc.disclaimer': 'TaleShelf usa Trakt ma non è approvato né certificato da Trakt.',
   'connections.expand': 'Espandi {name}',
   'connections.collapse': 'Comprimi {name}',
   'traktc.title': 'Trakt',
@@ -161,7 +161,7 @@ const it: Record<keyof typeof de, string> = {
   'traktc.result.denied': 'Il collegamento è stato rifiutato su Trakt.',
   'traktc.result.expired': 'L’accesso è scaduto. Collega di nuovo.',
   'traktc.result.failed': 'Il collegamento a Trakt non è riuscito.',
-  'traktc.result.taken': 'Questo account Trakt è già collegato a un altro account Filmary.',
+  'traktc.result.taken': 'Questo account Trakt è già collegato a un altro account TaleShelf.',
   'traktc.orConnect':
     'Senza file: collega il tuo account Trakt in «Collegamenti» e recupera direttamente.',
 };

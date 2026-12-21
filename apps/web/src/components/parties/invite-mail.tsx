@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Mail, MailCheck, MailX } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import type { InviteMailActionResult } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button } from '@taleshelf/ui';
+import type { InviteMailActionResult } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { EmptyState } from '../shared/feedback/states';
 

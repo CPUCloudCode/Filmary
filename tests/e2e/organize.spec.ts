@@ -437,7 +437,7 @@ test(
       );
 
       // Table view: filter chip and sortable headers.
-      await me.page.evaluate(() => localStorage.setItem('filmary-library-view', 'list'));
+      await me.page.evaluate(() => localStorage.setItem('taleshelf-library-view', 'list'));
       await me.page.goto('/library?rating=unrated');
       await expect(
         me.page.locator('.active-filters').getByText('Ohne eigene Wertung'),

@@ -1,4 +1,4 @@
-# Filmary · Arbeitskonventionen
+# TaleShelf · Arbeitskonventionen
 
 - Produktvision: docs/PRODUCT.md. Architektur: docs/ARCHITECTURE.md. Aktueller Funktionsumfang/Ausbau: docs/ROADMAP.md. Designauftrag: docs/DESIGN_BRIEF.md. Releases, VPS-Betrieb, Kapazität, TMDB-Budget und Mail: docs/DEPLOYMENT.md (nie auf dem Server bauen). Native Apps (Capacitor/Tauri, Login-Übergabe, Releases `apps-v*`): docs/APPS.md.
 - pnpm-Monorepo mit Turborepo. Next.js-Web, NestJS-API, BullMQ-Worker und Keycloak sind getrennte Prozesse.

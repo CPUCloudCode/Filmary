@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BarChart3, Plus, Users, X } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
+import { Button, Select } from '@taleshelf/ui';
 import {
   FORUM_POLL_OPTIONS_MAX,
   FORUM_REFERENCES_MAX,
@@ -14,8 +14,8 @@ import {
   type BookDetail,
   type MediaDetail,
   type PostFlair,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';

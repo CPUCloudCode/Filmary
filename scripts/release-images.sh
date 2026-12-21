@@ -12,8 +12,8 @@ if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?
   echo 'The version must look like 0.14.0 or 0.14.0-beta.1.' >&2
   exit 1
 fi
-prefix=${FILMARY_IMAGE_PREFIX:-ghcr.io/cpucloudcode/filmary}
-platform=${FILMARY_PLATFORM:-linux/amd64}
+prefix=${TALESHELF_IMAGE_PREFIX:-ghcr.io/cpucloudcode/taleshelf}
+platform=${TALESHELF_PLATFORM:-linux/amd64}
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 tree_status=$(git status --porcelain)
@@ -22,7 +22,7 @@ if [ -n "$tree_status" ]; then
   exit 1
 fi
 revision=$(git rev-parse HEAD)
-labels="--label org.opencontainers.image.source=https://github.com/CPUCloudCode/Filmary
+labels="--label org.opencontainers.image.source=https://github.com/CPUCloudCode/TaleShelf
   --label org.opencontainers.image.version=$version
   --label org.opencontainers.image.revision=$revision"
 
@@ -47,5 +47,5 @@ for target in database migrate api worker web support-api support staff identity
 done
 echo
 echo "Released $version ($revision) to $prefix-*."
-echo "Tag it: git tag -a v$version -m \"Filmary $version\" && git push origin v$version"
-echo "Server: set FILMARY_VERSION=$version in .env.production, then follow docs/DEPLOYMENT.md (Update)."
+echo "Tag it: git tag -a v$version -m \"TaleShelf $version\" && git push origin v$version"
+echo "Server: set TALESHELF_VERSION=$version in .env.production, then follow docs/DEPLOYMENT.md (Update)."

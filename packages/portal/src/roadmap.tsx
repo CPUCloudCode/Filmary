@@ -14,7 +14,7 @@ import {
   ThumbsUp,
   X,
 } from 'lucide-react';
-import { Dialog } from '@filmary/ui';
+import { Dialog } from '@taleshelf/ui';
 import {
   ideaProgress,
   ideaStatuses,
@@ -22,8 +22,8 @@ import {
   type IdeaPage,
   type IdeaStatus,
   type RoadmapItem,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { DeleteAction, DeletionRequests } from './deletions';
 import { PortalLink } from './links';
 import { useSupport } from './session';
@@ -45,7 +45,7 @@ const columnHints: Record<IdeaStatus, string> = {
   REVIEW: 'Wir prüfen Aufwand und Nutzen.',
   ACCEPTED: 'Fest eingeplant.',
   DEVELOPING: 'Wird gerade gebaut.',
-  LIVE: 'Jetzt in Filmary verfügbar.',
+  LIVE: 'Jetzt in TaleShelf verfügbar.',
   DECLINED: 'Derzeit nicht geplant.',
 };
 
@@ -68,7 +68,7 @@ function CommunityLink({ item, staff = false }: { item: RoadmapItem; staff?: boo
   );
 }
 
-/** Public roadmap board. Also rendered inside the Filmary app's roadmap page. */
+/** Public roadmap board. Also rendered inside the TaleShelf app's roadmap page. */
 export function ManagedRoadmap() {
   const t = useT();
   const query = useQuery({
@@ -119,7 +119,7 @@ export function RoadmapPage() {
         eyebrow={t('Roadmap')}
         title={t('Woran wir arbeiten')}
         description={t(
-          'Was wir prüfen, eingeplant haben, gerade bauen und zuletzt veröffentlicht haben. Die Roadmap pflegt das Filmary-Team; Ideen mit viel Zuspruch prüfen wir regelmäßig und übernehmen sie mit Verweis auf die Idee.',
+          'Was wir prüfen, eingeplant haben, gerade bauen und zuletzt veröffentlicht haben. Die Roadmap pflegt das TaleShelf-Team; Ideen mit viel Zuspruch prüfen wir regelmäßig und übernehmen sie mit Verweis auf die Idee.',
         )}
         actions={
           <PortalLink className="sp-btn sp-btn-secondary" href="/support/ideas">

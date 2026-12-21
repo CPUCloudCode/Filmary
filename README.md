@@ -1,14 +1,14 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
-  <img alt="filmary – Deine Geschichten. Dein Universum." src=".github/assets/banner-dark.svg" width="100%">
+  <img alt="TaleShelf – Deine Geschichten. Dein Universum." src=".github/assets/banner-dark.svg" width="100%">
 </picture>
 
 <p align="center">
-  <a href="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml"><img alt="Filmary checks" src="https://github.com/CPUCloudCode/Filmary/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/CPUCloudCode/Filmary/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/Filmary/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-6e5bf0?labelColor=1e2026"></a>
-  <img alt="Source-available" src="https://img.shields.io/badge/source-available-a497ff?labelColor=1e2026">
+  <a href="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml"><img alt="TaleShelf checks" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/CPUCloudCode/TaleShelf/security/code-scanning"><img alt="CodeQL" src="https://github.com/CPUCloudCode/TaleShelf/actions/workflows/github-code-scanning/codeql/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-5a46e0?labelColor=1e2026"></a>
+  <img alt="Source-available" src="https://img.shields.io/badge/source-available-9d90ff?labelColor=1e2026">
 </p>
 
 <p align="center">
@@ -33,6 +33,7 @@
   <a href="#funktionen">Funktionen</a> ·
   <a href="#architektur">Architektur</a> ·
   <a href="#lokal-starten">Lokal starten</a> ·
+  <a href="#marke-und-medienpaket">Marke</a> ·
   <a href="#entwicklung-und-qualität">Entwicklung</a> ·
   <a href="#dokumentation">Dokumentation</a> ·
   <a href="#lizenz">Lizenz</a>
@@ -40,7 +41,9 @@
 
 ---
 
-Filmary ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das Filmary-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
+TaleShelf ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das TaleShelf-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
+
+> **Früher Filmary.** Seit Dezember 2026 heißt die App TaleShelf, weil sie neben Filmen und Serien auch Bücher abdeckt. Das Repository hieß vorher `CPUCloudCode/Filmary`; alte Links leiten weiter. Bestehende Installationen ziehen mit der Anleitung unter [Umzug vom früheren Namen](docs/OPERATIONS.md#umzug-einer-installation-vom-früheren-namen-filmary) um, ohne Daten oder Sitzungen zu verlieren.
 
 ## Funktionen
 
@@ -60,7 +63,7 @@ Geplante Funktionen und bekannte Grenzen stehen im [Ausbauplan](docs/ROADMAP.md)
 
 ## Architektur
 
-Filmary ist ein **modularer Monolith** in einem pnpm-/Turborepo-Monorepo. Transaktionen bleiben in einer Datenbank nachvollziehbar, getrennt laufen nur die Prozesse mit eigener Aufgabe: Web, API, Worker, Identity und das Support-Portal. Alle Dienste werden mit Docker Compose reproduzierbar gebaut.
+TaleShelf ist ein **modularer Monolith** in einem pnpm-/Turborepo-Monorepo. Transaktionen bleiben in einer Datenbank nachvollziehbar, getrennt laufen nur die Prozesse mit eigener Aufgabe: Web, API, Worker, Identity und das Support-Portal. Alle Dienste werden mit Docker Compose reproduzierbar gebaut.
 
 ```mermaid
 flowchart LR
@@ -141,7 +144,7 @@ packages/
   database/       Prisma-Schema, Migrationen und Client (nur serverseitig)
   metadata/       TMDB- und Buchquellen-Adapter, gemeinsamer Rate-Limiter
   config/         Validierung der Umgebung und Health-Checks
-  ui/             Zugängliche Design-Primitiven
+  ui/             Zugängliche Design-Primitiven und die Markenquelle (brand.ts)
   portal/         Gemeinsame Bausteine für Support und Staff
   utils/          Reine Domänenfunktionen
 infrastructure/   Dockerfile, Caddy, Datenbank-Init und Deployment
@@ -174,7 +177,7 @@ node --env-file=.env scripts/configure-identity.mjs
 
 | Dienst                              | Adresse                                |
 | ----------------------------------- | -------------------------------------- |
-| Filmary                             | http://localhost:4180                  |
+| TaleShelf                           | http://localhost:4180                  |
 | Support und Ideen                   | http://localhost:4185                  |
 | Staff-Panel                         | http://localhost:4185/staff            |
 | Keycloak                            | http://localhost:4181                  |
@@ -188,7 +191,26 @@ node --env-file=.env scripts/configure-identity.mjs
 - **Bestehender Realm:** Den Support-Client einmalig mit `node --env-file=.env scripts/configure-support-identity.mjs` ergänzen. Neue Realms importieren ihn automatisch.
 - **Öffentlicher Betrieb:** Vorher die Betreiberangaben `LEGAL_NAME`, `LEGAL_ADDRESS` und `LEGAL_EMAIL` setzen. Fehlen sie, zeigen `/privacy` und `/copyright` das offen an.
 
+**Installation aus der Filmary-Zeit:** Compose heißt jetzt `taleshelf` und würde mit leeren Volumes starten. Bis zum Umzug der Volumes mit `sh scripts/rename-volumes-to-taleshelf.sh` den alten Projektnamen angeben: `docker compose -p filmary up -d --build --wait`. Danach einmal `configure-identity.mjs` ausführen, es setzt Login-Theme und Anzeigenamen im bestehenden Realm.
+
 `docker compose stop` hält die Dienste ohne Datenverlust an. Nach Codeänderungen nur die betroffenen Dienste neu bauen, etwa `docker compose up -d --build web` oder `docker compose up -d --build api worker`.
+
+## Marke und Medienpaket
+
+Das Zeichen zeigt zwei Bücher im Regal und ein drittes, das sich anlehnt – die Geschichte, an der du gerade dran bist. Der Name schreibt sich **TaleShelf**, in einem Wort mit großem T und großem S.
+
+Alle Logo-Varianten, App-Icons, Farben und Verwendungsregeln stehen im Medienpaket der App unter `/brand` (lokal http://localhost:4180/brand), samt ZIP zum Herunterladen. Die Dateien liegen auch unter [`apps/web/public/brand/taleshelf`](apps/web/public/brand/taleshelf).
+
+| Farbe          | Wert      | Einsatz                                       |
+| -------------- | --------- | --------------------------------------------- |
+| Violett        | `#5a46e0` | Akzent, lehnendes Buch, App-Icon              |
+| Violett dunkel | `#9d90ff` | Akzent auf dunklen Flächen                    |
+| Helles Violett | `#cfc8ff` | Lehnendes Buch auf dem violetten App-Icon     |
+| Tinte          | `#15161b` | Bücher, Regal und Schrift auf hellen Flächen  |
+| Papier         | `#ecedf2` | Bücher, Regal und Schrift auf dunklen Flächen |
+| Nacht          | `#0e0f12` | Dunkle Hintergründe                           |
+
+Einzige Quelle für Zeichen, Schriftzug und Farben ist [`packages/ui/src/brand.ts`](packages/ui/src/brand.ts). Nach einer Änderung erzeugt `node scripts/brand-assets.mjs` Favicons, PWA-Icons, die Login-Logos und das Medienpaket neu. Die nativen Icons folgen mit `pnpm --dir apps/mobile native:assets` und `pnpm --dir apps/desktop native:icons`.
 
 ## Entwicklung und Qualität
 
@@ -222,8 +244,8 @@ Ohne TMDB-Konfiguration werden Tests mit `@tmdb` übersprungen. Tests mit `@open
 Die Toolchain ist auch im Docker-Image verfügbar:
 
 ```powershell
-docker build --target checks -t filmary-checks:local -f infrastructure/docker/Dockerfile .
-docker run --rm --memory=5g --cpus=2 -e NODE_OPTIONS=--max-old-space-size=2048 filmary-checks:local sh -c "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low"
+docker build --target checks -t taleshelf-checks:local -f infrastructure/docker/Dockerfile .
+docker run --rm --memory=5g --cpus=2 -e NODE_OPTIONS=--max-old-space-size=2048 taleshelf-checks:local sh -c "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm audit --audit-level low"
 docker compose run --rm --no-deps dbtools scripts/test-database.mjs
 ```
 
@@ -255,10 +277,10 @@ Releases werden außerhalb des Servers gebaut, versioniert über GHCR ausgeliefe
 
 ## Sicherheit
 
-Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherheitsmeldungen](https://github.com/CPUCloudCode/Filmary/security/advisories/new) melden, nicht als öffentliches Issue. Details stehen in der [Sicherheitsrichtlinie](SECURITY.md).
+Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherheitsmeldungen](https://github.com/CPUCloudCode/TaleShelf/security/advisories/new) melden, nicht als öffentliches Issue. Details stehen in der [Sicherheitsrichtlinie](SECURITY.md).
 
 ## Lizenz
 
-Filmarys Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, Filmary Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
+TaleShelfs Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, TaleShelf Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
 
-Die Lizenz gewährt keine Rechte an Filmary- oder Drittanbietermarken. Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).
+Die Lizenz gewährt keine Rechte an TaleShelf- oder Drittanbietermarken; wie Name und Logo verwendet werden dürfen, steht im [Medienpaket](#marke-und-medienpaket). Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).

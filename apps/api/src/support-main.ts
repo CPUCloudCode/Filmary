@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { Module, Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { Redis } from 'ioredis';
-import { checkRedisWritable } from '@filmary/config';
+import { checkRedisWritable } from '@taleshelf/config';
 import { PlatformModule, DB, CACHE, type PrismaClient } from './platform.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SupportModule } from './support/support.module.js';

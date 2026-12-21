@@ -74,12 +74,12 @@ describe('public rating distribution', () => {
 
 describe('page security policy', () => {
   it('replaces incoming nonce headers and binds scripts to a fresh per-response nonce', () => {
-    const supplied = new Headers({ 'x-filmary-nonce': 'supplied' });
+    const supplied = new Headers({ 'x-taleshelf-nonce': 'supplied' });
     const first = pageSecurity(supplied, { web: true });
     const next = pageSecurity(supplied);
-    const nonce = first.request.get('x-filmary-nonce');
+    const nonce = first.request.get('x-taleshelf-nonce');
     expect(nonce).toMatch(/^[a-f0-9]{32}$/);
-    expect(next.request.get('x-filmary-nonce')).not.toBe(nonce);
+    expect(next.request.get('x-taleshelf-nonce')).not.toBe(nonce);
     expect(first.request.get('content-security-policy')).toBe(first.policy);
     expect(first.policy.split('; ').find((directive) => directive.startsWith('script-src'))).toBe(
       `script-src 'nonce-${nonce}' 'strict-dynamic' 'self'`,

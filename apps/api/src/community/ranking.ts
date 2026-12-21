@@ -1,4 +1,4 @@
-import type { ForumCommentSort, ForumWindow } from '@filmary/contracts';
+import type { ForumCommentSort, ForumWindow } from '@taleshelf/contracts';
 
 /**
  * Reddit-style "hot": votes count logarithmically, age linearly, so a fresh thread with a few

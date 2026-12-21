@@ -1,6 +1,6 @@
 # TMDB-Kontoverbindung und Abgleich
 
-Unter **Einstellungen → Verbindungen** kann ein eigenes TMDB-Konto verbunden werden. Filmary
+Unter **Einstellungen → Verbindungen** kann ein eigenes TMDB-Konto verbunden werden. TaleShelf
 bleibt der Speicher für persönliche Daten. Die Anbindung funktioniert auch mit auf beiden Seiten
 befüllten Bibliotheken; manuelle Übertragungen beginnen mit einer prüfbaren Vorschau.
 
@@ -10,22 +10,22 @@ Die API verwendet das bestehende serverseitige `TMDB_ACCESS_TOKEN` (API Read Acc
 keine zusätzliche Client-ID und kein zusätzliches Client-Secret. Ohne Konfiguration erscheint ein
 offener Hinweis. `APP_ORIGIN` bestimmt die öffentliche Callback-Adresse.
 
-`POST /api/tmdb/connect` prüft Filmary-Sitzung, Origin und CSRF und erzeugt einen TMDB-Request-Token.
+`POST /api/tmdb/connect` prüft TaleShelf-Sitzung, Origin und CSRF und erzeugt einen TMDB-Request-Token.
 Die Zustimmung erfolgt auf TMDB. Der Callback prüft einen zufälligen, einmaligen State, die
-ursprüngliche Filmary-Sitzung, den Request-Token und die Zustimmung; der State gilt zehn Minuten.
+ursprüngliche TaleShelf-Sitzung, den Request-Token und die Zustimmung; der State gilt zehn Minuten.
 Die API tauscht den Token gegen eine Sitzung und prüft das TMDB-Konto. Eindeutige DB-Constraints
-verhindern, dass dasselbe TMDB-Konto gleichzeitig mehreren Filmary-Konten gehört.
+verhindern, dass dasselbe TMDB-Konto gleichzeitig mehreren TaleShelf-Konten gehört.
 
 Sitzungen werden mit `SESSION_ENCRYPTION_KEY` verschlüsselt und nie im Browser, in Vorschauen,
 Logs oder Datenexporten ausgegeben. Persönliche TMDB-Antworten werden nicht im Metadaten-Cache
 gespeichert. Wiederverbinden desselben Kontos erhält Einstellungen und Fortschritt; ein Wechsel
-des TMDB-Kontos entfernt alte Zuordnungen und Läufe, erhält aber sämtliche Filmary-Einträge.
+des TMDB-Kontos entfernt alte Zuordnungen und Läufe, erhält aber sämtliche TaleShelf-Einträge.
 Trennen und Kontolöschung widerrufen die Sitzung bestmöglich und entfernen lokale Zugangsdaten.
 Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nicht mehr entschlüsselbar ist.
 
 ## Daten und Grenzen
 
-| Daten                                                        | TMDB → Filmary                                   | Filmary → TMDB                              |
+| Daten                                                        | TMDB → TaleShelf                                 | TaleShelf → TMDB                            |
 | ------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------- |
 | Film-/Serienbewertungen                                      | Ja, 0,5–10 auf 1–100 umgerechnet                 | Ja, auf halbe TMDB-Punkte gerundet          |
 | Favoriten                                                    | Ja                                               | Ja                                          |
@@ -36,40 +36,40 @@ Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nich
 | Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen | Keine Übernahme                                  | Keine Übernahme                             |
 
 TMDB-Gast-Sessions erlauben ausschließlich numerische Wertungen. Sie geben keinen Zugriff auf
-Rezensionen oder auf das Konto einer Person. Filmary verwendet für den persönlichen Abgleich die
+Rezensionen oder auf das Konto einer Person. TaleShelf verwendet für den persönlichen Abgleich die
 autorisierte Kontositzung. Entfernte Film- und Serienwertungen gehen beim nächsten Abgleich an
 TMDB, wenn die Wertungsrichtung Export erlaubt und **Entfernungen übernehmen** aktiv ist.
 
 **Übersicht und Listen/Folgenbewertungen (seit 6. Dezember 2026, ohne Migration):** Die
 Verbindungskarte zeigt auf Wunsch pro Datenart (Bewertungen, Favoriten, Watchlist, eigene Listen,
-Folgenbewertungen), wie viele Einträge das TMDB-Konto und Filmary haben und wie abgeglichen wird
+Folgenbewertungen), wie viele Einträge das TMDB-Konto und TaleShelf haben und wie abgeglichen wird
 (`GET /api/tmdb/overview`, erste Seiten der Kontolisten, fünf Minuten zwischengespeichert).
 „Listen und Folgenbewertungen abrufen“ (`POST /api/tmdb/extras`) liest eigene Listen (v3
 `account/{id}/lists`, `list/{id}`, höchstens 100 Listen) und bewertete Folgen
 (`account/{id}/rated/tv/episodes`, ohne Specials) und legt daraus einen normalen Import mit
 Vorschau, Konfliktregel und Rücknahme an (`tmdb-account.json.gz`, intern im Trakt-Format).
-Listen werden private Filmary-Listen mit Reihenfolge und Beschreibung, Folgenbewertungen behalten
+Listen werden private TaleShelf-Listen mit Reihenfolge und Beschreibung, Folgenbewertungen behalten
 halbe Punkte und gelten nur für bereits gesehene Folgen. Im Wertungsmenü einer bewerteten Folge
-kannst du die Wertung einzeln an TMDB senden. Filmary zeigt die bisherige und die gerundete neue
+kannst du die Wertung einzeln an TMDB senden. TaleShelf zeigt die bisherige und die gerundete neue
 TMDB-Wertung zur Bestätigung und prüft Konto und Werte beim Schreiben erneut. Bei automatischen
 Läufen übernimmt der laufende Abgleich beide Datenarten (siehe unten).
 
 **Laufender Abgleich von Listen und Folgenbewertungen (seit 17. Dezember 2026, Migration
 `202612240002_sync_lists_episode_ratings`):** „Folgenbewertungen“ und „Eigene Listen“ sind eigene
 Datenarten mit Schalter und Richtung wie Bewertungen oder Watchlist; sie folgen derselben Erst- und
-Konfliktregel und dem Schalter **Entfernungen übernehmen**. Filmary merkt sich je Folge und je
+Konfliktregel und dem Schalter **Entfernungen übernehmen**. TaleShelf merkt sich je Folge und je
 Listeneintrag den Stand beider Seiten nach dem letzten Abgleich (`SyncEpisodeRating`,
 `SyncListLink`): Eine einseitige Änderung wandert in die erlaubte Richtung, gleichzeitige Änderungen
 entscheidet die Konfliktregel, sonst bleibt beides stehen. Nach einem Richtungswechsel wandern nur
 Ergänzungen, nie Entfernungen. Folgenbewertungen gehen auf halbe TMDB-Punkte gerundet an TMDB
 (`tv/{id}/season/{n}/episode/{n}/rating`); TMDB-Wertungen werden nur für Folgen übernommen, die in
-Filmary als gesehen markiert sind. Die frühere Option „Fehlende Folgenbewertungen automatisch
+TaleShelf als gesehen markiert sind. Die frühere Option „Fehlende Folgenbewertungen automatisch
 importieren“ wird dabei zu einem Folgenbewertungs-Abgleich in Richtung Import.
 
 Listen schreibt TMDB nur über die v4-API mit eigener Benutzerfreigabe. **Listen bei TMDB freigeben**
 (`POST /api/tmdb/lists/connect`) erzeugt mit dem Anwendungstoken ein Request-Token und führt zur
 TMDB-Freigabeseite; der Rückweg (`GET /api/tmdb/lists/callback`) ist wie die Kontoverbindung an
-die Filmary-Sitzung gebunden, tauscht das Token gegen ein v4-Zugriffstoken und prüft über eine
+die TaleShelf-Sitzung gebunden, tauscht das Token gegen ein v4-Zugriffstoken und prüft über eine
 kurzlebige, sofort widerrufene v3-Sitzung, dass die Freigabe zum verbundenen TMDB-Konto gehört.
 Das Zugriffstoken liegt verschlüsselt in `TmdbConnection.listToken`. **Freigabe widerrufen**
 (`DELETE /api/tmdb/lists`), Trennen und Kontolöschung melden es bei TMDB ab und entfernen die
@@ -77,16 +77,16 @@ Listen-Zuordnungen. Ohne Freigabe bleibt der Listen-Abgleich aus, die einmalige 
 „Listen und Folgenbewertungen abrufen“ funktioniert weiterhin.
 
 Listen werden zuerst über eine bestehende Zuordnung, dann über den Namen (ohne Groß-/Kleinschreibung)
-gepaart; was auf der anderen Seite fehlt, wird dort privat angelegt (Filmary höchstens 50 Listen
+gepaart; was auf der anderen Seite fehlt, wird dort privat angelegt (TaleShelf höchstens 50 Listen
 mit je 2000 Titeln). Namen und Beschreibungen folgen einseitigen Änderungen. Ganze Listen werden nie
 gelöscht: Wird eine Liste auf einer Seite gelöscht, endet nur die Zuordnung, die andere Liste bleibt
-und wird nicht neu angelegt. TMDB-Titel, die Filmary noch nicht kennt, werden mit echten
+und wird nicht neu angelegt. TMDB-Titel, die TaleShelf noch nicht kennt, werden mit echten
 TMDB-Metadaten angelegt; unbekannte oder abgelehnte Einträge zählt die Vorschau als „nicht
 übertragbar“.
 
 Eine Bewertung erfindet weder Sichtungen noch einen Abgeschlossen-Status. Ein abgeschlossener
 Film ohne ausgewählte Bewertung, Favorit oder Watchlist-Zuordnung hat bei TMDB keinen entsprechenden
-Tracking-Eintrag. Filmarys präzise Bewertung bleibt erhalten, wenn sie derselben gerundeten
+Tracking-Eintrag. TaleShelfs präzise Bewertung bleibt erhalten, wenn sie derselben gerundeten
 TMDB-Bewertung entspricht. Neue Bibliothekseinträge sind immer privat; vorhandene Sichtbarkeit,
 Notizen, Tags, Sichtungen und Fortschritte bleiben erhalten.
 
@@ -94,7 +94,7 @@ Rezensionen werden nur für die abgeglichenen Titel und die gewählte Sprache ge
 vollständige Liste aller Rezensionen eines TMDB-Kontos. Der Autor muss exakt dem von der Sitzung
 bestätigten TMDB-Benutzernamen entsprechen; Anzeigenamen genügen nicht. Vor der Übernahme wird
 die aktuelle Rezension erneut auf Autor, Titelzuordnung und Textversion geprüft. Bestehende
-Filmary-Rezensionen werden behalten. Optional dürfen ausschließlich unveränderte, zuvor importierte
+TaleShelf-Rezensionen werden behalten. Optional dürfen ausschließlich unveränderte, zuvor importierte
 private Entwürfe aktualisiert werden. Ein Fingerprint schützt auch Änderungen an Titel und
 Spoilereinstellungen. Veröffentlichte, moderierte oder selbst bearbeitete Texte werden nicht
 überschrieben; absichtlich gelöschte importierte Entwürfe erscheinen nicht erneut. Texte über
@@ -116,12 +116,12 @@ Beim ersten Zusammenführen sind drei Strategien wählbar:
 
 - **Zusammenführen:** Fehlende Bewertungen auffüllen, Favoriten und Planungen vereinigen.
   Unterschiedliche vorhandene Bewertungen folgen der gewählten Konfliktregel.
-- **Filmary bevorzugen:** Filmary ist bei der ersten Zuordnung die bevorzugte Quelle.
+- **TaleShelf bevorzugen:** TaleShelf ist bei der ersten Zuordnung die bevorzugte Quelle.
 - **TMDB bevorzugen:** TMDB ist bei der ersten Zuordnung die bevorzugte Quelle.
 
 Bei späteren Abgleichen vergleichen Feld-Snapshots beide Seiten. Eine einseitige Änderung gewinnt,
 soweit die erlaubte Richtung sie übertragen darf. Gleichzeitige Änderungen und verbleibende
-abweichende Bewertungen folgen **Filmary gewinnt**, **TMDB gewinnt** oder **Konflikttitel überspringen**.
+abweichende Bewertungen folgen **TaleShelf gewinnt**, **TMDB gewinnt** oder **Konflikttitel überspringen**.
 Letzteres überspringt den ganzen Titel einschließlich anderer Felder. TMDB v3 liefert keinen
 zuverlässigen gemeinsamen Änderungszeitpunkt; es wird kein vermeintlich „neuerer“ Wert erfunden.
 Ein Richtungswechsel baut die betroffene Feld-Basis konservativ neu auf; ausgeschaltete Felder
@@ -145,7 +145,7 @@ Abgleich gelöscht. Aktive Sehstatus werden auch bei eingeschalteten Entfernunge
 3. **Vorschau anwenden** überträgt genau den gespeicherten Plan. Vor Änderungen werden TMDB-Zustand,
    lokale Revision und gegebenenfalls Quellrezension erneut geprüft. Zwischenzeitlich veränderte
    Titel werden übersprungen und benötigen eine neue Vorschau.
-   Strittige Felder können in der Vorschau je Titel einzeln aus Filmary oder TMDB ausgewählt
+   Strittige Felder können in der Vorschau je Titel einzeln aus TaleShelf oder TMDB ausgewählt
    werden. Die Auswahl respektiert Richtung, Entfernungsoption und aktive Sehstatus. Titel ohne
    vollständige Auswahl bleiben offen.
 4. Fortschritt und einzelne bestätigte Schreibzugriffe werden in `TmdbSyncRun` und `TmdbSyncTask`

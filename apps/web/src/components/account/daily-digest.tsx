@@ -2,9 +2,9 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
-import type { NotificationPreferences } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button, Dialog, Select } from '@taleshelf/ui';
+import type { NotificationPreferences } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';

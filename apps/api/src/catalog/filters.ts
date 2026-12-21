@@ -1,5 +1,5 @@
-import type { CatalogQuery } from '@filmary/contracts';
-import type { ProviderTitle, ProviderFullTitle } from '@filmary/metadata';
+import type { CatalogQuery } from '@taleshelf/contracts';
+import type { ProviderTitle, ProviderFullTitle } from '@taleshelf/metadata';
 
 export function matchesSearchFilters(item: ProviderTitle, input: CatalogQuery) {
   const date = item.release_date || item.first_air_date || '';

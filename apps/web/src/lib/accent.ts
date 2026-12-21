@@ -1,5 +1,5 @@
 'use client';
-import type { AccentColor, UserAccent } from '@filmary/contracts';
+import type { AccentColor, UserAccent } from '@taleshelf/contracts';
 import { accentStorageKey as key, accentVarsStorageKey as varsKey } from './appearance-boot';
 import { customAccentVars } from './community-accent';
 

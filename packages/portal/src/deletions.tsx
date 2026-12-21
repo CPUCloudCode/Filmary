@@ -2,9 +2,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, ShieldCheck, Trash2, Undo2, UserPen, X } from 'lucide-react';
-import type { DeleteMode, DeletionKind, DeletionRequest, DeletionResult } from '@filmary/contracts';
-import { Dialog, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
-import { api } from '@filmary/ui/api';
+import type {
+  DeleteMode,
+  DeletionKind,
+  DeletionRequest,
+  DeletionResult,
+} from '@taleshelf/contracts';
+import { Dialog, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
+import { api } from '@taleshelf/ui/api';
 import { useSupport } from './session';
 import { useT } from './i18n';
 import { Avatar, ConfirmButton, Field, Time, cx } from './ui';

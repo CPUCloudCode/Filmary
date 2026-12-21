@@ -1,5 +1,5 @@
 import { parse } from 'csv-parse/sync';
-import type { ImportEpisodeTitle, ImportPayload } from '@filmary/contracts';
+import type { ImportEpisodeTitle, ImportPayload } from '@taleshelf/contracts';
 import { MAX_TITLES, hash, normalizeTitle } from './collect.js';
 
 /**

@@ -1,7 +1,7 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { editionLanguageCodes } from '@filmary/contracts';
+import { editionLanguageCodes } from '@taleshelf/contracts';
 import type {
   BookBulkInput,
   BookBulkResult,
@@ -18,10 +18,10 @@ import type {
   HardcoverConnectionInfo,
   HardcoverSettings,
   readingStatus,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import type { z } from 'zod';
 import { useSession } from '../components/shell/providers';
-import { api } from '@filmary/ui/api';
+import { api } from '@taleshelf/ui/api';
 
 export type ReadingStatus = z.infer<typeof readingStatus>;
 export type BookEntryValue = Omit<BookLibraryEntry, 'book' | 'edition' | 'progressPercent'>;
@@ -76,7 +76,7 @@ export const providerNames: Record<BookProvider | 'nyt' | 'local', string> = {
   hardcover: 'Hardcover',
   googlebooks: 'Google Books',
   nyt: 'The New York Times',
-  local: 'Filmary',
+  local: 'TaleShelf',
 };
 /** Short badges for result cards. */
 export const providerShort: Record<BookProvider, string> = {
@@ -165,7 +165,7 @@ export function useBookActions() {
   }, [csrf, client]);
 }
 /**
- * Filmary id of a book behind a search hit or series volume; books Filmary does not know yet are
+ * TaleShelf id of a book behind a search hit or series volume; books TaleShelf does not know yet are
  * stored once from their source (the same path as opening them).
  */
 export async function resolveBook(bookId: string | null, seed: ImportSeed | null) {

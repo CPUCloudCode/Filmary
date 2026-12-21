@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { BOOK_USER_AGENT } from '@filmary/metadata';
+import { BOOK_USER_AGENT } from '@taleshelf/metadata';
 
 /** Endpoints from https://api.hardcover.app/.well-known/oauth-authorization-server */
 export const HARDCOVER_OAUTH = {

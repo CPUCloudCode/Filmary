@@ -5,8 +5,8 @@ import {
   canonicalIsbn,
   openLibraryEditionId,
   openLibraryWorkId,
-} from '@filmary/contracts';
-import type { BookSourceRecord } from '@filmary/contracts';
+} from '@taleshelf/contracts';
+import type { BookSourceRecord } from '@taleshelf/contracts';
 import type { ProviderGate } from './rate-limit.js';
 import { BOOK_USER_AGENT, BookProviderError, fetchBookSource } from './book-http.js';
 

@@ -10,8 +10,8 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import type { Prisma } from '@filmary/database';
-import { traktImportInput, traktSettingsInput, type TraktSettings } from '@filmary/contracts';
+import type { Prisma } from '@taleshelf/database';
+import { traktImportInput, traktSettingsInput, type TraktSettings } from '@taleshelf/contracts';
 import { decrypt, encrypt } from '../auth/auth.service.js';
 import { pkce } from '../books/hardcover-client.js';
 import {
@@ -316,7 +316,7 @@ export class TraktService {
     });
     return transfer;
   }
-  /** Revokes the token; sync state goes with the connection, Filmary data stays. */
+  /** Revokes the token; sync state goes with the connection, TaleShelf data stays. */
   async disconnect(userId: string) {
     const lease = await acquireLease(this.redis, 'trakt:sync:' + userId);
     if (!lease) throw new ConflictException('Bitte warte, bis der Trakt-Abgleich beendet ist.');

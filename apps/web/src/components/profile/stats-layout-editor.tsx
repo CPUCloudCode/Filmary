@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { BookOpen, Check, Film, Lock, RotateCcw, Tv } from 'lucide-react';
-import { Button, Dialog } from '@filmary/ui';
+import { Button, Dialog } from '@taleshelf/ui';
 import {
   bookWidgets,
   defaultStatsLayout,
@@ -12,7 +12,7 @@ import {
   type StatsLayout,
   type StatsType,
   type StatsWidgetItem,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { SortableGrid } from '../shared/forms/sortable-grid';

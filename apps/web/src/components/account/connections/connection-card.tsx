@@ -12,8 +12,8 @@ import {
   Unlink,
   type LucideIcon,
 } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
-import { syncIntervals, type SyncExtrasSummary, type SyncInterval } from '@filmary/contracts';
+import { Button, Select } from '@taleshelf/ui';
+import { syncIntervals, type SyncExtrasSummary, type SyncInterval } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';
 
@@ -23,7 +23,7 @@ import { useToast } from '../../shared/feedback/toast';
  * A fresh connection result or work that needs attention opens the card until toggled.
  */
 export function useCardCollapse(key: string, preferCollapsed: boolean, needsAttention: boolean) {
-  const storageKey = 'filmary.connectionCard.' + key;
+  const storageKey = 'taleshelf.connectionCard.' + key;
   const [stored, setStored] = useState<boolean | null>(null);
   const [override, setOverride] = useState<boolean | null>(null);
   useEffect(() => {

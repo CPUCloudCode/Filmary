@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Flag, Lock, Star } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
+import { Button, Select } from '@taleshelf/ui';
 import {
   PERSON_REVIEW_MAX,
   personCriteriaSets,
@@ -12,8 +12,8 @@ import {
   type PersonRatingStats,
   type PersonReview,
   type Visibility,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { loginHref } from '../../../lib/hooks';
 import { scoreTone } from '../../../lib/format';
 import { useScore } from '../../../lib/score';

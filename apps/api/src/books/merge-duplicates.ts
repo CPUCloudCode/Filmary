@@ -5,8 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { bookWorkFields, type BookMergePreview, type bookMergeInput } from '@filmary/contracts';
-import type { Prisma } from '@filmary/database';
+import { bookWorkFields, type BookMergePreview, type bookMergeInput } from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
 import type { z } from 'zod';
 import { DB, type PrismaClient } from '../platform.js';
 import { BookIngestService } from './ingest.js';

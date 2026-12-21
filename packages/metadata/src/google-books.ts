@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { canonicalIsbn, type BookSourceRecord } from '@filmary/contracts';
+import { canonicalIsbn, type BookSourceRecord } from '@taleshelf/contracts';
 import type { ProviderGate } from './rate-limit.js';
 import {
   boundedList,
@@ -13,7 +13,7 @@ import {
 
 /**
  * Google Books API v1. Needs a (free) API key: keyless requests share a global quota that is
- * usually exhausted. Google's terms do not allow building a permanent copy, so Filmary keeps
+ * usually exhausted. Google's terms do not allow building a permanent copy, so TaleShelf keeps
  * Google values only as expiring source snapshots (see docs/BOOKS.md).
  */
 const volume = z.object({

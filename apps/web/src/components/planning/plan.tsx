@@ -8,8 +8,8 @@ import {
   type LibraryEntry,
   type PlanInput,
   type PlanPriority,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { todayIso } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';

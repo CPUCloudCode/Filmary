@@ -1,13 +1,13 @@
 import { Body, Controller, Get, Inject, Module, Param, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { publicFaqQuery } from '@filmary/contracts';
+import { publicFaqQuery } from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { parse, SupportService } from './support.service.js';
 import { profileRecognition } from './recognition.js';
 import { ReleasesController } from './releases.controller.js';
 
 /**
- * Main Filmary exposes public roadmap/FAQ, privacy-checked profile recognition and the
+ * Main TaleShelf exposes public roadmap/FAQ, privacy-checked profile recognition and the
  * profile report, so members can report a profile without leaving the app.
  */
 @Controller('support')

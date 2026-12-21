@@ -1,5 +1,5 @@
 'use client';
-import { type WatchPartyItem } from '@filmary/contracts';
+import { type WatchPartyItem } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 
 /** The host's local time next to a date, when the host lives in another time zone. */

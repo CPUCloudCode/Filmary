@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { SyncConflictResolution, SyncConflictsPage } from '@filmary/contracts';
-import { Button, Select } from '@filmary/ui';
-import { api } from '@filmary/ui/api';
+import type { SyncConflictResolution, SyncConflictsPage } from '@taleshelf/contracts';
+import { Button, Select } from '@taleshelf/ui';
+import { api } from '@taleshelf/ui/api';
 import { useI18n } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 
@@ -76,7 +76,7 @@ export function SyncConflicts({
               {item.fields.map(({ field, local, remote, sources }) => (
                 <label key={field} className="field">
                   <span>
-                    {t(fieldLabels[field])} · Filmary {formatValue(local)} · {provider}{' '}
+                    {t(fieldLabels[field])} · TaleShelf {formatValue(local)} · {provider}{' '}
                     {formatValue(remote)}
                   </span>
                   <Select
@@ -89,7 +89,7 @@ export function SyncConflicts({
                     {sources.map((source) => (
                       <option key={source} value={source}>
                         {t('tmdb.conflict.use', {
-                          source: source === 'FILMARY' ? 'Filmary' : provider,
+                          source: source === 'FILMARY' ? 'TaleShelf' : provider,
                         })}
                       </option>
                     ))}

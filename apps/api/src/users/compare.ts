@@ -1,4 +1,4 @@
-import { COMPARE_MINIMUM } from '@filmary/contracts';
+import { COMPARE_MINIMUM } from '@taleshelf/contracts';
 
 export type ComparedEntry = { mediaId: string; type: 'MOVIE' | 'TV'; rating: number | null };
 export type Pair = { mediaId: string; mine: number; theirs: number };

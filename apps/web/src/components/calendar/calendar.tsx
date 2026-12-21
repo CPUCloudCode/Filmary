@@ -19,7 +19,7 @@ import {
   Sparkles,
   Tv,
 } from 'lucide-react';
-import { Button, Select } from '@filmary/ui';
+import { Button, Select } from '@taleshelf/ui';
 import {
   seasonKeyFor,
   seasonKeyPattern,
@@ -32,8 +32,8 @@ import {
   type CalendarWeek,
   type ContinueItem,
   type Genre,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { episodeCode, tmdbImage } from '../../lib/format';
 import { useActions, useLibraryIndex } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';

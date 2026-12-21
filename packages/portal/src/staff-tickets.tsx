@@ -26,8 +26,8 @@ import {
   ticketStatusLabels,
   type SupportPage,
   type SupportTicket,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { PortalLink } from './links';
 import { useStaff, useSupport } from './session';
 import { useStaffOverview } from './staff-shell';
@@ -76,7 +76,7 @@ function useView(key: string) {
 export function StaffTicketQueue({ reports = false }: { reports?: boolean }) {
   const t = useT();
   const [view, setView] = useView(
-    reports ? 'filmary.staff.reports.view' : 'filmary.staff.tickets.view',
+    reports ? 'taleshelf.staff.reports.view' : 'taleshelf.staff.tickets.view',
   );
   const [scope, setScope] = useState<Scope>('all');
   const [status, setStatus] = useState('ACTIVE');

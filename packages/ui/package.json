@@ -1,5 +1,5 @@
 {
-  "name": "@filmary/ui",
+  "name": "@taleshelf/ui",
   "version": "0.1.0",
   "private": true,
   "license": "Elastic-2.0",
@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.tsx",
     "./api": "./src/api.ts",
+    "./brand": "./src/brand.ts",
     "./csp": "./src/csp.ts",
     "./theme": "./src/theme.ts",
     "./theme-boot": "./src/theme-boot.ts"

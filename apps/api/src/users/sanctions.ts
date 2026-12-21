@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import type { OwnRestriction, SanctionKind } from '@filmary/contracts';
+import type { OwnRestriction, SanctionKind } from '@taleshelf/contracts';
 import type { PrismaClient } from '../platform.js';
 
 type Db = Pick<PrismaClient, 'userSanction'>;

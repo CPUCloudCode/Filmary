@@ -1,4 +1,4 @@
-import type { WatchEntry, WatchEpisode, WatchPrecision } from '@filmary/contracts';
+import type { WatchEntry, WatchEpisode, WatchPrecision } from '@taleshelf/contracts';
 import { localDay } from './progress.js';
 
 export type EventRow = {

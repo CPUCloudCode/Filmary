@@ -3,7 +3,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePendingCount } from '../../lib/pending';
 
-const START_EVENT = 'filmary:navigation-start';
+const START_EVENT = 'taleshelf:navigation-start';
 /** Longest time the bar waits for a route and its data before it completes anyway. */
 const MAX_WAIT = 10000;
 /** Loading after the route change counts towards the bar, but not forever (polling, slow APIs). */

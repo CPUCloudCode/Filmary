@@ -3,15 +3,15 @@ import Link from 'next/link';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Activity as ActivityIcon, SmilePlus } from 'lucide-react';
-import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@filmary/ui';
+import { Button, Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@taleshelf/ui';
 import {
   activityReactionEmoji,
   activityReactions,
   type ActivityItem,
   type ActivityPage,
   type ActivityReactionKey,
-} from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+} from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
 import { statusTone } from '../../lib/format';

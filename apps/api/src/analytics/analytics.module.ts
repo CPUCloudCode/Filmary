@@ -28,16 +28,16 @@ import {
   type TrackingStatus,
   type UserRankingItem,
   type UserRankingPage,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import {
   buildAnalyticsRefresh,
   nextNightlyRefresh,
   type RawDailySignalPoint,
   type SiteStatsSignalRow,
   type UserRankingSignalRow,
-} from '@filmary/utils';
-import { refreshMediaStats } from '@filmary/database';
-import { mediaCard, mediaInclude } from '@filmary/metadata';
+} from '@taleshelf/utils';
+import { refreshMediaStats } from '@taleshelf/database';
+import { mediaCard, mediaInclude } from '@taleshelf/metadata';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';

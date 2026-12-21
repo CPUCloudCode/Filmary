@@ -4,16 +4,16 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { ExternalLink, Film, Tv, UserRound } from 'lucide-react';
-import { Button } from '@filmary/ui';
-import type { ExternalCredit, PersonDetail } from '@filmary/contracts';
-import { api } from '@filmary/ui/api';
+import { Button } from '@taleshelf/ui';
+import type { ExternalCredit, PersonDetail } from '@taleshelf/contracts';
+import { api } from '@taleshelf/ui/api';
 import { ageOn, scoreTone, tmdbImage, year } from '../../../lib/format';
 import { useI18n } from '../../../i18n';
 import { MediaGrid } from '../../shared/media/media';
 import { FavoriteEntityButton } from './people';
 import { ErrorState } from '../../shared/feedback/states';
 import { ForumDiscussions } from '../../community/forum-discussions';
-import { PersonFilmaryFacts } from '../../support/filmary-facts';
+import { PersonTaleShelfFacts } from '../../support/taleshelf-facts';
 import { PersonRatings, usePersonRatings } from './person-ratings';
 import { PersonInsights } from './person-insights';
 
@@ -191,7 +191,7 @@ export function PersonPage({ id }: { id: string }) {
             <FavoriteEntityButton kind="PERSON" id={person.id} name={person.name} />
           </div>
           <aside className="detail-facts person-facts" aria-label={t('detail.data')}>
-            <PersonFilmaryFacts stats={ratings.data} />
+            <PersonTaleShelfFacts stats={ratings.data} />
             <dl>
               <div className="fact">
                 <dt>{t('person.department')}</dt>

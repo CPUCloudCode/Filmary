@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PageContainer, ReleaseNotes } from '@filmary/portal';
+import { PageContainer, ReleaseNotes } from '@taleshelf/portal';
 export const metadata: Metadata = { title: 'Neuigkeiten' };
 export default function Page() {
   return (

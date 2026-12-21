@@ -85,7 +85,7 @@ const netflixCsv = [
   '"Fight Club","3/11/26"',
   '"Breaking Bad: Staffel 1: Folge 1","3/12/26"',
   '"Breaking Bad: Staffel 1: Folge 2","3/13/26"',
-  '"Zzqx Nichtexistent Filmary 4711","3/14/26"',
+  '"Zzqx Nichtexistent TaleShelf 4711","3/14/26"',
 ].join('\n');
 
 test('Netflix history: matched without years, nothing logged twice, unclear titles reviewed', async ({

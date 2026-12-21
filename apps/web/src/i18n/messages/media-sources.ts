@@ -60,7 +60,7 @@ const de = {
   'source.search': 'Buch suchen',
   'source.searchPlaceholder': 'Titel, Autor:in oder ISBN',
   'source.searchHint':
-    'Sucht im Filmary-Katalog und, wenn dort nichts passt, in allen Buchquellen.',
+    'Sucht im TaleShelf-Katalog und, wenn dort nichts passt, in allen Buchquellen.',
   'source.add': 'Hinzufügen',
   'source.added': 'Ausgewählt',
   'source.remove': '{title} entfernen',
@@ -140,7 +140,8 @@ const en: Messages = {
   'source.noneSelected': 'No book selected yet.',
   'source.search': 'Search for a book',
   'source.searchPlaceholder': 'Title, author or ISBN',
-  'source.searchHint': 'Searches the Filmary catalog and, if nothing fits there, all book sources.',
+  'source.searchHint':
+    'Searches the TaleShelf catalog and, if nothing fits there, all book sources.',
   'source.add': 'Add',
   'source.added': 'Selected',
   'source.remove': 'Remove {title}',
@@ -222,7 +223,7 @@ const fr: Messages = {
   'source.search': 'Chercher un livre',
   'source.searchPlaceholder': 'Titre, auteur·rice ou ISBN',
   'source.searchHint':
-    'Cherche dans le catalogue Filmary et, si rien ne convient, dans toutes les sources.',
+    'Cherche dans le catalogue TaleShelf et, si rien ne convient, dans toutes les sources.',
   'source.add': 'Ajouter',
   'source.added': 'Sélectionné',
   'source.remove': 'Retirer {title}',
@@ -303,7 +304,7 @@ const es: Messages = {
   'source.search': 'Buscar libro',
   'source.searchPlaceholder': 'Título, autor/a o ISBN',
   'source.searchHint':
-    'Busca en el catálogo de Filmary y, si nada encaja, en todas las fuentes de libros.',
+    'Busca en el catálogo de TaleShelf y, si nada encaja, en todas las fuentes de libros.',
   'source.add': 'Añadir',
   'source.added': 'Seleccionado',
   'source.remove': 'Quitar {title}',
@@ -384,7 +385,7 @@ const it: Messages = {
   'source.search': 'Cerca un libro',
   'source.searchPlaceholder': 'Titolo, autore/autrice o ISBN',
   'source.searchHint':
-    'Cerca nel catalogo Filmary e, se nulla corrisponde, in tutte le fonti di libri.',
+    'Cerca nel catalogo TaleShelf e, se nulla corrisponde, in tutte le fonti di libri.',
   'source.add': 'Aggiungi',
   'source.added': 'Selezionato',
   'source.remove': 'Rimuovi {title}',

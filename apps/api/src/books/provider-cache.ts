@@ -8,7 +8,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import { BookProviderError, type ProviderGate } from '@filmary/metadata';
+import { BookProviderError, type ProviderGate } from '@taleshelf/metadata';
 import {
   CACHE,
   DB,

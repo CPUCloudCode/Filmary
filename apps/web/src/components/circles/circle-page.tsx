@@ -19,8 +19,8 @@ import {
   UserPlus,
   UsersRound,
 } from 'lucide-react';
-import { Button, Dialog, Select } from '@filmary/ui';
-import { ApiError, api } from '@filmary/ui/api';
+import { Button, Dialog, Select } from '@taleshelf/ui';
+import { ApiError, api } from '@taleshelf/ui/api';
 import {
   CIRCLE_PROVIDERS_MAX,
   type CircleCandidateItem,
@@ -28,7 +28,7 @@ import {
   type MediaCard,
   type StreamingProviderOption,
   type WatchCircleDetail,
-} from '@filmary/contracts';
+} from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { mediaHref } from '../../lib/links';
 import { useSession } from '../shell/providers';

@@ -8,8 +8,8 @@ import {
   type ExceptionFilter,
   type ArgumentsHost,
 } from '@nestjs/common';
-import { parseEnvironment, SUPPORT_REDIS_PREFIX, type Environment } from '@filmary/config';
-import { createDatabase, type PrismaClient } from '@filmary/database';
+import { parseEnvironment, SUPPORT_REDIS_PREFIX, type Environment } from '@taleshelf/config';
+import { createDatabase, type PrismaClient } from '@taleshelf/database';
 import { Redis } from 'ioredis';
 import pino, { type Logger } from 'pino';
 import { randomUUID } from 'node:crypto';

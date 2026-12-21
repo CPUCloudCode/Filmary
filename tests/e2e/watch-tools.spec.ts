@@ -394,7 +394,7 @@ test(
         .toBe('COMPLETED');
       const download = await api.get('/api/me/transfers/' + job.id + '/download');
       const archive = unzipSync(await download.body());
-      const exported = JSON.parse(strFromU8(archive['filmary.json']!)).data;
+      const exported = JSON.parse(strFromU8(archive['taleshelf.json']!)).data;
       expect(exported.SavedLibraryView).toHaveLength(2);
       expect(exported.TheoryCapsule).toHaveLength(2);
       expect(
