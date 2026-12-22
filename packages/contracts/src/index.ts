@@ -25,6 +25,8 @@ export * from './criteria.js';
 export * from './native.js';
 export * from './verification.js';
 export * from './quick-search.js';
+import { interestsInput, type Interests } from './onboarding.js';
+export * from './onboarding.js';
 import { episodeMark, type EpisodeMark, type SpoilerGate } from './spoilers.js';
 import { companionsInput, libraryTag, type PlanPriority } from './watch-tools.js';
 import type {
@@ -355,6 +357,8 @@ export const preferencesInput = z
     favoritesLayout: favoritesLayoutInput.optional(),
     episodeShield: z.boolean().optional(),
     strictSpoilers: z.boolean().optional(),
+    /** Media kinds and genres that suggestions start from. */
+    interests: interestsInput.optional(),
     privacy: privacySettings.optional(),
     visibility: visibility.optional(),
   })
@@ -582,6 +586,9 @@ export interface Profile {
   timezone: string;
   avatarUrl: string | null;
   bannerUrl: string | null;
+  /** The first steps after signing up were finished or skipped. */
+  onboarded: boolean;
+  interests: Interests;
   createdAt: string;
 }
 /** Compact person reference for feeds and social lists. */

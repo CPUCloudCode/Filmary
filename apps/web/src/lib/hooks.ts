@@ -231,6 +231,11 @@ export function useActions() {
           '/users/' + username + '/friendship',
           action === 'request' ? 'PUT' : action === 'accept' ? 'PATCH' : 'DELETE',
         ),
+      /** The first steps are done or no longer wanted. */
+      finishOnboarding: async () => {
+        await api<Profile>('/me/onboarding/done', { method: 'POST', body: '{}' }, csrf);
+        await client.invalidateQueries({ queryKey: ['session'] });
+      },
       preferences: async (value: import('zod').z.infer<typeof preferencesInput>) => {
         const profile = await send<Profile>('/me/preferences', 'PATCH', value);
         if ('blindRatings' in value || 'episodeShield' in value || 'strictSpoilers' in value) {

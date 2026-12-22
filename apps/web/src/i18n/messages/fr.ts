@@ -67,6 +67,7 @@ import { favoritesMessages } from './favorites';
 import { milestoneMessages } from './milestones';
 import { auraMessages } from './aura';
 import { viewingRouteMessages } from './viewing-routes';
+import { onboardingMessages } from './onboarding';
 import { notificationMessages } from './notifications';
 import { communityMessages } from './community';
 import { analyticsMessages } from './analytics';
@@ -184,6 +185,7 @@ export const fr: Messages = {
   ...milestoneMessages.fr,
   ...auraMessages.fr,
   ...viewingRouteMessages.fr,
+  ...onboardingMessages.fr,
   ...notificationMessages.fr,
   ...communityMessages.fr,
   ...analyticsMessages.fr,

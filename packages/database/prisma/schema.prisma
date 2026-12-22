@@ -87,6 +87,10 @@ model User {
   /// Strict spoiler mode: for own unfinished series also hide trailers, cast, later seasons'
   /// texts/posters and the latest aired episode (revealable per visit).
   strictSpoilers Boolean @default(false)
+  /// Set when the member finished or skipped the first steps; null = still open.
+  onboardedAt DateTime? @db.Timestamptz(3)
+  /// Media kinds and genres chosen in the first steps (see `interestsOf`).
+  interests Json @default("{}")
   savedViews SavedLibraryView[]
   theoryCapsules TheoryCapsule[]
   seriesBookmarks SeriesBookmark[]

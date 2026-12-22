@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { initialProfileIdentity } from '../../apps/api/src/auth/profile-identity.js';
+import {
+  initialProfileIdentity,
+  isPlaceholderUsername,
+  isReservedUsername,
+  mayHaveSuffix,
+  usernameCandidates,
+} from '../../apps/api/src/auth/profile-identity.js';
 describe('public profile provisioning', () => {
   it('uses the chosen username when no personal name is supplied', () => {
     expect(initialProfileIdentity('cinema_friend', undefined, 'viewer_fallback')).toEqual({
@@ -71,5 +77,45 @@ describe('identity registration policy', () => {
         'kc.user.profile.config'
       ][0];
     expect(JSON.parse(config)).toEqual(profile);
+  });
+});
+
+describe('handles offered in the first steps', () => {
+  it('replaces only placeholders, never a name someone may have chosen', () => {
+    expect(isPlaceholderUsername('viewer_0123456789abcdef')).toBe(true);
+    // Ends like an appended suffix, but could be a birthday: suggestions only.
+    for (const kept of ['cinema_friend_0a1b2c3d', 'max_19901224']) {
+      expect(isPlaceholderUsername(kept), kept).toBe(false);
+      expect(mayHaveSuffix(kept), kept).toBe(true);
+    }
+    for (const chosen of ['cinema_friend', 'viewer_lea', 'lea_2026'])
+      expect(isPlaceholderUsername(chosen) || mayHaveSuffix(chosen), chosen).toBe(false);
+  });
+  it('derives valid handles from the display name only', () => {
+    expect(usernameCandidates('Léa Groß', [42, 777])).toEqual([
+      'lea',
+      'lea_gross',
+      'lea_films',
+      'lea_reads',
+      'lea42',
+      'lea777',
+    ]);
+    // Too short on its own, but still useful with an ending.
+    expect(usernameCandidates('Bo', [42])).toEqual(['bo_films', 'bo_reads', 'bo42']);
+  });
+  it('never offers reserved, malformed or overlong handles', () => {
+    expect(usernameCandidates('Admin', [])).not.toContain('admin');
+    expect(isReservedUsername('admin')).toBe(true);
+    for (const name of [
+      'x'.repeat(60),
+      '42 Leo',
+      '___',
+      '李雷',
+      'Anna-Maria von der Heide Schmidt',
+    ])
+      for (const handle of usernameCandidates(name, [12, 345, 6789]))
+        expect(handle).toMatch(/^[a-z][a-z0-9_]{2,23}$/);
+    expect(usernameCandidates('李雷', [12])).toEqual([]);
+    expect(usernameCandidates('Filmfreund', [12])).toEqual([]);
   });
 });

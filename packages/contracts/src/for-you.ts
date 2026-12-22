@@ -47,7 +47,13 @@ export interface ForYouPage {
   items: ForYouItem[];
   mode: ForYouMode;
   /** What the suggestions are built from. */
-  basis: { liked: number; rated: number; planned: number };
+  basis: {
+    liked: number;
+    rated: number;
+    planned: number;
+    /** Genres chosen in the first steps. */
+    genres: number;
+  };
   /** Too little own data: suggestions come from genres of the watchlist or general acclaim. */
   coldStart: boolean;
 }

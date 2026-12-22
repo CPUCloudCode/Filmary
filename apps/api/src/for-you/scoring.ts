@@ -40,12 +40,23 @@ export interface TasteProfile {
   liked: number;
   rated: number;
   planned: number;
+  /** Genres chosen in the first steps. */
+  genres: number;
 }
 
 const OPEN = new Set(['WATCHING', 'REWATCHING', 'COMPLETED']);
 
-/** Turns own entries into seeds and genre/director preferences. */
-export function buildProfile(signals: LibrarySignal[]): TasteProfile {
+/**
+ * A chosen genre counts like one liked title of that genre: it carries the suggestions of a new
+ * account and fades by itself once the library says more.
+ */
+const CHOSEN_GENRE = 1;
+
+/** Turns own entries and chosen genres into seeds and genre/director preferences. */
+export function buildProfile(
+  signals: LibrarySignal[],
+  chosenGenres: readonly string[] = [],
+): TasteProfile {
   const rated = signals.filter((item) => item.rating !== null);
   const mean = rated.length
     ? rated.reduce((sum, item) => sum + item.rating!, 0) / rated.length
@@ -54,7 +65,9 @@ export function buildProfile(signals: LibrarySignal[]): TasteProfile {
   const threshold = Math.min(85, Math.max(65, mean + 5));
   const dislike = Math.min(50, mean - 20);
   const seeds: TasteProfile['seeds'] = new Map();
-  const themeSums = new Map<string, number>();
+  const themeSums = new Map<string, number>(
+    chosenGenres.flatMap(themesOf).map((theme) => [theme, CHOSEN_GENRE] as const),
+  );
   const directors: TasteProfile['directors'] = new Map();
   let liked = 0;
   let planned = 0;
@@ -95,7 +108,15 @@ export function buildProfile(signals: LibrarySignal[]): TasteProfile {
   }
   const scale = Math.max(1, ...[...themeSums.values()].map((value) => Math.abs(value)));
   const themes = new Map([...themeSums].map(([theme, value]) => [theme, value / scale]));
-  return { seeds, themes, directors, liked, rated: rated.length, planned };
+  return {
+    seeds,
+    themes,
+    directors,
+    liked,
+    rated: rated.length,
+    planned,
+    genres: chosenGenres.length,
+  };
 }
 
 export interface Candidate {
@@ -128,6 +149,10 @@ export function acclaim(score: number | null, votes: number | null) {
   return quality * confidence;
 }
 
+/** Neither liked titles nor chosen genres: suggestions rest on the watchlist and acclaim. */
+export const isColdStart = (profile: Pick<TasteProfile, 'liked' | 'genres'>) =>
+  profile.liked === 0 && profile.genres === 0;
+
 const PER_SEED = 2;
 
 /**
@@ -151,7 +176,7 @@ export function rank(
     if (mutedSeeds.has(link.sourceId) || !profile.seeds.has(link.sourceId)) continue;
     linksTo.set(link.targetId, [...(linksTo.get(link.targetId) ?? []), link]);
   }
-  const coldStart = profile.liked === 0;
+  const coldStart = isColdStart(profile);
   const scored: (Ranked & { primary: string | null })[] = [];
   for (const candidate of candidates) {
     const reasons: { reason: ForYouReason; weight: number }[] = [];

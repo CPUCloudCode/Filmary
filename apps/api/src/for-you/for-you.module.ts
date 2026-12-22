@@ -22,6 +22,7 @@ import {
   forYouFeedbackInput,
   forYouMuteInput,
   forYouQuery,
+  interestsOf,
   subscriptionActive,
   type ForYouItem,
   type ForYouMode,
@@ -36,7 +37,14 @@ import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
 import { requestLanguage } from '../i18n.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { localDay, userTimezone } from '../tracking/progress.js';
-import { buildProfile, rank, themesOf, type Candidate, type LibrarySignal } from './scoring.js';
+import {
+  buildProfile,
+  isColdStart,
+  rank,
+  themesOf,
+  type Candidate,
+  type LibrarySignal,
+} from './scoring.js';
 
 const LIMIT = 24;
 const POOL = 250;
@@ -96,7 +104,7 @@ export class ForYouService {
     mode: ForYouMode,
   ): Promise<ForYouPage> {
     const today = await this.today(userId);
-    const [entries, feedback, mutes, names, subs] = await Promise.all([
+    const [entries, feedback, mutes, names, subs, account] = await Promise.all([
       this.db.userMediaEntry.findMany({
         where: { userId },
         select: {
@@ -122,6 +130,7 @@ export class ForYouService {
       this.db.forYouMute.findMany({ where: { userId }, select: { kind: true, key: true } }),
       this.catalog.genreLookup(language),
       this.subscriptions(userId, today),
+      this.db.user.findUniqueOrThrow({ where: { id: userId }, select: { interests: true } }),
     ]);
     const signals: LibrarySignal[] = entries.map((entry) => ({
       mediaId: entry.mediaId,
@@ -133,7 +142,7 @@ export class ForYouService {
       genres: entry.media.genres.map((genre) => genre.genreId),
       directors: directorsOf(entry.media.people),
     }));
-    const profile = buildProfile(signals);
+    const profile = buildProfile(signals, interestsOf(account.interests).genres);
     const mutedSeeds = new Set(mutes.filter((row) => row.kind === 'SEED').map((row) => row.key));
     const mutedThemes = new Set(
       mutes.filter((row) => row.kind === 'GENRE').flatMap((row) => themesOf(row.key)),
@@ -264,8 +273,13 @@ export class ForYouService {
     return {
       items,
       mode,
-      basis: { liked: profile.liked, rated: profile.rated, planned: profile.planned },
-      coldStart: profile.liked === 0,
+      basis: {
+        liked: profile.liked,
+        rated: profile.rated,
+        planned: profile.planned,
+        genres: profile.genres,
+      },
+      coldStart: isColdStart(profile),
     };
   }
 

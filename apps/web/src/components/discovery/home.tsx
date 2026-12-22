@@ -23,6 +23,7 @@ import { YearStoryPromo } from '../profile/year-review/year-story';
 import { OwnProviderBadge } from '../planning/streaming';
 import { HomeRecommendations } from './recommendations';
 import { HomeForYou } from './for-you';
+import { OnboardingCard } from '../onboarding/onboarding-card';
 import { UpcomingParties } from '../parties/parties';
 import { mediaHref } from '../../lib/links';
 
@@ -438,6 +439,7 @@ function Personal() {
   const { t } = useI18n();
   return (
     <>
+      <OnboardingCard />
       <YearStoryPromo />
       <WatchTonight />
       <ViewingRoutes />

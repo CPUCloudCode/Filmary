@@ -3,11 +3,13 @@ import {
   Controller,
   Get,
   Patch,
+  Post,
   Put,
   Delete,
   Req,
   Body,
   Param,
+  Query,
   Inject,
   HttpCode,
   BadRequestException,
@@ -15,9 +17,9 @@ import {
   ForbiddenException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { ApiTags, ApiCookieAuth, ApiBody, ApiConsumes } from '@nestjs/swagger';
+import { ApiTags, ApiCookieAuth, ApiBody, ApiConsumes, ApiQuery } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import {
   BIO_MAX,
   imageKind,
@@ -26,9 +28,17 @@ import {
   criteriaSettingsOf,
   profileInput,
   type FriendItem,
+  type HandleCheck,
+  type OnboardingStart,
 } from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
+import {
+  isPlaceholderUsername,
+  isReservedUsername,
+  mayHaveSuffix,
+  usernameCandidates,
+} from '../auth/profile-identity.js';
 import type { Prisma } from '@taleshelf/database';
 import { DB, type PrismaClient } from '../platform.js';
 import { imageSelect, refSelect, toProfile, toRef } from '../users/access.js';
@@ -36,17 +46,6 @@ import { imageInfo } from './image.js';
 import { DataResetController } from './data-reset.js';
 import { assertCanPublish } from '../users/sanctions.js';
 
-const reserved = [
-  'admin',
-  'api',
-  'auth',
-  'support',
-  'taleshelf',
-  'filmary',
-  'settings',
-  'moderator',
-  'me',
-];
 const limits = {
   AVATAR: { bytes: 1024 * 1024, min: 64, max: 2048 },
   BANNER: { bytes: 3 * 1024 * 1024, min: 320, max: 4096 },
@@ -85,7 +84,7 @@ class ProfileController {
     const session = await this.auth.require(req);
     const parsed = profileInput.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Bitte prüfe Handle, Namen und Biografie.');
-    if (reserved.includes(parsed.data.username))
+    if (isReservedUsername(parsed.data.username))
       throw new BadRequestException('Dieser Handle ist reserviert.');
     // A timeout still allows privacy changes, but not new public name, handle or bio.
     const current = await this.db.user.findUniqueOrThrow({
@@ -129,6 +128,58 @@ class ProfileController {
     const parsed = preferencesInput.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Ungültige Einstellung.');
     await this.db.user.update({ where: { id: session.userId }, data: parsed.data });
+    return this.profile(session.userId);
+  }
+  /** Whether a handle can be chosen right now. Saving checks again, so this never reserves it. */
+  @Get('username-check')
+  @ApiQuery({ name: 'value', description: 'Wanted handle without the @.' })
+  async usernameCheck(@Req() req: Request, @Query('value') value: unknown): Promise<HandleCheck> {
+    const session = await this.auth.require(req);
+    const parsed = profileInput.shape.username.safeParse(value);
+    if (!parsed.success) return { state: 'INVALID' };
+    const owner = await this.db.user.findUnique({
+      where: { username: parsed.data },
+      select: { id: true },
+    });
+    if (owner?.id === session.userId) return { state: 'OWN' };
+    if (isReservedUsername(parsed.data)) return { state: 'RESERVED' };
+    return { state: owner ? 'TAKEN' : 'FREE' };
+  }
+  /** Start of the first steps: free handles if the current one was made up at the sign-in. */
+  @Get('onboarding')
+  async onboarding(@Req() req: Request): Promise<OnboardingStart> {
+    const session = await this.auth.require(req);
+    const user = await this.db.user.findUniqueOrThrow({
+      where: { id: session.userId },
+      select: { username: true, displayName: true },
+    });
+    const generatedHandle = isPlaceholderUsername(user.username);
+    if (!generatedHandle && !mayHaveSuffix(user.username))
+      return { generatedHandle, suggestions: [] };
+    const candidates = usernameCandidates(user.displayName, [
+      randomInt(10, 100),
+      randomInt(100, 1000),
+      randomInt(1000, 10000),
+    ]);
+    const taken = await this.db.user.findMany({
+      where: { username: { in: candidates } },
+      select: { username: true },
+    });
+    const used = new Set(taken.map((row) => row.username));
+    return {
+      generatedHandle,
+      suggestions: candidates.filter((handle) => !used.has(handle)).slice(0, 3),
+    };
+  }
+  /** Finished or skipped: the first steps are not offered again, but stay open in the settings. */
+  @Post('onboarding/done')
+  @HttpCode(200)
+  async onboardingDone(@Req() req: Request) {
+    const session = await this.auth.require(req);
+    await this.db.user.updateMany({
+      where: { id: session.userId, onboardedAt: null },
+      data: { onboardedAt: new Date() },
+    });
     return this.profile(session.userId);
   }
   /**

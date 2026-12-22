@@ -32,6 +32,7 @@ import '../components/planning/plan.css';
 import '../components/circles/circles.css';
 import '../components/books/books.css';
 import './for-you.css';
+import './onboarding.css';
 import './watch-details.css';
 import './people.css';
 import './versus.css';
