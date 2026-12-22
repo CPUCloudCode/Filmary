@@ -39,4 +39,5 @@ const result = spawnSync(gradlew, process.argv.slice(2), {
   shell: process.platform === 'win32',
   env: { ...process.env, JAVA_HOME: java, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: sdk },
 });
+if (result.error) console.error('Gradle did not start: ' + result.error.message);
 process.exit(result.status ?? 1);

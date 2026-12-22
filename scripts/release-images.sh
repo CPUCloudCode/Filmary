@@ -42,8 +42,18 @@ echo '== gateway'
 docker build --platform "$platform" $labels -t "$prefix-gateway:$version" \
   -f infrastructure/docker/Gateway.Dockerfile .
 
+# GHCR can answer "denied" while it is still creating a package on its first push.
+push() {
+  for wait in 10 30 60; do
+    docker push "$1" && return 0
+    echo "Push of $1 failed, next attempt in $wait s." >&2
+    sleep "$wait"
+  done
+  docker push "$1"
+}
+
 for target in database migrate api worker web support-api support staff identity gateway; do
-  docker push "$prefix-$target:$version"
+  push "$prefix-$target:$version"
 done
 echo
 echo "Released $version ($revision) to $prefix-*."
