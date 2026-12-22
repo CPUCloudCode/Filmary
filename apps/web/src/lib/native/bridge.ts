@@ -105,6 +105,23 @@ function base64url(bytes: Uint8Array) {
  */
 export const systemBrowserAuth = /^\/api\/auth\/(?:login|delete-login|security\/[a-z-]+)$/;
 
+/**
+ * Closed alpha: the system browser does not know that the password was entered in this app. The API
+ * answers with a one-time address that unlocks it too; without a gate the plain address is used.
+ */
+async function unlockedForBrowser(url: string) {
+  const response = await fetch('/api/alpha/ticket', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ next: url }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => null);
+  if (!response?.ok) return url;
+  const data = (await response.json().catch(() => null)) as { url?: string | null } | null;
+  return data?.url ?? url;
+}
+
 export async function startAppAuth(href: string, shell: AppShell) {
   const url = new URL(href, window.location.origin);
   url.searchParams.set('app', shell.platform);
@@ -115,7 +132,7 @@ export async function startAppAuth(href: string, shell: AppShell) {
     localStorage.setItem(VERIFIER_KEY, JSON.stringify({ verifier, at: Date.now() }));
     url.searchParams.set('app_challenge', base64url(new Uint8Array(digest)));
   }
-  await openSystemBrowser(url.href);
+  await openSystemBrowser(await unlockedForBrowser(url.href));
 }
 
 /**

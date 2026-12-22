@@ -19,8 +19,6 @@ services:
       SUPPORT_HOST: ${SUPPORT_HOST:?Set public support hostname}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME contact}
       BETA_GATE: ${BETA_GATE:-on}
-      BETA_USER: ${BETA_USER:-beta}
-      BETA_PASSWORD_HASH: ${BETA_PASSWORD_HASH:?Set the beta password hash, see docs/DEPLOYMENT.md}
     volumes: !override
       - ./infrastructure/deployment/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

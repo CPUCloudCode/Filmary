@@ -115,17 +115,17 @@ flowchart LR
 
 ### Services
 
-| Service                                              | Technology             | Responsibility                                                                                                     |
-| ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `gateway`                                            | Caddy 2                | Shared app origin: `/api/*` goes to the API, everything else to web. In production with TLS and the beta password. |
-| `web`                                                | Next.js 16, React 19   | User interface. Talks to the API through the HTTP contracts only, never to the database or the IdP admin.          |
-| `api`                                                | NestJS, Express 5      | REST API and BFF: OIDC sign-in, sessions, CSRF, roles and domain logic. OpenAPI at `/api/docs`.                    |
-| `worker`                                             | BullMQ                 | Metadata refresh, calendar, aggregates and e-mail delivery, without access to tables holding personal data.        |
-| `migrate`                                            | Prisma 7               | Applies forward migrations before API and worker start.                                                            |
-| `support-gateway`, `support`, `staff`, `support-api` | Caddy, Next.js, NestJS | Support portal and staff panel on their own origin, with their own OIDC client and sessions.                       |
-| `identity`                                           | Keycloak 26            | Registration, sign-in, e-mail verification, password reset and MFA.                                                |
-| `postgres`, `identity-db`                            | PostgreSQL 18          | App data with separate roles for migrator, app and worker, and the Keycloak database.                              |
-| `redis`, `redis-cache`                               | Redis 8                | Sessions, rate limits and queues without eviction, and a separate LRU cache for TMDB responses.                    |
+| Service                                              | Technology             | Responsibility                                                                                                      |
+| ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `gateway`                                            | Caddy 2                | Shared app origin: `/api/*` goes to the API, everything else to web. In production with TLS and the alpha password. |
+| `web`                                                | Next.js 16, React 19   | User interface. Talks to the API through the HTTP contracts only, never to the database or the IdP admin.           |
+| `api`                                                | NestJS, Express 5      | REST API and BFF: OIDC sign-in, sessions, CSRF, roles and domain logic. OpenAPI at `/api/docs`.                     |
+| `worker`                                             | BullMQ                 | Metadata refresh, calendar, aggregates and e-mail delivery, without access to tables holding personal data.         |
+| `migrate`                                            | Prisma 7               | Applies forward migrations before API and worker start.                                                             |
+| `support-gateway`, `support`, `staff`, `support-api` | Caddy, Next.js, NestJS | Support portal and staff panel on their own origin, with their own OIDC client and sessions.                        |
+| `identity`                                           | Keycloak 26            | Registration, sign-in, e-mail verification, password reset and MFA.                                                 |
+| `postgres`, `identity-db`                            | PostgreSQL 18          | App data with separate roles for migrator, app and worker, and the Keycloak database.                               |
+| `redis`, `redis-cache`                               | Redis 8                | Sessions, rate limits and queues without eviction, and a separate LRU cache for TMDB responses.                     |
 
 The API has no subdomain of its own: in production it runs at `https://taleshelf.app/api`, the developer API at `https://taleshelf.app/api/v1`. The reasons are in [Deployment](docs/DEPLOYMENT.md#domain-and-dns).
 

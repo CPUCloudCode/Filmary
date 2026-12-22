@@ -60,6 +60,15 @@ for (const key of [
   'SMTP_FROM',
 ])
   check(Boolean(api[key]), 'api: ' + key + ' is required');
+check(
+  api.BETA_GATE === 'off' ||
+    /^scrypt\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/.test(api.BETA_PASSWORD_HASH ?? ''),
+  'BETA_GATE=on requires a password hash: node scripts/beta-password.mjs',
+);
+check(
+  config.services.gateway?.environment?.BETA_GATE === api.BETA_GATE,
+  'Gateway and API must use the same BETA_GATE',
+);
 for (const key of ['APP_ORIGIN', 'SUPPORT_ORIGIN', 'OIDC_ISSUER']) {
   try {
     const url = new URL(api[key]);

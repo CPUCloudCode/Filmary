@@ -54,7 +54,7 @@ adb reverse tcp:4180 tcp:4180
 adb reverse tcp:4181 tcp:4181
 ```
 
-Plain HTTP is only allowed if the origin is `http:` (local builds). **Production:** `https://taleshelf.app` with its own identity origin; nothing changes in Keycloak. During the closed beta (`BETA_GATE=on`) the WebViews show no basic auth dialog, so the apps only work against production with `BETA_GATE=off`. Only the desktop update endpoint is exempt from the gate.
+Plain HTTP is only allowed if the origin is `http:` (local builds). **Production:** `https://taleshelf.app` with its own identity origin; nothing changes in Keycloak. During the closed alpha (`BETA_GATE=on`) the apps show the same password page as the website, once after installation. Before sign-in the app requests a one-time address so that the system browser is unlocked too ([Closed alpha](DEPLOYMENT.md#closed-alpha-password-gate)).
 
 ## Android: build and test locally
 

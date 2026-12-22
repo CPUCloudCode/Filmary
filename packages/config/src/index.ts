@@ -109,6 +109,8 @@ const schema = z.object({
    * on, new accounts join as alpha testers. With the gate off, OPEN_BETA marks beta testers.
    */
   BETA_GATE: z.enum(['on', 'off']).default('off'),
+  /** Shared password of the gate as `scrypt.<salt>.<key>` (scripts/beta-password.mjs). */
+  BETA_PASSWORD_HASH: z.string().trim().default(''),
   OPEN_BETA: z.enum(['on', 'off']).default('off'),
   /**
    * The year in review only opens in December (account time zone). "true" keeps it open all
@@ -153,6 +155,8 @@ const schema = z.object({
   ),
 });
 export type Environment = z.infer<typeof schema>;
+/** No `$` inside, so the hash needs no quoting in .env files. */
+export const alphaHashPattern = /^scrypt\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/;
 export function parseEnvironment(input: Record<string, unknown>): Environment {
   const config = schema.parse(input);
   if (config.AUTH_COOKIE_NAMESPACE === 'web') checkMail(config);
@@ -175,6 +179,8 @@ export function parseEnvironment(input: Record<string, unknown>): Environment {
         throw new Error('Production support requires an MFA authentication level');
       return config;
     }
+    if (config.BETA_GATE === 'on' && !alphaHashPattern.test(config.BETA_PASSWORD_HASH))
+      throw new Error('BETA_GATE=on requires BETA_PASSWORD_HASH (scripts/beta-password.mjs)');
     if (!config.TMDB_ACCESS_TOKEN) throw new Error('Production requires TMDB_ACCESS_TOKEN');
     if (!config.CACHE_REDIS_URL) throw new Error('Production requires a separate CACHE_REDIS_URL');
     const cache = new URL(config.CACHE_REDIS_URL);
