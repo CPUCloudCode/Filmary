@@ -2,8 +2,8 @@
 BEGIN;
 CREATE TEMP TABLE digest_fixture (fan uuid, off uuid, quiet uuid, late uuid, shown uuid, mailer uuid);
 CREATE TEMP TABLE digest_mails (email varchar, locale varchar, episodes integer, series integer, "mediaIds" uuid[]);
-GRANT SELECT, INSERT ON digest_mails TO filmary_worker;
-GRANT SELECT ON digest_fixture TO filmary_worker;
+GRANT SELECT, INSERT ON digest_mails TO taleshelf_worker;
+GRANT SELECT ON digest_fixture TO taleshelf_worker;
 DO $$
 DECLARE fan uuid := gen_random_uuid(); off uuid := gen_random_uuid(); mailer uuid := gen_random_uuid();
   quiet uuid := gen_random_uuid(); late uuid := gen_random_uuid();
@@ -59,7 +59,7 @@ BEGIN
     (gen_random_uuid(), mailer, a, 'WATCHING', false, NULL, now());
   INSERT INTO digest_fixture VALUES (fan, off, quiet, late, NULL, mailer);
 END $$;
-SET LOCAL ROLE filmary_worker;
+SET LOCAL ROLE taleshelf_worker;
 DO $$
 DECLARE second integer;
 BEGIN
@@ -68,8 +68,8 @@ BEGIN
      has_table_privilege(current_user, '"DailyDigestNotice"', 'INSERT') THEN
     RAISE EXCEPTION 'Worker can access personal tables directly';
   END IF;
-  INSERT INTO digest_mails SELECT * FROM filmary_daily_digests();
-  SELECT count(*) INTO second FROM filmary_daily_digests();
+  INSERT INTO digest_mails SELECT * FROM taleshelf_daily_digests();
+  SELECT count(*) INTO second FROM taleshelf_daily_digests();
   IF second <> 0 THEN RAISE EXCEPTION 'Expected no second mail run, got %', second; END IF;
 END $$;
 RESET ROLE;

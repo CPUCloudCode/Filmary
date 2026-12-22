@@ -451,7 +451,7 @@ export class CatalogService {
     language: string,
     subscription: { region: string; ids: number[] } | null = null,
   ): Promise<Discovery> {
-    const key = 'filmary:browse:v2:' + JSON.stringify([language, input, subscription]);
+    const key = 'taleshelf:browse:v2:' + JSON.stringify([language, input, subscription]);
     return this.cached(key, 300, async () => {
       const rows = await this.db.$queryRaw<{ id: string; total: number }[]>(
         localDiscoveryQuery(input, language, subscription),

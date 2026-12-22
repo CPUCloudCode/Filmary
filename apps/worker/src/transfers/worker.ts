@@ -73,7 +73,7 @@ export async function processTransfer(
       (tx) =>
         tx.$queryRaw<
           { data: ExportSnapshot }[]
-        >`SELECT filmary_transfer_export(${id}::uuid) AS data`,
+        >`SELECT taleshelf_transfer_export(${id}::uuid) AS data`,
       { isolationLevel: 'RepeatableRead', timeout: 60000 },
     );
     const download = exportArchive(result[0]!.data, options);
@@ -242,8 +242,8 @@ export async function processTransfer(
           select: { id: true },
         });
         if (!extra) return true;
-        if (undo) await db.$queryRaw`SELECT filmary_transfer_undo_extra(${extra.id}::uuid)::text`;
-        else await db.$queryRaw`SELECT filmary_transfer_apply_extra(${extra.id}::uuid)::text`;
+        if (undo) await db.$queryRaw`SELECT taleshelf_transfer_undo_extra(${extra.id}::uuid)::text`;
+        else await db.$queryRaw`SELECT taleshelf_transfer_apply_extra(${extra.id}::uuid)::text`;
         await updateSummary(db, id);
       }
     };
@@ -261,8 +261,8 @@ export async function processTransfer(
         orderBy: { position: undo ? 'desc' : 'asc' },
       });
       if (!row) break;
-      if (undo) await db.$queryRaw`SELECT filmary_transfer_undo(${row.id}::uuid)::text`;
-      else await db.$queryRaw`SELECT filmary_transfer_apply(${row.id}::uuid)::text`;
+      if (undo) await db.$queryRaw`SELECT taleshelf_transfer_undo(${row.id}::uuid)::text`;
+      else await db.$queryRaw`SELECT taleshelf_transfer_apply(${row.id}::uuid)::text`;
       await updateSummary(db, id);
     }
     if (!undo && !(await extras())) return;

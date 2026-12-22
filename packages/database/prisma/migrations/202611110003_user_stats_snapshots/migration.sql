@@ -20,7 +20,7 @@ CREATE TABLE "UserStatsSnapshot" (
   CONSTRAINT "UserStatsSnapshot_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
-CREATE FUNCTION filmary_stats_touch() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION taleshelf_stats_touch() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   -- Rows removed by an account deletion cascade belong to a user that no longer exists.
   INSERT INTO "UserStatsVersion" ("userId", "version", "changedAt")
@@ -32,14 +32,14 @@ BEGIN
 END $$;
 
 CREATE TRIGGER entry_stats_insert AFTER INSERT ON "UserMediaEntry"
-  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION filmary_stats_touch();
+  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION taleshelf_stats_touch();
 CREATE TRIGGER entry_stats_update AFTER UPDATE ON "UserMediaEntry"
-  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION filmary_stats_touch();
+  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION taleshelf_stats_touch();
 CREATE TRIGGER entry_stats_delete AFTER DELETE ON "UserMediaEntry"
-  REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION filmary_stats_touch();
+  REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION taleshelf_stats_touch();
 CREATE TRIGGER watch_stats_insert AFTER INSERT ON "WatchEvent"
-  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION filmary_stats_touch();
+  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION taleshelf_stats_touch();
 CREATE TRIGGER watch_stats_update AFTER UPDATE ON "WatchEvent"
-  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION filmary_stats_touch();
+  REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION taleshelf_stats_touch();
 CREATE TRIGGER watch_stats_delete AFTER DELETE ON "WatchEvent"
-  REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION filmary_stats_touch();
+  REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION taleshelf_stats_touch();

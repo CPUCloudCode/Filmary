@@ -1,9 +1,9 @@
-# Bücher
+# Books
 
-Verträge, Endpunkte, Cache-Regeln und Ausbaugrenzen: [docs/BOOKS.md](../../../../docs/BOOKS.md).
+Contracts, endpoints, cache rules and limits: [docs/BOOKS.md](../../../../docs/BOOKS.md).
 
-Der Kontext ist unabhängig von den Film-/Serien-Verträgen. `catalog` verwaltet importierte
-Werke und Ausgaben, `provider-cache` koordiniert dauerhaften Cache und externe Last,
-`library` verwaltet ausschließlich persönliche Lesedaten, `contributions` prüfbare lokale
-Ergänzungen und `reviews` eigene Rezensionen. Controller verwenden die bestehende OIDC-/CSRF-
-Sitzung und bestehende Rollen und Publikationssperren.
+The context is independent of the movie/TV contracts. `catalog` manages imported
+works and editions, `provider-cache` coordinates the permanent cache and external load,
+`library` only manages personal reading data, `contributions` reviewable local
+additions and `reviews` a person's own reviews. Controllers use the existing OIDC/CSRF
+session and the existing roles and publication blocks.

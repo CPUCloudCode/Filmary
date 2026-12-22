@@ -250,11 +250,11 @@ ALTER TABLE "ImprovementIdea" ADD CONSTRAINT "ImprovementIdea_status_valid" CHEC
 ALTER TABLE "RoadmapItem" ADD CONSTRAINT "RoadmapItem_status_valid" CHECK (status IN ('REVIEW','ACCEPTED','DEVELOPING','LIVE','DECLINED'));
 
 -- The operator provisions the singleton explicitly using the verified IdP identity.
-REVOKE UPDATE, DELETE ON "StaffOwner" FROM filmary_app;
-REVOKE UPDATE, DELETE ON "StaffAudit", "SupportEvent" FROM filmary_app;
+REVOKE UPDATE, DELETE ON "StaffOwner" FROM taleshelf_app;
+REVOKE UPDATE, DELETE ON "StaffAudit", "SupportEvent" FROM taleshelf_app;
 
 -- Established report endpoints and moderation queues stay in sync in the same transaction.
-CREATE FUNCTION filmary_sync_support_report() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION taleshelf_sync_support_report() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE target_kind text; target_id uuid; source_key text;
 BEGIN
   IF TG_TABLE_NAME = 'CommunityReport' THEN
@@ -274,8 +274,8 @@ BEGIN
     "updatedAt"=now(),version="SupportTicket".version+1;
   RETURN NEW;
 END $$;
-CREATE TRIGGER community_support_report AFTER INSERT OR UPDATE OF reason,status ON "CommunityReport" FOR EACH ROW EXECUTE FUNCTION filmary_sync_support_report();
-CREATE TRIGGER review_support_report AFTER INSERT OR UPDATE OF reason,status ON "ReviewReport" FOR EACH ROW EXECUTE FUNCTION filmary_sync_support_report();
+CREATE TRIGGER community_support_report AFTER INSERT OR UPDATE OF reason,status ON "CommunityReport" FOR EACH ROW EXECUTE FUNCTION taleshelf_sync_support_report();
+CREATE TRIGGER review_support_report AFTER INSERT OR UPDATE OF reason,status ON "ReviewReport" FOR EACH ROW EXECUTE FUNCTION taleshelf_sync_support_report();
 INSERT INTO "SupportTicket" (id,kind,category,title,body,status,"requesterId","targetKind","targetId","sourceKey","createdAt","updatedAt")
 SELECT gen_random_uuid(),'REPORT','COMMUNITY','Community-Meldung',reason,CASE WHEN status='OPEN' THEN 'OPEN' ELSE 'RESOLVED' END,"reporterId",
   CASE WHEN "commentId" IS NULL THEN 'COMMUNITY_POST' ELSE 'COMMUNITY_COMMENT' END,coalesce("commentId","postId"),'community:'||id,"createdAt",now() FROM "CommunityReport";
@@ -292,5 +292,5 @@ INSERT INTO "RoadmapItem" (id,title,body,status,position,published,"updatedAt") 
   (gen_random_uuid(),'Spoiler-Schutz nach Fortschritt','Inhalte nach deiner zuletzt gesehenen Folge ausblenden.','REVIEW',50,true,now()),
   (gen_random_uuid(),'Trakt-Import','Verlauf und Listen von Trakt übernehmen.','REVIEW',60,true,now()),
   (gen_random_uuid(),'Besser organisieren','Prioritäten, Wiedervorlagen, Tags und Mehrfachbearbeitung.','REVIEW',70,true,now()),
-  (gen_random_uuid(),'Offline-App','Filmary als installierbare App, auch unterwegs.','REVIEW',80,true,now()),
+  (gen_random_uuid(),'Offline-App','Taleshelf als installierbare App, auch unterwegs.','REVIEW',80,true,now()),
   (gen_random_uuid(),'Weitere Medien','Zum Beispiel Bücher – getrennt von Filmen und Serien.','REVIEW',90,true,now());

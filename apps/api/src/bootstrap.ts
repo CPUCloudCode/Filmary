@@ -164,7 +164,7 @@ export async function startApi(module: Type<unknown>) {
         'Same-origin BFF. Schreibzugriffe: Sitzung + Origin + X-CSRF-Token aus /auth/session.',
       )
       .setVersion(APP_VERSION)
-      .addCookieAuth(env.APP_ORIGIN.startsWith('https:') ? '__Host-filmary' : 'filmary_session')
+      .addCookieAuth(env.APP_ORIGIN.startsWith('https:') ? '__Host-taleshelf' : 'taleshelf_session')
       .build(),
   );
   SwaggerModule.setup('api/docs', app, document, {

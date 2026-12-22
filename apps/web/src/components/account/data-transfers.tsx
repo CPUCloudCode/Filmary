@@ -167,7 +167,7 @@ const fileHints = {
   spreadsheet: 'transfer.fileHintSpreadsheet',
   trakt: 'transfer.fileHintTrakt',
   goodreads: 'transfer.fileHintGoodreads',
-  filmary: 'transfer.fileHintTaleshelf',
+  taleshelf: 'transfer.fileHintTaleshelf',
 } as const satisfies Record<TransferOptions['source'], MessageKey>;
 type Source = TransferOptions['source'];
 const sourceOrder: Source[] = [
@@ -176,7 +176,7 @@ const sourceOrder: Source[] = [
   'trakt',
   'goodreads',
   'spreadsheet',
-  'filmary',
+  'taleshelf',
 ];
 const guideSteps: Record<Source, MessageKey[]> = {
   netflix: ['transfer.guide.netflix.1', 'transfer.guide.netflix.2', 'transfer.guide.netflix.3'],
@@ -188,7 +188,7 @@ const guideSteps: Record<Source, MessageKey[]> = {
     'transfer.guide.goodreads.3',
   ],
   spreadsheet: ['transfer.guide.spreadsheet.1', 'transfer.guide.spreadsheet.2'],
-  filmary: ['transfer.guide.filmary.1', 'transfer.guide.filmary.2'],
+  taleshelf: ['transfer.guide.taleshelf.1', 'transfer.guide.taleshelf.2'],
 };
 const NETFLIX_HISTORY = 'https://www.netflix.com/settings/viewed';
 const GOODREADS_EXPORT = 'https://www.goodreads.com/review/import';
@@ -198,8 +198,8 @@ function useSourceName() {
   return (source: Source) =>
     source === 'spreadsheet'
       ? t('transfer.spreadsheet')
-      : source === 'filmary'
-        ? t('transfer.filmaryArchive')
+      : source === 'taleshelf'
+        ? t('transfer.taleshelfArchive')
         : { letterboxd: 'Letterboxd', netflix: 'Netflix', trakt: 'Trakt', goodreads: 'Goodreads' }[
             source
           ];
@@ -219,7 +219,7 @@ function SourceMark({ source }: { source: Source }) {
   return (
     <span
       className={
-        'transfer-source-mark is-' + source + (logo || source === 'filmary' ? ' has-logo' : '')
+        'transfer-source-mark is-' + source + (logo || source === 'taleshelf' ? ' has-logo' : '')
       }
       aria-hidden="true"
     >
@@ -227,7 +227,7 @@ function SourceMark({ source }: { source: Source }) {
         <img src={logo} alt="" width={36} height={36} onError={() => setFailed(true)} />
       ) : source === 'spreadsheet' ? (
         <FileSpreadsheet size={18} />
-      ) : source === 'filmary' ? (
+      ) : source === 'taleshelf' ? (
         <AppIcon size={36} />
       ) : (
         { letterboxd: 'Lb', netflix: 'N', trakt: 'Tr', goodreads: 'Gr' }[source]
@@ -1021,7 +1021,7 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
                 setError('');
                 if (chosen && /\.xlsx$/i.test(chosen.name)) setSource('spreadsheet');
                 else if (chosen && /^(taleshelf|filmary)(-export)?\.(zip|json)$/i.test(chosen.name))
-                  setSource('filmary');
+                  setSource('taleshelf');
                 else if (chosen && /^NetflixViewingHistory.*\.csv$/i.test(chosen.name)) {
                   setSource('netflix');
                   setMergePolicy('KEEP');

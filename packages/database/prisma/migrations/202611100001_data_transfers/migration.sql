@@ -25,7 +25,7 @@ CREATE INDEX IF NOT EXISTS "ImportRow_transferId_status_idx" ON "ImportRow" ("tr
 
 -- The metadata worker still cannot SELECT or modify personal tables directly. These
 -- capabilities derive the owner from an API-created job, never from a caller-supplied user.
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE owner_id uuid; result jsonb; spec text[]; rows jsonb;
 BEGIN
@@ -83,7 +83,7 @@ BEGIN
   RETURN result || jsonb_build_object('Episode',rows);
 END $$;
 
-CREATE OR REPLACE FUNCTION filmary_transfer_apply(row_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_apply(row_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE r public."ImportRow"; j public."DataTransfer"; p jsonb; before_entry jsonb;
   after_entry jsonb; m public."Media"; w jsonb; n text; list_id uuid; new_id uuid;
@@ -130,7 +130,7 @@ BEGIN
       END IF;
     END LOOP;
   END IF;
-  -- Filmary has one review per title. Preserve additional source reviews as private notes.
+  -- Taleshelf has one review per title. Preserve additional source reviews as private notes.
   IF jsonb_array_length(p->'reviews')>0 THEN
     new_id := NULL;
     INSERT INTO public."Review" (id,"authorId","mediaId",title,body,visibility,published,"createdAt","updatedAt")
@@ -141,7 +141,7 @@ BEGIN
     IF new_id IS NOT NULL THEN
       SELECT jsonb_build_array(to_jsonb(v)) INTO created_reviews FROM public."Review" v WHERE id=new_id;
     ELSE
-      -- Preserve a source review when an existing Filmary review occupies the one-review slot.
+      -- Preserve a source review when an existing Taleshelf review occupies the one-review slot.
       UPDATE public."UserMediaEntry" SET notes=notes || E'\nImportierte Rezension:\n' || (p->'reviews'->0->>'body'),"updatedAt"=now()
         WHERE "userId"=j."userId" AND "mediaId"=m.id AND position((p->'reviews'->0->>'body') in notes)=0
           AND NOT EXISTS (SELECT 1 FROM public."Review" WHERE "authorId"=j."userId" AND "mediaId"=m.id AND body=p->'reviews'->0->>'body');
@@ -168,7 +168,7 @@ BEGIN
     'lists',created_lists,'items',created_items) WHERE id=row_id;
 END $$;
 
-CREATE OR REPLACE FUNCTION filmary_transfer_undo(row_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_undo(row_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE r public."ImportRow"; j public."DataTransfer"; c jsonb; current_entry jsonb;
   old_entry public."UserMediaEntry"; v jsonb; list_id uuid;
@@ -210,12 +210,12 @@ BEGIN
   UPDATE public."ImportRow" SET status='UNDONE' WHERE id=row_id;
 END $$;
 
-REVOKE ALL ON FUNCTION filmary_transfer_export(uuid),filmary_transfer_apply(uuid),filmary_transfer_undo(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export(uuid),taleshelf_transfer_apply(uuid),taleshelf_transfer_undo(uuid) FROM PUBLIC;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='filmary_worker') THEN
-    GRANT SELECT,DELETE ON "DataTransfer" TO filmary_worker;
-    GRANT UPDATE (status,summary,download,upload,error,"updatedAt") ON "DataTransfer" TO filmary_worker;
-    GRANT SELECT,INSERT,UPDATE,DELETE ON "ImportRow" TO filmary_worker;
-    GRANT EXECUTE ON FUNCTION filmary_transfer_export(uuid),filmary_transfer_apply(uuid),filmary_transfer_undo(uuid) TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='taleshelf_worker') THEN
+    GRANT SELECT,DELETE ON "DataTransfer" TO taleshelf_worker;
+    GRANT UPDATE (status,summary,download,upload,error,"updatedAt") ON "DataTransfer" TO taleshelf_worker;
+    GRANT SELECT,INSERT,UPDATE,DELETE ON "ImportRow" TO taleshelf_worker;
+    GRANT EXECUTE ON FUNCTION taleshelf_transfer_export(uuid),taleshelf_transfer_apply(uuid),taleshelf_transfer_undo(uuid) TO taleshelf_worker;
   END IF;
 END $$;

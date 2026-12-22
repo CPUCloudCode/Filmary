@@ -1,5 +1,5 @@
 -- Limit the mail worker to an authorization decision for the queued thread.
-CREATE FUNCTION filmary_community_notice_allowed(recipient_id uuid, post_id uuid, comment_id uuid)
+CREATE FUNCTION taleshelf_community_notice_allowed(recipient_id uuid, post_id uuid, comment_id uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   SELECT EXISTS (
@@ -24,12 +24,12 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
       )
   );
 $$;
-REVOKE ALL ON FUNCTION filmary_community_notice_allowed(uuid, uuid, uuid) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_community_notice_allowed(uuid, uuid, uuid) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_community_notice_allowed(uuid, uuid, uuid) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_community_notice_allowed(uuid, uuid, uuid) TO taleshelf_worker;
 
 -- Published uploads belong to the catalog. Unpublished uploads belong to their author.
 DELETE FROM "BookCoverUpload" WHERE "uploaderId" IS NULL AND NOT published;
-CREATE FUNCTION filmary_remove_unpublished_book_covers() RETURNS trigger
+CREATE FUNCTION taleshelf_remove_unpublished_book_covers() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 BEGIN
   DELETE FROM public."BookCoverUpload" WHERE "uploaderId" = OLD.id AND NOT published;
@@ -37,6 +37,6 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER remove_unpublished_book_covers
-BEFORE DELETE ON "User" FOR EACH ROW EXECUTE FUNCTION filmary_remove_unpublished_book_covers();
+BEFORE DELETE ON "User" FOR EACH ROW EXECUTE FUNCTION taleshelf_remove_unpublished_book_covers();
 
 ALTER TABLE "HardcoverConnection" ADD COLUMN "generation" UUID NOT NULL DEFAULT gen_random_uuid();

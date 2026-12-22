@@ -1,141 +1,134 @@
-# Taleshelf · Architektur und Grenzen
+# Taleshelf · Architecture and boundaries
 
-Das [Entwicklerpanel](DEVELOPER.md) registriert externe OAuth-Clients am Taleshelf-Origin. Externe Grants erlauben den lesenden Zugriff auf die eigene Bibliothek und den Sichtungsverlauf über `/api/v1/me`. Taleshelfs Anmeldung bleibt bei Keycloak.
+As of November 8, 2026, with dated additions. The first delivery was the executable foundation; the complete product scope is in the [roadmap](ROADMAP.md). References: LedgerFlow (`ARCHITECTURE.md`, `AUTH.md`) and Kurslink's architecture and OAuth/API hardening documents, exclusively as read-only architecture templates. No credentials or business data were taken over; the implementation does not assume local paths of these reference projects.
 
-TMDB-Kontoverbindungen ergänzen die Metadaten-Anbindung um verschlüsselte v3-Sitzungen und
-einen optionalen Import/Zwei-Wege-Abgleich für Bewertungen, Favoriten und Watchlist.
-Authentifizierung, Datenschutz, Konfliktregeln und Grenzen: [TMDB-Konten](TMDB_ACCOUNTS.md).
-Die Härtung verwendet dauerhafte Vorschau-/Auftragszeilen innerhalb der API-Datengrenze,
-Feldrichtungen und Konfliktpriorität, bestätigte Einzelzugriffe und erneuerbare Verarbeitungssperren.
-Der Worker erhält dafür keine persönlichen Tabellen oder Sitzungsschlüssel.
+**Additions since then:**
 
-Ergänzung 13. November 2026: Der [Bücher-Kontext](BOOKS.md) verwendet eigene Werk-/Ausgaben-
-und Lesedatenmodelle. Die zunächst erwogene Erweiterung des Film-/TV-Aggregats wird
-bewusst nicht vorgenommen: Bestehende Verträge setzen TMDB, Laufzeiten und Episoden voraus.
-Provider-Snapshots, dauerhafter Response-Cache und lokale Korrekturen bleiben getrennt.
-Seit 0.14 (23. November 2026) speist eine Quellen-Registry mehrere Buchquellen (Open Library,
-DNB, Hardcover, Google Books) über normalisierte `BookSourceRecord`s ein; `BookSource` hält je
-Quelle einen Snapshot, eine reine Merge-Funktion in `@taleshelf/contracts` materialisiert Werk und
-Ausgabe samt Herkunft je Feld (siehe [Quellen-Architektur](BOOKS.md#quellen-architektur-014)).
-Redis koordiniert Open-Library-Aufrufe mit 1.250 ms Mindestabstand. Die Bücher-Oberfläche bündelt Katalog, persönliche Bibliothek und Beiträge unter `/books`.
+- The [developer panel](DEVELOPER.md) registers external OAuth clients at the Taleshelf origin. External grants allow read access to the own library and watch history through `/api/v1/me`. Taleshelf's own sign-in stays with Keycloak.
+- TMDB account connections extend the metadata integration with encrypted v3 sessions and an optional import/two-way sync for ratings, favorites and watchlist. Authentication, privacy, conflict rules and limits: [TMDB accounts](TMDB_ACCOUNTS.md). The hardening uses permanent preview/job rows within the API's data boundary, directions per field and conflict priority, confirmed single accesses and renewable processing locks. The worker receives no personal tables or session keys for this.
+- November 13, 2026: the [books context](BOOKS.md) uses its own data models for works, editions and reading. The originally considered extension of the movie/TV aggregate was deliberately not made: existing contracts assume TMDB, runtimes and episodes. Provider snapshots, permanent response cache and local corrections stay separate.
+- Since 0.14 (November 23, 2026), a source registry feeds several book sources (Open Library, DNB, Hardcover, Google Books) through normalized `BookSourceRecord`s; `BookSource` keeps one snapshot per source, and a pure merge function in `@taleshelf/contracts` materializes work and edition including the origin of each field (see [source architecture](BOOKS.md#sources-architecture-014)). Redis coordinates Open Library calls with a minimum interval of 1,250 ms. The books interface bundles catalog, personal library and contributions under `/books`.
+- November 2026: `apps/support` and `apps/staff` are independently built Next.js applications on their own support origin (locally `:4185`, in production `support.taleshelf.app`). A separate support API/BFF process only starts authentication and support modules. The Keycloak realm stays shared; `taleshelf-support` has its own redirects, encryption keys and session cookies. The main API only provides a narrow read bridge for roadmap, FAQ and profile badges. Shared data models stay versioned and transactionally connected. Roles and operation are documented in [Support and staff](SUPPORT.md).
 
-Ergänzung November 2026: `apps/support` und `apps/staff` sind eigenständig gebaute Next.js-Anwendungen auf einem eigenen Support-Origin (lokal `:4185`, später eine Support-Subdomain). Ein separater Support-API-/BFF-Prozess startet nur Authentifizierung und Supportmodule. Der Keycloak-Realm bleibt gemeinsam; `filmary-support` besitzt eigene Redirects, Verschlüsselungsschlüssel und Sitzungscookies. Die Haupt-API stellt nur eine schmale Lesebrücke für Roadmap, FAQ und Profilabzeichen bereit. Gemeinsame Datenmodelle bleiben versioniert und transaktional verbunden. Rollen und Betrieb sind in [Support und Staff](SUPPORT.md) dokumentiert.
+## Decision before the implementation
 
-Stand: 8. November 2026. Die erste Lieferung ist das ausführbare Fundament; der vollständige Produktumfang steht im Ausbauplan. Referenzen: LedgerFlow (`ARCHITECTURE.md`, `AUTH.md`) und Kurslinks Architektur- und OAuth-/API-Härtungsdokumente, ausschließlich als lesende Architekturvorlagen. Keine Zugangsdaten oder Geschäftsdaten wurden übernommen; die Implementierung setzt keine lokalen Pfade dieser Referenzprojekte voraus.
-
-## Entscheidung vor der Implementierung
-
-Ein pnpm-/Turborepo-Monorepo mit Next.js App Router, NestJS, Prisma 7 mit PostgreSQL-Treiberadapter, PostgreSQL, Redis, BullMQ und einem eigenständig deploybaren Keycloak. Ein modularer Monolith hält Transaktionen und Betrieb verständlich; nur Web, API, Worker und Identity sind getrennte Prozesse. Keine vorschnelle Microservice-Aufteilung. Docker Compose baut alle Dienste reproduzierbar; Caddy bietet einen gemeinsamen App-Origin. Produktion erfordert TLS und getrennte Betriebsgeheimnisse.
+A pnpm/Turborepo monorepo with Next.js App Router, NestJS, Prisma 7 with the PostgreSQL driver adapter, PostgreSQL, Redis, BullMQ and an independently deployable Keycloak. A modular monolith keeps transactions and operation understandable; only web, API, worker and identity are separate processes. No premature split into microservices. Docker Compose builds all services reproducibly; Caddy provides a shared app origin. Production requires TLS and separate operating secrets.
 
 ```mermaid
 flowchart LR
   B[Browser] --> G[Caddy / TLS]
-  G --> W[Next.js Web]
+  G --> W[Next.js web]
   G --> A[NestJS REST / BFF]
   B --> I[Keycloak OIDC]
   A --> I
   A --> P[(Taleshelf PostgreSQL)]
-  A --> R[(Redis: Sessions / Limits / Jobs)]
-  A --> RC[(Redis Cache: TMDB / LRU)]
-  J[BullMQ Worker] --> R
+  A --> R[(Redis: sessions / limits / jobs)]
+  A --> RC[(Redis cache: TMDB / LRU)]
+  J[BullMQ worker] --> R
   J --> P
   J --> T[TMDB]
   A --> T
   I --> IP[(Identity PostgreSQL)]
 ```
 
-## Module und Abhängigkeiten
+## Modules and dependencies
 
-| Kontext          | Verantwortung                                           | Erlaubte Abhängigkeiten                                     |
-| ---------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
-| Web              | Darstellung, Suche, Formulare, Navigation               | HTTP-Verträge, UI; keine DB oder IdP-Admin-API              |
-| Auth             | OIDC, Sitzungen, CSRF, Rollen                           | Keycloak, Redis, Profil-Provisionierung                     |
-| Profile          | Handle, Bio, Privatsphäre                               | App-Datenbank, Audit                                        |
-| Catalog          | Normalisierte Metadaten, Discovery                      | Provider-Adapter, DB, Redis                                 |
-| Library          | Einträge, persönliche Bewertungen                       | Catalog-IDs, DB, Auth                                       |
-| Worker           | Metadaten-Aktualisierung, E-Mail-Versand                | BullMQ, Provider, DB (Aggregate/begrenzte Funktionen), SMTP |
-| Tracking         | Sichtungsereignisse, Episoden, Serienfortschritt        | Library, Catalog, Transaktionen                             |
-| Social / Reviews | Freunde, Folgen, Rezensionen, Interaktionen, Moderation | Auth, App-DB, gemeinsame Sichtbarkeitsregeln                |
-| Analytics        | Plattform-Statistiken (`/site-stats`) & User-Rankings   | Vorberechnete Analyse-Tabellen, nächtlicher Job 02:00 UTC   |
+| Context          | Responsibility                                        | Allowed dependencies                                             |
+| ---------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
+| Web              | Presentation, search, forms, navigation               | HTTP contracts, UI; no database or IdP admin API                 |
+| Auth             | OIDC, sessions, CSRF, roles                           | Keycloak, Redis, profile provisioning                            |
+| Profile          | Handle, bio, privacy                                  | App database, audit                                              |
+| Catalog          | Normalized metadata, discovery                        | Provider adapters, database, Redis                               |
+| Library          | Entries, personal ratings                             | Catalog IDs, database, auth                                      |
+| Worker           | Metadata refresh, e-mail delivery                     | BullMQ, providers, database (aggregates/limited functions), SMTP |
+| Tracking         | Watch events, episodes, show progress                 | Library, catalog, transactions                                   |
+| Social / reviews | Friends, follows, reviews, interactions, moderation   | Auth, app database, shared visibility rules                      |
+| Analytics        | Platform statistics (`/site-stats`) and user rankings | Precomputed analytics tables, nightly job at 02:00 UTC           |
 
-`packages/contracts` enthält Zod-Schemas und Transporttypen; `database` ist nur serverseitig; `config` validiert die Umgebung; `utils` hält reine Domänenfunktionen; `ui` enthält zugängliche Design-Primitiven. Kein Import von API oder Prisma in Web.
+`packages/contracts` contains Zod schemas and transport types; `database` is server-only; `config` validates the environment; `utils` holds pure domain functions; `ui` contains accessible design primitives. Web never imports the API or Prisma.
 
-Die Next.js-Routen liegen in `apps/web/src/app`. Komponenten und fachbezogene Stile liegen in Themenordnern unter `apps/web/src/components`, etwa `books`, `community`, `library` und `parties`. Wiederverwendbare Darstellung liegt unter `components/shared` bzw. in `@taleshelf/ui`. Bibliothek und Watch-Abende trennen Seitenzusammenstellung, Eingaben, Abfragen und Listenansichten.
+The Next.js routes live in `apps/web/src/app`. Components and their styles live in topic folders under `apps/web/src/components`, such as `books`, `community`, `library` and `parties`. Reusable presentation lives under `components/shared` or in `@taleshelf/ui`. Library and watch parties separate page composition, inputs, queries and list views.
 
-Die API pr?ft Sitzung und CSRF zentral bei Schreibanfragen. Routen f?r anonyme Aufrufe, OAuth oder Einladungslinks deklarieren ihre eigene Validierung ausdr?cklich. Web, Support und Staff binden ihre Skripte per Content Security Policy an eine Nonce pro Antwort.
+The API checks session and CSRF centrally for write requests. Routes for anonymous calls, OAuth or invitation links explicitly declare their own validation. Web, support and staff bind their scripts to a nonce per response through the Content Security Policy.
 
-## Datenmodell
+## Data model
 
-UUIDs als interne IDs. `User` referenziert `(issuer, subject)` eindeutig; E-Mail ist kein Identitätsschlüssel. Ein Benutzer hat genau ein Profil und maximal einen `UserMediaEntry` pro Titel. Metadaten (`Media`, `ExternalReference`, `Genre`, `Season`, `Episode`) und Nutzerdaten (`UserMediaEntry`, `EpisodeProgress`, `WatchEvent`, `CustomList`) sind getrennt.
+UUIDs are the internal IDs. `User` references `(issuer, subject)` uniquely; e-mail is not an identity key. A user has exactly one profile and at most one `UserMediaEntry` per title. Metadata (`Media`, `ExternalReference`, `Genre`, `Season`, `Episode`) and user data (`UserMediaEntry`, `EpisodeProgress`, `WatchEvent`, `CustomList`) are separate.
 
-Staffel-/Episodennummern sind innerhalb ihrer Eltern eindeutig; Specials haben Staffel 0. Ein Sichtungsereignis ist ein eigenständiger Datensatz, die Laufzeit wird zum Sichtungszeitpunkt eingefroren. Eine Episode hat zusätzlich genau einen aktuellen Fortschrittszustand je Benutzer. Bewertungen sind Integer 1–100; die persönliche Skala (`User.scoreFormat`) betrifft nur Ein- und Ausgabe. Datenbank-Checks sichern Bereiche und Titel-/Episodenzugehörigkeit zusätzlich zu Zod. Film- und Serienreferenzen gleichen TMDB-ID-Raums sind über `(provider, type, externalId)` getrennt. Titel werden nicht gelöscht, solange Nutzerdaten darauf zeigen.
+Season and episode numbers are unique within their parents; specials have season 0. A watch event is a record of its own; the runtime is frozen at the time of watching. In addition, an episode has exactly one current progress state per user. Ratings are integers from 1 to 100; the personal scale (`User.scoreFormat`) only affects input and output. Database checks secure ranges and title/episode membership in addition to Zod. Movie and show references with the same TMDB ID space are separated through `(provider, type, externalId)`. Titles are not deleted as long as user data points at them.
 
-Neue Profile und ihre Bereichsfreigaben starten privat. Ein Datenbank-Trigger setzt neue Film- und Serieneinträge bei einem privaten Profil auf `PRIVATE`, sonst auf `PUBLIC`, wenn keine Sichtbarkeit angegeben wurde. Bestehende Werte und ausdrücklich gewählte Sichtbarkeiten bleiben erhalten. Ein Update ohne Sichtbarkeitsfeld übernimmt die vorhandene Wahl. Persönliche Endpunkte leiten den Eigentümer ausschließlich aus der Sitzung ab. Profil-Freigabe veröffentlicht niemals automatisch private Notizen, Listen oder Einträge. Bei App-Kontolöschung werden persönliche Daten kaskadiert entfernt. Supportvorgänge und Staff-Audit werden vom Konto getrennt und nach den [Aufbewahrungsfristen](SUPPORT.md#aufbewahrung) bereinigt. Die Löschung beim externen IdP bleibt eine gesonderte Kontoaktion. Alle Social-Endpunkte (`/users/:handle/...`, `/activity`) lösen den Eigentümer über dieselbe Regel auf (`users/access.ts`: selbst; kein Block in beide Richtungen; PUBLIC; FOLLOWERS ausschließlich für bestätigte Freundschaften (`Friendship.acceptedAt`), unabhängig vom Folgen). Private, blockierte und unbekannte Profile antworten gleich mit 404. Freunde-Profile zeigen Fremden nur eine minimale Profilhülle für Anfragen; gesperrte Bereiche liefern keine Nutzdaten. Für andere werden private Titel, private Listen, deren Sichtungen sowie Notizen und Tagebuch nie ausgeliefert. Bios werden nie als HTML gerendert; externe Medien sind nur als https-Links erlaubt. Die CSP erlaubt dafür `img-src https:` und `media-src https:`, Skripte, Frames (nur youtube-nocookie) und Verbindungen bleiben beschränkt. Meilensteine sind Ableitungen aus Sichtungen, Einträgen, Listen und Follows; `UserMilestone` speichert nur das erste Freischaltdatum und ist keine Zählerwahrheit; `User.featuredMilestones` hält nur die angehefteten Kategorien, die angezeigte Stufe wird immer neu berechnet. Beiträge und Kommentare offener Communities sind öffentlich. Geschlossene Communities gewähren Zugriff über Mitgliedschaft und in offiziellen Communities über die Staff-Rolle. Benachrichtigungen und öffentliche Profilstatistiken beachten die Lesefreigabe. Schreiben verlangt Sitzung und CSRF. Gelöschte Beiträge und Kommentare verlieren ihren Text, bleiben aber als Platzhalter für Antworten erhalten; entfernte Inhalte sieht niemand, auch nicht über die API. Interne Links im Text sind auf feste App-Pfade (`/media/…`, `/person/…`, `/u/…`, `/community/…`) beschränkt. Umfrageergebnisse liefert die API erst nach eigener Stimme, nach Ablauf oder an die Autorin. Die Schrift (Figtree) liefert die Web-App selbst aus; Builds und Besuche brauchen keine Verbindung zu Google. Die Taleshelf-Popularität entsteht aus Aggregaten: Der Worker hat nur Lesezugriff auf die Ansicht `MediaPopularitySignal` (eine Zeile je Titel, keine Personen) und Schreibzugriff auf `MediaPopularity`, nicht auf Sichtungen, Listen oder Rezensionen. Ebenso laufen Plattform-Statistiken (`/site-stats`) und öffentliche Mitglieder-Rankings (`/rankings`) über vorberechnete Analyse-Tabellen (`SiteStatsSnapshot`, `SiteStatsHistory`, `UserRanking`): Der Worker liest beim Start sowie nächtlich um 02:00 UTC (`0 2 * * *`) ausschließlich die Aggregat-Ansichten `SiteStatsSignal`, `SiteStatsDailySignal` und `UserRankingSignal` und besitzt weiterhin keinen Lesezugriff auf `"User"`, `"WatchEvent"` oder `"UserMediaEntry"`. Die Mitglieder-Ranglisten zählen jeden Film und jede Episode pro Mitglied nur einmal (Laufzeit der ersten Sichtung); Rewatches, ob getrackt oder als Anzahl eingetragen, fließen nur in die eigene Statistik und die Plattform-Gesamtzahlen ein. Titel-Ranglisten und das Entdecken nach Taleshelf-Daten lesen `MediaStats`, das der Worker stündlich aus der Aggregat-Ansicht `MediaStatsSignal` (nur öffentliche Einträge öffentlicher Profile, keine Personen) neu aufbaut. Persönliche Statistiken (`/library/stats`, `/users/:handle/stats`) liegen vorberechnet in `UserStatsSnapshot` (je Nutzer und Variante aus Betrachterkreis, Medientyp und Sprache). Statement-Trigger auf `UserMediaEntry` und `WatchEvent` erhöhen `UserStatsVersion`, auch bei Importen und Massenaktionen; ein Snapshot wird nur ausgeliefert, solange Version, lokaler Kalendertag und Zeitzone passen, sonst einmal live berechnet und gespeichert. Nach schreibenden Anfragen bündelt ein BullMQ-Job (`filmary-user-stats`, 5 s, eine Job-ID je Nutzer) die Vorberechnung der eigenen Ansichten. Er läuft im API-Prozess, weil der Worker bewusst keinen Zugriff auf persönliche Tabellen hat. Seitenaufrufe landen ausschließlich als HyperLogLog mit täglich wechselndem Salz in Redis. Das Migrations-Image enthält nur Prisma, Schema und Migrationen; Datenbank-Checks laufen im bedarfsweise gebauten `dbtools`-Dienst. Benachrichtigungen entstehen nur in der API und nur, wenn der Empfänger den Typ eingeschaltet hat; Benachrichtigungs-E-Mails werden dort fertig gerendert (Namen ohne Steuerzeichen, HTML escaped) und als BullMQ-Job übergeben, damit der Worker weiterhin keine personenbezogenen Tabellen lesen darf. Jobs mit Adresse werden nach Erfolg sofort, nach endgültigem Fehlschlag nach sieben Tagen gelöscht. `User.email` wird nur aus einem bestätigten `email_verified`-Claim übernommen, bei jeder Anmeldung aktualisiert und mit dem Konto gelöscht. Profilbilder liegen als `UserImage` in PostgreSQL und werden mit Inhaltstyp, `nosniff`, `sandbox`-CSP und versionierter `private`-Cache-Angabe ausgeliefert.
+**Visibility.** New profiles and their section permissions start private. If no visibility is given, a database trigger sets new movie and show entries to `PRIVATE` for a private profile and to `PUBLIC` otherwise. Existing values and explicitly chosen visibilities are kept. An update without a visibility field keeps the existing choice. Personal endpoints derive the owner exclusively from the session. Making a profile visible never automatically publishes private notes, lists or entries. All social endpoints (`/users/:handle/...`, `/activity`) resolve the owner through the same rule (`users/access.ts`: self; no block in either direction; PUBLIC; FOLLOWERS exclusively for confirmed friendships (`Friendship.acceptedAt`), regardless of follows). Private, blocked and unknown profiles all answer with 404. Friends-only profiles show strangers a minimal profile shell for requests; locked sections return no user data. Private titles, private lists, their watch events, notes and the diary are never served to others.
 
-## Anmeldung und Sitzungen
+**Deletion.** When an app account is deleted, personal data is removed by cascade. Support requests and the staff audit are detached from the account and cleaned up according to the [retention periods](SUPPORT.md#retention). Deletion at the external IdP remains a separate account action.
 
-Externe Anmeldungen über Google, Hardcover und Trakt laufen über den gleichen Keycloak-Realm.
-Login und Datenabgleich verwenden unabhängige Freigaben. Die Anbieterregistrierung, Verknüpfung
-und Kontowiederherstellung sind in [Identity Provider](IDENTITY_PROVIDERS.md) beschrieben.
+**Content.** Bios are never rendered as HTML; external media is only allowed as https links. For this, the CSP allows `img-src https:` and `media-src https:`; scripts, frames (only youtube-nocookie) and connections stay restricted. Internal links in texts are limited to fixed app paths (`/media/…`, `/person/…`, `/u/…`, `/community/…`). The web app serves its font (Figtree) itself; builds and visits need no connection to Google. Profile pictures are stored as `UserImage` in PostgreSQL and served with content type, `nosniff`, `sandbox` CSP and a versioned `private` cache header.
 
-1. API generiert State, Nonce und PKCE S256. Eine kurzlebige Einmal-Transaktion liegt in Redis, gebunden an ein HttpOnly-Cookie.
-2. Browser wird zu Keycloak umgeleitet. Registrierung, Verifikation, Passwort-Reset und MFA bleiben dort.
-3. Callback verbraucht die Transaktion atomar, prüft State, Nonce, PKCE und OIDC-Antwort mit `openid-client`. Signatur, Issuer und API-Audience des Access-Tokens werden zusätzlich mit `jose` validiert.
-4. Provisionierung erfolgt ausschließlich anhand validierter `(iss, sub)`; Handle wird kollisionsarm generiert. Keine Passwörter in der App.
-5. Browser erhält ausschließlich eine zufällige HttpOnly-Sitzungskennung. Redis-Schlüssel verwendet deren SHA-256-Hash. ID- und Refresh-Token des IdP werden mit AES-256-GCM verschlüsselt serverseitig gehalten; keine Tokens in Local Storage.
-6. Schreibzugriffe verlangen korrekten Origin und einen sitzungsgebundenen CSRF-Header. Login-Transaktionen laufen nach zehn Minuten aus.
-7. Die App-Sitzung folgt der Keycloak-Sitzung: Ohne „Angemeldet bleiben“ endet sie spätestens nach acht Stunden und das Cookie mit dem Browser, mit „Angemeldet bleiben“ nach 30 Tagen Inaktivität bzw. spätestens nach 90 Tagen (persistentes Cookie). Höchstens alle fünf Minuten erneuert die nächste Anfrage die Token per Refresh-Token-Grant (rotierend, per Redis-Lock nur einmal gleichzeitig). Das verlängert die Laufzeit, übernimmt geänderte Rollen und beendet Sitzungen gesperrter, gelöschter oder abgemeldeter Konten (`invalid_grant`). Ist Keycloak kurzzeitig nicht erreichbar, bleibt die Sitzung bestehen und wird nach einer Minute erneut geprüft; ohne erfolgreiche Prüfung über 24 Stunden endet sie. Staff-/Realm-Rechte gelten dabei höchstens zehn Minuten nach der letzten erfolgreichen Prüfung. Backchannel-Logout beendet passende Sitzungen sofort.
-8. Logout löscht die App-Sitzung vor der Weiterleitung zum OIDC-End-Session-Endpunkt.
+**Milestones** are derived from watch events, entries, lists and follows; `UserMilestone` only stores the first unlock date and is not the source of truth for counters; `User.featuredMilestones` only holds the pinned categories, the displayed level is always recalculated.
 
-E-Mail-Bestätigungen können in einem anderen Tab oder Browser abgeschlossen werden. Fehlt beim Callback die Einmal-Transaktion oder wurde sie bereits verbraucht, wird kein Code ohne Bindung akzeptiert. Browser mit bestehender App-Sitzung gelangen zu den Einstellungen; andernfalls führt `/auth/continue` über einen ausdrücklichen Klick in einen neuen Login mit State, Nonce und PKCE. API-Aufrufe erhalten weiterhin HTTP 401. Ein bereits erstelltes IdP-Konto bleibt erhalten.
+**Communities.** Posts and comments of open communities are public. Closed communities grant access through membership and, in official communities, through the staff role. Notifications and public profile statistics respect the read permission. Writing requires a session and CSRF. Deleted posts and comments lose their text but remain as placeholders for replies; nobody sees removed content, not even through the API. The API returns poll results only after the own vote, after the poll has ended or to the author.
 
-Extern sichtbarer Issuer und interne Container-Adresse dürfen auseinanderliegen. Ein auf genau den konfigurierten Issuer-Origin begrenzter Transport schreibt interne Netzwerkadressen um, niemals die erwartete Issuer-Identität. HTTP ist nur in lokaler Entwicklung erlaubt. Production-Cookies sind Secure und mit `__Host-`-Präfix.
+**Popularity and rankings.** Taleshelf popularity is based on aggregates: the worker only has read access to the view `MediaPopularitySignal` (one row per title, no people) and write access to `MediaPopularity`, not to watch events, lists or reviews. Platform statistics (`/site-stats`) and public member rankings (`/rankings`) likewise use precomputed analytics tables (`SiteStatsSnapshot`, `SiteStatsHistory`, `UserRanking`): at startup and nightly at 02:00 UTC (`0 2 * * *`), the worker exclusively reads the aggregate views `SiteStatsSignal`, `SiteStatsDailySignal` and `UserRankingSignal` and still has no read access to `"User"`, `"WatchEvent"` or `"UserMediaEntry"`. Member rankings count every movie and every episode only once per member (runtime of the first viewing); rewatches, whether tracked or entered as a number, only count towards the own statistics and the platform totals. Title rankings and discovery by Taleshelf data read `MediaStats`, which the worker rebuilds hourly from the aggregate view `MediaStatsSignal` (only public entries of public profiles, no people).
 
-## TMDB und Jobs
+**Personal statistics** (`/library/stats`, `/users/:handle/stats`) are precomputed in `UserStatsSnapshot` (per user and variant of audience, media type and language). Statement triggers on `UserMediaEntry` and `WatchEvent` increase `UserStatsVersion`, also for imports and bulk actions; a snapshot is only served while version, local calendar day and time zone match, otherwise it is computed live once and stored. After write requests, a BullMQ job (`taleshelf-user-stats`, 5 s, one job ID per user) bundles the precomputation of the own views. It runs in the API process because the worker deliberately has no access to personal tables. Page views only end up in Redis as a HyperLogLog with a salt that changes daily.
 
-Ergänzung 10. November 2026: [Import/Export](DATA_TRANSFERS.md) verwendet eine PostgreSQL-Outbox
-mit BullMQ, Titel-Checkpoints, Vorschau und bedingter Rücknahme. Der Metadaten-Worker erhält keine
-direkten Rechte auf persönliche Tabellen; drei eng begrenzte DB-Funktionen bearbeiten ausschließlich
-von der API angelegte Übertragungen. API und Worker teilen ein Redis-Limit für TMDB (standardmäßig
-35/s, zusätzlich höchstens 4/s für Imports) und einen gemeinsamen `Retry-After`-Cooldown.
+**Mail.** Notifications are created in the API only, and only if the recipient has enabled the type; notification e-mails are fully rendered there (names without control characters, HTML escaped) and handed over as a BullMQ job, so the worker still may not read any tables with personal data. Jobs with an address are deleted immediately after success and seven days after a final failure. `User.email` is only taken from a confirmed `email_verified` claim, updated with every sign-in and deleted with the account.
 
-Benachrichtigungsjobs enthalten eine Empfänger-ID. Die eng begrenzte Funktion
-`filmary_mail_recipient` prüft vor dem Versand Konto, aktuelle bestätigte Adresse und Opt-in,
-ohne dem Worker direkten Zugriff auf die Nutzertabelle zu geben. Ungebundene Legacy-Jobs und
-mehr als sieben Tage alte Mails werden verworfen; ein regelmäßiger Cleanup entfernt alte Jobs
-auch dann, wenn kein weiterer Versand erfolgt. Kontolöschung entfernt passende wartende Jobs.
+The migration image contains only Prisma, schema and migrations; database checks run in the `dbtools` service, which is built on demand.
 
-Ein Provider-Adapter verwendet ausschließlich einen serverseitigen Bearer-Token. Zod validiert Antworten. Cache-Schlüssel enthalten Medientyp, Sprache, Region und Seite. Discovery: 15 Minuten. Details: 6 Stunden. Kurze Timeouts, begrenzte Wiederholungen mit Backoff bei 429/5xx; keine Wiederholung von 401/403. Normalisierte Daten liegen lokal, persönliche Daten niemals bei TMDB. Ein stündlicher BullMQ-Job aktualisiert höchstens 50 veraltete Titel; eindeutige Job-IDs und Upserts machen Wiederholungen sicher. Ohne TMDB-Token zeigt die Oberfläche einen ehrlichen Konfigurationszustand und importiert keine erfundenen Filme.
+## Sign-in and sessions
 
-### Watch-Kalender (12. November 2026)
+External sign-in through Google, Hardcover and Trakt runs through the same Keycloak realm. Sign-in and data sync use independent approvals. Provider registration, linking and account recovery are described in [Identity providers](IDENTITY_PROVIDERS.md).
 
-`/calendar` (API `/api/calendar/week|season|releases`) liest ausschließlich vorberechnete Tabellen; ein Aufruf löst keine TMDB- oder TVmaze-Anfrage aus. Die Queue `filmary-calendar` im Worker (Concurrency 1, hinter dem gemeinsamen TMDB-Limit) füllt sie. Gezielte Anforderungen der API (neue Serien und Filme, ein neues Land) laufen über die eigene Queue `filmary-calendar-requests`, damit sie nicht hinter einem langen geplanten Lauf warten; beide teilen dasselbe TMDB-Limit:
+1. The API generates state, nonce and PKCE S256. A short-lived one-time transaction is stored in Redis, bound to an HttpOnly cookie.
+2. The browser is redirected to Keycloak. Registration, verification, password reset and MFA stay there.
+3. The callback consumes the transaction atomically and checks state, nonce, PKCE and OIDC response with `openid-client`. Signature, issuer and API audience of the access token are additionally validated with `jose`.
+4. Provisioning is based exclusively on the validated `(iss, sub)`; the handle is generated with a low risk of collisions. No passwords in the app.
+5. The browser only receives a random HttpOnly session identifier. The Redis key uses its SHA-256 hash. ID and refresh tokens of the IdP are kept on the server, encrypted with AES-256-GCM; no tokens in local storage.
+6. Writes require the correct origin and a CSRF header bound to the session. Sign-in transactions expire after ten minutes.
+7. The app session follows the Keycloak session: without "Remember me" it ends after eight hours at the latest and the cookie ends with the browser; with "Remember me" it ends after 30 days of inactivity or after 90 days at the latest (persistent cookie). At most every five minutes, the next request renews the tokens through the refresh token grant (rotating, only once at a time through a Redis lock). This extends the lifetime, applies changed roles and ends sessions of blocked, deleted or signed-out accounts (`invalid_grant`). If Keycloak is briefly unreachable, the session stays and is checked again after one minute; without a successful check for 24 hours it ends. Staff/realm rights apply for at most ten minutes after the last successful check. Backchannel logout ends matching sessions immediately.
+8. Logout deletes the app session before redirecting to the OIDC end session endpoint.
 
-- **Serien** (alle 6 h): verfolgte Serien (Schaue ich, Rewatch, Geplant, Pausiert) über die personenfreie Aggregat-Ansicht `LibraryMediaSignal`; Details plus Episoden der letzten und nächsten Staffel. Neu hinzugefügte Serien fordert die API gezielt an (deduplizierte Job-ID), `Media.calendarCheckedAt` markiert den Stand.
-- **Uhrzeiten** (optional, `TVMAZE_ENABLED`): TVmaze-Zuordnung über IMDb-/TVDB-ID (`Media.tvmazeId`), genaue Sendezeit in `Episode.airsAt`. Übernommen nur bei bekannter Uhrzeit und Datumsabweichung ≤ 1 Tag; gesendet werden nur Serien-IDs. Ohne Uhrzeit gilt das TMDB-Datum. Eine genaue Uhrzeit bestimmt den Kalendertag in der Zeitzone des Kontos.
-- **Saison-Charts** (täglich; vorige, aktuelle, nächste Saison nach AniChart-Schema Winter/Frühling/Sommer/Herbst): Serienstarts der Saison plus beliebteste Serien mit Folgen in der Saison, gemeinsam nach TMDB-Popularität sortiert, eingeordnet als `NEW`, `RETURNING` oder `CONTINUING` (`CalendarSeasonEntry`). Nachrichten-, Talk- und Soap-Formate sind ausgeschlossen. Ältere Saisons bleiben als Archiv erhalten.
-- **Filmstarts** (täglich): je genutztem Land (Server-Region und bestätigte Konto-Länder aus `StreamingRegionSignal`) Kino- (Release-Typ 2/3) und Digitalstarts (Typ 4) mit dem landeseigenen Datum, drei Wochen zurück und vier Monate voraus (`CalendarRelease`). Ein neues Land fordert die API einmalig an.
-- **Verfügbarkeit** (alle 10 min): Backfill der Anbieter-Snapshots über TMDBs kleinen `watch/providers`-Endpunkt, Bibliothekstitel zuerst.
+E-mail verifications can be completed in another tab or browser. If the one-time transaction is missing at the callback or has already been consumed, no code is accepted without a binding. Browsers with an existing app session go to the settings; otherwise `/auth/continue` leads to a new sign-in with state, nonce and PKCE after an explicit click. API calls still receive HTTP 401. An IdP account that has already been created is kept.
 
-## Sicherheits- und Betriebsentscheidungen
+The externally visible issuer and the internal container address may differ. A transport limited to exactly the configured issuer origin rewrites internal network addresses, never the expected issuer identity. HTTP is only allowed in local development. Production cookies are Secure and use the `__Host-` prefix.
 
-Verbindliche Konfigurationsprüfung, Nest-Modulgrenzen, Helmet, Same-Origin-API, verteilte Rate Limits, Größenlimits, Zod, feste externe Provider-Hosts, strukturierte Logs ohne Cookies/Tokens, Health/Readiness, getrennte Identity-Datenbank, Migration vor API-Start. Nicht privilegierte App-Container, reduzierte Linux-Capabilities und feste Image-Versionen. Keine veröffentlichten DB-/Redis-Ports im Normalbetrieb. Produktion ist eine eigene Compose-Datei mit TLS; Entwicklungs-Keycloak läuft ausschließlich lokal im Dev-Modus. CI prüft Build, Typen, Lint, Tests, Migrationen und echten Login/Logout in Docker.
+## TMDB and jobs
+
+Addition November 10, 2026: [import/export](DATA_TRANSFERS.md) uses a PostgreSQL outbox with BullMQ, title checkpoints, preview and conditional undo. The metadata worker receives no direct rights to personal tables; three narrowly limited database functions exclusively process transfers created by the API. API and worker share a Redis limit for TMDB (35/s by default, additionally at most 4/s for imports) and a common `Retry-After` cooldown.
+
+Notification jobs contain a recipient ID. Before sending, the narrowly limited function `taleshelf_mail_recipient` checks the account, the current verified address and the opt-in, without giving the worker direct access to the user table. Unbound legacy jobs and mails older than seven days are discarded; a regular cleanup removes old jobs even if nothing else is sent. Account deletion removes matching waiting jobs.
+
+A provider adapter uses a server-side bearer token exclusively. Zod validates responses. Cache keys contain media type, language, region and page. Discovery: 15 minutes. Details: 6 hours. Short timeouts, limited retries with backoff for 429/5xx; no retry of 401/403. Normalized data is stored locally, personal data never goes to TMDB. An hourly BullMQ job refreshes at most 50 outdated titles; unique job IDs and upserts make repetitions safe. Without a TMDB token, the interface shows an honest configuration state and imports no invented movies.
+
+### Watch calendar (November 12, 2026)
+
+`/calendar` (API `/api/calendar/week|season|releases`) exclusively reads precomputed tables; a request triggers no TMDB or TVmaze call. The queue `taleshelf-calendar` in the worker (concurrency 1, behind the shared TMDB limit) fills them. Targeted requests from the API (new shows and movies, a new country) use a separate queue `taleshelf-calendar-requests`, so they do not wait behind a long scheduled run; both share the same TMDB limit:
+
+- **Shows** (every 6 h): tracked shows (watching, rewatching, planned, paused) through the aggregate view `LibraryMediaSignal`, which contains no people; details plus episodes of the last and next season. The API requests newly added shows specifically (deduplicated job ID); `Media.calendarCheckedAt` marks the state.
+- **Air times** (optional, `TVMAZE_ENABLED`): TVmaze matching through the IMDb/TVDB ID (`Media.tvmazeId`), exact air time in `Episode.airsAt`. Only applied if the time is known and the date differs by ≤ 1 day; only show IDs are sent. Without a time, the TMDB date applies. An exact time determines the calendar day in the account's time zone.
+- **Season charts** (daily; previous, current and next season following the AniChart scheme winter/spring/summer/fall): show premieres of the season plus the most popular shows with episodes in the season, sorted together by TMDB popularity and classified as `NEW`, `RETURNING` or `CONTINUING` (`CalendarSeasonEntry`). News, talk and soap formats are excluded. Older seasons are kept as an archive.
+- **Movie releases** (daily): for each country in use (server region and confirmed account countries from `StreamingRegionSignal`), theatrical (release type 2/3) and digital releases (type 4) with the country's own date, three weeks back and four months ahead (`CalendarRelease`). The API requests a new country once.
+- **Availability** (every 10 min): backfill of the provider snapshots through TMDB's small `watch/providers` endpoint, library titles first.
+
+## Security and operating decisions
+
+Mandatory configuration check, Nest module boundaries, Helmet, same-origin API, distributed rate limits, size limits, Zod, fixed external provider hosts, structured logs without cookies/tokens, health/readiness, separate identity database, migration before API start. Unprivileged app containers, reduced Linux capabilities and fixed image versions. No published database/Redis ports in normal operation. Production has its own Compose file with TLS; the development Keycloak only runs locally in dev mode. CI checks build, types, lint, tests, migrations and real sign-in/sign-out in Docker.
 
 ## ADRs
 
-- ADR-001: Modularer Monolith mit separatem Worker; weniger Betriebskomplexität bei klaren Fachgrenzen.
-- ADR-002: Keycloak statt eigener Passwort-/OIDC-Implementierung; kompatibel zu LedgerFlow und anderen OIDC-Providern.
-- ADR-003: Opaque BFF-Sitzungen statt Browser-Tokens; zentrale Widerrufbarkeit und kleinere Token-Exposition, dafür Redis als erforderliche Infrastruktur.
-- ADR-004: PostgreSQL als Wahrheit; Redis darf Metadaten-Caches verlieren, aber ein Redis-Ausfall lässt Auth sicher fehlschlagen.
-- ADR-005: Unveränderliche Sichtungsereignisse plus aktueller Episodenfortschritt; Rewatches werden statistisch explizit getrennt.
-- ADR-006: Kein Fake-Integrationspfad. Fehlende Credentials und nicht implementierte Funktionen bleiben sichtbar dokumentiert.
+- ADR-001: Modular monolith with a separate worker; less operational complexity with clear domain boundaries.
+- ADR-002: Keycloak instead of an own password/OIDC implementation; compatible with LedgerFlow and other OIDC providers.
+- ADR-003: Opaque BFF sessions instead of browser tokens; central revocation and smaller token exposure, in return Redis is required infrastructure.
+- ADR-004: PostgreSQL as the source of truth; Redis may lose metadata caches, but a Redis outage makes auth fail safely.
+- ADR-005: Immutable watch events plus current episode progress; rewatches are explicitly separated in statistics.
+- ADR-006: No fake integration path. Missing credentials and unimplemented features stay visibly documented.
 
-Quellen: [Keycloak Container](https://www.keycloak.org/server/containers), [Hostname](https://www.keycloak.org/server/hostname), [openid-client](https://github.com/panva/openid-client), [Prisma 7](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7), [TMDB Attribution](https://developer.themoviedb.org/docs/faq). Paketversionen werden aus der tatsächlich verfügbaren Registry aufgelöst und im Lockfile fixiert; Security-Audit und Release-Prüfung bleiben vor produktivem Einsatz erforderlich.
+Sources: [Keycloak containers](https://www.keycloak.org/server/containers), [hostname](https://www.keycloak.org/server/hostname), [openid-client](https://github.com/panva/openid-client), [Prisma 7](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7), [TMDB attribution](https://developer.themoviedb.org/docs/faq). Package versions are resolved from the registry that is actually available and pinned in the lockfile; security audit and release check remain required before production use.
 
-## Bereichsfreigaben und Entwürfe
+## Section permissions and drafts
 
-`User.privacy` enthält strikt validierte Sichtbarkeiten für Bibliothek/Gesehenes, Statistik, Aktivität, Favoriten, eigene Listen und Social. Profil, Bereich und Titel werden jeweils auf die restriktivste Freigabe begrenzt. Ausstehende Anfragen und Follows geben keinen Zugriff. Private Titel werden auch aus Listen-Covern, Zählern, Feeds und fremden Statistiken entfernt. Notizen und Tagebuch bleiben beim Eigentümer; öffentliche Listen geben keine verborgenen Tracking-Felder preis.
+`User.privacy` contains strictly validated visibilities for library/watched, statistics, activity, favorites, custom lists and social. Profile, section and title are each limited to the most restrictive permission. Pending requests and follows grant no access. Private titles are also removed from list covers, counters, feeds and other people's statistics. Notes and diary stay with the owner; public lists reveal no hidden tracking fields.
 
-`User.quickAdd` ist standardmäßig false. + öffnet einen lokalen Entwurf ohne Status; erst Speichern schreibt den gewählten Status und die Sichtbarkeit. Film-Sichtungen und Rewatch-Starts im Editor werden ebenfalls erst beim Speichern ausgeführt. Der optionale Schnellmodus speichert explizit direkt als Geplant. Dialoge behalten Radix-Fokusverwaltung und Escape; mobil ergänzen sie einen Pointer-Ziehgriff mit Safe-Area-Abständen und gesperrtem Schließen während laufender Speicherung.
+`User.quickAdd` is false by default. The + opens a local draft without a status; only saving writes the chosen status and visibility. Movie viewings and rewatch starts in the editor are also only executed on saving. The optional quick mode explicitly saves directly as planned. Dialogs keep Radix focus management and Escape; on mobile they add a pointer drag handle with safe area spacing and block closing while saving is in progress.
 
-Wird ein auf Freunde oder nur sich selbst beschränkter Eintrag entfernt, werden auch dessen Mitgliedschaften in eigenen Listen entfernt. Ohne diesen Schritt könnte der Wegfall der Eintragsfreigabe den Titel auf einer öffentlichen Liste sichtbar machen. Sichtungsereignisse ohne bestehenden freigegebenen Eintrag erscheinen ebenfalls nicht in fremden Feeds oder Statistiken.
+If an entry limited to friends or only oneself is removed, its memberships in own lists are removed as well. Without this step, losing the entry's permission could make the title visible on a public list. Watch events without an existing shared entry do not appear in other people's feeds or statistics either.

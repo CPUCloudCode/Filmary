@@ -1,4 +1,4 @@
--- Sharing titles, communities and profiles with friends inside Filmary (in-app notice).
+-- Sharing titles, communities and profiles with friends inside Taleshelf (in-app notice).
 ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'SHARED';
 ALTER TABLE "Notification"
   ADD COLUMN "message" VARCHAR(300),

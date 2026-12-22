@@ -6,7 +6,7 @@ ALTER TABLE "WatchParty" ADD COLUMN "remindedAt" TIMESTAMPTZ(3);
  * minutes). Each party is reminded once; parties planned less than an hour ahead get none, and
  * a new start time (API) clears the mark. The WATCH_PARTY app setting is respected.
  */
-CREATE FUNCTION filmary_party_reminders() RETURNS integer
+CREATE FUNCTION taleshelf_party_reminders() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE created integer;
 BEGIN
@@ -30,13 +30,13 @@ BEGIN
   GET DIAGNOSTICS created = ROW_COUNT;
   RETURN created;
 END $$;
-REVOKE ALL ON FUNCTION filmary_party_reminders() FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_party_reminders() TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_party_reminders() FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_party_reminders() TO taleshelf_worker;
 
 -- 2) Daily reminder also by e-mail: the function now returns the mails to send (address,
 --    language and the series of the day); the worker renders and sends them.
-DROP FUNCTION filmary_daily_digests();
-CREATE FUNCTION filmary_daily_digests()
+DROP FUNCTION taleshelf_daily_digests();
+CREATE FUNCTION taleshelf_daily_digests()
 RETURNS TABLE ("email" varchar, "locale" varchar, "episodes" integer, "series" integer, "mediaIds" uuid[])
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 #variable_conflict use_column
@@ -102,8 +102,8 @@ BEGIN
   WHERE s."count" > 0 AND d."mail";
   DELETE FROM public."DailyDigestNotice" WHERE "day" < current_date - 7;
 END $$;
-REVOKE ALL ON FUNCTION filmary_daily_digests() FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_daily_digests() TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_daily_digests() FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_daily_digests() TO taleshelf_worker;
 
 -- 3) Moderation log of communities, visible to their moderators.
 CREATE TABLE "CommunityModLog" (

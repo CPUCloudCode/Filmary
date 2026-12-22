@@ -27,7 +27,7 @@ async function admin(request: APIRequestContext) {
 }
 async function member(browser: Browser, request: APIRequestContext) {
   const username = 'pe_' + randomBytes(5).toString('hex');
-  const result = await request.post(identity + '/admin/realms/filmary/users', {
+  const result = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers: await admin(request),
     data: {
       username,
@@ -79,7 +79,7 @@ test.afterAll(async ({ request }) => {
     JSON.stringify([...new Set([...previous, ...subjects])]),
   );
   for (const subject of subjects)
-    await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, {
       headers: await admin(request),
     });
 });

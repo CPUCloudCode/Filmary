@@ -1,178 +1,168 @@
-# Trakt-Kontoverbindung
+# Trakt account connection
 
-Unter **Einstellungen → Verbindungen** kann ein Trakt-Konto verbunden werden. Die Karte enthält
-einen einstellbaren **Abgleich** für Verlauf, Bewertungen, Merkliste, Favoriten,
-Folgenbewertungen und eigene Listen (Richtung je Datenart, Regeln für den ersten Abgleich und für
-Konflikte, manuell oder automatisch alle 1–24 Stunden). Was der Abgleich nicht laufend vergleicht
-(Rezensionen, abgebrochene Serien und Staffelbewertungen), holt „Einmalig komplett importieren“ als normalen
-Trakt-Import mit Vorschau und Rücknahme (siehe [DATA_TRANSFERS.md](DATA_TRANSFERS.md)). Zu Trakt
-schreibt Taleshelf, wenn eine Abgleichrichtung oder eine einmalige Aktion im Rezensionseditor es erlaubt.
+A Trakt account can be connected under **Settings → Connections**. The card contains a configurable
+**sync** for history, ratings, watchlist, favorites, episode ratings and custom lists (direction per
+data type, rules for the first sync and for conflicts, manual or automatic every 1–24 hours). What
+the sync does not compare continuously (reviews, dropped shows and season ratings) is fetched by
+"Import everything once" as a regular Trakt import with preview and undo (see
+[DATA_TRANSFERS.md](DATA_TRANSFERS.md)). Taleshelf writes to Trakt if a sync direction or a one-time
+action in the review editor allows it.
 
-## Einrichtung
+## Setup
 
-1. Unter [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications) eine App anlegen.
-2. Als Redirect-URI `<APP_ORIGIN>/api/me/trakt/callback` eintragen, lokal also
-   `http://localhost:4180/api/me/trakt/callback`. Trakt vergleicht die Adresse zeichengenau, auch
-   die Groß- und Kleinschreibung.
-3. Die Client-ID als `TRAKT_CLIENT_ID` in die `.env` eintragen (lokal oder auf dem Server, nie ins
-   Repository) und die API neu starten:
+1. Create an app at [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications).
+2. Register `<APP_ORIGIN>/api/me/trakt/callback` as the redirect URI, locally
+   `http://localhost:4180/api/me/trakt/callback`. Trakt compares the address character by character,
+   including upper and lower case.
+3. Enter the client ID as `TRAKT_CLIENT_ID` in `.env` (locally or on the server, never in the
+   repository) and restart the API:
 
    ```sh
    docker compose up -d --no-deps api
    ```
 
-Weicht die öffentliche Adresse von `APP_ORIGIN` ab, setzt `TRAKT_REDIRECT_URI` sie ausdrücklich.
-Bleibt `TRAKT_CLIENT_ID` leer, zeigt die Verbindungsseite offen „Nicht eingerichtet“. Der Import
-einer Trakt-Exportdatei funktioniert dann weiter.
+If the public address differs from `APP_ORIGIN`, `TRAKT_REDIRECT_URI` sets it explicitly. If
+`TRAKT_CLIENT_ID` stays empty, the connections page openly shows "Not set up". Importing a Trakt
+export file still works in that case.
 
-## Anmeldung mit PKCE
+## Sign-in with PKCE
 
-Trakt gibt neuen Apps standardmäßig kein Client Secret aus. Taleshelf meldet deshalb mit PKCE
-(Proof Key for Code Exchange, Verfahren `S256`) an:
+By default, Trakt no longer issues a client secret for new apps. Taleshelf therefore signs in with
+PKCE (Proof Key for Code Exchange, method `S256`):
 
-- Für jede Anmeldung entstehen ein neuer Verifier und der passende `code_challenge`. Beides liegt
-  zusammen mit dem State zehn Minuten in Redis und ist an die ursprüngliche Taleshelf-Sitzung gebunden.
-- Der Rückweg tauscht den Code nur, wenn State, Sitzung und Konto passen. Dabei geht der Verifier an
-  Trakt, aber kein Secret.
-- Anmeldung, Token-Tausch und Abmeldung laufen über `auth.trakt.tv`, die Datenabfragen über
+- Every sign-in creates a new verifier and the matching `code_challenge`. Both are stored in Redis for
+  ten minutes together with the state and are bound to the original Taleshelf session.
+- The return only exchanges the code if state, session and account match. The verifier is sent to
+  Trakt, but no secret.
+- Sign-in, token exchange and sign-out run through `auth.trakt.tv`, data requests through
   `api.trakt.tv`.
-- Access- und Refresh-Token liegen AES-GCM-verschlüsselt (mit `SESSION_ENCRYPTION_KEY`) in der
-  Tabelle `TraktConnection`.
+- Access and refresh tokens are stored AES-GCM-encrypted (with `SESSION_ENCRYPTION_KEY`) in the table
+  `TraktConnection`.
 
-## Abgleich
+## Sync
 
-Regeln (`TraktConnection`, `PUT /api/me/trakt`):
+Rules (`TraktConnection`, `PUT /api/me/trakt`):
 
-| Einstellung             | Werte                                                       |
-| ----------------------- | ----------------------------------------------------------- |
-| Richtung                | Nur Trakt → Taleshelf, nur Taleshelf → Trakt, beide, aus    |
-| Je Datenart             | an/aus und eigene Richtung oder „Wie Gesamtabgleich“        |
-| Erster Abgleich         | Zusammenführen, Taleshelf bevorzugen, Trakt bevorzugen      |
-| Konflikte               | Überspringen und anzeigen, Taleshelf gewinnt, Trakt gewinnt |
-| Entfernungen übertragen | aus (Standard) oder an; gilt nie für Sichtungen             |
-| Zeitpunkt               | Nur manuell oder automatisch alle 1, 3, 6, 12 oder 24 Std.  |
+| Setting           | Values                                                    |
+| ----------------- | --------------------------------------------------------- |
+| Direction         | Trakt → Taleshelf only, Taleshelf → Trakt only, both, off |
+| Per data type     | on/off and its own direction or "Use overall direction"   |
+| First sync        | Merge, prefer Taleshelf, prefer Trakt                     |
+| Conflicts         | Skip and show, Taleshelf wins, Trakt wins                 |
+| Transfer removals | off (default) or on; never applies to watch events        |
+| Schedule          | Manual only, or automatic every 1, 3, 6, 12 or 24 hours   |
 
-Ablauf (`TraktSyncRun`, `TraktSyncTask`):
+Process (`TraktSyncRun`, `TraktSyncTask`):
 
-1. **Vorschau** (`POST /api/me/trakt/preview`): Taleshelf liest Trakt und die eigene Bibliothek und
-   legt einen Plan an, schreibt aber nichts. Die Karte zeigt Zählungen, Beispiele und Konflikte.
-   Eine Vorschau gilt eine Stunde; geänderte Regeln verwerfen sie.
-2. **Ausführen** (`POST /api/me/trakt/sync`): In der Vorschau kann jedes strittige Feld eine
-   Quelle erhalten, soweit die Einstellung Richtung und Entfernen erlaubt. Ohne Auswahl bleibt der
-   Konflikttitel offen. Taleshelf liest den Trakt-Stand erneut, prüft seine eigene Bibliothek und
-   überspringt zwischenzeitlich geänderte Titel. Trakt-Schreibvorgänge erfolgen gebündelt.
-3. **Automatisch:** Nach dem ersten bestätigten Abgleich startet der Server im gewählten Abstand
-   selbst einen Lauf mit den gespeicherten Regeln, ohne Vorschau. Konflikte bleiben dabei
-   unverändert und erscheinen in der Karte.
+1. **Preview** (`POST /api/me/trakt/preview`): Taleshelf reads Trakt and its own library and creates a
+   plan, but writes nothing. The card shows counts, examples and conflicts. A preview is valid for one
+   hour; changed rules discard it.
+2. **Run** (`POST /api/me/trakt/sync`): in the preview, every disputed field can be given a source, as
+   far as the settings for direction and removal allow it. Without a choice the conflicting title stays
+   open. Taleshelf reads the Trakt state again, checks its own library and skips titles that changed in
+   the meantime. Writes to Trakt are batched.
+3. **Automatic:** after the first confirmed sync, the server starts a run by itself at the chosen
+   interval with the stored rules and without a preview. Conflicts stay unchanged and appear in the
+   card.
 
-## Einzelne Rezensionen
+An interrupted run can be resumed; every step is repeatable without writing twice.
 
-Im Film- und Serienrezensionseditor lassen sich die eigenen Trakt-Versionen nach Titel vergleichen.
-Eine ausgewählte Version kann in das Taleshelf-Formular kopiert, beim Veröffentlichen ausdrücklich
-ersetzt oder separat auf Trakt gelöscht werden. Taleshelf sendet öffentliche englische Rezensionen
-mit mindestens 200 Wörtern. Trakt erhält Text und die Spoilermarkierung. Vor einem Schreibzugriff
-werden Konto, Titelzuordnung und angezeigte Version erneut geprüft. Bei einer fehlenden
-Schreibbestätigung bleibt die Taleshelf-Rezension gespeichert, und die Oberfläche zeigt den Fehler.
-Das Löschen in Taleshelf startet keinen Trakt-Schreibzugriff. Trakt kann das Löschen älterer
-Rezensionen mit Antworten verweigern.
+**Ratings, watchlist and favorites** follow the same rules as the TMDB sync: for each title, Taleshelf
+remembers the state of both sides after the last sync (`TraktSyncItem`). From the second sync onwards,
+the side that has changed since then wins; the conflict rule only applies if both have changed. Trakt
+rates in whole points: Taleshelf sends 7.5 as 8 and does not treat 7.8 and 8 as a difference, so nothing
+jumps back and forth. A title that has already been watched or started in Taleshelf does not return to
+the watchlist.
 
-Ein unterbrochener Lauf lässt sich fortsetzen; jeder Schritt ist wiederholbar, ohne doppelt zu
-schreiben.
+**History** is only added to, never deleted. The comparison counts how often each movie or episode was
+watched per day on each side:
 
-**Bewertungen, Merkliste, Favoriten** folgen denselben Regeln wie der TMDB-Abgleich: Pro Titel merkt
-sich Taleshelf den Stand beider Seiten nach dem letzten Abgleich (`TraktSyncItem`). Ab dem zweiten
-Abgleich gewinnt die Seite, die sich seitdem geändert hat; nur wenn beide sich geändert haben,
-greift die Konfliktregel. Trakt bewertet in ganzen Punkten: Taleshelf schickt 7,5 als 8 und
-betrachtet 7,8 und 8 nicht als Unterschied, damit nichts hin- und herspringt. Ein Titel, der in
-Taleshelf bereits gesehen oder angefangen ist, kommt nicht wieder auf die Merkliste.
+- _Trakt → Taleshelf:_ missing watch events become an import with `autoConfirm`
+  (`trakt-sync.json.gz`). It runs through the regular pipeline (matching, episodes from TMDB, duplicate
+  protection per day) and can be undone under "Data" for seven days. Titles without an unambiguous match
+  are skipped. Later runs only read watch events from the last state onwards (`historyCursor`, with one
+  day of overlap). If another transfer is open, the watch events follow with the next run.
+- _Taleshelf → Trakt:_ watch events with an exact day go to Trakt once; Taleshelf remembers every event
+  that was sent, already existed at Trakt or is unknown there (`TraktHistoryExport`) and never sends it
+  again, not even after a deletion at Trakt. Events with only a month/year or without a date stay in
+  Taleshelf because Trakt needs a point in time; the card states their number.
 
-**Verlauf** wird nur ergänzt, nie gelöscht. Verglichen wird je Film bzw. Folge und Tag, wie oft auf
-jeder Seite gesehen wurde:
+**Episode ratings and custom lists** (since December 17, 2026, migration
+`202612240002_sync_lists_episode_ratings`) run after the titles and before the history as a separate,
+repeatable step. Taleshelf remembers the state of both sides per episode (`SyncEpisodeRating`) and per
+list entry (`SyncListLink.base`); one-sided changes are transferred, simultaneous ones are decided by the
+conflict rule, removals only with **Transfer removals**. After a change of direction, only additions are
+transferred. Episode ratings go to Trakt in whole points (`/sync/ratings`, `/sync/ratings/remove`); Trakt
+ratings are only applied to episodes that are marked as watched in Taleshelf. Lists (`/users/me/lists`)
+are paired through an existing mapping, otherwise by name; whatever is missing on one side is created
+there as private (Taleshelf at most 50 lists with 2,000 titles each). Names and descriptions follow
+one-sided changes. Entire lists are never deleted: if a list disappears on one side, only the mapping
+ends. The former option "Automatically import missing episode ratings" becomes an episode rating sync in
+the import direction. Preview and result show the counts separately.
 
-- _Trakt → Taleshelf:_ Fehlende Sichtungen werden zu einem Import mit `autoConfirm`
-  (`trakt-sync.json.gz`). Er läuft durch die normale Pipeline (Zuordnung, Folgen von TMDB,
-  Doppelschutz je Tag) und lässt sich unter „Daten“ sieben Tage lang rückgängig machen. Nicht
-  eindeutig zugeordnete Titel werden übersprungen. Spätere Läufe lesen nur Sichtungen ab dem
-  letzten Stand (`historyCursor`, mit einem Tag Überlappung). Ist gerade eine andere Übertragung
-  offen, kommen die Sichtungen beim nächsten Lauf.
-- _Taleshelf → Trakt:_ Sichtungen mit genauem Tag gehen einmal zu Trakt; Taleshelf merkt sich jede
-  gesendete, bei Trakt schon vorhandene oder dort unbekannte Sichtung (`TraktHistoryExport`) und
-  sendet sie nie erneut, auch nicht nach einer Löschung bei Trakt. Sichtungen mit nur Monat/Jahr
-  oder ohne Datum bleiben in Taleshelf, weil Trakt einen Zeitpunkt braucht; die Karte nennt ihre
-  Zahl.
+Free Trakt accounts have upper limits (for example for the watchlist and custom lists). If Trakt rejects
+a write for that reason (HTTP 420), the previous state of this data type is kept for the affected titles
+and the run ends "with open items" and a notice. Titles that Trakt does not know are treated the same way.
 
-**Folgenbewertungen und eigene Listen** (seit 17. Dezember 2026, Migration
-`202612240002_sync_lists_episode_ratings`) laufen nach den Titeln und vor dem Verlauf als eigener,
-wiederholbarer Schritt. Taleshelf merkt sich je Folge (`SyncEpisodeRating`) und je Listeneintrag
-(`SyncListLink.base`) den Stand beider Seiten; einseitige Änderungen wandern, gleichzeitige
-entscheidet die Konfliktregel, Entfernungen nur mit **Entfernungen übertragen**. Nach einem
-Richtungswechsel wandern nur Ergänzungen. Folgenbewertungen gehen in ganzen Punkten an Trakt
-(`/sync/ratings`, `/sync/ratings/remove`); Trakt-Wertungen werden nur für Folgen übernommen, die in
-Taleshelf als gesehen markiert sind. Listen (`/users/me/lists`) werden über eine bestehende Zuordnung,
-sonst über den Namen gepaart; was auf einer Seite fehlt, wird dort privat angelegt (Taleshelf
-höchstens 50 Listen mit je 2000 Titeln). Namen und Beschreibungen folgen einseitigen Änderungen.
-Ganze Listen werden nie gelöscht: Verschwindet eine Liste auf einer Seite, endet nur die Zuordnung.
-Die frühere Option „Fehlende Folgenbewertungen automatisch importieren“ wird zu einem
-Folgenbewertungs-Abgleich in Richtung Import. Vorschau und Ergebnis zeigen die Zählungen getrennt.
+Disconnecting deletes credentials and the sync state; data that has already been transferred stays on
+both sides. If a different Trakt account is connected later, the sync starts over.
 
-Gratis-Konten bei Trakt haben Obergrenzen (zum Beispiel für Merkliste und eigene Listen). Lehnt Trakt einen
-Schreibvorgang deshalb ab (HTTP 420), bleibt der bisherige Stand dieser Datenart für die
-betroffenen Titel erhalten, und der Lauf endet „mit offenen Punkten“ und einem Hinweis. Titel, die
-Trakt nicht kennt, werden ebenso behandelt.
+## Individual reviews
 
-Trennen löscht Zugangsdaten und Abgleichsstand; bereits übernommene Daten bleiben auf beiden
-Seiten. Wird später ein anderes Trakt-Konto verbunden, beginnt der Abgleich von vorn.
+In the movie and show review editor, your own Trakt versions can be compared by title. A selected version
+can be copied into the Taleshelf form, explicitly replaced on publishing or deleted separately on Trakt.
+Taleshelf sends public English reviews with at least 200 words. Trakt receives the text and the spoiler
+flag. Before a write, account, title match and displayed version are checked again. If the write is not
+confirmed, the Taleshelf review stays saved and the interface shows the error. Deleting in Taleshelf does
+not trigger a write to Trakt. Trakt may refuse to delete older reviews with replies.
 
-## Development- und Production-Status
+## Development and production status
 
-Jede Trakt-App startet im Status **Development**:
+Every Trakt app starts in the status **Development**:
 
-- Anmelden können nur die Person, der die App gehört, und bis zu 16 eingeladene Personen.
-- Jede Redirect-URI ist erlaubt, auch `localhost`. Das reicht zum lokalen Testen.
+- Only the person who owns the app and up to 16 invited people can sign in.
+- Every redirect URI is allowed, including `localhost`. That is enough for local testing.
 
-Für den Betrieb mit allen Nutzern braucht es **Production-Zugang**:
+Operation with all users needs **production access**:
 
-- Trakt vergibt dafür eine eigene Client-ID. Die Development-App bleibt eine Testumgebung.
-- Production-Apps erlauben nur `https://`-Redirects auf einer eigenen Domain, kein `localhost`.
-- Auf dem Server gehört deshalb die Production-Client-ID in `TRAKT_CLIENT_ID`, lokal die
-  Development-Client-ID.
+- Trakt issues a separate client ID for it. The development app remains a test environment.
+- Production apps only allow `https://` redirects on your own domain, no `localhost`.
+- On the server, `TRAKT_CLIENT_ID` therefore holds the production client ID, locally the development
+  client ID.
 
-## Token-Erneuerung und Client Secret
+## Token renewal and client secret
 
-Ein Access-Token gilt laut Trakt sieben Tage. Taleshelf erneuert es kurz vor Ablauf, sobald ein
-Abruf oder Abgleich ansteht. Refresh-Tokens gelten nur einmal: Jede Erneuerung liefert ein neues
-Paar, das Taleshelf sofort speichert. Zwei Erneuerungen für dasselbe Konto laufen nie gleichzeitig
-(Redis-Sperre `trakt:refresh:<Konto>`).
+According to Trakt, an access token is valid for seven days. Taleshelf renews it shortly before expiry as
+soon as a request or sync is due. Refresh tokens are valid only once: every renewal returns a new pair,
+which Taleshelf stores immediately. Two renewals for the same account never run at the same time (Redis
+lock `trakt:refresh:<account>`).
 
-**Offen ist, ob die Erneuerung ohne Secret funktioniert.** Die Trakt-Doku sagt, ein Server, der
-Tokens selbst tauscht und erneuert, solle beim Anlegen der App ein Secret beantragen und den Grund
-nennen. Ob die Erneuerung bei reinen PKCE-Apps auch ohne Secret klappt, ist dort nicht eindeutig
-beschrieben.
+**It is open whether renewal works without a secret.** The Trakt documentation says that a server that
+exchanges and renews tokens itself should request a secret when creating the app and state the reason.
+Whether renewal also works without a secret for pure PKCE apps is not described unambiguously.
 
-- **Ohne Secret:** Scheitert die Erneuerung, markiert Taleshelf die Verbindung als abgelaufen. Die
-  Karte zeigt dann nach etwa sieben Tagen „Neu verbinden“; Einstellungen und Abgleichsstand
-  bleiben erhalten, automatische Abgleiche pausieren bis dahin.
-- **Mit Secret:** Für den Dauerbetrieb kann bei Trakt ein Client Secret angefragt und als
-  `TRAKT_CLIENT_SECRET` eingetragen werden. Taleshelf schickt es dann bei Token-Tausch, Erneuerung
-  und Abmeldung automatisch mit. Weitere Änderungen sind nicht nötig.
+- **Without a secret:** if renewal fails, Taleshelf marks the connection as expired. After about seven
+  days the card shows "Reconnect"; settings and sync state are kept, automatic syncs pause until then.
+- **With a secret:** for permanent operation, a client secret can be requested from Trakt and entered as
+  `TRAKT_CLIENT_SECRET`. Taleshelf then sends it automatically with token exchange, renewal and sign-out.
+  No further changes are necessary.
 
-Konten, die vor Trakts Umstellung der Anmeldung verbunden wurden, kann Trakt nicht erneuern
-(`invalid_grant`, „session not found“). Auch dann hilft einmal neu verbinden.
+Trakt cannot renew accounts that were connected before it changed its sign-in (`invalid_grant`, "session
+not found"). Reconnecting once helps here as well.
 
-## Grenzen
+## Limits
 
-- Ein Komplett-Import pro Konto alle zwei Minuten. Solange eine Übertragung offen ist, startet
-  kein neuer.
-- Ein Abgleich pro Konto gleichzeitig; eine neue Vorschau höchstens alle 15 Sekunden.
-- Höchstens 100 eigene Listen und 400 Seiten je Endpunkt. Der komprimierte Abruf darf höchstens
-  10 MB groß sein, sonst bittet Taleshelf um den Trakt-Datenexport als Datei.
-- Trakt erlaubt pro angemeldetem Konto 500 Lesezugriffe in fünf Minuten und einen
-  Schreibvorgang pro Sekunde. Taleshelf schreibt gebündelt (bis zu 100 Einträge je Anfrage) mit
-  Pausen. Antwortet Trakt mit 429, wartet Taleshelf die angegebene Zeit und versucht es erneut.
+- One complete import per account every two minutes. No new one starts while a transfer is open.
+- One sync per account at a time; a new preview at most every 15 seconds.
+- At most 100 custom lists and 400 pages per endpoint. The compressed download may be at most 10 MB,
+  otherwise Taleshelf asks for the Trakt data export as a file.
+- Per signed-in account, Trakt allows 500 reads in five minutes and one write per second. Taleshelf writes
+  in batches (up to 100 entries per request) with pauses. If Trakt answers with 429, Taleshelf waits for
+  the stated time and tries again.
 
-## Marke
+## Brand
 
-Die Trakt-Karte und „Über Taleshelf“ zeigen das offizielle, unveränderte Trakt-Zeichen
-(`apps/web/public/brand/trakt-mark.svg`) mit dem verlangten Hinweis, dass Taleshelf Trakt nutzt,
-aber nicht von Trakt unterstützt oder zertifiziert wird. Das Zeichen darf nicht umgefärbt,
-gedreht oder Teil des Taleshelf-Logos werden.
+The Trakt card and "About Taleshelf" show the official, unmodified Trakt mark
+(`apps/web/public/brand/trakt-mark.svg`) with the required notice that Taleshelf uses Trakt but is not
+endorsed or certified by Trakt. The mark may not be recolored, rotated or become part of the Taleshelf
+logo.

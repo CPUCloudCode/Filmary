@@ -232,11 +232,11 @@ export class PersonRatingsService {
         type: key.type,
         tmdbId: key.tmdbId,
         mediaId,
-        filmary:
+        taleshelf:
           !hidden && votes >= THRESHOLD && score?._avg.rating != null
             ? Math.round(score._avg.rating)
             : null,
-        filmaryVotes: votes >= THRESHOLD && !hidden ? votes : 0,
+        taleshelfVotes: votes >= THRESHOLD && !hidden ? votes : 0,
         status: (mine?.status as TrackingStatus | null | undefined) ?? null,
         rating: mine?.rating ?? null,
       };

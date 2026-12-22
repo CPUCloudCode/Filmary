@@ -24,4 +24,4 @@ ALTER TABLE "UserSanction" ADD CONSTRAINT "UserSanction_createdById_fkey" FOREIG
 ALTER TABLE "UserSanction" ADD CONSTRAINT "UserSanction_liftedById_fkey" FOREIGN KEY ("liftedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- Records stay as moderation history: the app may create and lift, but not delete them.
-REVOKE DELETE ON "UserSanction" FROM filmary_app;
+REVOKE DELETE ON "UserSanction" FROM taleshelf_app;

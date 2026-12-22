@@ -28,4 +28,4 @@ ALTER TABLE "HardcoverConnection"
     AND "listsDirection" IN ('INHERIT','IMPORT','EXPORT','TWO_WAY')
     AND "goalsDirection" IN ('INHERIT','IMPORT','EXPORT','TWO_WAY')
     AND "followsDirection" IN ('INHERIT','IMPORT','EXPORT','TWO_WAY')
-    AND "conflictPolicy" IN ('SKIP','FILMARY','HARDCOVER'));
+    AND "conflictPolicy" IN ('SKIP','TALESHELF','HARDCOVER'));

@@ -27,7 +27,7 @@ export async function member(
   const username = 'bsrc_' + randomBytes(5).toString('hex');
   const password = randomBytes(24).toString('hex');
   const headers = await admin(request);
-  const created = await request.post(identity + '/admin/realms/filmary/users', {
+  const created = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers,
     data: {
       username,
@@ -42,13 +42,13 @@ export async function member(
   subjects.push(subject);
   if (moderator) {
     const role = await request.get(
-      identity + '/admin/realms/filmary/roles/' + (moderator === 'admin' ? 'admin' : 'moderator'),
+      identity + '/admin/realms/taleshelf/roles/' + (moderator === 'admin' ? 'admin' : 'moderator'),
       {
         headers,
       },
     );
     await request.post(
-      identity + '/admin/realms/filmary/users/' + subject + '/role-mappings/realm',
+      identity + '/admin/realms/taleshelf/users/' + subject + '/role-mappings/realm',
       {
         headers,
         data: [await role.json()],
@@ -90,7 +90,7 @@ export async function removeSubjects(request: APIRequestContext) {
     JSON.stringify([...new Set([...previous, ...subjects])]),
   );
   for (const subject of subjects.splice(0))
-    await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, {
       headers: await admin(request),
     });
 }

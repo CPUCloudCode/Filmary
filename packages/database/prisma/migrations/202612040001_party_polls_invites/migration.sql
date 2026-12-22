@@ -42,7 +42,7 @@ CREATE INDEX "WatchPartyInvitee_partyId_idx" ON "WatchPartyInvitee" ("partyId");
 
 -- The worker delivers a personal invitation only while it is still valid: the link guest has not
 -- been removed and the invitation is not cancelled. It never reads the tables themselves.
-CREATE FUNCTION filmary_party_invite_open(invitee_id uuid) RETURNS boolean
+CREATE FUNCTION taleshelf_party_invite_open(invitee_id uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   SELECT EXISTS (
     SELECT 1 FROM public."WatchPartyInvitee" i
@@ -50,5 +50,5 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
     WHERE i.id = invitee_id AND p."cancelledAt" IS NULL
   );
 $$;
-REVOKE ALL ON FUNCTION filmary_party_invite_open(uuid) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_party_invite_open(uuid) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_party_invite_open(uuid) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_party_invite_open(uuid) TO taleshelf_worker;

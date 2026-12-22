@@ -8,7 +8,7 @@ import { exportOptions, transferOptions } from '../../packages/contracts/src/ind
 const json = (value: unknown) => strToU8(JSON.stringify(value));
 const movie = { title: 'Arrival', year: 2016, ids: { trakt: 1, tmdb: 329865, imdb: 'tt2543164' } };
 const show = { title: 'Dark', year: 2017, ids: { trakt: 2, tmdb: 70523 } };
-const options = (source: 'trakt' | 'filmary') => transferOptions.parse({ source });
+const options = (source: 'trakt' | 'taleshelf') => transferOptions.parse({ source });
 
 describe('import dates', () => {
   it('treats the Unix epoch as an unknown date, keeps real ones', () => {
@@ -241,7 +241,7 @@ describe('Taleshelf archive restore', () => {
         data: snapshot,
       }),
     });
-    const result = await parseUpload(archive, 'taleshelf-export.zip', options('filmary'));
+    const result = await parseUpload(archive, 'taleshelf-export.zip', options('taleshelf'));
     const arrival = result.rows.find((row) => row.tmdbId === '329865')!;
     expect(arrival).toMatchObject({ status: 'COMPLETED', rating: 87, favorite: true, notes: 'n' });
     expect(arrival.watches).toEqual([
@@ -255,7 +255,7 @@ describe('Taleshelf archive restore', () => {
     expect(dark.episodeRatings).toEqual([{ season: 1, number: 1, rating: 90 }]);
     expect(dark.seasonRatings).toEqual([{ season: 1, rating: 75 }]);
     await expect(
-      parseUpload(json({ format: 'other' }), 'taleshelf.json', options('filmary')),
+      parseUpload(json({ format: 'other' }), 'taleshelf.json', options('taleshelf')),
     ).rejects.toThrow('Keine Taleshelf-Archivdatei');
   });
 });
@@ -285,7 +285,7 @@ describe('Taleshelf archive extras', () => {
     const result = await parseUpload(
       json({ format: 'filmary', version: 1, data }),
       'taleshelf.json',
-      options('filmary'),
+      options('taleshelf'),
     );
     const kinds = result.extras!.map((extra) => extra.kind);
     expect(kinds).toEqual([

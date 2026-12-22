@@ -78,7 +78,7 @@ export function ScoreFacts({ media }: { media: MediaDetail }) {
   const { t, tp, f } = useI18n();
   const community = useCommunity(media.id).data;
   const few = community ? t('detail.fewMembers', { count: community.threshold }) : undefined;
-  const filmarySub = (value: number | null | undefined) =>
+  const taleshelfSub = (value: number | null | undefined) =>
     value != null && community?.scored ? tp('common.votes', community.scored) : few;
   return (
     <>
@@ -90,13 +90,13 @@ export function ScoreFacts({ media }: { media: MediaDetail }) {
       <ScoreFact
         label={t('fact.weighted')}
         value={community?.weightedScore ?? null}
-        sub={filmarySub(community?.weightedScore)}
+        sub={taleshelfSub(community?.weightedScore)}
         hint={t('fact.weightedHint')}
       />
       <ScoreFact
         label={t('fact.mean')}
         value={community?.meanScore ?? null}
-        sub={filmarySub(community?.meanScore)}
+        sub={taleshelfSub(community?.meanScore)}
       />
       {media.popularity !== null && (
         <div className="fact">
@@ -116,12 +116,12 @@ export function ScoreFacts({ media }: { media: MediaDetail }) {
       )}
       <div className="fact">
         <dt>
-          {t('fact.filmaryPopularity')}
+          {t('fact.taleshelfPopularity')}
           <span
             className="fact-hint"
-            data-tip={t('fact.filmaryPopularityHint')}
+            data-tip={t('fact.taleshelfPopularityHint')}
             tabIndex={0}
-            aria-label={t('fact.filmaryPopularityHint')}
+            aria-label={t('fact.taleshelfPopularityHint')}
           >
             <CircleHelp size={13} aria-hidden="true" />
           </span>
@@ -132,13 +132,13 @@ export function ScoreFacts({ media }: { media: MediaDetail }) {
               <span className="fact-popularity">{f.number(community.popularity.score, 1)}</span>
               {community.popularity.rank && (
                 <span className="fact-rank">
-                  {t('fact.filmaryRank', { rank: community.popularity.rank })}
+                  {t('fact.taleshelfRank', { rank: community.popularity.rank })}
                 </span>
               )}
             </>
           ) : (
             <>
-              –<span className="fact-sub">{t('fact.filmaryPopularityFew')}</span>
+              –<span className="fact-sub">{t('fact.taleshelfPopularityFew')}</span>
             </>
           )}
         </dd>

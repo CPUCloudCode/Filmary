@@ -65,15 +65,15 @@ ALTER TABLE "Notification"
 CREATE INDEX "Notification_routeId_idx" ON "Notification"("routeId") WHERE "routeId" IS NOT NULL;
 
 -- Deleting an account keeps published routes without a name and removes everything else.
-CREATE FUNCTION filmary_drop_unpublished_routes() RETURNS trigger
+CREATE FUNCTION taleshelf_drop_unpublished_routes() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 BEGIN
   DELETE FROM public."ViewingRoute" WHERE "authorId" = OLD.id AND "publishedAt" IS NULL;
   RETURN OLD;
 END $$;
-REVOKE ALL ON FUNCTION filmary_drop_unpublished_routes() FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_drop_unpublished_routes() FROM PUBLIC;
 CREATE TRIGGER "User_drop_unpublished_routes" BEFORE DELETE ON "User"
-  FOR EACH ROW EXECUTE FUNCTION filmary_drop_unpublished_routes();
+  FOR EACH ROW EXECUTE FUNCTION taleshelf_drop_unpublished_routes();
 
 -- Aura: approved routes count as a contribution. New column at the end; grants stay.
 CREATE OR REPLACE VIEW "UserAuraSignal" AS
@@ -242,7 +242,7 @@ SELECT
 FROM members m;
 
 -- Data export: own routes and proposals, and reviews written as moderator.
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
   owner_id uuid;

@@ -26,8 +26,9 @@ type CachedRelease = {
 };
 
 /**
- * Shell releases from the public GitHub repository (tags `apps-v<version>`). Only public release
- * metadata is read; downloads go straight to GitHub. Nothing personal leaves the server.
+ * App files from the public GitHub releases (`v<version>` or shell-only `apps-v<version>`). Only
+ * public release metadata is read; downloads go straight to GitHub. Nothing personal leaves the
+ * server.
  */
 @Injectable()
 export class AppReleases {

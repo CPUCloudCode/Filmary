@@ -1,83 +1,85 @@
-# Taleshelf · Übergabe an den Design-Agenten
+# Taleshelf · Handover to the design agent
 
-## Auftrag
+> Historical brief from November 2026. It describes the state at that time; the current scope is in [ROADMAP.md](ROADMAP.md).
 
-Überarbeite die bestehende Taleshelf-App zu einem eigenständigen, hochwertigen und konsistenten Produkt. Implementiere das neue Design im vorhandenen Monorepo. Die funktionierende Anwendung mit echten Daten, Anmeldung und gespeicherter Bibliothek ist die Grundlage.
+## Assignment
 
-Taleshelf ist eine persönliche und perspektivisch soziale Plattform zum Entdecken, Sammeln, Bewerten und Verfolgen von Filmen und Serien. Leitidee: **Your Stories. Your Universe.** AniList inspiriert Informationsarchitektur, Tracking, Bibliothek und spätere Profile/Statistiken; Letterboxd inspiriert Tagebuch, Reviews und Filmkultur; TMDB liefert Metadaten. Eine Streaming-Wiedergabe gehört nicht zum Produkt.
+Turn the existing Taleshelf app into a distinctive, high-quality and consistent product. Implement the new design in the existing monorepo. The working application with real data, sign-in and a stored library is the foundation.
 
-## Aktueller Stand
+Taleshelf is a personal and prospectively social platform for discovering, collecting, rating and tracking movies and TV shows. Guiding idea: **Your Stories. Your Universe.** AniList inspires information architecture, tracking, library and later profiles/statistics; Letterboxd inspires diary, reviews and film culture; TMDB provides metadata. Streaming playback is not part of the product.
 
-Das lokale System läuft vollständig in Docker. Die Architektur orientiert sich an Kurslink und LedgerFlow, insbesondere an der Trennung von Anwendung und Identität.
+## Current state
 
-- Frontend: Next.js App Router, React, striktes TypeScript, Tailwind CSS, Radix-/shadcn-orientierte gemeinsame UI-Primitiven, Lucide, TanStack Query, React Hook Form/Zod, Motion.
-- Backend: modulare NestJS-REST-API mit OpenAPI, Prisma 7 und PostgreSQL.
-- Hintergrundverarbeitung: BullMQ-Worker und Redis; Metadaten-Cache und serverseitige Sitzungen.
-- Identität: separater Keycloak mit eigener Datenbank, OIDC Authorization Code + PKCE, E-Mail-Verifikation, Login/Logout und Backchannel-Sitzungswiderruf.
-- Der echte TMDB Read Access Token ist lokal konfiguriert. Live-Discovery wurde erfolgreich mit 20 Filmen geprüft. Der Token liegt ausschließlich in der ignorierten lokalen Umgebung.
-- Bereits funktionsfähig: Filme/Serien entdecken und suchen, Titeldetails, Bibliothek mit Status, persönlicher Bewertung 1–100, Favoriten, privaten Notizen, Filtern, Sortierung, Raster-/Listenansicht und Pagination; Profil bearbeiten, Privatsphäre und JSON-Export.
-- Dunkles/helles Design, mobile Navigation und globale Suche mit Ctrl/Cmd K sind vorhanden.
-- Build, Typen, Lint, 13 Unit-Tests, drei Browser-Abläufe und Datenbankprüfungen wurden lokal erfolgreich durchgeführt. Details und Grenzen stehen in VALIDATION.md.
+The local system runs entirely in Docker. The architecture follows Kurslink and LedgerFlow, in particular the separation of application and identity.
 
-Noch geplant sind insbesondere Episoden-/Staffelfortschritt, tatsächliche Sichtungsereignisse und Rewatches, öffentliche Profile, Reviews, Follows, Aktivitätsfeeds, gemeinsame Listen, Benachrichtigungen, Empfehlungen und erweiterte Statistiken. Das Schema bereitet einige Beziehungen vor. Im Redesign keine unimplementierten Aktionen oder erfundenen Nutzerzahlen als funktionierende Produktelemente darstellen.
+- Frontend: Next.js App Router, React, strict TypeScript, Tailwind CSS, shared UI primitives in the style of Radix/shadcn, Lucide, TanStack Query, React Hook Form/Zod, Motion.
+- Backend: modular NestJS REST API with OpenAPI, Prisma 7 and PostgreSQL.
+- Background processing: BullMQ worker and Redis; metadata cache and server-side sessions.
+- Identity: separate Keycloak with its own database, OIDC Authorization Code + PKCE, e-mail verification, sign-in/sign-out and backchannel session revocation.
+- The real TMDB Read Access Token is configured locally. Live discovery was checked successfully with 20 movies. The token only exists in the ignored local environment.
+- Already working: discovering and searching movies/shows, title details, library with status, personal rating 1–100, favorites, private notes, filters, sorting, grid/list view and pagination; editing the profile, privacy and JSON export.
+- Dark/light design, mobile navigation and global search with Ctrl/Cmd K exist.
+- Build, types, lint, 13 unit tests, three browser flows and database checks passed locally. Details and limits are in VALIDATION.md.
 
-## Gestalterische Richtung
+Still planned are in particular episode/season progress, actual watch events and rewatches, public profiles, reviews, follows, activity feeds, shared lists, notifications, recommendations and extended statistics. The schema prepares some relations. The redesign must not present unimplemented actions or invented user numbers as working product elements.
 
-Eigenständige, filmkulturelle und persönliche Identität. Dunkler Grundton mit tiefen Anthrazitflächen und bewusst eingesetzten Violett-/Indigoakzenten; ein gleichwertig ausgearbeitetes helles Design. Reale Poster und Backdrops dürfen die Atmosphäre tragen.
+## Design direction
 
-Die Anwendung soll zugleich emotional und praktisch wirken: Freude am Entdecken, Orientierung in großen Sammlungen, schnelle tägliche Tracking-Aktionen. Hohe Informationsdichte durch gute Hierarchie, Abstände und Gruppierung erreichen. Lesbarkeit auf Mobilgeräten hat Vorrang vor winzigen Schriftgrößen.
+A distinctive, personal identity rooted in film culture. A dark base with deep anthracite surfaces and deliberately used violet/indigo accents; a light design worked out to the same standard. Real posters and backdrops may carry the atmosphere.
 
-Vermeide austauschbare SaaS-Kartenlandschaften, einen Netflix-artigen Streaming-Auftritt, übergroße wiederholte Hero-Banner, wahllose Verläufe, übermäßiges Glas und dekorative Animationen. AniList-Marke und proprietäre Gestaltung nicht kopieren.
+The application should feel both emotional and practical: joy of discovery, orientation in large collections, fast daily tracking actions. Achieve high information density through good hierarchy, spacing and grouping. Readability on mobile devices takes precedence over tiny font sizes.
 
-## Prioritäten
+Avoid interchangeable SaaS card landscapes, a Netflix-like streaming appearance, oversized repeated hero banners, random gradients, excessive glass and decorative animations. Do not copy the AniList brand and proprietary design.
 
-1. **Designsystem und App-Shell.** Typografie, Farbtokens, Flächen, Abstände, Radien, Fokus-/Hover-/Disabled-Zustände sowie Buttons, Inputs, Dialoge, Tabs und Statusanzeigen konsistent gestalten. Desktop-Navigation, mobile Navigation und Suche überarbeiten.
-2. **Discovery mit echten Daten.** Film-/Serienposter, sinnvolle Metadaten, klare Such- und Filterführung, passende Informationsdichte und eigenständige redaktionelle Atmosphäre. Die derzeitige einführende Bannerillustration darf überarbeitet oder ersetzt werden.
-3. **Titeldetail und Bibliotheksaktion.** Poster/Backdrop, Titelinformationen und Beschreibung hierarchisieren. Status, persönliche Bewertung, Favorit und private Notizen gut erreichbar machen. Persönliche und Community-Bewertung klar unterscheiden.
-4. **Bibliothek als zentrales Werkzeug.** Große Sammlungen übersichtlich darstellen; bestehende Filter, Status-Tabs, Sortierung, Raster-/Listenansicht und Pagination verfeinern. Künftige Filter/Bulk-Aktionen nur als ausdrücklich geplante Konzepte behandeln, sofern der Auftrag sie nicht funktional erweitert.
-5. **Profil und Identität.** Bestehende Profil-/Privatsphäre-Einstellungen, Export und Konto-Verwaltung konsistent gestalten. Auch den separaten Keycloak-Auftritt berücksichtigen, ohne Login-Templates oder Authentifizierungsprotokolle selbst nachzubauen.
-6. **Zustände und Barrierefreiheit.** Loading/Skeleton, leerer Katalog, fehlende Konfiguration, leere Bibliothek, Fehler, lange deutsche Titel, fehlende Poster, anonyme Benutzer und angemeldete Benutzer sorgfältig gestalten. Tastaturbedienung, sichtbarer Fokus, verständliche Labels, ausreichende Kontraste und Reduced Motion erhalten.
+## Priorities
 
-## Routen und wichtige Dateien
+1. **Design system and app shell.** Consistent typography, color tokens, surfaces, spacing, radii, focus/hover/disabled states as well as buttons, inputs, dialogs, tabs and status displays. Rework desktop navigation, mobile navigation and search.
+2. **Discovery with real data.** Movie/show posters, meaningful metadata, clear search and filter guidance, suitable information density and a distinctive editorial atmosphere. The current introductory banner illustration may be reworked or replaced.
+3. **Title detail and library action.** Give poster/backdrop, title information and description a hierarchy. Make status, personal rating, favorite and private notes easy to reach. Clearly distinguish personal and community ratings.
+4. **Library as the central tool.** Present large collections clearly; refine existing filters, status tabs, sorting, grid/list view and pagination. Treat future filters/bulk actions only as explicitly planned concepts, unless the assignment extends them functionally.
+5. **Profile and identity.** Design the existing profile/privacy settings, export and account management consistently. Include the separate Keycloak appearance as well, without rebuilding sign-in templates or authentication protocols.
+6. **States and accessibility.** Carefully design loading/skeleton, empty catalog, missing configuration, empty library, errors, long German titles, missing posters, anonymous and signed-in users. Preserve keyboard operation, visible focus, understandable labels, sufficient contrast and reduced motion.
 
-| Bereich                     | Route / Dateien                                                |
-| --------------------------- | -------------------------------------------------------------- |
-| Discovery                   | /, /movies, /shows; apps/web/src/components/discover.tsx       |
-| Titeldetail                 | /media/[id]; apps/web/src/components/media-detail.tsx          |
-| Bibliothek                  | /library; apps/web/src/components/library.tsx                  |
-| Profil/Privatsphäre         | /profile; apps/web/src/components/profile.tsx                  |
-| App-Shell und Navigation    | apps/web/src/components/shell.tsx                              |
-| Sitzung und Transport       | apps/web/src/components/providers.tsx; apps/web/src/lib/api.ts |
-| Design-Tokens und Styles    | apps/web/src/app/globals.css                                   |
-| Gemeinsame UI               | packages/ui/src/index.tsx                                      |
-| Transportverträge           | packages/contracts/src/index.ts                                |
-| Keycloak-Theme              | apps/identity/themes/taleshelf/login/                          |
-| Credits / Produkt-Roadmap   | /about, /roadmap                                               |
-| Ursprüngliche Produktvision | docs/PRODUCT.md                                                |
-| Architektur / Ausbau        | docs/ARCHITECTURE.md; docs/ROADMAP.md                          |
+## Routes and important files
 
-## Technische Grenzen
+| Area                      | Route / files                                                  |
+| ------------------------- | -------------------------------------------------------------- |
+| Discovery                 | /, /movies, /shows; apps/web/src/components/discover.tsx       |
+| Title detail              | /media/[id]; apps/web/src/components/media-detail.tsx          |
+| Library                   | /library; apps/web/src/components/library.tsx                  |
+| Profile/privacy           | /profile; apps/web/src/components/profile.tsx                  |
+| App shell and navigation  | apps/web/src/components/shell.tsx                              |
+| Session and transport     | apps/web/src/components/providers.tsx; apps/web/src/lib/api.ts |
+| Design tokens and styles  | apps/web/src/app/globals.css                                   |
+| Shared UI                 | packages/ui/src/index.tsx                                      |
+| Transport contracts       | packages/contracts/src/index.ts                                |
+| Keycloak theme            | apps/identity/themes/taleshelf/login/                          |
+| Credits / product roadmap | /about, /roadmap                                               |
+| Original product vision   | docs/PRODUCT.md                                                |
+| Architecture / next steps | docs/ARCHITECTURE.md; docs/ROADMAP.md                          |
 
-- Vorhandene API-Endpunkte, Datenmodelle, Sitzungen und gespeicherte Daten erhalten. Primär in apps/web und packages/ui arbeiten.
-- Browserzugriffe bleiben Same-Origin über /api. Keine Datenbankzugriffe im Frontend und keine Zugangsdaten in Browser-Bundles, Screenshots, Logs oder Git.
-- OIDC, HttpOnly-Cookies, CSRF-/Origin-Prüfung und Rollenprüfung beibehalten. Der Browser erhält keine IdP-Admin-Zugänge.
-- Profile starten privat. Neue Film- und Serieneinträge folgen bei einem privaten Profil dem privaten Standard, sonst starten sie öffentlich innerhalb der Profil- und Bibliotheksfreigaben. Private Notizen bleiben auf die eigene Ansicht beschränkt.
-- Reale TMDB-Daten verwenden; bestehende Fehler-/Leerzustände nicht durch statische Filmlisten ersetzen. Attribution berücksichtigen.
-- Kein Datenbank-Reset, keine Volume-Löschung und keine unnötigen Keycloak-Neustarts. Der Nutzer kann bereits angemeldet sein.
-- Kleine Änderungen brauchen nur gezieltes Rebuild des betroffenen Dienstes. Ein Docker-Neustart allein lädt keine Quellcodeänderungen in ein bereits gebautes Image.
+## Technical boundaries
 
-## Lokal arbeiten und abnehmen
+- Preserve existing API endpoints, data models, sessions and stored data. Work primarily in apps/web and packages/ui.
+- Browser access stays same-origin through /api. No database access in the frontend and no credentials in browser bundles, screenshots, logs or Git.
+- Keep OIDC, HttpOnly cookies, CSRF/origin checks and role checks. The browser receives no IdP admin access.
+- Profiles start private. New movie and show entries follow the private default for a private profile; otherwise they start public within the profile and library permissions. Private notes remain limited to the owner's view.
+- Use real TMDB data; do not replace existing error/empty states with static movie lists. Respect attribution.
+- No database reset, no volume deletion and no unnecessary Keycloak restarts. The user may already be signed in.
+- Small changes only need a targeted rebuild of the affected service. A Docker restart alone does not load source changes into an image that has already been built.
 
-App: http://localhost:4180 · Keycloak: http://localhost:4181 · lokale Mails: http://localhost:4182.
+## Working locally and acceptance
 
-Für einen neuen Checkout zuerst pnpm env:init und docker compose up -d --build --wait. Für TMDB ist ein eigener lokaler Read Access Token erforderlich; keine Umgebungsdateien aus anderen Projekten übernehmen. Die vorhandene lokale .env beibehalten.
+App: http://localhost:4180 · Keycloak: http://localhost:4181 · local mail: http://localhost:4182.
 
-Nach Web-Änderungen: docker compose up -d --build web. Für reine API-/Worker-Änderungen die entsprechenden Dienste gezielt bauen.
+For a new checkout, first run pnpm env:init and docker compose up -d --build --wait. TMDB requires your own local Read Access Token; do not take environment files from other projects. Keep the existing local .env.
 
-Das Redesign an Desktop und Mobil sowie in Dunkel/Hell prüfen, mindestens bei 1440 und 390 Pixeln Breite. Kernabläufe mit echten Daten beibehalten: suchen → Titel öffnen → anmelden → Eintrag speichern/bearbeiten → Bibliothek filtern → Profil ändern → abmelden. Zusätzlich Registrierung mit Verifikationsmail und zentralen Sitzungswiderruf nicht beschädigen.
+After web changes: docker compose up -d --build web. For pure API/worker changes, build the respective services selectively.
 
-Prüfungen aus README.md ausführen; bei visuellen Änderungen neue Screenshots kontrollieren. Bestandene Prüfungen nicht als Ersatz für tatsächliche Layoutkontrolle behandeln.
+Check the redesign on desktop and mobile and in dark/light, at least at widths of 1440 and 390 pixels. Preserve the core flows with real data: search → open title → sign in → save/edit entry → filter library → change profile → sign out. Also do not break registration with verification mail and central session revocation.
 
-## Erwartetes Ergebnis
+Run the checks from README.md; for visual changes, review new screenshots. Do not treat passed checks as a replacement for actually looking at the layout.
 
-Eine implementierte, sichtbar bessere App mit zusammenhängender Identität und gut bedienbarer Bibliothek; wiederverwendbare Komponenten/Tokens; funktionierende Desktop-/Mobilansichten und ehrliche Zustände. Zum Abschluss kurz erklären, welche Designentscheidungen umgesetzt wurden, wie sie geprüft wurden und welche Produktfunktionen weiterhin geplant sind.
+## Expected result
+
+An implemented, visibly better app with a coherent identity and an easy-to-use library; reusable components/tokens; working desktop/mobile views and honest states. Finish with a short explanation of which design decisions were implemented, how they were checked and which product features remain planned.

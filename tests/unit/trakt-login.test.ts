@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TraktLoginController } from '../../apps/api/src/trakt/trakt-login.js';
 import type { Environment } from '../../apps/api/src/platform.js';
 
-const issuer = 'http://localhost:4181/realms/filmary';
+const issuer = 'http://localhost:4181/realms/taleshelf';
 const redirect = issuer + '/broker/trakt/endpoint';
 const uuid = '3f0b6c1e-6f0c-4c39-9a51-2f8c0e8d1a77';
 const login = new TraktLoginController({

@@ -100,7 +100,7 @@ export function matchEpisodeTitles(items: ImportEpisodeTitle[], seasons: SeasonE
 
 const day = (value: string) => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
 
-/** What the diary already has for one title (from `filmary_transfer_logged`). */
+/** What the diary already has for one title (from `taleshelf_transfer_logged`). */
 export interface Logged {
   entry: boolean;
   /** Library status of the title, if it has an entry. */
@@ -146,7 +146,7 @@ export function dropLogged(row: ImportPayload, logged: Logged) {
 }
 async function loggedFor(db: PrismaClient, rowId: string, mediaId: string): Promise<Logged> {
   const [result] = await db.$queryRaw<{ logged: Logged | null }[]>`
-    SELECT filmary_transfer_logged(${rowId}::uuid, ${mediaId}::uuid) AS logged`;
+    SELECT taleshelf_transfer_logged(${rowId}::uuid, ${mediaId}::uuid) AS logged`;
   return result?.logged ?? { entry: false, viewings: [], undated: 0, episodes: [] };
 }
 

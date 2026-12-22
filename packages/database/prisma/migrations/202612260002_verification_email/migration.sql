@@ -26,7 +26,7 @@ ALTER TABLE "Notification" ADD CONSTRAINT "Notification_verificationEvent_check"
 
 -- The worker delivers a code mail only while it still applies: the request is open, uses the
 -- mail proof, is not confirmed yet and still names this address.
-CREATE FUNCTION filmary_verification_mail_open(request_id uuid, address text) RETURNS boolean
+CREATE FUNCTION taleshelf_verification_mail_open(request_id uuid, address text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   SELECT EXISTS (
     SELECT 1 FROM public."VerificationRequest" r
@@ -34,5 +34,5 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
       AND r."emailVerifiedAt" IS NULL AND lower(r."email") = lower(address)
   );
 $$;
-REVOKE ALL ON FUNCTION filmary_verification_mail_open(uuid, text) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_verification_mail_open(uuid, text) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_verification_mail_open(uuid, text) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_verification_mail_open(uuid, text) TO taleshelf_worker;

@@ -1,30 +1,26 @@
 name: Publish Taleshelf apps
 
-# Builds the native shells (docs/APPS.md) for one tested main commit and collects them in a DRAFT
-# GitHub release `apps-v<version>`. Publishing the draft stays a manual step; only published
-# releases reach the download page and the desktop updater.
+# Builds the native shells (docs/APPS.md) from one tested main commit.
+#
+# - Called by release.yml: the files end up in the platform release `v<version>`.
+# - Started by hand: a shell-only DRAFT release `apps-v<shellVersion>`.
+#
+# Every signing secret is optional. Without them the build still produces installable files for
+# tests; which ones, and what is missing, is written to the run summary and the release notes.
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: Shell version without prefix; must equal apps/native.app.json shellVersion
-        required: true
-        type: string
-      revision:
-        description: Full SHA of the tested main commit
-        required: true
-        type: string
+  workflow_call:
+    outputs:
+      shell_version:
+        description: Version of the shells from apps/native.app.json
+        value: ${{ jobs.verify.outputs.version }}
 
 concurrency:
-  group: taleshelf-apps-${{ inputs.version }}
+  group: taleshelf-apps-${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-
-env:
-  RELEASE_VERSION: ${{ inputs.version }}
-  RELEASE_REVISION: ${{ inputs.revision }}
 
 jobs:
   verify:
@@ -34,37 +30,37 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.revision }}
           persist-credentials: false
-      - name: Check version, commit and CI run
+      - name: Check version and CI run
+        id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          SHELL_ONLY: ${{ github.workflow == 'Publish Taleshelf apps' }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          version=$(node -p "require('./apps/native.app.json').shellVersion")
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo '::error::Shell versions are plain MAJOR.MINOR.PATCH (the updater compares them).'
             exit 1
           fi
-          configured=$(node -p "require('./apps/native.app.json').shellVersion")
-          if [[ "$configured" != "$RELEASE_VERSION" ]]; then
-            echo "::error::apps/native.app.json says $configured; bump it in a PR first."
-            exit 1
-          fi
-          if [[ -n "$(git ls-remote --tags origin "refs/tags/apps-v$RELEASE_VERSION")" ]]; then
-            echo '::error::This shell version was already released. Pick a new one.'
+          if [[ "$SHELL_ONLY" == true && -n "$(git ls-remote --tags origin "refs/tags/apps-v$version")" ]]; then
+            echo "::error::Shell $version was already released. Raise shellVersion in apps/native.app.json."
             exit 1
           fi
           run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
-            --branch main --event push --commit "$RELEASE_REVISION" --status success \
+            --branch main --event push --commit "$GITHUB_SHA" --status success \
             --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [[ -z "$run_id" ]]; then
             echo '::error::This main commit needs a successful Taleshelf checks run.'
             exit 1
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   desktop:
     needs: verify
@@ -80,10 +76,11 @@ jobs:
             args: '--target universal-apple-darwin'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    env:
+      SHELL_VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.revision }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
@@ -115,7 +112,17 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         shell: bash
-        run: pnpm --dir apps/desktop native:build ${{ matrix.args }}
+        run: |
+          set -euo pipefail
+          # A missing secret arrives as an empty string, which Tauri would try to use as a value.
+          for name in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD \
+            APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+            APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            [[ -n "${!name}" ]] || unset "$name"
+          done
+          # Without a certificate an ad-hoc signature keeps macOS from reporting a "damaged" app.
+          export APPLE_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:--}"
+          pnpm --dir apps/desktop native:build ${{ matrix.args }}
       - name: Collect release files
         shell: bash
         run: |
@@ -124,21 +131,24 @@ jobs:
           bundle=apps/desktop/src-tauri/target/release/bundle
           case "$RUNNER_OS" in
             Windows)
-              cp "$bundle/nsis/Taleshelf_${RELEASE_VERSION}_x64-setup.exe"* "$out/" ;;
+              cp "$bundle/nsis/Taleshelf_${SHELL_VERSION}_x64-setup.exe"* "$out/" ;;
             Linux)
-              cp "$bundle/appimage/Taleshelf_${RELEASE_VERSION}_amd64.AppImage"* "$out/"
-              cp "$bundle/deb/Taleshelf_${RELEASE_VERSION}_amd64.deb" "$out/"
-              cp "$bundle/rpm/Taleshelf-${RELEASE_VERSION}-1.x86_64.rpm" "$out/" ;;
+              cp "$bundle/appimage/Taleshelf_${SHELL_VERSION}_amd64.AppImage"* "$out/"
+              cp "$bundle/deb/Taleshelf_${SHELL_VERSION}_amd64.deb" "$out/"
+              cp "$bundle/rpm/Taleshelf-${SHELL_VERSION}-1.x86_64.rpm" "$out/" ;;
             macOS)
               bundle=apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
-              cp "$bundle/dmg/Taleshelf_${RELEASE_VERSION}_universal.dmg" "$out/"
-              cp "$bundle/macos/Taleshelf.app.tar.gz" "$out/Taleshelf_${RELEASE_VERSION}_universal.app.tar.gz"
-              cp "$bundle/macos/Taleshelf.app.tar.gz.sig" "$out/Taleshelf_${RELEASE_VERSION}_universal.app.tar.gz.sig" ;;
+              cp "$bundle/dmg/Taleshelf_${SHELL_VERSION}_universal.dmg" "$out/"
+              # The updater archive exists only with the updater key.
+              if [[ -f "$bundle/macos/Taleshelf.app.tar.gz.sig" ]]; then
+                cp "$bundle/macos/Taleshelf.app.tar.gz" "$out/Taleshelf_${SHELL_VERSION}_universal.app.tar.gz"
+                cp "$bundle/macos/Taleshelf.app.tar.gz.sig" "$out/Taleshelf_${SHELL_VERSION}_universal.app.tar.gz.sig"
+              fi ;;
           esac
           ls -l "$out"
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ runner.os }}
+          name: app-desktop-${{ runner.os }}
           path: ${{ runner.temp }}/release/*
           if-no-files-found: error
 
@@ -146,10 +156,11 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      SHELL_VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.revision }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
@@ -164,7 +175,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: pnpm --dir apps/mobile install --frozen-lockfile --ignore-workspace
-      - name: Build signed APK and AAB
+      - name: Build the Android app
         env:
           TALESHELF_CHANNEL: direct
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -174,56 +185,146 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export TALESHELF_JAVA_HOME="$JAVA_HOME"
+          out="$RUNNER_TEMP/release" && mkdir -p "$out"
+          outputs=apps/mobile/android/app/build/outputs
           if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
-            echo '::error::ANDROID_KEYSTORE_BASE64 is missing; see docs/APPS.md (Android signing).'
-            exit 1
+            # "Taleshelf Dev" (app.taleshelf.debug) with a throwaway debug key: installs next to the
+            # later release app, but a newer preview needs an uninstall first.
+            echo '::warning::No Android keystore: building a preview APK (docs/APPS.md, Android signing).'
+            pnpm --dir apps/mobile native:apk
+            cp "$outputs/apk/debug/app-debug.apk" "$out/Taleshelf-${SHELL_VERSION}-preview.apk"
+            exit 0
           fi
           export TALESHELF_KEYSTORE_FILE="$RUNNER_TEMP/taleshelf.jks"
+          trap 'rm -f "$TALESHELF_KEYSTORE_FILE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$TALESHELF_KEYSTORE_FILE"
-          export TALESHELF_JAVA_HOME="$JAVA_HOME"
           pnpm --dir apps/mobile native:release
-          out="$RUNNER_TEMP/release" && mkdir -p "$out"
-          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$out/Taleshelf-${RELEASE_VERSION}.apk"
-          cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab "$out/Taleshelf-${RELEASE_VERSION}.aab"
-          rm -f "$TALESHELF_KEYSTORE_FILE"
+          cp "$outputs/apk/release/app-release.apk" "$out/Taleshelf-${SHELL_VERSION}.apk"
+          mkdir -p "$RUNNER_TEMP/play"
+          cp "$outputs/bundle/release/app-release.aab" "$RUNNER_TEMP/play/Taleshelf-${SHELL_VERSION}.aab"
       - uses: actions/upload-artifact@v4
         with:
-          name: android
+          name: app-android
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+      # The AAB goes to Google Play only: a workflow artifact, never part of the release.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: google-play-bundle
+          path: ${{ runner.temp }}/play/*.aab
+          if-no-files-found: ignore
+
+  ios:
+    needs: verify
+    runs-on: macos-latest
+    timeout-minutes: 45
+    # The unsigned build is a preview until the Apple account exists; it must not block a release.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.4.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --ignore-workspace
+      - name: Build the unsigned iOS app
+        env:
+          SHELL_VERSION: ${{ needs.verify.outputs.version }}
+        run: pnpm --dir apps/mobile native:ios "$RUNNER_TEMP/release/Taleshelf-${SHELL_VERSION}-ios-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-ios
           path: ${{ runner.temp }}/release/*
           if-no-files-found: error
 
-  release:
-    needs: [desktop, android]
+  collect:
+    needs: [verify, desktop, android, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
+      contents: read
       id-token: write
       attestations: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          pattern: app-*
+          path: files
           merge-multiple: true
-      - name: Checksums
-        working-directory: artifacts
+      - name: Checksums and notes
+        env:
+          SHELL_VERSION: ${{ needs.verify.outputs.version }}
+        shell: bash
         run: |
-          # The AAB goes to Google Play only; it is kept as a workflow artifact, not released.
-          mkdir -p ../play && mv ./*.aab ../play/
+          set -euo pipefail
+          cd files
           sha256sum -- * | grep -v '\.sig$' > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          has() { compgen -G "$1" > /dev/null; }
+          {
+            echo "## Apps (shell $SHELL_VERSION)"
+            echo
+            echo 'Content and features come live from the server. Verify downloads with `SHA256SUMS.txt`.'
+            echo
+            echo '| Platform | File | Note |'
+            echo '| --- | --- | --- |'
+            echo '| Windows | `_x64-setup.exe` | No Authenticode certificate: SmartScreen asks before the first start |'
+            echo '| macOS | `_universal.dmg` | Without notarization: allow the app once under System Settings → Privacy & Security |'
+            echo '| Linux | `.AppImage`, `.deb`, `.rpm` | |'
+            if has '*-preview.apk'; then
+              echo '| Android | `-preview.apk` | Test build "Taleshelf Dev" without a release key; uninstall it before installing a newer one |'
+            else
+              echo '| Android | `.apk` | Signed release build |'
+            fi
+            if has '*-ios-unsigned.ipa'; then
+              echo '| iOS | `-ios-unsigned.ipa` | Unsigned; cannot be installed directly, only after signing with an own Apple ID |'
+            fi
+            if ! has '*.sig'; then
+              echo
+              echo 'These builds carry no updater signature, so installed desktop apps do not update themselves to them.'
+            fi
+          } > ../APPS.md
+          cat ../APPS.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/attest-build-provenance@v2
         with:
-          subject-path: artifacts/*
+          subject-path: files/*
       - uses: actions/upload-artifact@v4
         with:
-          name: google-play-bundle
-          path: play/*.aab
+          name: release-files
+          path: files/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes-apps
+          path: APPS.md
+
+  draft:
+    # Only for a manual shell release; release.yml creates its own.
+    if: github.workflow == 'Publish Taleshelf apps'
+    needs: [verify, collect]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: files
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes-apps
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          SHELL_VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          gh release create "apps-v$RELEASE_VERSION" artifacts/* \
-            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_REVISION" --draft \
-            --title "Taleshelf Apps $RELEASE_VERSION" \
-            --notes "Native shells $RELEASE_VERSION for Android, Windows, macOS and Linux. Content and features come live from the server; see docs/APPS.md. Verify downloads with SHA256SUMS.txt."
+          gh release create "apps-v$SHELL_VERSION" files/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "Taleshelf Apps $SHELL_VERSION" --notes-file APPS.md

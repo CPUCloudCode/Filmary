@@ -28,33 +28,33 @@ CREATE INDEX "WatchPartyOption_addedByInviteeId_idx" ON "WatchPartyOption" ("add
 -- (and confirmed, except for the confirmation itself), the guest has not declined, and the
 -- night is still on (a reminder: still at the time it was queued for; a cancellation: called
 -- off). It never reads the tables themselves.
-CREATE FUNCTION filmary_party_guest_mail(invitee_id uuid, address text, kind text, starts_at timestamptz)
+CREATE FUNCTION taleshelf_party_guest_mail(invitee_id uuid, address text, kind text, starts_at timestamptz)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   SELECT EXISTS (
     SELECT 1 FROM public."WatchPartyInvitee" i
     JOIN public."WatchParty" p ON p.id = i."partyId"
-    WHERE i.id = filmary_party_guest_mail.invitee_id
-      AND i.email = filmary_party_guest_mail.address
+    WHERE i.id = taleshelf_party_guest_mail.invitee_id
+      AND i.email = taleshelf_party_guest_mail.address
       -- Qualified: "kind" alone would be the party's own column.
-      AND CASE filmary_party_guest_mail.kind
+      AND CASE taleshelf_party_guest_mail.kind
         WHEN 'CONFIRM' THEN i."emailConfirmedAt" IS NULL AND p."cancelledAt" IS NULL
         WHEN 'CANCELLED' THEN i."emailConfirmedAt" IS NOT NULL AND p."cancelledAt" IS NOT NULL
           AND i.response <> 'NO'
         WHEN 'CHANGED' THEN i."emailConfirmedAt" IS NOT NULL AND p."cancelledAt" IS NULL
           AND i.response <> 'NO'
         WHEN 'REMINDER' THEN i."emailConfirmedAt" IS NOT NULL AND p."cancelledAt" IS NULL
-          AND i.response <> 'NO' AND p."startsAt" = filmary_party_guest_mail.starts_at
+          AND i.response <> 'NO' AND p."startsAt" = taleshelf_party_guest_mail.starts_at
         ELSE false
       END
   );
 $$;
-REVOKE ALL ON FUNCTION filmary_party_guest_mail(uuid, text, text, timestamptz) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_party_guest_mail(uuid, text, text, timestamptz) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_party_guest_mail(uuid, text, text, timestamptz) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_party_guest_mail(uuid, text, text, timestamptz) TO taleshelf_worker;
 
 -- Addresses only serve the one night: a day after it (or after a cancellation, or 180 days
 -- after an undated invitation was made) they are removed.
-CREATE FUNCTION filmary_party_guest_mail_cleanup() RETURNS integer
+CREATE FUNCTION taleshelf_party_guest_mail_cleanup() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE cleared integer;
 BEGIN
@@ -68,5 +68,5 @@ BEGIN
   GET DIAGNOSTICS cleared = ROW_COUNT;
   RETURN cleared;
 END $$;
-REVOKE ALL ON FUNCTION filmary_party_guest_mail_cleanup() FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_party_guest_mail_cleanup() TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_party_guest_mail_cleanup() FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_party_guest_mail_cleanup() TO taleshelf_worker;

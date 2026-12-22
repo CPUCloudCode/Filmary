@@ -31,17 +31,17 @@ CREATE TABLE "TmdbSyncItem" (
 );
 
 -- Include connection settings in the private account export; never export its session secret.
-ALTER FUNCTION filmary_transfer_export(uuid) RENAME TO filmary_transfer_export_before_tmdb;
-CREATE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+ALTER FUNCTION taleshelf_transfer_export(uuid) RENAME TO taleshelf_transfer_export_before_tmdb;
+CREATE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE result jsonb; owner_id uuid; connection jsonb;
 BEGIN
-  result := public.filmary_transfer_export_before_tmdb(job_id);
+  result := public.taleshelf_transfer_export_before_tmdb(job_id);
   SELECT "userId" INTO STRICT owner_id FROM public."DataTransfer" WHERE id = job_id;
   SELECT to_jsonb(c) - 'sessionToken' INTO connection
     FROM public."TmdbConnection" c WHERE c."userId" = owner_id;
   RETURN result || jsonb_build_object('TmdbConnection', coalesce(connection, 'null'::jsonb));
 END $$;
-REVOKE ALL ON FUNCTION filmary_transfer_export_before_tmdb(uuid) FROM PUBLIC, filmary_app, filmary_worker;
-REVOKE ALL ON FUNCTION filmary_transfer_export(uuid) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_transfer_export(uuid) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export_before_tmdb(uuid) FROM PUBLIC, taleshelf_app, taleshelf_worker;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export(uuid) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_transfer_export(uuid) TO taleshelf_worker;

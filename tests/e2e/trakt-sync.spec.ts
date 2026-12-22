@@ -39,7 +39,9 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
               id: taskId,
               title: 'Testfilm mit zwei Bewertungen',
               type: 'MOVIE',
-              fields: [{ field: 'rating', local: 60, remote: 90, sources: ['FILMARY', 'REMOTE'] }],
+              fields: [
+                { field: 'rating', local: 60, remote: 90, sources: ['TALESHELF', 'REMOTE'] },
+              ],
             },
           ],
           next: null,

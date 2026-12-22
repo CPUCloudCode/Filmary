@@ -46,8 +46,8 @@ export function hardcoverDecision(
   const base = previous?.direction === direction ? previous : null;
   const lc = base ? local !== base.local : local !== null;
   const rc = base ? remote !== base.remote : remote !== null;
-  const winner = lc !== rc ? (lc ? 'FILMARY' : 'HARDCOVER') : policy;
-  if (winner === 'FILMARY' && sends(direction) && (local !== null || removals)) return 'PUSH';
+  const winner = lc !== rc ? (lc ? 'TALESHELF' : 'HARDCOVER') : policy;
+  if (winner === 'TALESHELF' && sends(direction) && (local !== null || removals)) return 'PUSH';
   if (winner === 'HARDCOVER' && receives(direction) && (remote !== null || removals)) return 'PULL';
   return winner === 'SKIP' ? 'CONFLICT' : 'KEEP';
 }

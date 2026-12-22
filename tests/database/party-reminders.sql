@@ -1,7 +1,7 @@
 -- Local database verification for watch night reminders. Everything is rolled back.
 BEGIN;
 CREATE TEMP TABLE party_fixture (host uuid, yes uuid, maybe uuid, muted uuid, soon uuid, late uuid, fresh uuid);
-GRANT SELECT ON party_fixture TO filmary_worker;
+GRANT SELECT ON party_fixture TO taleshelf_worker;
 DO $$
 DECLARE host uuid := gen_random_uuid(); yes uuid := gen_random_uuid(); maybe uuid := gen_random_uuid();
   muted uuid := gen_random_uuid(); media uuid := gen_random_uuid();
@@ -27,7 +27,7 @@ BEGIN
     (late, yes, 'YES'), (fresh, yes, 'YES');
   INSERT INTO party_fixture VALUES (host, yes, maybe, muted, soon, late, fresh);
 END $$;
-SET LOCAL ROLE filmary_worker;
+SET LOCAL ROLE taleshelf_worker;
 DO $$
 DECLARE first integer; second integer;
 BEGIN
@@ -35,8 +35,8 @@ BEGIN
      has_table_privilege(current_user, '"Notification"', 'INSERT') THEN
     RAISE EXCEPTION 'Worker can access personal tables directly';
   END IF;
-  first := filmary_party_reminders();
-  second := filmary_party_reminders();
+  first := taleshelf_party_reminders();
+  second := taleshelf_party_reminders();
   IF second <> 0 THEN RAISE EXCEPTION 'Reminded twice: %', second; END IF;
 END $$;
 RESET ROLE;

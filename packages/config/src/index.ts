@@ -1,6 +1,6 @@
 import { z } from 'zod';
 export { checkRedisWritable, MAIL_RETENTION_SECONDS, mailRetention } from './health.js';
-export const SUPPORT_REDIS_PREFIX = 'filmary-support:';
+export const SUPPORT_REDIS_PREFIX = 'taleshelf-support:';
 
 const secret = z.string().min(32);
 /** Optional public profile link: empty means not shown, otherwise an HTTPS address. */
@@ -22,7 +22,7 @@ const schema = z.object({
     (value) => (value === '' ? undefined : value),
     z.url().optional(),
   ),
-  OIDC_CLIENT_ID: z.string().min(1).default('filmary-web'),
+  OIDC_CLIENT_ID: z.string().min(1).default('taleshelf-web'),
   OIDC_CLIENT_SECRET: secret,
   SESSION_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
   STAFF_STEP_UP_ACR: z.string().trim().max(80).default(''),
@@ -119,8 +119,8 @@ const schema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
   /**
-   * Native apps (docs/APPS.md). Download page and desktop updater read the GitHub releases tagged
-   * `apps-v<version>` of this public repository; an empty value hides direct downloads. Store
+   * Native apps (docs/APPS.md). Download page and desktop updater read the published GitHub releases
+   * (`v<version>`, `apps-v<version>`) of this repository; an empty value hides direct downloads. Store
    * listings appear only once their URL is set.
    */
   APP_RELEASES_REPO: z

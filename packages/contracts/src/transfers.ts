@@ -54,7 +54,7 @@ export const transferSources = [
   'spreadsheet',
   'trakt',
   'goodreads',
-  'filmary',
+  'taleshelf',
 ] as const;
 export type TransferSource = (typeof transferSources)[number];
 export const transferMergePolicy = z.enum(['KEEP', 'OVERWRITE']);

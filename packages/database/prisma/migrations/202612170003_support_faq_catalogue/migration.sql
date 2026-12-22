@@ -91,4 +91,4 @@ ALTER TABLE "StaffDeletionVote" ADD CONSTRAINT "StaffDeletionVote_userId_fkey"
     FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- Decisions stay traceable: the app role cannot delete requests.
-REVOKE DELETE ON "StaffDeletionRequest" FROM filmary_app;
+REVOKE DELETE ON "StaffDeletionRequest" FROM taleshelf_app;

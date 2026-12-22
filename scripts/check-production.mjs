@@ -100,8 +100,8 @@ try {
   const appDatabase = new URL(api.DATABASE_URL);
   const supportDatabase = new URL(support.DATABASE_URL);
   check(
-    appDatabase.username === 'filmary_app' &&
-      supportDatabase.username === 'filmary_support' &&
+    appDatabase.username === 'taleshelf_app' &&
+      supportDatabase.username === 'taleshelf_support' &&
       appDatabase.password !== supportDatabase.password,
     'Support API must have a separate restricted database login and password',
   );

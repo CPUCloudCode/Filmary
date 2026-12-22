@@ -3,7 +3,7 @@ ALTER TABLE "Community" ADD COLUMN "focus" VARCHAR(8) NOT NULL DEFAULT 'SCREEN';
 ALTER TABLE "Community" ADD CONSTRAINT "Community_focus_check" CHECK ("focus" IN ('SCREEN','BOOKS','BOTH'));
 CREATE INDEX "Community_focus_idx" ON "Community"("focus");
 
--- Communities and posts can point at books of the Filmary catalog.
+-- Communities and posts can point at books of the Taleshelf catalog.
 ALTER TABLE "CommunityReference" ADD COLUMN "bookId" UUID;
 ALTER TABLE "CommunityReference" DROP CONSTRAINT "CommunityReference_target";
 ALTER TABLE "CommunityReference" ADD CONSTRAINT "CommunityReference_target" CHECK (

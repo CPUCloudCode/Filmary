@@ -1,16 +1,16 @@
 ---
-name: Fehler melden
-about: Eine reproduzierbare Fehlfunktion in Taleshelf melden
+name: Report a bug
+about: Report a reproducible malfunction in Taleshelf
 ---
 
-## Umgebung
+## Environment
 
-<!-- Taleshelf-Version, Betriebssystem, Browser oder Docker-Version. -->
+<!-- Taleshelf version, operating system, browser or Docker version. -->
 
-## Schritte und Ergebnis
+## Steps and result
 
-<!-- Wie lässt sich der Fehler mit Testdaten auslösen? Was ist passiert? -->
+<!-- How can the bug be triggered with test data? What happened? -->
 
-## Erwartetes Verhalten
+## Expected behavior
 
-<!-- Zugangsdaten, persönliche Daten und Sicherheitsbefunde gehören nicht in dieses öffentliche Issue. -->
+<!-- Credentials, personal data and security findings do not belong in this public issue. -->

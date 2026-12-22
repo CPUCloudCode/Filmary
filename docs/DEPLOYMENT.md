@@ -1,117 +1,121 @@
-# Deployment auf einen VPS
+# Deployment to a VPS
 
-Verbindlicher Ablauf für Releases und den Produktionsbetrieb von Taleshelf. Agenten und Menschen folgen diesem Dokument; Abweichungen hier nachtragen. Ergänzend: [OPERATIONS.md](OPERATIONS.md) (Backup/Restore, Rollen, Beobachtbarkeit).
+The binding procedure for releases and production operation of Taleshelf. Agents and humans follow this document; record deviations here. See also [OPERATIONS.md](OPERATIONS.md) (backup/restore, roles, observability).
 
-## Grundsätze
+## Principles
 
-- **Nie auf dem Server bauen.** Images werden mit GitHub Actions oder auf einem Entwicklungsrechner gebaut, nach GHCR gepusht und auf dem VPS nur gezogen. Der Next.js-Build braucht mehrere GB RAM und würde den laufenden Betrieb gefährden.
-- **Jedes Release hat eine Version** (`0.14.0`, `0.14.0-beta.1`) und entspricht genau einem Commit mit Git-Tag `v<version>`. Kein `latest`.
-- **Images enthalten keine Secrets und keine Serveradressen.** Alles kommt zur Laufzeit aus `.env.production` (nur auf dem Server, `chmod 600`, nie committen). `.dockerignore` schließt `.env*` aus.
-- **Keine Datenbank-/Volume-Resets.** Migrationen laufen vorwärts über den `migrate`-Dienst.
-- **Laufzeit:** Öffentliche Node-Dienste laufen als UID 65532 in einer minimalen Distroless-Basis ohne Shell/Paketmanager. Diagnose über Node oder separate Tooling-Container. Das gemeinsame `database`-Release-Image für App und Identity enthält PostgreSQL 18.7 mit Paketupdates und läuft direkt als `postgres`, ohne `gosu`. Migration/DB-Tools bleiben getrennte Images. Bei Updates bestehende PostgreSQL-18-Volumes weiterverwenden; Hinweise der Minor-Releases zu Indizes beachten.
-- **Dependency-Fixes:** Das `gateway`-Release-Image baut Caddy 2.11.9 mit `x/net` 0.62.0. Das Identity-Image ersetzt Guava durch das SHA-256-geprüfte 33.7.2-jre und führt danach Keycloaks Build aus. Der ursprüngliche JAR-Dateiname bleibt wegen des Upstream-Classpaths erhalten; die interne Maven-Version ist aktualisiert. Beim nächsten Keycloak-Update diese Übergangskorrektur erneut prüfen und entfernen, sobald der Hersteller den Fix mitliefert. Alle Images ausschließlich mit dem Release-Skript außerhalb des VPS bauen.
+- **Never build on the server.** Images are built with GitHub Actions or on a development machine, pushed to GHCR and only pulled on the VPS. The Next.js build needs several GB of RAM and would endanger the running service.
+- **Every release has a version** (`0.14.0`, `0.14.0-beta.1`) and corresponds to exactly one commit with the Git tag `v<version>`. No `latest`.
+- **Images contain no secrets and no server addresses.** Everything comes from `.env.production` at runtime (only on the server, `chmod 600`, never committed). `.dockerignore` excludes `.env*`.
+- **No database or volume resets.** Migrations run forward through the `migrate` service.
+- **Runtime:** public Node services run as UID 65532 in a minimal distroless base without shell or package manager. Diagnose through Node or separate tooling containers. The shared `database` release image for app and identity contains PostgreSQL 18.7 with package updates and runs directly as `postgres`, without `gosu`. Migration and database tools remain separate images. On updates keep using existing PostgreSQL 18 volumes; follow the notes on indexes in the minor releases.
+- **Dependency fixes:** the `gateway` release image builds Caddy 2.11.9 with `x/net` 0.62.0. The identity image replaces Guava with the SHA-256-verified 33.7.2-jre and then runs Keycloak's build. The original JAR file name is kept because of the upstream classpath; the internal Maven version is updated. Review this interim fix with the next Keycloak update and remove it once the vendor ships the fix. Build all images exclusively with the release script outside the VPS.
 
-## Kapazität (Stand Beta)
+## Capacity (beta)
 
-Gemessen im Leerlauf (lokaler Stack): Keycloak ≈ 520 MB, API ≈ 245 MB, Worker ≈ 175 MB, Web/Support/Support-API/Staff je 45–85 MB, Postgres/Redis/Identity-DB/Caddy je 20–85 MB, zusammen ≈ 1,4 GB. Unter Last 2–2,5 GB einplanen.
+Measured idle (local stack): Keycloak ≈ 520 MB, API ≈ 245 MB, worker ≈ 175 MB, web/support/support API/staff 45–85 MB each, Postgres/Redis/identity DB/Caddy 20–85 MB each, together ≈ 1.4 GB. Plan for 2–2.5 GB under load.
 
-- **Empfehlung:** x86-VPS (`linux/amd64`, passend zu den Images) mit 4 GB RAM, 2 vCPU, 2 GB Swap, Standort Deutschland/EU. ARM-Server brauchen `TALESHELF_PLATFORM=linux/arm64` beim Release.
-- **Redis:** Sitzungen, Rate Limits und Queues verwenden `redis` mit `REDIS_MAXMEMORY` (Standard 512 MB) und `noeviction`. Der TMDB-Antwortcache verwendet getrennt `redis-cache` mit `REDIS_CACHE_MAXMEMORY` (Standard 256 MB), `allkeys-lru` und ohne Persistenz. In Produktion ist diese Trennung verpflichtend. Die Readiness prüft Schreibbarkeit und verweigert ab 90 % Kern-Redis-Belegung die Bereitschaft. Auf dem Host `vm.overcommit_memory=1` setzen, damit Redis' Hintergrundspeicherung nicht an `fork` scheitert.
-- **Grenzen:** Das Produktions-Overlay setzt pro Dienst RAM-, CPU- und PID-Grenzen sowie rotierende Containerlogs. Die Speichergrenzen dürfen zusammen über dem Host-RAM liegen; sie ersetzen keine Messung von Spitzenlast, Swap, Disk und OOM-Neustarts auf dem konkreten VPS. Überschreibungen stehen in `.env.production.example`.
-- **Bilder** (Avatare, Banner, Community-Bilder) liegen bewusst in Postgres (Limits 1–3 MB, im Browser zugeschnitten). Sie respektieren die Profil-Sichtbarkeit und sind automatisch im Datenbank-Backup. Ein Objektspeicher (S3-kompatibel, EU-Region, privat mit signierten URLs) lohnt erst ab mehreren GB oder bei neuen Bildfunktionen.
+- **Recommendation:** x86 VPS (`linux/amd64`, matching the images) with 4 GB RAM, 2 vCPU, 2 GB swap, located in Germany/EU. ARM servers need `TALESHELF_PLATFORM=linux/arm64` for the release.
+- **Redis:** sessions, rate limits and queues use `redis` with `REDIS_MAXMEMORY` (default 512 MB) and `noeviction`. The TMDB response cache separately uses `redis-cache` with `REDIS_CACHE_MAXMEMORY` (default 256 MB), `allkeys-lru` and no persistence. This separation is mandatory in production. Readiness checks that Redis is writable and refuses from 90 % usage of the core Redis. Set `vm.overcommit_memory=1` on the host so that Redis background saving does not fail at `fork`.
+- **Limits:** the production overlay sets RAM, CPU and PID limits per service and rotating container logs. The memory limits may add up to more than the host RAM; they do not replace measuring peak load, swap, disk and OOM restarts on the actual VPS. Overrides are in `.env.production.example`.
+- **Images** (avatars, banners, community images) deliberately live in Postgres (limits 1–3 MB, cropped in the browser). They respect profile visibility and are automatically part of the database backup. Object storage (S3-compatible, EU region, private with signed URLs) only pays off from several GB or with new image features.
 
-## TMDB-Budget
+## TMDB budget
 
-TMDB nennt als Obergrenze „somewhere in the 40 requests per second range“ ([Rate Limiting](https://developer.themoviedb.org/docs/rate-limiting)); sie gilt für den Server (eine IP, ein Key), nicht pro Nutzer. Poster und Bilder laden Browser direkt von `image.tmdb.org`.
+TMDB states an upper limit "somewhere in the 40 requests per second range" ([Rate Limiting](https://developer.themoviedb.org/docs/rate-limiting)); it applies to the server (one IP, one key), not per user. Browsers load posters and images directly from `image.tmdb.org`.
 
-- Gemeinsamer Limiter über Redis für API und Worker (`packages/metadata/src/rate-limit.ts`): `TMDB_REQUESTS_PER_SECOND=35`, `TMDB_MAX_CONCURRENT=20` (Obergrenze 40). Importe zusätzlich höchstens 4/s. Ein `429` setzt eine gemeinsame Pause gemäß `Retry-After`.
-- Interaktive Anfragen warten höchstens 6 s auf einen Slot, danach greift der Cache.
-- Cache (`apps/api/src/catalog/swr-cache.ts`): stale-while-revalidate. Abgelaufene Einträge werden sofort geliefert und im Hintergrund erneuert, bleiben bis zu 7 Tage Rückfall bei TMDB-Störungen; gleichzeitige Fehlschläge desselben Schlüssels teilen sich eine Anfrage.
-- Nicht-kommerzielle Nutzung ist kostenlos; Werbung oder Bezahlfunktionen brauchen eine kommerzielle TMDB-Lizenz. Attribution/Logo im Credits-Bereich vor dem öffentlichen Start prüfen.
+- Shared limiter through Redis for API and worker (`packages/metadata/src/rate-limit.ts`): `TMDB_REQUESTS_PER_SECOND=35`, `TMDB_MAX_CONCURRENT=20` (upper limit 40). Imports additionally at most 4/s. A `429` sets a shared pause according to `Retry-After`.
+- Interactive requests wait at most 6 s for a slot, then the cache takes over.
+- Cache (`apps/api/src/catalog/swr-cache.ts`): stale-while-revalidate. Expired entries are served immediately and renewed in the background, and remain a fallback for TMDB outages for up to 7 days; simultaneous misses of the same key share one request.
+- Non-commercial use is free; advertising or paid features need a commercial TMDB license. Check attribution and logo in the credits section before the public launch.
 
-## Buchquellen
+## Book sources
 
-Alle Buchquellen sind kostenlos; ohne Schlüssel bleibt eine Quelle aus und die App zeigt das offen an (Details und Lizenzregeln: [Bücher](BOOKS.md#quellen-architektur-014)).
+All book sources are free; without a key a source stays off and the app shows this openly (details and license rules: [Books](BOOKS.md#sources-architecture-014)).
 
-- `OPEN_LIBRARY_ENABLED` / `OPEN_LIBRARY_CONTACT` wie bisher; `DNB_ENABLED=true` (Deutsche Nationalbibliothek, ohne Schlüssel, CC0).
-- `HARDCOVER_API_TOKEN`: persönliches Token eines Betreiberkontos unter hardcover.app → Settings → API (nur Server, nie im Browser; läuft nach der gewählten Frist ab und kann in der Beta ohne Ankündigung zurückgesetzt werden). Gratisplan 60/min, 5.000/Tag; Taleshelf nutzt höchstens 4.500/Tag und nur Katalogdaten. Hardcover verlangt für öffentlich gezeigte Bilder eine DMCA-/Takedown-Seite: `/copyright` (Footer „Urheberrecht (DMCA)“) beschreibt Meldung, Entfernung, Gegendarstellung und Wiederholungsfälle; die Kontaktadresse kommt aus `LEGAL_NAME`/`LEGAL_ADDRESS`/`LEGAL_EMAIL`. Vor dem öffentlichen Start müssen diese Werte gesetzt sein, sonst zeigt die Seite offen, dass der Kontakt fehlt. Für US-Safe-Harbor zusätzlich einen DMCA-Agenten beim U.S. Copyright Office registrieren (optional, kostenpflichtig).
-- `GOOGLE_BOOKS_API_KEY`: Google-Cloud-Projekt → „Books API“ aktivieren → API-Schlüssel, auf die Books API und die Server-IP beschränken. 1.000 Anfragen/Tag frei, Taleshelf nutzt höchstens 900. Google-Werte werden nur 30 Tage gehalten.
-- `HARDCOVER_OAUTH_CLIENT_ID` / `HARDCOVER_OAUTH_CLIENT_SECRET`: Developer-App vom Typ „Web app (server-side)“ für die Kontoverbindung. Als Redirect-URI `https://<APP_HOST>/api/books/hardcover/callback` eintragen (lokal `http://localhost:4180/api/books/hardcover/callback`); abweichende öffentliche Adressen über `HARDCOVER_OAUTH_REDIRECT_URI`. Das Secret zeigt Hardcover nur einmal; es gehört nur in `.env.production`.
-- `TRAKT_CLIENT_ID` (optional `TRAKT_CLIENT_SECRET`): App unter trakt.tv/oauth/applications für Import und optionalen Abgleich mit einem Trakt-Konto. Die Anmeldung läuft über PKCE, die Client-ID genügt; ein Secret wird nur mitgeschickt, wenn Trakt eines ausgestellt hat. Development-Apps lassen nur den Inhaber und bis zu 16 eingeladene Personen zu, für den Betrieb braucht es den Production-Zugang (eigene Client-ID, nur `https://`-Redirects). Redirect-URI `https://<APP_HOST>/api/me/trakt/callback` (lokal `http://localhost:4180/api/me/trakt/callback`); abweichende öffentliche Adressen über `TRAKT_REDIRECT_URI`. Leere Client-ID schaltet die Verbindung ab, der Datei-Import bleibt. Details zu PKCE, Production-Zugang und Token-Erneuerung: [TRAKT.md](TRAKT.md).
-- `NYT_BOOKS_API_KEY`: developer.nytimes.com → App mit „Books API“ (nur der API-Key wird gebraucht, das Secret nicht). 500/Tag, 5/min; die Übersicht wird höchstens alle 12 Stunden abgerufen. Pflichtnennung „Data provided by The New York Times“ steht unter der Liste.
-- Kostenpflichtige Quellen (ISBNdb ab 14,99 $/Monat, API.market) sind nicht angebunden; der Adapter-Pfad ist in BOOKS.md beschrieben.
+- `OPEN_LIBRARY_ENABLED` / `OPEN_LIBRARY_CONTACT`; `DNB_ENABLED=true` (German National Library, no key, CC0).
+- `HARDCOVER_API_TOKEN`: personal token of an operator account at hardcover.app → Settings → API (server only, never in the browser; expires after the chosen period and may be reset without notice during their beta). Free plan 60/min, 5,000/day; Taleshelf uses at most 4,500/day and catalog data only. Hardcover requires a DMCA/takedown page for publicly shown images: `/copyright` (footer "Copyright (DMCA)") describes notice, removal, counter-notice and repeat cases; the contact address comes from `LEGAL_NAME`/`LEGAL_ADDRESS`/`LEGAL_EMAIL`. These values must be set before the public launch, otherwise the page openly shows that the contact is missing. For US safe harbor, additionally register a DMCA agent with the U.S. Copyright Office (optional, paid).
+- `GOOGLE_BOOKS_API_KEY`: Google Cloud project → enable "Books API" → API key, restricted to the Books API and the server IP. 1,000 requests/day free, Taleshelf uses at most 900. Google values are kept for 30 days only.
+- `HARDCOVER_OAUTH_CLIENT_ID` / `HARDCOVER_OAUTH_CLIENT_SECRET`: developer app of type "Web app (server-side)" for the account connection. Register `https://<APP_HOST>/api/books/hardcover/callback` as the redirect URI (locally `http://localhost:4180/api/books/hardcover/callback`); different public addresses through `HARDCOVER_OAUTH_REDIRECT_URI`. Hardcover shows the secret only once; it belongs in `.env.production` only.
+- `TRAKT_CLIENT_ID` (optionally `TRAKT_CLIENT_SECRET`): app at trakt.tv/oauth/applications for import and optional sync with a Trakt account. Sign-in uses PKCE, so the client ID is enough; a secret is only sent if Trakt issued one. Development apps only admit the owner and up to 16 invited people; regular operation needs production access (separate client ID, `https://` redirects only). Redirect URI `https://<APP_HOST>/api/me/trakt/callback` (locally `http://localhost:4180/api/me/trakt/callback`); different public addresses through `TRAKT_REDIRECT_URI`. An empty client ID turns the connection off, the file import remains. Details on PKCE, production access and token renewal: [TRAKT.md](TRAKT.md).
+- `NYT_BOOKS_API_KEY`: developer.nytimes.com → app with "Books API" (only the API key is needed, not the secret). 500/day, 5/min; the overview is fetched at most every 12 hours. The mandatory credit "Data provided by The New York Times" is shown below the list.
+- Paid sources (ISBNdb from $14.99/month, API.market) are not connected; the adapter path is described in BOOKS.md.
 
-## Release bauen und pushen
+## Building a release
 
-Wenn „Taleshelf checks“ für den Release-Commit auf `main` grün ist, den Workflow „Publish Taleshelf images“ für `main` mit der Version und dem vollständigen Commit-SHA starten. Der Workflow prüft den SHA und den CI-Lauf und nutzt das Repository-Token für GHCR. Nach erfolgreichem Image-Push den Git-Tag auf genau diesen SHA setzen.
+One run of the workflow **Publish Taleshelf release** does everything. It needs no `.env`, no server access and no manually stored secrets.
 
-Wenn GHCR einzelne Pakete beim Push mit `denied` abweist, in den Einstellungen des betroffenen Pakets unter „Manage Actions access“ die Schreibberechtigung für `CPUCloudCode/Taleshelf` prüfen. `packages: write` im Workflow gilt im Rahmen des Paket-Zugriffs. Pakete, die der Workflow selbst anlegt, sind automatisch mit dem Repository verknüpft. Das betrifft vor allem ältere, von Hand angelegte Pakete. Ein abgebrochener Lauf kann bereits einzelne Images veröffentlicht haben. Den nächsten vollständigen Lauf mit einer neuen Versionsnummer starten. [GitHub-Paketberechtigungen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+1. Write the release notes as `docs/releases/<version>.md` (first line `# <version> · <title>`) and merge them to `main` with the change. A pre-release such as `0.24.0-beta.1` uses the notes of `0.24.0`.
+2. Wait until "Taleshelf checks" is green for this commit on `main`.
+3. **Actions → Publish Taleshelf release → Run workflow**: branch `main`, enter the version without `v`. Turn off "Build the apps" if only the server is needed. Or on the command line: `gh workflow run release.yml -f version=0.24.0`.
+4. The workflow checks version, notes and CI run, pushes the ten images to GHCR, builds the apps for Windows, macOS, Linux, Android and iOS and creates a **draft release** `v<version>` with notes, downloads and `SHA256SUMS.txt`.
+5. Check the draft (try an installer) and publish it. Only this creates the Git tag on exactly the built commit and makes the apps visible on the download page.
+6. Update the server: [Update and rollback](#update-and-rollback).
+
+If a job fails for a temporary reason, "Re-run failed jobs" continues the same run. If the content changes, use a new version; a published version is never overwritten.
+
+Signed apps only need additional Actions secrets; without them, the workflow builds test versions and says so in the release: [Signing secrets](APPS.md#signing-secrets).
+
+If GHCR rejects individual packages with `denied` when pushing, check under "Manage Actions access" in the settings of the affected package whether `CPUCloudCode/Taleshelf` has write access. `packages: write` in the workflow applies within the limits of the package access. Packages created by the workflow itself are linked to the repository automatically. This mainly concerns older packages created by hand. [GitHub package permissions](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+
+### Images without GitHub Actions
+
+Once: create a GitHub personal access token (classic) with `write:packages` and run `docker login ghcr.io -u CPUCloudCode` (token as password). Packages stay private.
 
 ```sh
-git tag -a v0.20.0-alpha.1 <geprüfter-commit-sha> -m "Taleshelf 0.20.0-alpha.1"
-git push origin v0.20.0-alpha.1
-```
-
-### Alternativ lokal
-
-Einmalig: GitHub Personal Access Token (classic) mit `write:packages` anlegen und `docker login ghcr.io -u CPUCloudCode` (Token als Passwort). Pakete bleiben privat.
-
-```sh
-pnpm format:check && pnpm check            # bzw. Docker-Toolchain laut README
-git commit …                               # Arbeitsbaum muss sauber sein
-sh scripts/release-images.sh 0.14.0-beta.1 # baut database, migrate, api, worker, web, support-api, support, staff, identity, gateway nacheinander und pusht
+pnpm format:check && pnpm check            # or the Docker toolchain from the README
+git commit …                               # the working tree must be clean
+sh scripts/release-images.sh 0.14.0-beta.1 # builds and pushes database, migrate, api, worker, web, support-api, support, staff, identity, gateway one after the other
 git tag -a v0.14.0-beta.1 -m "Taleshelf 0.14.0-beta.1" && git push origin v0.14.0-beta.1
 ```
 
-Ergebnis: `ghcr.io/cpucloudcode/taleshelf-<dienst>:<version>` (Releases vor der Umbenennung liegen weiter unter `ghcr.io/cpucloudcode/filmary-<dienst>`; Umzug bestehender Server: [OPERATIONS.md](OPERATIONS.md)) mit OCI-Labels für Quelle, Version und Commit. Ändert sich ein Release, eine neue Version vergeben, nie einen Tag überschreiben.
+Result: `ghcr.io/cpucloudcode/taleshelf-<service>:<version>` with OCI labels for source, version and commit (releases before the renaming remain under `ghcr.io/cpucloudcode/filmary-<service>`; moving existing servers: [OPERATIONS.md](OPERATIONS.md#moving-an-installation-from-the-former-name-filmary)).
 
-Für den Browserlauf mit echten Metadaten den Workflow „Taleshelf checks“ manuell mit `provider_e2e` und dem Actions-Secret `TALESHELF_TMDB_ACCESS_TOKEN` starten. Ein fehlender TMDB-Zugang oder fehlende Katalogdaten brechen den Lauf ab. Open-Library-Tests sind in diesem Lauf ebenfalls aktiviert. Fehlgeschlagene Fälle werden einmal nach Ablauf des Rate-Limit-Fensters wiederholt. Ein erst bei Wiederholung bestandener Fall bleibt im Playwright-Bericht erkennbar.
+### Browser run with real metadata
 
-### App-Releases (Android, Windows, macOS, Linux)
+Start the workflow "Taleshelf checks" manually with `provider_e2e` and the Actions secret `TALESHELF_TMDB_ACCESS_TOKEN`. Missing TMDB access or missing catalog data abort the run. Open Library tests are enabled in this run as well. Failed cases are repeated once after the rate limit window has passed. A case that only passes on repetition remains visible in the Playwright report.
 
-Die nativen Hüllen haben eine eigene Versionslinie (`apps-v<version>`, Version in `apps/native.app.json`). Sie werden über den Workflow „Publish Taleshelf apps“ als Draft-Release mit Installern, APK, Updater-Signaturen und `SHA256SUMS.txt` gebaut und nach dem Test manuell veröffentlicht. Server-Releases brauchen dafür kein neues Image: Download-Seite und Desktop-Updater lesen die GitHub-Releases über die API (`APP_RELEASES_REPO`, 15 min Cache). Ablauf, Secrets, Signierung und Store-Checklisten: [Native Apps](APPS.md).
+## Domain and DNS
 
-## Domain und DNS
+The production domain is `taleshelf.app`, registered with OVHcloud. The `.app` ending is fixed to HTTPS (HSTS preload): browsers never open it over HTTP. The gateway automatically obtains the certificates for all hosts from Let's Encrypt. No certificate or hosting from the registrar is necessary.
 
-Produktionsdomain ist `taleshelf.app`, registriert bei OVHcloud. Die Endung `.app` ist fest auf HTTPS eingestellt (HSTS-Preload): Browser öffnen sie nie über HTTP. Das Gateway holt die Zertifikate für alle Hosts automatisch bei Let's Encrypt. Ein Zertifikat oder Hosting beim Registrar ist nicht nötig.
+| Name in the zone | Type                      | Target                                                  | Purpose                                                                   |
+| ---------------- | ------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| (empty)          | A, AAAA if available      | IP of the VPS                                           | `APP_HOST`: app, browser API at `/api`, developer API at `/api/v1`        |
+| `www`            | A, AAAA or CNAME          | IP of the VPS or `taleshelf.app.`                       | Permanently redirects to `https://taleshelf.app`                          |
+| `auth`           | A, AAAA if available      | IP of the VPS                                           | `IDENTITY_HOST`: sign-in, registration and account security (Keycloak)    |
+| `support`        | A, AAAA if available      | IP of the VPS                                           | `SUPPORT_HOST`: help center, tickets and staff area at `/staff`           |
+| `mail`           | TXT/MX as shown by Resend | Values from the Resend dashboard                        | Sender domain for mail, not a web service ([RESEND.md](RESEND.md))        |
+| (empty)          | CAA (optional)            | `0 issue "letsencrypt.org"` and `0 issue "sectigo.com"` | Only Let's Encrypt and Caddy's fallback CA ZeroSSL may issue certificates |
 
-| Name in der Zone | Typ                      | Ziel                                                    | Zweck                                                                          |
-| ---------------- | ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| (leer)           | A, ggf. AAAA             | IP des VPS                                              | `APP_HOST`: App, Browser-API unter `/api`, Entwickler-API unter `/api/v1`      |
-| `www`            | A, ggf. AAAA, oder CNAME | IP des VPS bzw. `taleshelf.app.`                        | Leitet dauerhaft auf `https://taleshelf.app` um                                |
-| `auth`           | A, ggf. AAAA             | IP des VPS                                              | `IDENTITY_HOST`: Anmeldung, Registrierung und Konto-Sicherheit (Keycloak)      |
-| `support`        | A, ggf. AAAA             | IP des VPS                                              | `SUPPORT_HOST`: Hilfe-Center, Tickets und Staff-Bereich unter `/staff`         |
-| `mail`           | TXT/MX laut Resend       | Werte aus dem Resend-Dashboard                          | Absenderdomain für Mails, kein Webdienst ([RESEND.md](RESEND.md))              |
-| (leer)           | CAA (optional)           | `0 issue "letsencrypt.org"` und `0 issue "sectigo.com"` | Nur Let's Encrypt und Caddys Ausweich-CA ZeroSSL dürfen Zertifikate ausstellen |
+There is deliberately no separate `api.` subdomain. The browser API runs at the same address as the app (`https://taleshelf.app/api`), so HttpOnly session cookies and CSRF protection work without cross-origin exceptions. The developer API (`https://taleshelf.app/api/v1`) and the OAuth metadata live there as well.
 
-Eine eigene `api.`-Subdomain gibt es bewusst nicht. Die Browser-API läuft unter derselben Adresse wie die App, damit HttpOnly-Sitzungscookies und der CSRF-Schutz ohne Cross-Origin-Freigaben auskommen. Entwickler-API und OAuth-Metadaten liegen ebenfalls dort.
+Only set AAAA records if the VPS is reachable over IPv6 and the firewall opens 80/443 for IPv6 as well. Let's Encrypt prefers IPv6 for its check; a dead AAAA record makes the certificate request fail.
 
-AAAA-Einträge nur setzen, wenn der VPS über IPv6 erreichbar ist und die Firewall 80/443 auch für IPv6 öffnet. Let's Encrypt prüft bevorzugt über IPv6, ein toter AAAA-Eintrag lässt die Zertifikatsausstellung scheitern.
+**Creating records at OVHcloud:** Control Panel → Web Cloud → Domain names → `taleshelf.app` → tab "DNS zone". Subdomains are not bought or created separately: every record in the zone is one.
 
-**Einträge bei OVHcloud anlegen:** Control Panel → Web Cloud → Domainnamen → `taleshelf.app` → Reiter „DNS-Zone“. Subdomains werden nicht gekauft oder separat angelegt: Jeder Eintrag in der Zone ist eine.
+1. Change the existing default records of the domain itself and of `www` (A/AAAA to an OVH parking page) to the IP of the VPS with the pencil icon, or delete them. A CNAME from `www` to `taleshelf.app.` can stay. MX and SPF records for OVH mail do no harm; Resend uses its own subdomain `mail`.
+2. "Add an entry" → type "A" → enter `auth` under "Subdomain" (leave the field empty for the domain itself) → enter the IPv4 address of the VPS under "Target" → Next → Confirm. Repeat for `support` and `www`, and with type "AAAA" for IPv6.
+3. The tab "DNS servers" stays on the OVH servers. DNSSEC can optionally be enabled there.
+4. Changes are usually visible after a few minutes, after the displayed TTL at the latest. Check: `nslookup auth.taleshelf.app 1.1.1.1`.
 
-1. Vorhandene Standardeinträge der Domain selbst und von `www` (A/AAAA auf eine OVH-Parkseite) über das Stift-Symbol auf die IP des VPS ändern oder löschen. Ein CNAME von `www` auf `taleshelf.app.` kann bleiben. MX- und SPF-Einträge für OVH-Mail stören nicht, Resend nutzt die eigene Subdomain `mail`.
-2. „Eintrag hinzufügen“ → Typ „A“ → bei „Subdomain“ `auth` eintragen (für die Domain selbst das Feld leer lassen) → bei „Ziel“ die IPv4-Adresse des VPS → Weiter → Bestätigen. Für `support` und `www` wiederholen, bei IPv6 dasselbe mit Typ „AAAA“.
-3. Der Reiter „DNS-Server“ bleibt auf den OVH-Servern. DNSSEC lässt sich dort optional aktivieren.
-4. Änderungen sind meist nach wenigen Minuten sichtbar, spätestens nach der angezeigten TTL. Prüfen: `nslookup auth.taleshelf.app 1.1.1.1`.
+Only start the gateway once all names point at the VPS. Otherwise the certificate request fails, and Let's Encrypt blocks further attempts after five failures per name and hour.
 
-Das Gateway erst starten, wenn alle Namen auf den VPS zeigen. Sonst schlägt die Zertifikatsausstellung fehl, und Let's Encrypt sperrt nach fünf Fehlversuchen pro Name und Stunde weitere Versuche.
+**Callback addresses in production** (register them at the providers in addition to the local ones, details in [IDENTITY_PROVIDERS.md](IDENTITY_PROVIDERS.md)):
 
-**Callback-Adressen in Produktion** (bei den Anbietern zusätzlich zu den lokalen eintragen, Details in [IDENTITY_PROVIDERS.md](IDENTITY_PROVIDERS.md)):
+- Sign-in: `https://auth.taleshelf.app/realms/taleshelf/broker/google/endpoint`, likewise `…/broker/hardcover/endpoint` and `…/broker/trakt/endpoint`
+- Hardcover account connection: `https://taleshelf.app/api/books/hardcover/callback`
+- Trakt import and sync: `https://taleshelf.app/api/me/trakt/callback`
 
-- Anmeldung: `https://auth.taleshelf.app/realms/filmary/broker/google/endpoint`, ebenso `…/broker/hardcover/endpoint` und `…/broker/trakt/endpoint`
-- Hardcover-Kontoverbindung: `https://taleshelf.app/api/books/hardcover/callback`
-- Trakt-Import und -Abgleich: `https://taleshelf.app/api/me/trakt/callback`
+## Setting up the VPS (once)
 
-## VPS einrichten (einmalig)
-
-1. **System:** Ubuntu 24.04 LTS. Deploy-Benutzer mit SSH-Schlüssel anlegen; in `/etc/ssh/sshd_config` `PasswordAuthentication no` und `PermitRootLogin no`. `unattended-upgrades` aktivieren. 2 GB Swap anlegen, `vm.overcommit_memory=1` in `/etc/sysctl.d/` setzen.
-2. **Firewall:** `ufw` nur 22, 80, 443. Docker umgeht `ufw` für veröffentlichte Ports; deshalb veröffentlicht in Produktion nur das Gateway (Caddy) 80/443, alle anderen Dienste sind intern (`docker ps` nach dem Start prüfen).
-3. **Docker:** Docker Engine + Compose-Plugin aus dem offiziellen Docker-Repository. Die Gruppe `docker` ist root-gleich: nur der Deploy-Benutzer.
-4. **DNS:** Einträge laut [Domain und DNS](#domain-und-dns) auf den VPS setzen und warten, bis sie öffentlich sichtbar sind. Caddy holt TLS-Zertifikate automatisch (`ACME_EMAIL`).
-5. **Konfiguration:** Repository auf dem Server klonen (es liefert Compose-Dateien, Caddyfile, Realm-Import und DB-Init), Release-Tag auschecken. `.env.production` aus `.env.production.example` anlegen, `chmod 600`. Jedes Secret einzeln mit `openssl rand -hex 32` erzeugen (`SESSION_ENCRYPTION_KEY` exakt 64 Hexzeichen), keine Werte aus der Entwicklung übernehmen. `TALESHELF_VERSION`, Hosts, SMTP, TMDB, `BETA_PASSWORD_HASH` (siehe Geschlossene Beta) und Betreiberangaben (`LEGAL_*`) ausfüllen. Optional die eigenen Profile als `SOCIAL_<NETZWERK>_URL` (Discord, GitHub, Reddit, Bluesky, Mastodon, Instagram, YouTube; nur HTTPS) eintragen: Der Footer zeigt sie als Icons unter dem Logo, leere Werte blenden ein Netzwerk aus.
-6. **Registry:** `docker login ghcr.io` mit einem Token, das nur `read:packages` darf.
-7. **Erststart:**
+1. **System:** Ubuntu 24.04 LTS. Create a deploy user with an SSH key; set `PasswordAuthentication no` and `PermitRootLogin no` in `/etc/ssh/sshd_config`. Enable `unattended-upgrades`. Create 2 GB of swap and set `vm.overcommit_memory=1` in `/etc/sysctl.d/`.
+2. **Firewall:** `ufw` with 22, 80 and 443 only. Docker bypasses `ufw` for published ports; in production, therefore, only the gateway (Caddy) publishes 80/443 and all other services are internal (check `docker ps` after starting).
+3. **Docker:** Docker Engine + Compose plugin from the official Docker repository. The group `docker` is equivalent to root: deploy user only.
+4. **DNS:** point the records from [Domain and DNS](#domain-and-dns) at the VPS and wait until they are publicly visible. Caddy obtains TLS certificates automatically (`ACME_EMAIL`).
+5. **Configuration:** clone the repository on the server (it provides the Compose files, Caddyfile, realm import and database init) and check out the release tag. Create `.env.production` from `.env.production.example`, `chmod 600`. Create every secret individually with `openssl rand -hex 32` (`SESSION_ENCRYPTION_KEY` exactly 64 hex characters); do not reuse values from development. Fill in `TALESHELF_VERSION`, hosts, SMTP, TMDB, `BETA_PASSWORD_HASH` (see Closed beta) and the operator details (`LEGAL_*`). Optionally enter your own profiles as `SOCIAL_<NETWORK>_URL` (Discord, GitHub, Reddit, Bluesky, Mastodon, Instagram, YouTube; HTTPS only): the footer shows them as icons below the logo, empty values hide a network.
+6. **Registry:** `docker login ghcr.io` with a token that may only `read:packages`.
+7. **First start:**
 
 ```sh
 alias fc='docker compose -p taleshelf-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml'
@@ -120,64 +124,64 @@ fc pull
 fc up -d --no-build --wait
 ```
 
-8. **Keycloak:** Bootstrap-Admin (`KEYCLOAK_ADMIN`) nur für die Ersteinrichtung. Admin-, Metrics- und Health-Pfade sind am öffentlichen Identity-Host gesperrt; Verwaltung über `fc exec identity /opt/keycloak/bin/kcadm.sh …` auf dem Server. Danach persönliche Admin-Konten mit MFA anlegen und den Bootstrap-Admin löschen. SMTP im Realm per Test-Mail prüfen.
-9. **Prüfen:** `node scripts/check-production.mjs` kontrolliert die gerenderte Konfiguration ohne Secrets auszugeben. Passwortsperre auf allen drei Hosts, Startseite, Registrierung mit Bestätigungsmail, Login/Logout, Profilbild-Upload, Titelseite mit TMDB-Daten, Support-Portal und vollständige Kontolöschung prüfen. Bestehende Realms gemäß `OPERATIONS.md` um die Löschaktion ergänzen.
-10. **Owner:** Vor Freigabe der Registrierung das kontrollierte Staff-Konto und den produktiven OTP-Flow für den Support-Client einrichten. Danach den Owner-Zugang und die erneute Bestätigung im Staff-Panel prüfen. Betreiberangaben `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` müssen echt und vollständig sein. Die API verweigert den Produktionsstart bei fehlenden Angaben. [Staff-Owner einrichten](OPERATIONS.md#staff-owner-einrichten)
+8. **Keycloak:** use the bootstrap admin (`KEYCLOAK_ADMIN`) for the initial setup only. Admin, metrics and health paths are blocked on the public identity host; administer through `fc exec identity /opt/keycloak/bin/kcadm.sh …` on the server. Run `scripts/configure-identity.mjs` with the desired providers through a tunnel ([OPERATIONS.md](OPERATIONS.md#google-sign-in)): it enables the second factor and passkeys. Then create personal admin accounts with MFA and delete the bootstrap admin. Check SMTP in the realm with a test mail.
+9. **Check:** `node scripts/check-production.mjs` checks the rendered configuration without printing secrets. Verify the password gate on all three hosts, the home page, registration with verification mail, sign-in/sign-out, profile picture upload, a title page with TMDB data, the support portal and complete account deletion.
+10. **Owner:** before opening registration, set up the controlled staff account and the production OTP flow for the support client. Then check owner access and the repeated confirmation in the staff panel. The operator details `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` must be real and complete. The API refuses to start in production if they are missing. [Setting up the staff owner](OPERATIONS.md#setting-up-the-staff-owner)
 
-## Geschlossene Beta (Passwortsperre)
+## Closed beta (password gate)
 
-Solange `BETA_GATE=on` (Standard) gilt, verlangt das Gateway auf App-, Identity- und Support-Host ein gemeinsames Passwort (HTTP Basic Auth, Benutzer `BETA_USER`, Standard `beta`). Registrierung, Anmeldung, Einwilligung und der Browserzugriff auf die API sind damit für Eingeladene erreichbar. Suchmaschinen erhalten `X-Robots-Tag: noindex`. Keycloaks Token-Austausch und Back-Channel-Logout laufen intern. Die Keycloak-Konto-API auf dem Identity-Host prüft eigene Bearer-Tokens. Ein beliebiger Bearer-Header schaltet keine anderen Pfade oder Hosts frei. `node scripts/test-beta-gate.mjs` prüft diese Grenze gegen den lokalen Stack. Das Gateway entfernt das Beta-Passwort vor der Weitergabe an die Dienste.
+As long as `BETA_GATE=on` (default) applies, the gateway asks for a shared password on the app, identity and support host (HTTP basic auth, user `BETA_USER`, default `beta`). Registration, sign-in, consent and browser access to the API are thus available to invited people. Search engines receive `X-Robots-Tag: noindex`. Keycloak's token exchange and back-channel logout run internally. The Keycloak account API on the identity host checks its own bearer tokens. An arbitrary bearer header does not unlock any other paths or hosts. `node scripts/test-beta-gate.mjs` verifies this boundary against the local stack. The gateway removes the beta password before passing requests on to the services.
 
-- Ausnahmen nur auf dem App-Host: Watch-Abend-Einladungen (`/invite/<token>` samt `/api/invites/<token>`) und iCal-Abos (`/api/calendar/ical/<token>.ics`) funktionieren ohne Beta-Passwort, weil der 43-stellige Token selbst der Schlüssel ist. Dazu kommen die Dateien, die die Einladungsseite braucht (statische Next-Dateien, Fonts, Icon, Sitzungsabfrage, Avatare nach Profilsichtbarkeit), und die statischen Installationsdateien der App (`/manifest.webmanifest`, `/sw.js`, `/offline.html`, `/icons/*.png`) ohne persönliche Inhalte. Hintergrund-Prefetches ohne Beta-Zugang landen auf einem leeren Pfad, damit Gäste keinen Passwortdialog sehen. `scripts/test-beta-gate.mjs` prüft Freigaben und Umgehungsversuche.
-- [Entwickler-API](DEVELOPER.md): Der App-Host gibt die OAuth-Metadaten und die fest definierten Maschinenpfade frei. Taleshelf prüft an diesen Endpunkten Client-Credentials, Grants und Scopes. HTTP Basic auf den POST-Routen für Token und Widerruf dient der OAuth-Client-Authentifizierung.
-- Passwort und Hash stehen lokal in `.local/beta-access.txt` (git-ignoriert, nie committen). Auf dem Server nur den Hash in `.env.production` setzen: `BETA_PASSWORD_HASH='…'` mit einfachen Anführungszeichen, weil der Hash `$` enthält.
-- Passwort wechseln: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (verdeckte Eingabe; kein Passwort als CLI-Argument), Hash eintragen, `fc up -d --no-build gateway`.
-- Native Apps: WebViews zeigen keinen Basic-Auth-Dialog. Gegen Produktion funktionieren die Apps deshalb erst mit `BETA_GATE=off`. Ohne Passwort erreichbar ist nur der Desktop-Update-Endpunkt (`GET /api/apps/desktop/update/<system>/<arch>/<version>`), der ausschließlich öffentliche Release-Metadaten liefert.
-- Öffentlicher Start: vorher Impressum/Datenschutz (`LEGAL_*`) vollständig, dann `BETA_GATE=off` und `fc up -d --no-build gateway api support-api`.
-- **Abzeichen für frühe Konten:** Wer sich anmeldet, solange `BETA_GATE=on` gilt, bekommt dauerhaft das Abzeichen „Alpha“. Mit `BETA_GATE=off` und `OPEN_BETA=on` gibt es „Beta“, mit `OPEN_BETA=off` keines mehr. Das Abzeichen wird bei der Kontoerstellung gespeichert und bleibt bei späteren Phasenwechseln erhalten. API und Support-API müssen nach jeder Änderung neu starten (`fc up -d --no-build api support-api`), sonst vergeben sie noch die alte Phase.
+- Exceptions on the app host only: watch party invitations (`/invite/<token>` including `/api/invites/<token>`) and iCal subscriptions (`/api/calendar/ical/<token>.ics`) work without the beta password, because the 43-character token is the key itself. In addition, the files the invitation page needs (static Next files, fonts, icon, session query, avatars according to profile visibility) and the static installation files of the app (`/manifest.webmanifest`, `/sw.js`, `/offline.html`, `/icons/*.png`), which contain nothing personal. Background prefetches without beta access end up on an empty path, so guests never see a password dialog. `scripts/test-beta-gate.mjs` checks exceptions and bypass attempts.
+- [Developer API](DEVELOPER.md): the app host opens the OAuth metadata and the fixed machine paths. Taleshelf checks client credentials, grants and scopes at these endpoints. HTTP basic on the POST routes for token and revocation serves OAuth client authentication.
+- Password and hash are stored locally in `.local/beta-access.txt` (git-ignored, never commit). On the server, only set the hash in `.env.production`: `BETA_PASSWORD_HASH='…'` with single quotes, because the hash contains `$`.
+- Changing the password: `docker run --rm -it caddy:2.11.9-alpine caddy hash-password` (hidden input; no password as a CLI argument), enter the hash, `fc up -d --no-build gateway`.
+- Native apps: WebViews show no basic auth dialog. The apps therefore only work against production with `BETA_GATE=off`. Only the desktop update endpoint (`GET /api/apps/desktop/update/<system>/<arch>/<version>`) is reachable without a password; it returns public release metadata only.
+- Public launch: complete the legal notice and privacy policy (`LEGAL_*`) first, then `BETA_GATE=off` and `fc up -d --no-build gateway api support-api`.
+- **Badges for early accounts:** whoever signs up while `BETA_GATE=on` applies permanently receives the badge "Alpha". With `BETA_GATE=off` and `OPEN_BETA=on` it is "Beta", with `OPEN_BETA=off` none. The badge is stored when the account is created and survives later phase changes. API and support API must restart after every change (`fc up -d --no-build api support-api`), otherwise they keep assigning the old phase.
 
-## Update und Rollback
+## Update and rollback
 
 ```sh
-git fetch --tags && git checkout v<version>   # Compose-/Caddy-/Realm-Dateien passend zum Release
-# TALESHELF_VERSION=<version> in .env.production setzen
-fc pull && fc up -d --no-build --wait          # migrate läuft vor API und Worker
+git fetch --tags && git checkout v<version>   # Compose/Caddy/realm files matching the release
+# set TALESHELF_VERSION=<version> in .env.production
+fc pull && fc up -d --no-build --wait          # migrate runs before API and worker
 fc ps && fc logs --since 10m api worker migrate
 ```
 
-Vor jedem Update ein Backup (unten). Rollback = vorherige Version eintragen und erneut `pull`/`up`, aber nur, wenn das alte Release das neue Schema lesen kann; Migrationen werden nicht zurückgedreht. Destruktive Migrationen separat planen.
+Create a backup before every update (below). Rollback = enter the previous version and run `pull`/`up` again, but only if the old release can read the new schema; migrations are not reverted. Plan destructive migrations separately.
 
-Die öffentliche Roadmap erhält ihre Startinhalte über die Datenmigrationen (`202611120003_support_staff` und `202612260003_roadmap_refresh`). Sie steht nach einem Erstdeployment ohne manuelle Einrichtung bereit. Bei Updates bleibt die produktive Roadmap in der App-Datenbank erhalten. Redaktionelle Änderungen im lokalen Staff-Panel gehören zur lokalen Datenbank und werden mit dem Image-Release nicht übertragen. Neue allgemeine Startinhalte lassen sich mit einer gezielten Datenmigration ausliefern, weitere Änderungen nimmt das Team im produktiven Staff-Panel vor. Details: [Support und Staff](SUPPORT.md#faq-roadmap-und-versionen).
+The public roadmap receives its initial content through the data migrations (`202611120003_support_staff` and `202612260003_roadmap_refresh`). It is available after a first deployment without manual setup. On updates, the production roadmap in the app database is kept. Editorial changes in the local staff panel belong to the local database and are not transferred with the image release. New general initial content can be shipped with a targeted data migration; the team makes further changes in the production staff panel. Details: [Support and staff](SUPPORT.md#faq-roadmap-and-versions).
 
-## Backups und Überwachung
+## Backups and monitoring
 
-- Nächtlich `pg_dump -Fc` von App-DB (`filmary`, inkl. Bilder) und Identity-DB (`keycloak`) per Cron, verschlüsselt außerhalb des Servers ablegen (z. B. Storage Box/Objektspeicher in der EU), Aufbewahrung rotieren. Restore regelmäßig in einer isolierten Kopie testen ([OPERATIONS.md](OPERATIONS.md)).
-- Kern-Redis enthält Sitzungen und Warteschlangen. Verlust meldet Nutzer ab und kann wartende Benachrichtigungen verlieren; deshalb Redis-AOF und Wiederanlauf mitprüfen. Die Import-Outbox liegt in PostgreSQL. Nur `redis-cache` ist vollständig entbehrlich. App- und Identity-DB müssen zum gleichen Wiederherstellungspunkt passen.
-- Externer Uptime-Check auf App und Identity; Plattenplatz, RAM (`docker stats`) und `fc logs` beobachten.
+- Nightly `pg_dump -Fc` of the app database (`taleshelf`, including images) and the identity database (`keycloak`) through cron, stored encrypted outside the server (e.g. storage box/object storage in the EU) with rotating retention. Regularly test the restore in an isolated copy ([OPERATIONS.md](OPERATIONS.md#backup-and-restore)).
+- The core Redis contains sessions and queues. Losing it signs users out and can lose waiting notifications; therefore include Redis AOF and restart in your checks. The import outbox lives in PostgreSQL. Only `redis-cache` is entirely dispensable. App and identity databases must match the same recovery point.
+- External uptime check on app and identity; watch disk space, RAM (`docker stats`) and `fc logs`.
 
-## E-Mail (Login, Registrierung, Benachrichtigungen)
+## E-mail (sign-in, registration, notifications)
 
-Keycloak (Bestätigung, Passwort-Reset) und Worker (Benachrichtigungen, Digest) nutzen dieselben `SMTP_*`-Werte, in Produktion immer authentifiziert über Port 587 mit STARTTLS. Viele Hoster (z. B. Hetzner Cloud) sperren ausgehend 25 und 465; 587 zu einem Relay funktioniert.
+Keycloak (verification, password reset) and worker (notifications, digest) use the same `SMTP_*` values, in production always authenticated through port 587 with STARTTLS. Many hosters (e.g. Hetzner Cloud) block outgoing 25 and 465; 587 to a relay works.
 
-- **Gewählt: Resend** (resend.com, USA). Schritt-für-Schritt-Einrichtung, Test und Fehlerbilder: [RESEND.md](RESEND.md). SMTP: `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587` (STARTTLS), `SMTP_USER=resend` (wörtlich), `SMTP_PASSWORD` = API-Key. Einrichtung: Konto anlegen, unter „Domains“ eine Sende-Subdomain wie `mail.taleshelf.app` in der Region **Ireland (eu-west-1)** hinzufügen und die angezeigten DNS-Einträge (DKIM-TXT, SPF-TXT und MX für die Bounce-Adresse) setzen, bis die Domain „Verified“ ist. Danach unter „API Keys“ einen eigenen Schlüssel mit **Sending access** nur für diese Domain erzeugen; kein Full-Access-Key auf dem Server. Der Schlüssel wird nur einmal angezeigt und gehört ausschließlich in `.env.production`. Kostenloser Tarif: 100 Mails pro Tag (UTC) und 3.000 pro Monat, ohne Überziehung. Reicht das für Digests und Benachrichtigungen nicht, auf Pro wechseln (50.000/Monat, kein Tageslimit); Preise vor Abschluss prüfen. Region Irland bestimmt nur den Versandort, Konto- und Protokolldaten liegen in den USA. Resend stellt einen vorunterschriebenen AVV mit Standardvertragsklauseln bereit (Dashboard → Documents) und ist unter dem EU-US Data Privacy Framework zertifiziert; die Datenschutzerklärung nennt Resend entsprechend.
-- **Domain:** Eigene Absenderdomain mit SPF, DKIM und DMARC verifizieren. Für `SMTP_FROM` nur eine Adresse der verifizierten Domain eintragen, bei Taleshelf `noreply@mail.taleshelf.app`. Keycloak setzt den Anzeigenamen separat. Antworten gehen über `SMTP_REPLY_TO` an das Support-Postfach `support@taleshelf.app` (OVHcloud). Dieses Postfach ist auch Kontakt in Datenschutz, Urheberrecht/DMCA und auf der Über-Seite (`LEGAL_EMAIL`). Seine Zugangsdaten gehören nicht auf den Server: Automatische Mails laufen ausschließlich über den Resend-Schlüssel, der nur senden darf.
-- **Datenschutz:** Der AVV ist mit der Kontoeröffnung abgeschlossen; die unterschriebene Fassung aus dem Dashboard ablegen. Bei einem Anbieterwechsel die Datenschutzerklärung (`privacy-policy.ts`, alle Sprachen) anpassen.
-- **Zustellung prüfen:** Registrierung, Passwort-Reset und eine Worker-Benachrichtigung an echte Postfächer (z. B. Gmail und Outlook) senden; im Resend-Dashboard unter „Emails“ den Status „Delivered“ und im Mail-Header `dkim=pass` und `spf=pass` kontrollieren.
-- Mailpit ist nur für die Entwicklung (`profiles: [development]`).
-- Bei einem bestehenden Realm die Werte aus der privaten Produktionskonfiguration mit `scripts/configure-identity.mjs --smtp` über einen administrativen Tunnel übernehmen. Der Realm-Import wirkt bei der ersten Einrichtung. In beiden Fällen anschließend die Zustellung von Keycloak und Worker getrennt prüfen.
+- **Chosen: Resend** (resend.com, USA). Step-by-step setup, test and troubleshooting: [RESEND.md](RESEND.md). SMTP: `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587` (STARTTLS), `SMTP_USER=resend` (literally), `SMTP_PASSWORD` = API key. Setup: create an account, add a sending subdomain such as `mail.taleshelf.app` in the region **Ireland (eu-west-1)** under "Domains" and set the displayed DNS records (DKIM TXT, SPF TXT and MX for the bounce address) until the domain is "Verified". Then create a separate key with **Sending access** for this domain only under "API Keys"; no full access key on the server. The key is shown only once and belongs exclusively in `.env.production`. Free plan: 100 mails per day (UTC) and 3,000 per month, without overage. If that is not enough for digests and notifications, switch to Pro (50,000/month, no daily limit); check prices before subscribing. The region Ireland only determines the sending location; account and log data are stored in the USA. Resend provides a pre-signed DPA with standard contractual clauses (Dashboard → Documents) and is certified under the EU-US Data Privacy Framework; the privacy policy names Resend accordingly.
+- **Domain:** verify your own sender domain with SPF, DKIM and DMARC. For `SMTP_FROM`, only enter an address of the verified domain, for Taleshelf `noreply@mail.taleshelf.app`. Keycloak sets the display name separately. Replies go to the support inbox `support@taleshelf.app` (OVHcloud) through `SMTP_REPLY_TO`. This inbox is also the contact in the privacy policy, copyright/DMCA page and on the about page (`LEGAL_EMAIL`). Its credentials do not belong on the server: automatic mails exclusively use the Resend key, which may only send.
+- **Privacy:** the DPA is concluded when the account is opened; file the signed version from the dashboard. If you change the provider, adjust the privacy policy (`privacy-policy.ts`, all languages).
+- **Check delivery:** send registration, password reset and a worker notification to real inboxes (e.g. Gmail and Outlook); check the status "Delivered" under "Emails" in the Resend dashboard and `dkim=pass` and `spf=pass` in the mail header.
+- Mailpit is for development only (`profiles: [development]`).
+- For an existing realm, apply the values from the private production configuration with `scripts/configure-identity.mjs --smtp` through an administrative tunnel. The realm import takes effect on the first setup. In both cases, check delivery from Keycloak and worker separately afterwards.
 
-## Für Agenten
+## For agents
 
-- Releases nur mit `scripts/release-images.sh` und sauberem Arbeitsbaum; nie Images ohne Version pushen, nie auf dem VPS bauen oder `--build` in Produktion verwenden.
-- Neue Laufzeitkonfiguration immer in `.env.production.example` und hier dokumentieren; Secrets nie in Git, Logs oder Images.
-- Neue Dienste: Image-Zeile im Muster `${TALESHELF_IMAGE_PREFIX:-taleshelf}-<dienst>:${TALESHELF_VERSION:-local}`, Ziel im Release-Skript ergänzen, nur das Gateway darf Ports öffentlich veröffentlichen.
-- TMDB-Zugriffe über `TmdbProvider` beziehungsweise `TmdbAccountClient` mit `tmdbGate`; teure Metadaten-Lesepfade über den SWR-Cache. Persönliche TMDB-Antworten nicht cachen.
+- Releases only through the release workflow, or `scripts/release-images.sh` with a clean working tree; never push images without a version, never build on the VPS or use `--build` in production.
+- Always document new runtime configuration in `.env.production.example` and here; never put secrets in Git, logs or images.
+- New services: image line following the pattern `${TALESHELF_IMAGE_PREFIX:-taleshelf}-<service>:${TALESHELF_VERSION:-local}`, add the target to the release script; only the gateway may publish ports.
+- TMDB access through `TmdbProvider` or `TmdbAccountClient` with `tmdbGate`; expensive metadata read paths through the SWR cache. Do not cache personal TMDB responses.
 
-## TMDB-Kontoverbindung
+## TMDB account connection
 
-Die Kontoverbindung nutzt das bestehende serverseitige `TMDB_ACCESS_TOKEN`; keine zusätzliche
-Client-ID erforderlich. `APP_ORIGIN` bestimmt den Rücksprung nach der TMDB-Freigabe.
-Die additive Migration `202611280004_tmdb_connections` muss vor dem API-Update angewendet werden.
-Die Härtung ergänzt `202611280005_tmdb_sync_hardening` für Prioritäten, Profil-Badge und dauerhafte
-Vorschauen/Läufe. Verarbeitung verbleibt in der API; der Worker benötigt keine erweiterten Rechte.
-Nur API und Web müssen dafür neu gebaut werden. Einrichtung und Abgleich: [TMDB-Konten](TMDB_ACCOUNTS.md).
+The account connection uses the existing server-side `TMDB_ACCESS_TOKEN`; no additional client ID is
+required. `APP_ORIGIN` determines the return address after the TMDB approval. The additive migration
+`202611280004_tmdb_connections` must be applied before the API update. The hardening adds
+`202611280005_tmdb_sync_hardening` for priorities, the profile badge and permanent previews/runs.
+Processing stays in the API; the worker needs no extended rights. Only API and web have to be rebuilt
+for this. Setup and sync: [TMDB accounts](TMDB_ACCOUNTS.md).

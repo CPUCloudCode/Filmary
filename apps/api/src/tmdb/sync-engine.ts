@@ -70,14 +70,14 @@ export function tmdbExtrasRules(settings: TmdbSettings, listAccess: boolean): Ex
     initial:
       settings.initialPolicy === 'TMDB'
         ? 'REMOTE'
-        : settings.initialPolicy === 'FILMARY'
-          ? 'FILMARY'
+        : settings.initialPolicy === 'TALESHELF'
+          ? 'TALESHELF'
           : 'MERGE',
     conflict:
       settings.conflictPolicy === 'TMDB'
         ? 'REMOTE'
-        : settings.conflictPolicy === 'FILMARY'
-          ? 'FILMARY'
+        : settings.conflictPolicy === 'TALESHELF'
+          ? 'TALESHELF'
           : 'SKIP',
     removals: settings.syncRemovals,
   };

@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Sicherheitslücke vertraulich melden
+  - name: Report a vulnerability confidentially
     url: https://github.com/CPUCloudCode/Taleshelf/security/advisories/new
-    about: Verwende für Sicherheitslücken die private Meldung.
+    about: Please use the private report for security vulnerabilities.

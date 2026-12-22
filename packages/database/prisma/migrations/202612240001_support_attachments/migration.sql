@@ -28,15 +28,15 @@ ALTER TABLE "SupportAttachment"
     REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- The support BFF owns attachments; the main app and the worker never read them.
-REVOKE ALL ON "SupportAttachment" FROM PUBLIC, filmary_app, filmary_worker;
+REVOKE ALL ON "SupportAttachment" FROM PUBLIC, taleshelf_app, taleshelf_worker;
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_support') THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "SupportAttachment" TO filmary_support;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_support') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "SupportAttachment" TO taleshelf_support;
   END IF;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.filmary_prune_support()
+CREATE OR REPLACE FUNCTION public.taleshelf_prune_support()
 RETURNS TABLE (tickets integer, notes integer, audit integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 BEGIN
@@ -84,10 +84,10 @@ BEGIN
   GET DIAGNOSTICS audit = ROW_COUNT;
   RETURN NEXT;
 END $$;
-REVOKE ALL ON FUNCTION public.filmary_prune_support() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.filmary_prune_support() TO filmary_worker;
+REVOKE ALL ON FUNCTION public.taleshelf_prune_support() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.taleshelf_prune_support() TO taleshelf_worker;
 
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
   owner_id uuid;

@@ -11,7 +11,8 @@
     "native:sync": "pnpm native:web && cap sync",
     "native:android": "pnpm native:sync && cap open android",
     "native:apk": "pnpm native:sync && node scripts/gradle.mjs assembleDebug",
-    "native:release": "pnpm native:sync && node scripts/gradle.mjs assembleRelease bundleRelease"
+    "native:release": "pnpm native:sync && node scripts/gradle.mjs assembleRelease bundleRelease",
+    "native:ios": "node scripts/ios.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

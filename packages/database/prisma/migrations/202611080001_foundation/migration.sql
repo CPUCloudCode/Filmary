@@ -291,8 +291,8 @@ ALTER TABLE "User" ADD CONSTRAINT "username_format" CHECK ("username" ~ '^[a-z][
 -- Worker credentials cannot read personal profiles, notes, sessions or history.
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "Media", "ExternalReference", "Genre", "MediaGenre", "Season", "Episode" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "Media", "ExternalReference", "Genre", "MediaGenre", "Season", "Episode" TO taleshelf_worker;
   END IF;
 END
 $$;
@@ -321,7 +321,7 @@ CREATE TRIGGER watch_kind_check BEFORE INSERT OR UPDATE ON "WatchEvent" FOR EACH
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_app') THEN
-    REVOKE UPDATE, DELETE ON "AuditEvent" FROM filmary_app;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_app') THEN
+    REVOKE UPDATE, DELETE ON "AuditEvent" FROM taleshelf_app;
   END IF;
 END $$;

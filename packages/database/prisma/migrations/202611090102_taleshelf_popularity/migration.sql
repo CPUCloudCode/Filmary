@@ -1,4 +1,4 @@
--- Filmary's own popularity per title. The worker never reads personal tables: it only sees the
+-- Taleshelf's own popularity per title. The worker never reads personal tables: it only sees the
 -- aggregate view below (one row per title, no user ids) and writes the computed result.
 CREATE TABLE "MediaPopularity" (
   "mediaId" UUID NOT NULL,
@@ -52,9 +52,9 @@ GROUP BY "mediaId";
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT ON "MediaPopularitySignal" TO filmary_worker;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaPopularity" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT ON "MediaPopularitySignal" TO taleshelf_worker;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaPopularity" TO taleshelf_worker;
   END IF;
 END
 $$;

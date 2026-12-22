@@ -7,6 +7,6 @@ WHERE migration_name = '202611120003_support_staff'
   AND checksum = '0934d4d5e5feca3fdf94e2411bf3e8dab03783fd33914783b436b3fb48c6527b'
   AND finished_at IS NOT NULL AND rolled_back_at IS NULL;
 
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON "StaffOwner" FROM filmary_app;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON "StaffOwner" FROM taleshelf_app;
 
 COMMIT;

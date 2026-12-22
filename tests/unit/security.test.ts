@@ -67,7 +67,7 @@ describe('production configuration', () => {
     SESSION_ENCRYPTION_KEY: 'b'.repeat(64),
     APP_ORIGIN: 'https://taleshelf.example',
     SUPPORT_ORIGIN: 'https://support.taleshelf.example',
-    OIDC_ISSUER: 'https://identity.example/realms/filmary',
+    OIDC_ISSUER: 'https://identity.example/realms/taleshelf',
     TMDB_ACCESS_TOKEN: 'synthetic-unit-test-token',
     LEGAL_NAME: 'Unit Test Operator',
     LEGAL_ADDRESS: 'Teststraße 1',

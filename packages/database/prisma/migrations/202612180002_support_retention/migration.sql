@@ -10,22 +10,22 @@ UPDATE public."SupportTicket"
 SET "requesterDeletedAt" = statement_timestamp()
 WHERE kind = 'SUPPORT' AND "requesterId" IS NULL;
 
-CREATE FUNCTION public.filmary_mark_support_requester_deleted() RETURNS trigger
+CREATE FUNCTION public.taleshelf_mark_support_requester_deleted() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 BEGIN
   NEW."requesterDeletedAt" := statement_timestamp();
   RETURN NEW;
 END $$;
-REVOKE ALL ON FUNCTION public.filmary_mark_support_requester_deleted() FROM PUBLIC;
-CREATE TRIGGER filmary_support_requester_deleted
+REVOKE ALL ON FUNCTION public.taleshelf_mark_support_requester_deleted() FROM PUBLIC;
+CREATE TRIGGER taleshelf_support_requester_deleted
   BEFORE UPDATE OF "requesterId" ON public."SupportTicket"
   FOR EACH ROW
   WHEN (OLD."requesterId" IS NOT NULL AND NEW."requesterId" IS NULL AND NEW.kind = 'SUPPORT')
-  EXECUTE FUNCTION public.filmary_mark_support_requester_deleted();
+  EXECUTE FUNCTION public.taleshelf_mark_support_requester_deleted();
 
 -- Only aggregate counts leave this function. Lock each ticket before removing it or its
 -- notes, so a concurrent reopen or staff update cannot race the retention decision.
-CREATE FUNCTION public.filmary_prune_support()
+CREATE FUNCTION public.taleshelf_prune_support()
 RETURNS TABLE (tickets integer, notes integer, audit integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 BEGIN
@@ -68,7 +68,7 @@ BEGIN
   GET DIAGNOSTICS audit = ROW_COUNT;
   RETURN NEXT;
 END $$;
-REVOKE ALL ON FUNCTION public.filmary_prune_support() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.filmary_prune_support() TO filmary_worker;
+REVOKE ALL ON FUNCTION public.taleshelf_prune_support() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.taleshelf_prune_support() TO taleshelf_worker;
 
 COMMIT;

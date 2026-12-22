@@ -19,7 +19,7 @@ CREATE TABLE "CustomListMember" (
 CREATE INDEX "CustomListMember_userId_idx" ON "CustomListMember"("userId");
 
 -- The owner is never a member of the own list.
-CREATE OR REPLACE FUNCTION filmary_list_member_not_owner() RETURNS trigger
+CREATE OR REPLACE FUNCTION taleshelf_list_member_not_owner() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public."CustomList" WHERE id = NEW."listId" AND "userId" = NEW."userId") THEN
@@ -29,7 +29,7 @@ BEGIN
 END $$;
 CREATE TRIGGER "CustomListMember_not_owner"
   BEFORE INSERT OR UPDATE ON "CustomListMember"
-  FOR EACH ROW EXECUTE FUNCTION filmary_list_member_not_owner();
+  FOR EACH ROW EXECUTE FUNCTION taleshelf_list_member_not_owner();
 
 -- Who added a title (shown on shared lists); gone with the account.
 ALTER TABLE "CustomListItem" ADD COLUMN "addedById" UUID
@@ -46,7 +46,7 @@ CREATE INDEX "Notification_listId_idx" ON "Notification"("listId") WHERE "listId
 
 -- Data export: shared-list memberships and own additions to other people's lists, the series
 -- someone added to a circle and the circle opt-ins; other people's ids stay out of own lists.
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
   owner_id uuid;

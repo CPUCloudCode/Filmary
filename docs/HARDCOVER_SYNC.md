@@ -1,34 +1,29 @@
-# Hardcover-Kontoverbindung
+# Hardcover account connection
 
-Unter **Einstellungen → Verbindungen** lassen sich Lesestatus und Fortschritt, Wertungen,
-Rezensionen, Listen, Leseziele und Follows einzeln aktivieren. Jede Datenart kann der gemeinsamen
-Richtung folgen oder eine eigene Richtung für Import, Export oder beide Seiten verwenden. Der
-globale Modus **Aus** pausiert den Abgleich. Der Zeitplan kann manuell oder automatisch sein.
+Under **Settings → Connections**, reading status and progress, ratings, reviews, lists, reading
+goals and follows can be enabled individually. Each data type can follow the common direction or use
+its own direction for import, export or both sides. The global mode **Off** pauses the sync. The
+schedule can be manual or automatic.
 
-Taleshelf vergleicht Buchstatus und Fortschritt, eindeutig zugeordnete ISBN-13-Ausgaben,
-Wertungen und Leseziele mit dem letzten Stand beider Seiten. Einseitige Änderungen folgen der
-erlaubten Richtung. Bei konkurrierenden Änderungen lassen sich die Werte erhalten oder einer
-Seite Vorrang geben. Taleshelf überspringt uneindeutige Buch- und Listenzuordnungen. Eine
-Ausgabe braucht für den Export eine eindeutige ISBN-Zuordnung beim selben Hardcover-Buch.
-Bestehende Taleshelf-Wertungen behalten ihre Genauigkeit, wenn Hardcover denselben gerundeten Wert
-anzeigt.
+Taleshelf compares book status and progress, unambiguously matched ISBN-13 editions, ratings and
+reading goals with the last state of both sides. One-sided changes follow the allowed direction. For
+competing changes, the values can be kept or one side can take precedence. Taleshelf skips ambiguous
+book and list matches. An edition needs an unambiguous ISBN match on the same Hardcover book to be
+exported. Existing Taleshelf ratings keep their precision if Hardcover shows the same rounded value.
 
-Rezensionen aus Hardcover werden private Entwürfe. Im Bucheditor kann eine Rezension der
-Verbindungsregel folgen, lokal bleiben oder beim nächsten Abgleich ausdrücklich an Hardcover
-gehen. Der Export braucht eine Hardcover-Bibliothekszuordnung und eine öffentlich sichtbare,
-veröffentlichte Rezension. Gibt es zwei Textversionen, zeigt der Editor beide zur Auswahl.
-Taleshelf ersetzt den angezeigten Hardcover-Text nur, solange dessen Version übereinstimmt.
-Eigene Änderungen an importierten Entwürfen bleiben erhalten.
+Reviews from Hardcover become private drafts. In the book editor a review can follow the connection
+rule, stay local or be sent to Hardcover explicitly with the next sync. The export needs a Hardcover
+library match and a publicly visible, published review. If there are two versions of the text, the
+editor shows both to choose from. Taleshelf only replaces the displayed Hardcover text while its
+version still matches. Your own changes to imported drafts are kept.
 
-**Entfernungen abgleichen** erlaubt das Leeren synchronisierter Wertungen, das Entfernen
-synchronisierter Listenmitgliedschaften und Follows sowie das Löschen nachweislich exportierter
-Hardcover-Rezensionen, solange die externe Version unverändert ist. Absichtlich gelöschte
-Rezensionsentwürfe bleiben nach dem nächsten Abgleich gelöscht. Vollständige Bücherregal-Einträge,
-Listen und Leseziele werden durch den Abgleich nicht beidseitig gelöscht. Laufende Lesungen und
-die zuletzt gemeldeten Fortschrittsdaten hängen vom Hardcover-API-Modell für Lesedurchgänge ab.
+**Sync removals** allows clearing synced ratings, removing synced list memberships and follows, and
+deleting Hardcover reviews that were demonstrably exported, as long as the external version is
+unchanged. Review drafts you deleted on purpose stay deleted after the next sync. Complete bookshelf
+entries, lists and reading goals are not deleted on both sides by the sync. Ongoing reads and the
+most recently reported progress depend on the Hardcover API's model for reading sessions.
 
-Ein Abgleich arbeitet mit dem Konto der verbundenen Person. Großbibliotheken, unvollständige
-Listen und verweigerte API-Zugriffe werden übersprungen oder als teilweise verarbeitet gemeldet,
-damit fehlende Daten nicht als Löschung gelten. Hardcover bietet für diese Mutationen keine
-gemeinsame atomare Versionsprüfung über beide Dienste. Taleshelf liest vor einem Export erneut
-und prüft vor dem Schreiben die lokale Revision.
+A sync works with the account of the connected person. Very large libraries, incomplete lists and
+denied API access are skipped or reported as partially processed, so that missing data never counts
+as a deletion. Hardcover offers no common atomic version check across both services for these
+mutations. Taleshelf reads again before an export and checks the local revision before writing.

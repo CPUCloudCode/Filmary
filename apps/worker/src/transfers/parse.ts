@@ -223,7 +223,7 @@ export async function parseUpload(
       );
     return parseNetflix(bytes);
   }
-  if (options.source === 'filmary') {
+  if (options.source === 'taleshelf') {
     if (/\.json$/i.test(filename)) return parseTaleshelfArchive(bytes);
     if (!/\.zip$/i.test(filename))
       throw new Error('Bitte das Taleshelf-Archiv als ZIP oder taleshelf.json hochladen.');

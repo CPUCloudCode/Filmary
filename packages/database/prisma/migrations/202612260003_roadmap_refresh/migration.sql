@@ -24,10 +24,10 @@ FROM (VALUES
    'Trakt-Import und Abgleich', 'Übernimm deine Bibliothek, Sichtungen und Episoden von Trakt per Datei oder Kontoverbindung. Listen und Episodenbewertungen lassen sich ebenfalls abgleichen.', 60),
   ('Besser organisieren', 'Prioritäten, Wiedervorlagen, Tags und Mehrfachbearbeitung.',
    'Besser organisieren', 'Prioritäten, Wiedervorlagen, eigene Tags, erweiterte Bibliotheksfilter und Mehrfachbearbeitung helfen dir beim Planen.', 70),
-  ('Offline-App', 'Filmary als installierbare App, auch unterwegs.',
-   'Installierbare Web-App', 'Filmary lässt sich als Web-App auf unterstützten Geräten installieren. Ohne Verbindung steht eine Offline-Seite zur Verfügung.', 80),
+  ('Offline-App', 'Taleshelf als installierbare App, auch unterwegs.',
+   'Installierbare Web-App', 'Taleshelf lässt sich als Web-App auf unterstützten Geräten installieren. Ohne Verbindung steht eine Offline-Seite zur Verfügung.', 80),
   ('Offline-App', 'Reelio als installierbare App, auch unterwegs.',
-   'Installierbare Web-App', 'Filmary lässt sich als Web-App auf unterstützten Geräten installieren. Ohne Verbindung steht eine Offline-Seite zur Verfügung.', 80),
+   'Installierbare Web-App', 'Taleshelf lässt sich als Web-App auf unterstützten Geräten installieren. Ohne Verbindung steht eine Offline-Seite zur Verfügung.', 80),
   ('Weitere Medien', 'Zum Beispiel Bücher – getrennt von Filmen und Serien.',
    'Bücher und Lesebibliothek', 'Bücher, Autor:innen und Reihen entdecken, Lesefortschritt und Leseziele verfolgen, Rezensionen schreiben und den Buchkatalog gemeinsam pflegen.', 90)
 ) AS plan(old_title, old_body, new_title, new_body, position)
@@ -44,7 +44,7 @@ INSERT INTO "RoadmapItem" (id, title, body, status, position, published, "update
 SELECT gen_random_uuid(), plan.title, plan.body, plan.status, plan.position, true, now()
 FROM (VALUES
   ('Native Apps veröffentlichen', 'Die Android- und Desktop-Grundlagen sind vorbereitet. Geplant sind die Veröffentlichung im Google Play Store und Microsoft Store sowie später iOS und macOS.', 'ACCEPTED', 10),
-  ('Push-Benachrichtigungen in den Apps', 'Kalendererinnerungen und ausgewählte Filmary-Benachrichtigungen über einen eigenen Push-Kanal auf dem Gerät erhalten.', 'ACCEPTED', 20),
+  ('Push-Benachrichtigungen in den Apps', 'Kalendererinnerungen und ausgewählte Taleshelf-Benachrichtigungen über einen eigenen Push-Kanal auf dem Gerät erhalten.', 'ACCEPTED', 20),
   ('Bibliothek offline lesen', 'Prüfen, wie sich die eigene Bibliothek in den nativen Apps mit geschütztem lokalem Speicher auch ohne Internetverbindung anzeigen lässt.', 'REVIEW', 10),
   ('Episodenrückblicke erweitern', 'Für den Wiedereinstieg in Serien weiterführende, spoilerarme Zusammenfassungen bis zum eigenen Fortschritt prüfen.', 'REVIEW', 20)
 ) AS plan(title, body, status, position)

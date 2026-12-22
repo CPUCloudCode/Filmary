@@ -32,7 +32,7 @@ export const syncExtrasSummarySchema = z.object({
 export type SyncExtrasSummary = z.infer<typeof syncExtrasSummarySchema>;
 
 export const syncConflictField = z.enum(['rating', 'favorite', 'watchlist']);
-export const syncConflictSource = z.enum(['FILMARY', 'REMOTE']);
+export const syncConflictSource = z.enum(['TALESHELF', 'REMOTE']);
 export const syncConflictResolution = z
   .object({
     taskId: z.uuid(),
@@ -111,8 +111,8 @@ export const traktSettingsInput = z
     listsDirection: syncFieldDirection.default('INHERIT'),
     /** Former option (fill missing episode ratings); runs prepared before 0.24 still carry it. */
     importEpisodeRatings: z.boolean().optional(),
-    initialPolicy: z.enum(['MERGE', 'FILMARY', 'TRAKT']).default('MERGE'),
-    conflictPolicy: z.enum(['FILMARY', 'TRAKT', 'SKIP']).default('SKIP'),
+    initialPolicy: z.enum(['MERGE', 'TALESHELF', 'TRAKT']).default('MERGE'),
+    conflictPolicy: z.enum(['TALESHELF', 'TRAKT', 'SKIP']).default('SKIP'),
     syncRemovals: z.boolean().default(false),
   })
   .strict();

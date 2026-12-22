@@ -1,10 +1,10 @@
 # Taleshelf Identity
 
 Independent Keycloak deployment, separate PostgreSQL database. No seed users, static passwords or privileged app service account.
-The confidential web client requires Authorization Code + S256 PKCE, disables implicit/password grants and includes the filmary-api access-token audience.
+The confidential web client requires Authorization Code + S256 PKCE, disables implicit/password grants and includes the taleshelf-api access-token audience.
 Keycloak owns registration, verification, password reset, social federation, TOTP and WebAuthn configuration. SMTP points to local Mailpit for development. Configure real SMTP and federated providers in production.
 Realm import runs only for a new realm. Existing configuration is not overwritten on restart; apply reviewed changes through the admin console/API and mirror them here.
-The `filmary` login theme replaces Keycloak's page layout (`template.ftl`) and ships bespoke `login.ftl`/`register.ftl`; every other login page (password reset/update, e-mail verification, OTP, errors, logout) uses Keycloak's maintained `base` templates rendered into the Taleshelf layout via the class mapping in `theme.properties`. Authentication logic, forms, field ids and security scripts (`authChecker.js`, `passwordVisibility.js`) stay Keycloak's own.
+The `taleshelf` login theme replaces Keycloak's page layout (`template.ftl`) and ships bespoke `login.ftl`/`register.ftl`; every other login page (password reset/update, e-mail verification, OTP, errors, logout) uses Keycloak's maintained `base` templates rendered into the Taleshelf layout via the class mapping in `theme.properties`. Authentication logic, forms, field ids and security scripts (`authChecker.js`, `passwordVisibility.js`) stay Keycloak's own.
 
 - Texts: `messages/messages_{de,en,fr,es,it}.properties` (custom `rl*` keys plus a few base texts in Taleshelf's voice). Use typographic apostrophes – Keycloak treats `'` as a MessageFormat quote.
 - Font: Figtree (SIL OFL) in `resources/fonts`, same as the web app. Light/dark follows the system setting.
@@ -21,7 +21,7 @@ Keycloak's generic account console is disabled; people manage e-mail, password, 
 
 ## Sessions
 
-The independent support origin uses its own confidential `filmary-support` client, PKCE callback, encryption key and host-only cookie (`filmary_support_session` locally, `__Host-filmary_support` over HTTPS). Keycloak SSO connects it to Taleshelf without copying browser sessions. New BFF sessions are bound to their creating client; legacy sessions remain valid in the main app only. Apply the support client to an existing realm with `node --env-file=.env scripts/configure-support-identity.mjs`; this updates only that client and does not restart the IdP. Set `SUPPORT_ORIGIN` to the actual public origin and keep its callback/redirect allowlist exact.
+The independent support origin uses its own confidential `taleshelf-support` client, PKCE callback, encryption key and host-only cookie (`taleshelf_support_session` locally, `__Host-taleshelf_support` over HTTPS). Keycloak SSO connects it to Taleshelf without copying browser sessions. New BFF sessions are bound to their creating client; legacy sessions remain valid in the main app only. Apply the support client to an existing realm with `node --env-file=.env scripts/configure-support-identity.mjs`; this updates only that client and does not restart the IdP. Set `SUPPORT_ORIGIN` to the actual public origin and keep its callback/redirect allowlist exact.
 
 The login form offers "Remember me". Without it, Keycloak and app sessions end after 8 hours at the latest and the app cookie ends with the browser session; with it, sessions last 30 days of inactivity and 90 days at most. The API derives its session lifetime from the refresh token expiry and revalidates every five minutes, so role changes and disabled or deleted accounts take effect without a new login. `scripts/configure-identity.mjs` applies these lifetimes to an existing realm as well.
 

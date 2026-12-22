@@ -1,62 +1,62 @@
-Du arbeitest direkt auf meinem VPS per SSH. Bereite ausschließlich die Umgebung für Taleshelf vor. Wir sind noch NICHT in der Release- oder Deployment-Phase.
+You are working directly on my VPS over SSH. Only prepare the environment for Taleshelf. We are NOT in the release or deployment phase yet.
 
-Es gibt noch keinen freigegebenen Release. Ein fehlender Tag oder ein fehlendes Image ist in dieser Phase kein Fehler und kein Auftrag, einen Release anzulegen.
+There is no approved release yet. In this phase, a missing tag or a missing image is not an error and not a request to create a release.
 
-Verbindliche Grenzen
+Binding limits
 
-- Keine Releases, Git-Tags oder Pushes; scripts/release-images.sh nicht ausführen.
-- Keine Images bauen oder ziehen, keine App-Container starten, kein compose up.
-- Keine Migrationen, Testmails, App-/Owner-Konten, Datenbank- oder Volume-Resets.
-- Bestehende Projekte, Daten und Zugänge erhalten. Keine fremden Dateien ersetzen.
-- Keine produktiven Secrets erfinden, ausgeben oder über den Chat abfragen.
-- Die spätere Beta-Abnahme wird erst nach einem gesonderten Auftrag ausgeführt.
+- No releases, Git tags or pushes; do not run scripts/release-images.sh.
+- Do not build or pull images, do not start app containers, no compose up.
+- No migrations, test mails, app/owner accounts, database or volume resets.
+- Preserve existing projects, data and access. Do not replace files that belong to others.
+- Do not invent, print or ask through the chat for production secrets.
+- The later beta acceptance is only carried out after a separate request.
 
-1. Tatsächlichen Host und aktuelle Rechte feststellen
+1. Determine the actual host and current permissions
 
-Prüfe lesend Hostname, Distribution, Architektur, CPU/RAM/Swap, freien Speicher, aktuellen Benutzer, Gruppen und den tatsächlich verwendeten SSH-Zugang.
-Prüfe Docker-/Compose-Version, Docker-Kontext, Daemonstatus und Socket-Rechte. Unterscheide: CLI installiert, Dienst erreichbar und Benutzer berechtigt sind drei unterschiedliche Zustände. Rootless Docker und einen abweichenden Kontext berücksichtigen. Prüfe sudo nur nichtinteraktiv, ohne Passwörter abzufragen.
+Check read-only the hostname, distribution, architecture, CPU/RAM/swap, free storage, current user, groups and the SSH access actually used.
+Check the Docker/Compose version, Docker context, daemon status and socket permissions. Distinguish: CLI installed, service reachable and user authorized are three different states. Consider rootless Docker and a different context. Only check sudo non-interactively, without asking for passwords.
 
-Trenne dabei Hostrechte von Einschränkungen der Codex-Ausführung. NoNewPrivs und gesperrte Systemd-/Netlink-Abfragen innerhalb eines Codex-Befehls beweisen nicht, dass der Deploy-Benutzer in einer regulären SSH-Shell keine entsprechenden Rechte besitzt. Auch über SSH gestartetes Codex kann seine eigenen Befehle sandboxen.
+Separate host permissions from restrictions of the Codex execution. NoNewPrivs and blocked systemd/netlink queries within a Codex command do not prove that the deploy user lacks the corresponding permissions in a regular SSH shell. Codex started over SSH can sandbox its own commands too.
 
-Wenn die geltende Richtlinie es erlaubt, nutze für genau benannte, rein lesende Hostabfragen den vorgesehenen Freigabemechanismus. Keine Schutzmechanismen umgehen oder pauschal deaktivieren. Ist diese Ausführung nicht verfügbar oder wird sie abgelehnt, dokumentiere die konkrete Einschränkung und bitte den Betreiber ausschließlich um die entsprechende Gegenprobe im normalen SSH-Terminal außerhalb von Codex. Die Diagnose mit derselben bereits blockierten Ausführung nicht als Hostnachweis wiederholen.
+If the applicable policy allows it, use the intended approval mechanism for precisely named, purely reading host queries. Do not circumvent protection mechanisms or disable them across the board. If this execution is not available or is rejected, document the specific restriction and only ask the operator for the corresponding cross-check in the normal SSH terminal outside Codex. Do not repeat the diagnosis with the same execution that is already blocked and present it as host evidence.
 
-Vergleiche Benutzer/Gruppen, NoNewPrivs/Seccomp des Shellprozesses, Socket-Eigentümer und Docker-Erreichbarkeit. Ein sudo-Fehler wegen NoNewPrivs unterscheidet sich von einer Sudoers-Ablehnung; auch eine fehlende Passwortbestätigung bedeutet nicht automatisch fehlende Sudoers-Rechte. Erst nach dieser Unterscheidung über tatsächlich notwendige Gruppen-/Adminänderungen entscheiden. Eine Codex-Freigabe verleiht dem Unix-Benutzer selbst keine zusätzlichen Hostrechte.
+Compare user/groups, NoNewPrivs/seccomp of the shell process, socket owner and Docker reachability. A sudo error because of NoNewPrivs differs from a sudoers rejection; a missing password confirmation does not automatically mean missing sudoers permissions either. Only decide on group/admin changes that are actually necessary after this distinction. A Codex approval gives the Unix user itself no additional host permissions.
 
-Wenn Docker nicht erreichbar ist, diagnostiziere die konkrete Ursache anhand von Dienststatus, Kontext und Zugriffsrechten. Nicht blind Docker neu installieren oder einen zweiten Daemon anlegen. Niemals den Docker-Socket mit chmod 777 öffnen. Zugang über die Docker-Gruppe ist root-gleich und darf nur dem dafür vorgesehenen Deploy-Benutzer eingerichtet werden.
+If Docker is not reachable, diagnose the specific cause based on service status, context and access permissions. Do not blindly reinstall Docker or create a second daemon. Never open the Docker socket with chmod 777. Access through the docker group is equivalent to root and may only be set up for the deploy user intended for it.
 
-Wenn dieser SSH-Benutzer tatsächlich keine erforderlichen Adminrechte besitzt, benenne genau den notwendigen Administratorschritt. Umgehe die Begrenzung nicht. Erledige weiterhin alle unabhängig möglichen Vorbereitungen. Frage jetzt nicht nach Release-Tag, SMTP-Passwort, Impressumsangaben und sämtlichen Betriebswerten.
+If this SSH user really lacks required admin permissions, name exactly the administrator step that is needed. Do not circumvent the limit. Still complete all preparations that are possible independently. Do not ask now for the release tag, SMTP password, imprint details and all operating values.
 
-2. Bestehende Umgebung erfassen
+2. Record the existing environment
 
-Sobald der Daemonzugriff besteht: laufende Compose-Projekte, Container, Volumes, Netzwerke, gebundene Ports und den bisherigen Zustand erfassen, ohne sie zu ändern. Keine Docker-Inspektion mit vollständigen Env-Werten ausgeben. Bestehende Dienste nicht für die Vorbereitung stoppen oder neu starten.
+As soon as access to the daemon exists: record running Compose projects, containers, volumes, networks, bound ports and the current state without changing them. Do not print Docker inspections with complete env values. Do not stop or restart existing services for the preparation.
 
-Verwende bereits bereitgestellte Ausgaben aus der regulären Host-SSH-Shell als Nachweise und halte ihren Zeitpunkt sowie den Docker-Kontext fest. Ein leerer Docker-Bestand gilt für den abgefragten Daemon; native Hostdienste sind gesondert zu erfassen. Erneute Zugriffsfehler aus der Codex-Sandbox widerlegen diese Hostnachweise nicht und begründen keine weiteren Gruppenänderungen.
+Use output already provided from the regular host SSH shell as evidence and note its time and the Docker context. An empty Docker inventory applies to the daemon that was queried; native host services have to be recorded separately. Repeated access errors from the Codex sandbox do not disprove this host evidence and do not justify further group changes.
 
-Kennzeichne übermittelte Betreiber-Nachweise als solche; behaupte keine eigene Messung. Wiederhole eine bereits belegte Abfrage nur bei einer relevanten zwischenzeitlichen Änderung, widersprüchlichen Ergebnissen oder einem konkret begründeten Aktualitätsbedarf. Ein erneut blockierter Codex-Befehl ist allein kein Grund für eine weitere manuelle Gesamtinventur. Hostbezogene Inventuren und Fortsetzungsberichte bleiben in geschützten lokalen Artefakten; für eine neue Sitzung die benötigten bereinigten Nachweise gezielt bereitstellen.
+Mark evidence supplied by the operator as such; do not claim a measurement of your own. Only repeat a query that already has evidence after a relevant change in the meantime, with contradictory results or with a specifically justified need for up-to-date data. A Codex command being blocked again is not by itself a reason for another complete manual inventory. Host-related inventories and continuation reports stay in protected local artifacts; provide the required sanitized evidence specifically for a new session.
 
-Prüfe insbesondere, ob ein nativer Reverse Proxy bereits Port 80 oder 443 belegt. Taleshelfs derzeitige Produktions-Compose-Konfiguration sieht diese Ports für das Container-Gateway vor. Erfasse bei einem bestehenden Proxy dessen Zweck, Version, Dienstzustand und Konfigurationspfad; prüfe die Konfiguration vertraulich und fasse nur ihre Funktion zusammen. Keine vollständigen Konfigurationen, Zugangsdaten oder Authentifizierungs-Header ausgeben. Bereite eine Empfehlung zur späteren Portübergabe oder Einbindung als vorgeschaltetem Proxy vor. Keine Variante jetzt umsetzen und den bestehenden Proxy nicht stoppen oder deaktivieren.
+Check in particular whether a native reverse proxy already occupies port 80 or 443. Taleshelf's current production Compose configuration intends these ports for the container gateway. For an existing proxy, record its purpose, version, service state and configuration path; check the configuration confidentially and only summarize its function. Do not print complete configurations, credentials or authentication headers. Prepare a recommendation for a later handover of the ports or integration as an upstream proxy. Do not implement any variant now and do not stop or disable the existing proxy.
 
-Suche einen vorhandenen Taleshelf-Checkout nur in zugänglichen, plausiblen Pfaden. Wenn keiner existiert, dokumentiere das. Die Hostvorbereitung ist auch ohne Checkout möglich. Ein fehlender Checkout darf keine Beta-Abnahme vortäuschen. Kein beliebiges Repository, keinen fremden Branch oder Release-Tag auschecken.
+Only look for an existing Taleshelf checkout in accessible, plausible paths. If there is none, document that. Preparing the host is possible without a checkout too. A missing checkout must not pretend a beta acceptance. Do not check out an arbitrary repository, somebody else's branch or a release tag.
 
-3. Sichere Voraussetzungen vorbereiten
+3. Prepare safe prerequisites
 
-Ermittle den vorgesehenen Deploy-Benutzer und ein geeignetes Arbeitsverzeichnis. Lege fehlende, eindeutig zugeordnete Verzeichnisse mit restriktiven Rechten an, soweit die vorhandenen Rechte das erlauben. Vorhandene Inhalte nicht überschreiben. Geschützte Konfigurations-/Backup-Verzeichnisse dürfen vorbereitet werden; noch keine produktive App-Konfiguration mit geratenen Werten befüllen.
+Determine the intended deploy user and a suitable working directory. Create missing, unambiguously assigned directories with restrictive permissions as far as the existing permissions allow it. Do not overwrite existing content. Protected configuration/backup directories may be prepared; do not fill a production app configuration with guessed values yet.
 
-Prüfe, ob die vorhandenen Werkzeuge für den späteren Pull-Betrieb ausreichen. Fehlende notwendige Systemwerkzeuge nur mit den dafür vorhandenen Adminrechten einrichten. Auf dem VPS werden später keine Next.js-/Node-Images gebaut; deshalb keine Build-Toolchain oder pnpm-Installation als Voraussetzung verlangen. Einen bestehenden Docker-Dienst nicht ungeprüft neu konfigurieren oder neu starten.
+Check whether the existing tools are sufficient for the later pull operation. Only set up missing necessary system tools with the admin permissions available for it. No Next.js/Node images are built on the VPS later; so do not require a build toolchain or a pnpm installation as a prerequisite. Do not reconfigure or restart an existing Docker service unchecked.
 
-Prüfe SSH- und Firewall-Bestand. Den tatsächlichen SSH-Port sowie notwendige Zugänge und andere Projekte erhalten. Keine pauschale Beschränkung auf Port 22. Bevor SSH-Zugänge eingeschränkt werden, einen zweiten funktionierenden Schlüsselzugang nachweisen und die Konfiguration validieren. Ohne diesen Nachweis nur konkrete Änderungsvorschläge vorbereiten, nicht den Zugang riskieren.
+Check the SSH and firewall inventory. Preserve the actual SSH port, necessary access and other projects. No blanket restriction to port 22. Before SSH access is restricted, prove a second working key access and validate the configuration. Without this evidence, only prepare specific proposals for changes, do not risk the access.
 
-Bewerte UFW zusammen mit den tatsächlich geladenen nftables-/iptables- und Tailscale-Regeln für IPv4 und IPv6. Ein vor UFW liegendes ACCEPT für tailscale0 bedeutet, dass die UFW-Portliste den erlaubten VPN-Verkehr nicht vollständig beschreibt; die Tailscale-Zugriffsrichtlinie bleibt gesondert zu prüfen. Unterscheide lokale Listener, Host-Firewallregeln, Provider-Firewall und extern nachgewiesene Erreichbarkeit. Eine erlaubte 443-Regel allein belegt weder einen HTTPS-Listener noch TLS.
+Assess UFW together with the nftables/iptables and Tailscale rules actually loaded for IPv4 and IPv6. An ACCEPT for tailscale0 before UFW means that the UFW port list does not completely describe the allowed VPN traffic; the Tailscale access policy has to be checked separately. Distinguish local listeners, host firewall rules, provider firewall and reachability proven from outside. An allowed 443 rule alone proves neither an HTTPS listener nor TLS.
 
-Prüfe eigene FORWARD-Schutzregeln wie vps_docker_ingress einschließlich Priorität, betroffenen Bridge-Interfaces und persistenter Ladequelle. Ein früher DROP für neue Verbindungen von externen Interfaces zu Docker-Bridges würde auch ein später veröffentlichtes Gateway blockieren. UFW-INPUT-Freigaben für 80/443 heben diesen DROP nicht auf. Dokumentiere den Konflikt für die spätere Inbetriebnahme; keine Regeln löschen, flushen oder pauschal öffnen und keine Freigabe für ein noch nicht gestartetes Gateway einrichten. Die spätere Ausnahme muss zum gewählten Proxy-Konzept und zum tatsächlichen veröffentlichten Ziel passen.
+Check custom FORWARD protection rules such as vps_docker_ingress including priority, affected bridge interfaces and the persistent source they are loaded from. An early DROP for new connections from external interfaces to Docker bridges would also block a gateway published later. UFW INPUT permissions for 80/443 do not lift this DROP. Document the conflict for the later start of operation; do not delete, flush or open rules across the board and do not set up a permission for a gateway that has not been started yet. The later exception must match the chosen proxy concept and the target actually published.
 
-Erfasse Ressourcenreserve, Log-Rotation, Update-Zustand und Zeitsynchronisierung. Bereite sinnvolle Einstellungen vor bzw. setze eindeutig sichere Vorbereitungen um, ohne bestehende Dienste zu unterbrechen. Noch keine Lasttests durchführen.
+Record the resource reserve, log rotation, update state and time synchronization. Prepare sensible settings or carry out clearly safe preparations without interrupting existing services. Do not run load tests yet.
 
-Unterscheide bei Swap zwischen fehlendem aktivem Swap und vorhandenen, derzeit inaktiven Dateien oder fstab-Einträgen. Prüfe vor einer Empfehlung oder Einrichtung den Dateisystemtyp und den vorhandenen Bestand; keine möglicherweise vorhandene Swap-Datei überschreiben. Ein Swap-Vorschlag ersetzt keinen Nachweis der RAM-Reserve für den späteren Stack.
+For swap, distinguish between missing active swap and existing files or fstab entries that are currently inactive. Before a recommendation or setup, check the file system type and what exists; do not overwrite a swap file that may exist. A swap proposal does not replace evidence of the RAM reserve for the later stack.
 
-4. Ergebnis dieser Phase
+4. Result of this phase
 
-Lege einen bereinigten Vorbereitungsbericht im zugänglichen Arbeitsverzeichnis an: Host und Benutzer, geprüfte Rechte, Docker-/Compose-/Daemonstatus, bestehende Projekte und Ports, vorgesehene Verzeichnisse, ausgeführte Änderungen sowie konkret noch notwendige Administratorschritte. Keine Secrets im Bericht.
+Create a sanitized preparation report in the accessible working directory: host and user, checked permissions, Docker/Compose/daemon status, existing projects and ports, intended directories, changes carried out and the specific administrator steps still needed. No secrets in the report.
 
-Bewerte ausschließlich UMGEBUNG VORBEREITET oder TEILWEISE VORBEREITET und begründe offene Punkte mit konkreter Beobachtung. Gib keine Produktionsfreigabe und kein produktbezogenes NO-GO wegen eines noch nicht angelegten Releases aus.
-Domains, SMTP, LEGAL_*, externe Alarme, Offsite-Ziel, Owner-Login und die eigentliche Produktionsabnahme gehören in die spätere Phase, sobald ich sie beauftrage.
+Only rate ENVIRONMENT PREPARED or PARTIALLY PREPARED and justify open points with a specific observation. Do not give a production approval and no product-related NO-GO because of a release that has not been created yet.
+Domains, SMTP, LEGAL_*, external alarms, offsite target, owner sign-in and the actual production acceptance belong to the later phase, as soon as I request it.

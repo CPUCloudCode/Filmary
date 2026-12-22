@@ -222,7 +222,7 @@ export class StaffController {
     const input = parse(staffMemberInput, body);
     this.support.auth.assertStaffVerification(session);
     const [result] = await this.support.db.$queryRaw<{ status: string }[]>`
-      SELECT public.filmary_set_staff_roles(
+      SELECT public.taleshelf_set_staff_roles(
         ${session.userId}::uuid,
         ${input.userId}::uuid,
         ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(input.previousRoles)}::jsonb)),

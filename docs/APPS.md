@@ -1,140 +1,168 @@
-# Native Apps (Android, iOS, Windows, macOS, Linux)
+# Native apps (Android, iOS, Windows, macOS, Linux)
 
-Taleshelf erscheint als Store- und Desktop-App, ohne zweiten UI-Code. Beide Hüllen laden die **Live-Origin** der Web-App (Remote-URL). Cookies, CSRF-Prüfung, Rollen und Web-Updates funktionieren deshalb genau wie im Browser. Gebündelt sind nur die Start- und Offline-Seite, das Icon und der Splash.
+Taleshelf ships as a store and desktop app without a second UI code base. Both shells load the **live origin** of the web app (remote URL). Cookies, CSRF checks, roles and web updates therefore work exactly as in the browser. Only the start and offline page, the icon and the splash are bundled.
 
-| Plattform | Technik     | Verteilung                                          | Updates der Hülle                         |
-| --------- | ----------- | --------------------------------------------------- | ----------------------------------------- |
-| Android   | Capacitor 8 | Google Play (AAB), signierte APK in GitHub Releases | Play bzw. Hinweis auf eine neue APK       |
-| iOS       | Capacitor 8 | App Store / TestFlight (Build auf macOS-Runnern)    | App Store                                 |
-| Windows   | Tauri 2     | Microsoft Store (MSIX), NSIS-Installer in Releases  | Store bzw. signierter Tauri-Updater       |
-| macOS     | Tauri 2     | Universal-DMG in Releases                           | signierter Tauri-Updater                  |
-| Linux     | Tauri 2     | AppImage, .deb, .rpm in Releases (Flathub später)   | AppImage: Tauri-Updater, deb/rpm: Hinweis |
+| Platform | Technology  | Distribution                                       | Shell updates                          |
+| -------- | ----------- | -------------------------------------------------- | -------------------------------------- |
+| Android  | Capacitor 8 | Google Play (AAB), signed APK in GitHub releases   | Play, or a notice about a newer APK    |
+| iOS      | Capacitor 8 | App Store / TestFlight; unsigned IPA until then    | App Store                              |
+| Windows  | Tauri 2     | Microsoft Store (MSIX), NSIS installer in releases | Store or signed Tauri updater          |
+| macOS    | Tauri 2     | Universal DMG in releases                          | Signed Tauri updater                   |
+| Linux    | Tauri 2     | AppImage, .deb, .rpm in releases (Flathub later)   | AppImage: Tauri updater, others notice |
 
-Entscheidungen (12.12.2026): App-ID `app.taleshelf`, Hauptdomain voraussichtlich `taleshelf.app`. iOS und macOS werden über GitHub Actions gebaut, das Apple-Konto folgt später. Windows läuft vor allem über den Microsoft Store, die direkte .exe ist vorerst unsigniert. Android gibt es im Play Store und zusätzlich als direkte APK.
+Decisions (December 12, 2026): app ID `app.taleshelf`, main domain `taleshelf.app`. iOS and macOS are built on GitHub Actions; the Apple account follows later. Windows is mainly distributed through the Microsoft Store, the direct .exe is unsigned for now. Android is available from the Play Store and additionally as a direct APK.
 
-## Aufbau im Repository
+## Repository layout
 
-- `apps/native.app.json`: einzige Quelle für Name, App-ID, URI-Schema, Hüllen-Version, Origins und Farben. `NATIVE_APP` in `packages/contracts/src/native.ts` muss dazu passen, ein Unit-Test prüft das. Name und ID sind bis zum ersten Store-Upload frei änderbar, danach ist die ID je Store fest. Der Anzeigename bleibt immer änderbar.
-- `apps/mobile`: Capacitor-Projekt (`capacitor.config.ts`, `android/`, später `ios/`).
-- `apps/desktop`: Tauri-Projekt (`src-tauri/`). `scripts/run.mjs` übernimmt die Werte aus `native.app.json`.
-- `scripts/native-offline.mjs`: erzeugt Start- und Offline-Seite für beide Hüllen aus `apps/web/public/offline.html`.
-- Web: `apps/web/src/lib/native/` (Hüllen-Erkennung, Bridge), `components/shell/native-shell.tsx` (Splash, Statusleiste, Zurück-Taste, Login-Übergabe, Update-Hinweis), Einstellungen → „Über Taleshelf“, `/download`, `/auth/app-return`.
-- API: Login-Übergabe in `apps/api/src/auth/auth.service.ts`, Downloads und Desktop-Update-Endpunkt in `apps/api/src/apps/`.
-- `apps/mobile` und `apps/desktop` gehören bewusst **nicht** zum pnpm-Workspace und haben eigene Lockfiles. `pnpm check`, CI und Docker-Images brauchen deshalb weder Capacitor, Android SDK noch Rust. Einmalig installieren: `pnpm --dir apps/mobile install --ignore-workspace` bzw. `pnpm --dir apps/desktop install --ignore-workspace`.
+- `apps/native.app.json`: single source for name, app ID, URI scheme, shell version, origins and colors. `NATIVE_APP` in `packages/contracts/src/native.ts` must match it; a unit test checks this. Name and ID can be changed freely until the first store upload; after that the ID is fixed per store. The display name can always be changed.
+- `apps/mobile`: Capacitor project (`capacitor.config.ts`, `android/`). The `ios/` project is generated at build time by `scripts/ios.mjs` until the Apple account exists.
+- `apps/desktop`: Tauri project (`src-tauri/`). `scripts/run.mjs` applies the values from `native.app.json`.
+- `scripts/native-offline.mjs`: creates the start and offline page of both shells from `apps/web/public/offline.html`.
+- Web: `apps/web/src/lib/native/` (shell detection, bridge), `components/shell/native-shell.tsx` (splash, status bar, back button, sign-in handover, update notice), Settings → "About Taleshelf", `/download`, `/auth/app-return`.
+- API: sign-in handover in `apps/api/src/auth/auth.service.ts`, downloads and desktop update endpoint in `apps/api/src/apps/`.
+- `apps/mobile` and `apps/desktop` are deliberately **not** part of the pnpm workspace and have their own lockfiles. `pnpm check`, CI and Docker images therefore need neither Capacitor nor the Android SDK or Rust. Install once: `pnpm --dir apps/mobile install --ignore-workspace` and `pnpm --dir apps/desktop install --ignore-workspace`.
 
-## App-Erkennung und App-Modus
+## App detection and app mode
 
-Beide Hüllen hängen `TaleshelfApp/<version> (<android|ios|windows|macos|linux>; <store|direct>)` an den User-Agent. Der Server setzt danach `data-shell="mobile|desktop"` an `<html>`, die App startet also ohne Flackern im App-Modus:
+Both shells append `TaleshelfApp/<version> (<android|ios|windows|macos|linux>; <store|direct>)` to the user agent. Based on that, the server sets `data-shell="mobile|desktop"` on `<html>`, so the app starts in app mode without flicker:
 
-- kein Website-Footer. TMDB-Logo und -Hinweis (Pflicht nach den TMDB-Bedingungen), Datenquellen, Rechtliches und Version stehen unter **Einstellungen → Über Taleshelf** (`?section=about`). Die installierte PWA blendet den Footer per `display-mode: standalone` ebenfalls aus.
-- Safe Areas über `--inset-*` (Capacitor liefert `--safe-area-inset-*` auch für ältere Android-WebViews) und `viewport-fit=cover`.
-- keine Text-Auswahl, kein Tap-Highlight und kein Gummiband-Scrollen an der App-Chrome. Sprache und Theme stehen auf Telefonen nur in den Einstellungen.
-- Android-Zurück-Taste: schließt zuerst Dialoge und Menüs, geht dann zurück, auf den Haupt-Tabs wird die App minimiert.
-- Fremde Websites öffnen im System-Browser. `/download` leitet in der App auf „Über Taleshelf“ um.
-- kein Service Worker: Die Hüllen bringen ihre eigene Offline-Seite mit, und die Android-WebView schickt Fetches eines Service Workers ohne den App-User-Agent. Seiten kämen dann als Website zurück. Ein früher registrierter Worker wird in der App abgemeldet und die Seite einmal neu geladen.
+- No website footer. TMDB logo and notice (required by the TMDB terms), data sources, legal information and version are under **Settings → About Taleshelf** (`?section=about`). The installed PWA hides the footer through `display-mode: standalone` as well.
+- Safe areas through `--inset-*` (Capacitor also provides `--safe-area-inset-*` for older Android WebViews) and `viewport-fit=cover`.
+- No text selection, tap highlight or rubber-band scrolling on the app chrome. On phones, language and theme are only in the settings.
+- Android back button: closes dialogs and menus first, then navigates back; on the main tabs the app is minimized.
+- External websites open in the system browser. In the app, `/download` redirects to "About Taleshelf".
+- No service worker: the shells bring their own offline page, and the Android WebView sends a service worker's fetches without the app user agent, so pages would come back as the website. A worker registered earlier is unregistered in the app and the page reloads once.
 
-Die Web-App lädt kein natives SDK. `lib/native/bridge.ts` nutzt nur das, was die Hüllen injizieren (`window.Capacitor.Plugins`, `window.__TAURI__`), und verträgt fehlende Plugins. So funktionieren neue Web-Stände auch mit älteren Hüllen.
+The web app loads no native SDK. `lib/native/bridge.ts` only uses what the shells inject (`window.Capacitor.Plugins`, `window.__TAURI__`) and tolerates missing plugins. New web versions therefore also work with older shells.
 
-## Anmeldung über den IdP (lokal und in Produktion)
+## Sign-in through the IdP (locally and in production)
 
-Google blockiert OAuth in eingebetteten WebViews, auch in Desktop-WebViews. Passkeys und Passwortmanager funktionieren im System-Browser besser. Deshalb läuft jeder Login und jeder Keycloak-Kontoschritt (Passkey, Passwort, Konto löschen) im **System-Browser** (Custom Tab, Safari-Sheet bzw. Standardbrowser). Die Sitzung wird per PKCE an die WebView übergeben (RFC 8252):
+Google blocks OAuth in embedded WebViews, including desktop WebViews. Passkeys and password managers work better in the system browser. Every sign-in and every Keycloak account step (passkey, password, account deletion) therefore runs in the **system browser** (custom tab, Safari sheet or default browser). The session is handed over to the WebView with PKCE (RFC 8252):
 
-1. Die App erzeugt einen `verifier`, merkt ihn sich in der WebView und öffnet `APP_ORIGIN/api/auth/login?…&app=<plattform>&app_challenge=<S256>` im System-Browser.
-2. Keycloak, Client und Redirect-URI bleiben **unverändert**. Der normale Callback setzt für App-Transaktionen aber kein Cookie, sondern legt die vorbereitete Sitzung unter einem Einmal-Code ab (Redis, 120 s, einmalig, an die Challenge gebunden).
-3. Rücksprung: Android und iOS bekommen direkt `app.taleshelf:/auth/callback?code=…`. Desktop-Browser landen auf `/auth/app-return`, das mit einem Button in die App springt (Browser fragen vorher nach).
-4. Die App ruft `POST /api/auth/app/exchange` mit Code und Verifier auf (Origin-Check, Rate-Limit wie Login). Die API setzt das HttpOnly-Cookie in der WebView, immer persistent, weil WebViews Sitzungscookies beim Beenden verwerfen. In der Geräteliste steht die Sitzung als „Taleshelf App · Android“.
-5. Abmelden in der App beendet auch die Keycloak-SSO-Sitzung serverseitig (Logout mit Refresh-Token), damit der nächste Login ein anderes Konto wählen kann.
+1. The app creates a `verifier`, keeps it in the WebView and opens `APP_ORIGIN/api/auth/login?…&app=<platform>&app_challenge=<S256>` in the system browser.
+2. Keycloak, client and redirect URI stay **unchanged**. For app transactions, however, the regular callback sets no cookie but stores the prepared session under a one-time code (Redis, 120 s, single use, bound to the challenge).
+3. Return: Android and iOS directly receive `app.taleshelf:/auth/callback?code=…`. Desktop browsers land on `/auth/app-return`, which jumps to the app with a button (browsers ask first).
+4. The app calls `POST /api/auth/app/exchange` with code and verifier (origin check, rate limit like sign-in). The API sets the HttpOnly cookie in the WebView, always persistent, because WebViews discard session cookies on exit. The device list shows the session as "Taleshelf App · Android".
+5. Signing out in the app also ends the Keycloak SSO session on the server (logout with refresh token), so that the next sign-in can choose a different account.
 
-Eine fremde App, die das Schema abfängt, kann mit dem Code nichts anfangen: Ohne Verifier ist er wertlos.
+A foreign app that intercepts the scheme cannot use the code: without the verifier it is worthless.
 
-**Lokal:** `APP_ORIGIN=http://localhost:4180`, Keycloak `http://localhost:4181`. Im Emulator oder auf einem USB-Gerät gelten dieselben Origins:
+**Local:** `APP_ORIGIN=http://localhost:4180`, Keycloak `http://localhost:4181`. The same origins apply in the emulator or on a USB device:
 
 ```sh
 adb reverse tcp:4180 tcp:4180
 adb reverse tcp:4181 tcp:4181
 ```
 
-Klartext-HTTP ist nur erlaubt, wenn die Origin `http:` ist (lokale Builds). **Produktion:** `https://taleshelf.app` mit eigener Identity-Origin, an Keycloak ändert sich nichts. Während der geschlossenen Beta (`BETA_GATE=on`) zeigen die WebViews keinen Basic-Auth-Dialog. Gegen Produktion funktionieren die Apps deshalb erst mit `BETA_GATE=off`. Nur der Desktop-Update-Endpunkt ist von der Sperre ausgenommen.
+Plain HTTP is only allowed if the origin is `http:` (local builds). **Production:** `https://taleshelf.app` with its own identity origin; nothing changes in Keycloak. During the closed beta (`BETA_GATE=on`) the WebViews show no basic auth dialog, so the apps only work against production with `BETA_GATE=off`. Only the desktop update endpoint is exempt from the gate.
 
-## Android: lokal bauen und testen
+## Android: build and test locally
 
-Voraussetzungen: Android Studio (SDK 36, Emulator), **JDK 21** (Capacitor 8 kompiliert mit Java 21; JDK 17 und das JBR 25 von Android Studio passen nicht zu Gradle 8.14). `apps/mobile/scripts/gradle.mjs` nimmt `TALESHELF_JAVA_HOME` (z. B. `C:/Program Files/Java/jdk-21`), sonst ein portables `.local/tools/jdk-21*`, sonst `JAVA_HOME`. `ANDROID_HOME` wird bei Bedarf aus dem Standardpfad abgeleitet.
+Requirements: Android Studio (SDK 36, emulator), **JDK 21** (Capacitor 8 compiles with Java 21; JDK 17 and Android Studio's JBR 25 do not work with Gradle 8.14). `apps/mobile/scripts/gradle.mjs` uses `TALESHELF_JAVA_HOME` (e.g. `C:/Program Files/Java/jdk-21`), otherwise a portable `.local/tools/jdk-21*`, otherwise `JAVA_HOME`. `ANDROID_HOME` is derived from the default path if necessary.
 
 ```sh
-docker compose up -d                                   # lokaler Stack
-pnpm --dir apps/mobile native:web               # Start-/Offline-Seite
+docker compose up -d                                   # local stack
+pnpm --dir apps/mobile native:web                      # start/offline page
 TALESHELF_APP_ORIGIN=http://localhost:4180 pnpm --dir apps/mobile exec cap sync android
 node apps/mobile/scripts/gradle.mjs assembleDebug
-emulator -avd <AVD>                                    # oder Gerät per USB
+emulator -avd <AVD>                                    # or a device over USB
 adb reverse tcp:4180 tcp:4180 && adb reverse tcp:4181 tcp:4181
 adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Ohne `TALESHELF_APP_ORIGIN` zeigt die App auf Produktion. Debug-Builds heißen „Taleshelf Dev“ (`app.taleshelf.debug`) und lassen sich neben der Release-App installieren.
+Without `TALESHELF_APP_ORIGIN` the app points at production. Debug builds are called "Taleshelf Dev" (`app.taleshelf.debug`) and can be installed next to the release app.
 
-Icons, adaptive Icons und Splash (hell/dunkel, Android-12-Splash-API) entstehen aus dem Taleshelf-Zeichen in `apps/web/src/app/icon.svg`: `pnpm --dir apps/mobile native:assets`. Der Splash verschwindet, sobald die Web-App die Sitzung kennt, spätestens nach 6 s. Ohne Verbindung zeigt die App die Offline-Seite mit „Erneut versuchen“. Der WebView-Speicher mit dem Sitzungscookie ist von Android-Backups und Geräteumzügen ausgenommen.
+Icons, adaptive icons and splash (light/dark, Android 12 splash API) are generated from the Taleshelf mark in `packages/ui/src/brand.ts`: `pnpm --dir apps/mobile native:assets`. The splash disappears as soon as the web app knows the session, after 6 s at the latest. Without a connection the app shows the offline page with "Try again". The WebView storage with the session cookie is excluded from Android backups and device transfers.
 
-**Signierung:** Release-Builds lesen `TALESHELF_KEYSTORE_FILE`, `TALESHELF_KEYSTORE_PASSWORD`, `TALESHELF_KEY_ALIAS` und `TALESHELF_KEY_PASSWORD` (lokal aus der Umgebung, in CI aus Secrets). Den Upload-/Direkt-Schlüssel nie committen, sondern doppelt offline sichern: Geht der Schlüssel der direkten APK verloren, können Nutzer sie nicht mehr aktualisieren. Für Google Play übernimmt Play App Signing den App-Schlüssel. Dasselbe Zertifikat später in der Android Developer Console registrieren (Entwicklerverifizierung, weltweit ab 2027 auch für APKs außerhalb von Play).
+## iOS: unsigned build
 
-Erzeugen (einmalig, außerhalb des Repos):
+`pnpm --dir apps/mobile native:ios <output.ipa>` runs on macOS with Xcode only. It generates the iOS project, adds the URL scheme for the sign-in return and the allowed app domain, and builds without a signature. The release workflow does this on a macOS runner.
 
-```sh
-keytool -genkeypair -v -keystore taleshelf-release.jks -alias taleshelf -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 taleshelf-release.jks   # → GitHub-Secret ANDROID_KEYSTORE_BASE64
-```
+**An unsigned IPA cannot be installed directly on an iPhone.** It proves that the build works. For tests on your own device it has to be signed with your own Apple ID, for example with Xcode or a sideloading tool; with a free Apple ID such an installation expires after seven days. Regular installation needs the Apple Developer Program: first TestFlight, then the App Store. The project is then committed, and `release.yml` gets a signed build with an App Store Connect API key.
 
-## Desktop: lokal bauen
+## Desktop: build locally
 
-Voraussetzungen unter Windows: Rust (rustup, MSVC-Toolchain), Visual Studio Build Tools (C++) und WebView2 (in Windows 11 enthalten). Linux-Testbuilds laufen in WSL/Ubuntu mit `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf rpm`. macOS-Builds gibt es nur in CI.
+Requirements on Windows: Rust (rustup, MSVC toolchain), Visual Studio Build Tools (C++) and WebView2 (included in Windows 11). Linux test builds run in WSL/Ubuntu with `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf rpm`. macOS builds only exist in CI.
 
 ```sh
-pnpm --dir apps/desktop native:build:local   # „Taleshelf Local“ gegen http://localhost:4180
-pnpm --dir apps/desktop native:build         # Produktion
-pnpm --dir apps/desktop native:build:store   # ohne Updater (Microsoft Store)
+pnpm --dir apps/desktop native:build:local   # "Taleshelf Local" against http://localhost:4180
+pnpm --dir apps/desktop native:build         # production
+pnpm --dir apps/desktop native:build:store   # without updater (Microsoft Store)
 ```
 
-Ergebnis unter Windows: `apps/desktop/src-tauri/target/release/bundle/nsis/Taleshelf_<v>_x64-setup.exe` (lokal: `Taleshelf Local_<v>_x64-setup.exe`, eigene App-ID `app.taleshelf.local`, läuft neben der echten App), rund 2 MB. Installiert wird pro Benutzer, ohne Administratorrechte. `cargo` muss nicht im `PATH` stehen, `scripts/run.mjs` ergänzt `~/.cargo/bin`.
+Result on Windows: `apps/desktop/src-tauri/target/release/bundle/nsis/Taleshelf_<v>_x64-setup.exe` (local: `Taleshelf Local_<v>_x64-setup.exe` with its own app ID `app.taleshelf.local`, runs next to the real app), about 2 MB. It installs per user, without administrator rights. `cargo` does not have to be in the `PATH`; `scripts/run.mjs` adds `~/.cargo/bin`.
 
-Lokale Builds signieren Updater-Pakete, wenn `TALESHELF_UPDATER_KEY` auf die Schlüsseldatei zeigt (Passwort in derselben Datei mit Endung `.password`). Ohne Schlüssel entsteht der Installer ohne Updater-Signatur. Schlüssel erzeugen (einmalig, außerhalb des Repos): `pnpm --dir apps/desktop exec tauri signer generate -w <pfad>/filmary-updater.key`. Der öffentliche Teil steht in `src-tauri/tauri.conf.json`. Den privaten Schlüssel und das Passwort als GitHub-Secrets hinterlegen und offline sichern: Ohne ihn erreichen installierte Apps keine Updates mehr.
+Local builds sign updater packages if `TALESHELF_UPDATER_KEY` points at the key file (password in the same file name with the extension `.password`). Without a key, the installer is built without an updater signature.
 
-Das Fenster startet unsichtbar mit der Hintergrundfarbe, damit beim Start nichts weiß aufblitzt. Es erscheint, sobald die Web-App gerendert hat (`app_ready`), spätestens nach 6 s. Die lokale Startseite prüft zuerst die Verbindung und zeigt sonst die Offline-Seite. Ein zweiter Start oder ein Deep Link holt die laufende Instanz nach vorn. Die Remote-Capability (`src-tauri/capabilities/app.json`) erlaubt der Seite nur Events, Links im Browser öffnen, `app_ready` und die Update-Befehle. Lokale Builds erlauben zusätzlich `http://localhost:4180` (`tauri.local.conf.json`).
+The window starts invisible with the background color, so nothing flashes white at startup. It appears as soon as the web app has rendered (`app_ready`), after 6 s at the latest. The local start page checks the connection first and otherwise shows the offline page. A second start or a deep link brings the running instance to the front. The remote capability (`src-tauri/capabilities/app.json`) only allows the page events, opening links in the browser, `app_ready` and the update commands. Local builds additionally allow `http://localhost:4180` (`tauri.local.conf.json`).
 
 ## Updates
 
-- **Inhalte und Funktionen:** immer live vom Server, ohne App-Release.
-- **Desktop-Hülle (direkte Builds):** `tauri-plugin-updater` prüft 15 s nach dem Start und danach alle 6 h `GET /api/apps/desktop/update/{target}/{arch}/{version}`. Die API liest die veröffentlichten GitHub-Releases `apps-v*` und antwortet mit 204 oder dem Tauri-JSON samt Signatur. Das Update wird im Hintergrund geladen, die Web-App zeigt „Version x ist bereit – Neu starten“. Unter „Über Taleshelf“ gibt es zusätzlich „Nach Updates suchen“. Die ed25519-Signatur ist Pflicht und unabhängig von Authenticode. Der öffentliche Schlüssel steht in `tauri.conf.json`, der private nur als Secret `TAURI_SIGNING_PRIVATE_KEY` (+ Passwort) und offline gesichert. Ein Release lässt sich zurückziehen, indem man es wieder als Entwurf markiert.
-- **Store-Builds** (Microsoft Store, App Store, Play) aktualisiert der jeweilige Store.
-- **Zwangs-Update:** `APP_MIN_SHELL_VERSION` setzen, wenn sich der Bridge-Vertrag bricht. Ältere Hüllen zeigen dann einen blockierenden Hinweis.
+- **Content and features:** always live from the server, without an app release.
+- **Desktop shell (direct builds):** `tauri-plugin-updater` checks `GET /api/apps/desktop/update/{target}/{arch}/{version}` 15 s after startup and then every 6 h. The API reads the published GitHub releases and answers with 204 or the Tauri JSON including the signature. The update downloads in the background and the web app shows "Version x is ready – Restart". "About Taleshelf" additionally offers "Check for updates". The ed25519 signature is mandatory and independent of Authenticode. A release can be withdrawn by turning it back into a draft.
+- **Store builds** (Microsoft Store, App Store, Play) are updated by the respective store.
+- **Forced update:** set `APP_MIN_SHELL_VERSION` if the bridge contract breaks. Older shells then show a blocking notice.
 
 ## Releases (GitHub)
 
-Eigene Versionslinie: Tag `apps-v<MAJOR.MINOR.PATCH>`, unabhängig von den Web-Tags `v0.x`. Ablauf:
+Every platform release builds the apps as well: the workflow **Publish Taleshelf release** attaches them to the release `v<version>` ([Deployment](DEPLOYMENT.md#building-a-release)). The shells keep their own version (`shellVersion` in `apps/native.app.json`), because most releases only change the server. Raise it in a PR whenever something in `apps/mobile` or `apps/desktop` changes: the desktop updater and Android compare this number.
 
-1. `shellVersion` in `apps/native.app.json` per PR erhöhen, CI grün.
-2. Workflow **Publish Taleshelf apps** (`.github/workflows/apps-release.yml`) mit Version und geprüftem `main`-SHA starten. Er baut Windows, Linux, macOS und Android, erzeugt `SHA256SUMS.txt` und Provenienz-Attestierungen und legt einen **Draft-Release** an.
-3. Den Entwurf prüfen (Installer testen) und veröffentlichen. Erst dann sehen ihn die Download-Seite (15 min Cache) und der Updater.
+For a change that only concerns the shells, start the workflow **Publish Taleshelf apps** by hand. It creates a draft `apps-v<shellVersion>`.
 
-Release-Dateien: `Taleshelf_<v>_x64-setup.exe` (+ `.sig`), `Taleshelf_<v>_universal.dmg`, `Taleshelf_<v>_universal.app.tar.gz` (+ `.sig`), `Taleshelf_<v>_amd64.AppImage` (+ `.sig`), `Taleshelf_<v>_amd64.deb`, `Taleshelf-<v>-1.x86_64.rpm`, `Taleshelf-<v>.apk`, `SHA256SUMS.txt`. Nicht in den Release kommen das AAB (nur Play, Workflow-Artefakt), MSIX (nur Store), Schlüssel und Secrets. GitHub erlaubt Dateien bis 2 GiB. Downloads aus dem öffentlichen Repository kosten nichts.
+The files appear on the download page and in the updater only after the draft has been **published** (15 min cache). Pre-releases are ignored there. If several releases carry the same shell version, the most recent one counts.
 
-Secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Später kommen `APPLE_*` und ein App-Store-Connect-API-Key dazu, optional ein Windows-OV-Zertifikat.
+| File                                                        | With signing secrets           | Without                                            |
+| ----------------------------------------------------------- | ------------------------------ | -------------------------------------------------- |
+| `Taleshelf_<v>_x64-setup.exe`                               | plus `.sig` for the updater    | installs, no self-update                           |
+| `Taleshelf_<v>_universal.dmg`                               | signed and notarized           | ad-hoc signed, must be allowed once                |
+| `Taleshelf_<v>_universal.app.tar.gz` (+ `.sig`)             | updater package                | not built                                          |
+| `Taleshelf_<v>_amd64.AppImage`, `_amd64.deb`, `.x86_64.rpm` | AppImage plus `.sig`           | installs, no self-update                           |
+| `Taleshelf-<v>.apk`                                         | signed, offered on `/download` | instead `-preview.apk`, only in the GitHub release |
+| `Taleshelf-<v>-ios-unsigned.ipa`                            | see [iOS](#ios-unsigned-build) | same                                               |
+| `SHA256SUMS.txt`                                            | always                         | always                                             |
 
-Die Download-Seite liest `APP_RELEASES_REPO` (Standard `CPUCloudCode/Taleshelf`). Store-Badges erscheinen erst mit `APP_STORE_URL`, `PLAY_STORE_URL`, `MS_STORE_URL` bzw. `FLATHUB_URL`. Vor dem Livegang die textbasierten Store-Buttons durch die offiziellen, lokalisierten Badges ersetzen (Markenrichtlinien von Apple, Google und Microsoft).
+Build provenance is attested for all files. The AAB (Play only, workflow artifact), MSIX (store only), keys and secrets never go into a release. GitHub allows files up to 2 GiB; downloads from the public repository cost nothing.
 
-## Windows-Signierung
+The preview APK is signed with a throwaway key that changes with every build. A newer preview therefore only installs after the previous one was removed.
 
-Die direkte .exe ist vorerst **unsigniert**. SmartScreen zeigt beim Start einen Hinweis, die Download-Seite erklärt das offen. Azure Artifact Signing gibt es für Privatpersonen nur in den USA und Kanada. In Deutschland bleibt ein OV-Zertifikat (etwa 200–500 € im Jahr). Für den **Microsoft Store** (kostenloses Einzelkonto) wird ein MSIX eingereicht, das Microsoft selbst signiert. Tauri erzeugt kein MSIX, das übernimmt Microsofts `winapp` CLI (Tauri-Anleitung) aus dem Store-Build ohne Updater.
+### Signing secrets
 
-## Store-Checklisten (vor dem ersten Upload)
+All of them are optional and are stored under **Settings → Secrets and variables → Actions**. The build uses each one as soon as it exists.
 
-- **Google Play:** Ein neues privates Konto braucht vor der Produktionsfreigabe einen geschlossenen Test mit 12 Testern über 14 Tage. Außerdem: Data-Safety-Formular, öffentliche URL zur Kontolöschung, Inhaltseinstufung, Datenschutzerklärung, targetSdk 36.
-- **Microsoft Store:** Einzelkonto (kostenlos), MSIX, Datenschutz-URL, Altersfreigabe.
-- **Apple (Phase 4):** Apple-Developer-Programm, iOS-Projekt per `cap add ios` auf macOS (CI). Richtlinie 4.2 verlangt echten Mehrwert, deshalb gehören Push, Teilen und ein Widget „Weiterschauen“ zur ersten iOS-Version. Richtlinie 4.8 verlangt neben Google eine gleichwertige datensparsame Anmeldung: begründen, dass E-Mail/Passwort bzw. Passkey über Keycloak das erfüllt, sonst „Sign in with Apple“ als Keycloak-IdP ergänzen. Dazu App-Datenschutzangaben. Kontolöschung in der App ist vorhanden.
-- **Überall:** TMDB-Attribution in „Über Taleshelf“ (vorhanden), keine Funktionen ankündigen, die es noch nicht gibt.
+| Secrets                                                                                                                    | Effect                           | Costs                                 |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------- |
+| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`                                                          | Self-updating desktop apps       | none, own key                         |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`                        | Real APK and AAB for Google Play | none, own key                         |
+| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | macOS app without a warning      | Apple Developer Program, $99 per year |
 
-## Noch offen
+**Updater key** (once, outside the repository): `pnpm --dir apps/desktop exec tauri signer generate -w <path>/taleshelf-updater.key`. The public part is in `src-tauri/tauri.conf.json`. Keep the private key and password offline as well: without them, installed apps never receive updates again.
 
-- Capacitor 9 (Dezember 2026 erschienen): verlangt Node 24, AGP 9.4/Gradle 9.8, minSdk 26, compile/targetSdk 37, Xcode 27 und iOS 16. Außerdem ist `SystemBars.insetsHandling` jetzt standardmäßig `native`; Taleshelf setzt `css` ausdrücklich. Umstieg per `npx cap migrate`, sobald lokal und in CI Node 24 läuft, spätestens vor dem iOS-Start. targetSdk 36 genügt Google Play bis zur nächsten Anhebung (August 2027).
-- iOS-Projekt, TestFlight und Signierung (nach Apple-Konto); macOS-Notarisierung.
-- Push-Benachrichtigungen (eigener Plan: neuer Kanal je Benachrichtigungstyp, FCM/APNs, Worker).
-- App Links/Universal Links (`assetlinks.json`, `apple-app-site-association`), sobald Links aus E-Mails direkt in der App aufgehen sollen.
-- MSIX-Pipeline für den Microsoft Store; Flathub.
+**Android key** (once, outside the repository):
+
+```sh
+keytool -genkeypair -v -keystore taleshelf-release.jks -alias taleshelf -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 taleshelf-release.jks   # → GitHub secret ANDROID_KEYSTORE_BASE64
+```
+
+Never commit the key and keep two offline backups: if the key of the direct APK is lost, users can no longer update it. For Google Play, supply **this key** when setting up Play App Signing, before the first upload (Play Console → app signing settings → use your own key). Otherwise Google generates its own, and people with the APK from the website would have to uninstall it before they can switch to the Play version. The Play build also needs the same or a higher `shellVersion`. Register the same certificate in the Android Developer Console later (developer verification, also for APKs outside Play worldwide from 2027). Local release builds read `TALESHELF_KEYSTORE_FILE`, `TALESHELF_KEYSTORE_PASSWORD`, `TALESHELF_KEY_ALIAS` and `TALESHELF_KEY_PASSWORD` from the environment.
+
+The download page reads `APP_RELEASES_REPO` (default `CPUCloudCode/Taleshelf`). Store badges only appear with `APP_STORE_URL`, `PLAY_STORE_URL`, `MS_STORE_URL` or `FLATHUB_URL`. Before going live, replace the text-based store buttons with the official localized badges (brand guidelines of Apple, Google and Microsoft).
+
+## Windows signing
+
+The direct .exe is **unsigned** for now. SmartScreen shows a notice on startup; the download page explains this openly. Azure Artifact Signing is only available to individuals in the USA and Canada. In Germany, an OV certificate remains (about €200–500 per year). For the **Microsoft Store** (free individual account) an MSIX is submitted, which Microsoft signs itself. Tauri does not create an MSIX; Microsoft's `winapp` CLI does (Tauri guide), from the store build without the updater.
+
+## Store checklists (before the first upload)
+
+- **Google Play:** a new personal account needs a closed test with 12 testers over 14 days before production access. Also: data safety form, public URL for account deletion, content rating, privacy policy, targetSdk 36.
+- **Microsoft Store:** individual account (free), MSIX, privacy URL, age rating.
+- **Apple (phase 4):** Apple Developer Program, iOS project through `cap add ios` on macOS (CI). Guideline 4.2 demands real added value, so push, sharing and a "Continue watching" widget belong in the first iOS version. Guideline 4.8 demands an equivalent privacy-friendly sign-in alongside Google: argue that e-mail/password or passkey through Keycloak fulfills this, otherwise add "Sign in with Apple" as a Keycloak IdP. Also the app privacy details. Account deletion in the app exists.
+- **Everywhere:** TMDB attribution in "About Taleshelf" (exists); do not announce features that do not exist yet.
+
+## Still open
+
+- Capacitor 9 (released in December 2026): requires Node 24, AGP 9.4/Gradle 9.8, minSdk 26, compile/targetSdk 37, Xcode 27 and iOS 16. `SystemBars.insetsHandling` also defaults to `native` now; Taleshelf sets `css` explicitly. Migrate with `npx cap migrate` once Node 24 runs locally and in CI, before the iOS launch at the latest. targetSdk 36 is sufficient for Google Play until the next increase (August 2027).
+- Committed iOS project, TestFlight and signing (after the Apple account); macOS notarization.
+- Push notifications (separate plan: new channel per notification type, FCM/APNs, worker).
+- App links/universal links (`assetlinks.json`, `apple-app-site-association`) once links from e-mails should open directly in the app.
+- MSIX pipeline for the Microsoft Store; Flathub.

@@ -1100,8 +1100,8 @@ model Media {
   @@index([metadataUpdatedAt])
   @@index([title])
   communityReferences CommunityReference[]
-  filmaryPopularity MediaPopularity?
-  filmaryStats MediaStats?
+  taleshelfPopularity MediaPopularity?
+  taleshelfStats MediaStats?
 }
 model ExternalReference {
   id String @id @default(uuid()) @db.Uuid

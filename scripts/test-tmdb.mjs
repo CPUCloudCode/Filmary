@@ -41,13 +41,13 @@ try {
     db.$executeRaw`UPDATE "TmdbConnection" SET mode = 'INVALID' WHERE "userId" = ${owner}::uuid`,
   );
   const [permissions] = await db.$queryRaw`SELECT
-    has_table_privilege('filmary_app', '"TmdbConnection"', 'SELECT,INSERT,UPDATE,DELETE') AS app,
-    has_table_privilege('filmary_worker', '"TmdbConnection"', 'SELECT') AS worker`;
+    has_table_privilege('taleshelf_app', '"TmdbConnection"', 'SELECT,INSERT,UPDATE,DELETE') AS app,
+    has_table_privilege('taleshelf_worker', '"TmdbConnection"', 'SELECT') AS worker`;
   assert.equal(permissions.app, true);
   assert.equal(permissions.worker, false);
   const [privateTables] = await db.$queryRaw`SELECT
-    has_table_privilege('filmary_worker', '"TmdbSyncRun"', 'SELECT') AS runs,
-    has_table_privilege('filmary_worker', '"TmdbSyncTask"', 'SELECT') AS tasks`;
+    has_table_privilege('taleshelf_worker', '"TmdbSyncRun"', 'SELECT') AS runs,
+    has_table_privilege('taleshelf_worker', '"TmdbSyncTask"', 'SELECT') AS tasks`;
   assert.equal(privateTables.runs, false);
   assert.equal(privateTables.tasks, false);
   const run = await db.tmdbSyncRun.create({
@@ -72,7 +72,7 @@ try {
       expiresAt: new Date(Date.now() + 3600000),
     },
   });
-  const [exported] = await db.$queryRaw`SELECT filmary_transfer_export(${job.id}::uuid) AS data`;
+  const [exported] = await db.$queryRaw`SELECT taleshelf_transfer_export(${job.id}::uuid) AS data`;
   assert.equal(exported.data.TmdbPreferences.username, 'fixture');
   assert.equal(exported.data.TmdbPreferences.mode, 'IMPORT');
   assert.equal('sessionToken' in exported.data.TmdbPreferences, false);

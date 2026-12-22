@@ -1,82 +1,83 @@
-# Taleshelf · Anmeldung über externe Dienste
+# Taleshelf · Sign-in through external services
 
-Keycloak verwaltet weiterhin alle Anmeldeidentitäten. Jede externe Anmeldung führt zu einem
-Keycloak-Konto und damit zur bestehenden eindeutigen `(issuer, subject)`-Zuordnung in Taleshelf.
-Der Provider muss sich beim ersten Login eindeutig identifizieren. Keycloak verlangt eine
-E-Mail-Adresse, verifiziert sie und fragt bei einer bestehenden E-Mail oder einem bestehenden
-Benutzernamen ausdrücklich nach der Bestätigung bzw. erneuten Anmeldung am bestehenden Konto.
-Es findet keine automatische Übernahme einer bestehenden Bibliothek anhand der E-Mail statt.
+Keycloak still manages all sign-in identities. Every external sign-in leads to a Keycloak account and
+thus to the existing unique `(issuer, subject)` mapping in Taleshelf. The provider has to identify
+itself unambiguously on first login. Keycloak asks for an e-mail address, verifies it and, if the
+e-mail or username already exists, explicitly asks for confirmation or a new sign-in to the existing
+account. An existing library is never taken over automatically based on the e-mail address.
 
-Wer bereits ein Taleshelf-Konto besitzt, meldet sich zuerst dort an und fügt unter
-**Einstellungen → Konto → Verknüpfte Anmeldemethoden** weitere Anbieter hinzu. Keycloak bestätigt
-die externe Identität per `idp_link`; Taleshelf startet die Aktion mit einer einmaligen,
-sitzungsgebundenen Transaktion und prüft beim Rückweg den ursprünglichen Keycloak-Subject.
-Die Anmeldung über weitere Dienste ist auch in den nativen Apps im Systembrowser möglich.
-Eingerichtete zweite Faktoren werden über den Post-Broker-Flow geprüft.
+People who already have a Taleshelf account sign in there first and add further providers under
+**Settings → Account → Linked sign-in methods**. Keycloak confirms the external identity through
+`idp_link`; Taleshelf starts the action with a one-time transaction bound to the session and checks
+the original Keycloak subject on return. Sign-in through other services also works in the native
+apps, in the system browser. Configured second factors are checked by the post-broker flow.
 
-## Registrierung der OAuth-Anwendungen
+## Registering the OAuth applications
 
-Für die Anmeldung werden eigene Callback-Adressen bei den Anbietern registriert. Die öffentlichen
-Adressen müssen in Produktion HTTPS verwenden. `IDENTITY_ORIGIN` ist der öffentliche Keycloak-Origin.
-Der Realm-Alias `filmary` ist aus Kompatibilitätsgründen weiterhin Teil des Issuers und der Callback-
-Adressen. Die öffentliche Anwendung heißt Taleshelf.
+Sign-in needs its own callback addresses at the providers. In production, public addresses must use
+HTTPS. `IDENTITY_ORIGIN` is the public Keycloak origin.
 
-| Anbieter  | Registrierung                                  | Callback                                                     | Variablen                                                  |
-| --------- | ---------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
-| Google    | OAuth-Web-Client                               | `<IDENTITY_ORIGIN>/realms/filmary/broker/google/endpoint`    | `GOOGLE_OIDC_CLIENT_ID`, `GOOGLE_OIDC_CLIENT_SECRET`       |
-| Hardcover | Developer-App mit `openid`, `profile`, `email` | `<IDENTITY_ORIGIN>/realms/filmary/broker/hardcover/endpoint` | `HARDCOVER_OIDC_CLIENT_ID`, `HARDCOVER_OIDC_CLIENT_SECRET` |
-| Trakt     | OAuth-App mit PKCE S256 (Secret optional)      | `<IDENTITY_ORIGIN>/realms/filmary/broker/trakt/endpoint`     | `TRAKT_LOGIN_CLIENT_ID`, `TRAKT_LOGIN_CLIENT_SECRET`       |
+| Provider  | Registration                                    | Callback                                                       | Variables                                                  |
+| --------- | ----------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
+| Google    | OAuth web client                                | `<IDENTITY_ORIGIN>/realms/taleshelf/broker/google/endpoint`    | `GOOGLE_OIDC_CLIENT_ID`, `GOOGLE_OIDC_CLIENT_SECRET`       |
+| Hardcover | Developer app with `openid`, `profile`, `email` | `<IDENTITY_ORIGIN>/realms/taleshelf/broker/hardcover/endpoint` | `HARDCOVER_OIDC_CLIENT_ID`, `HARDCOVER_OIDC_CLIENT_SECRET` |
+| Trakt     | OAuth app with PKCE S256 (secret optional)      | `<IDENTITY_ORIGIN>/realms/taleshelf/broker/trakt/endpoint`     | `TRAKT_LOGIN_CLIENT_ID`, `TRAKT_LOGIN_CLIENT_SECRET`       |
 
-Hardcover kennt keinen eigenen App-Typ für OIDC: Jede Developer-App ist ein OIDC-Client, sobald sie `openid`, `profile` und `email` freigibt (Discovery unter `https://api.hardcover.app/.well-known/openid-configuration`). Empfohlen sind eigene Login-Registrierungen für Hardcover und Trakt, damit der Widerruf eines
-Sync-Zugangs die andere OAuth-App nicht betrifft. Wenn der Anbieter mehrere Callback-Adressen und
-die passenden Scopes erlaubt, kann dieselbe Registrierung verwendet werden. Die bestehende
-Sync-Konfiguration (`HARDCOVER_OAUTH_*`, `TRAKT_CLIENT_*`) bleibt unabhängig. Eine weitere
-OAuth-App kann keinen E-Mail-Scope bereitstellen, den ein Anbieter nicht unterstützt.
+The realm was called `filmary` until December 2026. Registrations from that time still contain
+`/realms/filmary/…`; providers compare the address exactly, so sign-in fails there until the callback
+has been changed.
 
-Trakt übermittelt eine eindeutige Nutzer-UUID in `/users/settings`, aber keine dokumentierte
-E-Mail-Freigabe. Die Nutzer:innen geben ihre Adresse deshalb bei Keycloak an. Der generische
-Keycloak-OAuth-Broker erreicht die Trakt-Anbindung über zwei private API-Endpunkte im Docker-Netz.
-Sie akzeptieren ausschließlich den konfigurierten Client, den exakten Keycloak-Callback und PKCE
-bzw. einen Trakt-Bearer-Token. Die Datengrenze liefert nur UUID und Nutzername zurück. Kein Slug
-wird als Login-Identität akzeptiert. Keycloak speichert keine dauerhaften Provider-Tokens für
-den Login. Hardcover verifiziert die signierten ID-Tokens per JWKS, Issuer und Client-ID.
+Hardcover has no separate app type for OIDC: every developer app is an OIDC client as soon as it
+grants `openid`, `profile` and `email` (discovery at
+`https://api.hardcover.app/.well-known/openid-configuration`). Separate login registrations for
+Hardcover and Trakt are recommended, so that revoking a sync credential does not affect the other
+OAuth app. If the provider allows several callback addresses and the right scopes, the same
+registration can be used. The existing sync configuration (`HARDCOVER_OAUTH_*`, `TRAKT_CLIENT_*`)
+stays independent. Another OAuth app cannot provide an e-mail scope that a provider does not support.
 
-## Aktivierung in einer bestehenden Umgebung
+Trakt returns a unique user UUID in `/users/settings`, but no documented e-mail permission. Users
+therefore enter their address in Keycloak. The generic Keycloak OAuth broker reaches the Trakt
+integration through two private API endpoints in the Docker network. They only accept the configured
+client, the exact Keycloak callback and PKCE, or a Trakt bearer token. The data boundary returns the
+UUID and username only. No slug is accepted as a sign-in identity. Keycloak stores no permanent
+provider tokens for sign-in. Hardcover's signed ID tokens are verified through JWKS, issuer and
+client ID.
 
-1. OAuth-Registrierungen beim Anbieter entsprechend der Tabelle anlegen oder ergänzen. Für Trakt
-   sind Development-Apps auf den Entwickler und bis zu 16 eingeladene Personen begrenzt. Für
-   einen größeren Alpha-Test ist Production-Zugang nötig.
-2. Die Zugangsdaten in der lokalen bzw. Produktionsumgebung hinterlegen. Die Trakt-Login-Variablen
-   werden vom API-Container benötigt. Die Hardcover-/Google-Login-Secrets verwendet nur das
-   administrative Konfigurationsskript.
-3. API, Web und Identity mit den regulären Release-Images aktualisieren. Lokal beispielsweise
-   `docker compose up -d --build --no-deps api web identity` (keine Datenbank-Resets).
-4. Bei einer laufenden Identitätsumgebung die gewünschten Anbieter explizit konfigurieren:
+## Enabling providers in an existing environment
+
+1. Create or extend the OAuth registrations at the provider according to the table. Trakt development
+   apps are limited to the developer and up to 16 invited people. A larger alpha test needs production
+   access.
+2. Store the credentials in the local or production environment. The API container needs the Trakt
+   login variables. Only the administrative configuration script uses the Hardcover and Google login
+   secrets.
+3. Update API, web and identity with the regular release images. Locally, for example,
+   `docker compose up -d --build --no-deps api web identity` (no database resets).
+4. In a running identity environment, configure the desired providers explicitly:
 
    ```sh
    node --env-file=.env scripts/configure-identity.mjs --google --hardcover --trakt
    ```
 
-   Die Flags können einzeln verwendet werden. Nur ausgewählte Anbieter werden angelegt oder
-   aktualisiert. Der Anmeldebildschirm zeigt die tatsächlich in Keycloak aktivierten Anbieter.
+   The flags can be used individually. Only selected providers are created or updated. The sign-in
+   screen shows the providers that are actually enabled in Keycloak.
 
-5. Für jeden Anbieter zuerst Registrierung, E-Mail-Bestätigung, erneute Anmeldung, Verknüpfen
-   eines bestehenden Kontos und das Entfernen einer zusätzlichen Anmeldemethode testen.
+5. For each provider, first test registration, e-mail verification, signing in again, linking an
+   existing account and removing an additional sign-in method.
 
-## Trennen, Widerruf und Wiederherstellung
+## Disconnecting, revocation and recovery
 
-- Datenabgleich und Login sind unabhängig. Das Entfernen eines Login-Anbieters löscht weder die
-  Sync-Verbindung noch importierte Nutzerdaten. Sync kann weiterhin pausiert oder getrennt werden.
-- Die letzte externe Anmeldemethode kann nur entfernt werden, wenn ein Passwort oder ein weiterer
-  aktiver Anbieter vorhanden ist. Keycloak 26.8.2 zählt beim Entfernen eines Broker-Links alleinige
-  Passkeys aktuell nicht als Ersatz. Passkeys bleiben als reguläre Anmeldeoption verfügbar.
-- Bei der Löschung oder einer Sperre des externen Kontos kann die nächste externe Anmeldung nicht
-  mehr erfolgreich sein. Ein bereits bestehender Keycloak-Login kann bis zum Sitzungsablauf
-  weiterlaufen. Taleshelf-Konto, persönliche Daten und Wiederherstellung über bestätigte E-Mail
-  bleiben unabhängig davon verfügbar. Eine abgelaufene oder widerrufene Sync-Berechtigung wird
-  beim nächsten Abgleich als Verbindungsfehler behandelt.
+- Data sync and sign-in are independent. Removing a sign-in provider deletes neither the sync
+  connection nor imported user data. Sync can still be paused or disconnected.
+- The last external sign-in method can only be removed if there is a password or another active
+  provider. When removing a broker link, Keycloak 26.8.2 currently does not count passkeys alone as a
+  replacement. Passkeys remain available as a regular sign-in option.
+- If the external account is deleted or blocked, the next external sign-in cannot succeed. An
+  existing Keycloak session can continue until it expires. The Taleshelf account, personal data and
+  recovery through the verified e-mail address remain available independently. An expired or revoked
+  sync permission is treated as a connection error at the next sync.
 
-Anbieter-Dokumentation: [Hardcover OIDC](https://hardcover.app/blog/hardcover-report-for-november-2026),
+Provider documentation: [Hardcover OIDC](https://hardcover.app/blog/hardcover-report-for-november-2026),
 [Trakt OAuth](https://developer.trakt.tv/docs/authentication-oauth),
-[Trakt App-Registrierung](https://developer.trakt.tv/docs/create-an-app),
-[Keycloak Account Linking](https://www.keycloak.org/docs/latest/server_development/index.html#client-initiated-account-linking).
+[Trakt app registration](https://developer.trakt.tv/docs/create-an-app),
+[Keycloak account linking](https://www.keycloak.org/docs/latest/server_development/index.html#client-initiated-account-linking).

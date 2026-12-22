@@ -6,4 +6,4 @@ CREATE TABLE "BookWorkRedirect" (
   "reason" VARCHAR(1000) NOT NULL
 );
 CREATE INDEX "BookWorkRedirect_targetId_idx" ON "BookWorkRedirect"("targetId");
-GRANT SELECT, INSERT, UPDATE ON "BookWorkRedirect" TO filmary_app;
+GRANT SELECT, INSERT, UPDATE ON "BookWorkRedirect" TO taleshelf_app;

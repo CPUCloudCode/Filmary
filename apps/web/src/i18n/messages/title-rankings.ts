@@ -55,9 +55,9 @@ const de = {
   'discover.filter.network': 'Sender',
   'sort.watched': 'Am öftesten gesehen',
   'sort.favorites': 'Meiste Favoriten',
-  'sort.filmary.popularity': 'Im Trend auf Taleshelf',
-  'sort.filmary.rating': 'Taleshelf-Wertung',
-  'sort.filmary.votes': 'Meiste Taleshelf-Bewertungen',
+  'sort.taleshelf.popularity': 'Im Trend auf Taleshelf',
+  'sort.taleshelf.rating': 'Taleshelf-Wertung',
+  'sort.taleshelf.votes': 'Meiste Taleshelf-Bewertungen',
 };
 type Messages = Record<keyof typeof de, string>;
 
@@ -114,9 +114,9 @@ const en: Messages = {
   'discover.filter.network': 'Network',
   'sort.watched': 'Most watched',
   'sort.favorites': 'Most favourited',
-  'sort.filmary.popularity': 'Trending on Taleshelf',
-  'sort.filmary.rating': 'Taleshelf score',
-  'sort.filmary.votes': 'Most Taleshelf ratings',
+  'sort.taleshelf.popularity': 'Trending on Taleshelf',
+  'sort.taleshelf.rating': 'Taleshelf score',
+  'sort.taleshelf.votes': 'Most Taleshelf ratings',
 };
 
 const fr: Messages = {
@@ -174,9 +174,9 @@ const fr: Messages = {
   'discover.filter.network': 'Chaîne',
   'sort.watched': 'Les plus vus',
   'sort.favorites': 'Les plus favoris',
-  'sort.filmary.popularity': 'Tendance sur Taleshelf',
-  'sort.filmary.rating': 'Note Taleshelf',
-  'sort.filmary.votes': 'Le plus de notes Taleshelf',
+  'sort.taleshelf.popularity': 'Tendance sur Taleshelf',
+  'sort.taleshelf.rating': 'Note Taleshelf',
+  'sort.taleshelf.votes': 'Le plus de notes Taleshelf',
 };
 
 const es: Messages = {
@@ -233,9 +233,9 @@ const es: Messages = {
   'discover.filter.network': 'Cadena',
   'sort.watched': 'Más vistos',
   'sort.favorites': 'Más favoritos',
-  'sort.filmary.popularity': 'Tendencia en Taleshelf',
-  'sort.filmary.rating': 'Nota de Taleshelf',
-  'sort.filmary.votes': 'Más valoraciones en Taleshelf',
+  'sort.taleshelf.popularity': 'Tendencia en Taleshelf',
+  'sort.taleshelf.rating': 'Nota de Taleshelf',
+  'sort.taleshelf.votes': 'Más valoraciones en Taleshelf',
 };
 
 const it: Messages = {
@@ -292,9 +292,9 @@ const it: Messages = {
   'discover.filter.network': 'Rete',
   'sort.watched': 'Più visti',
   'sort.favorites': 'Più preferiti',
-  'sort.filmary.popularity': 'Di tendenza su Taleshelf',
-  'sort.filmary.rating': 'Voto Taleshelf',
-  'sort.filmary.votes': 'Più voti su Taleshelf',
+  'sort.taleshelf.popularity': 'Di tendenza su Taleshelf',
+  'sort.taleshelf.rating': 'Voto Taleshelf',
+  'sort.taleshelf.votes': 'Più voti su Taleshelf',
 };
 
 export const titleRankingMessages = { de, en, fr, es, it };

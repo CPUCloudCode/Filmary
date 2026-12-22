@@ -1,5 +1,5 @@
-# Sicherheitsmeldungen
+# Security reports
 
-Melde mutmaßliche Sicherheitslücken über [GitHubs private Sicherheitsmeldungen für Taleshelf](https://github.com/CPUCloudCode/Taleshelf/security/advisories/new) oder per E-Mail an [support@taleshelf.app](mailto:support@taleshelf.app) mit dem Betreff „Sicherheit“. Wir bearbeiten Meldungen zum Quellstand auf `main` und zur daraus veröffentlichten aktuellen Version.
+Report suspected vulnerabilities through [GitHub's private vulnerability reporting for Taleshelf](https://github.com/CPUCloudCode/Taleshelf/security/advisories/new) or by e-mail to [support@taleshelf.app](mailto:support@taleshelf.app) with the subject "Security". We handle reports about the source on `main` and the current version published from it.
 
-Gib die betroffene Version, den betroffenen Bereich und die beobachteten Auswirkungen an. Verwende Testkonten und synthetische Daten. Halte Nutzerdaten, Zugangsdaten und aktive Schlüssel aus Anhängen und Logs heraus. Melde vermutete Schwachstellen vertraulich und stimme eine spätere Veröffentlichung mit dem Projekt ab.
+Include the affected version, the affected area and the observed impact. Use test accounts and synthetic data. Keep user data, credentials and active keys out of attachments and logs. Report suspected vulnerabilities confidentially and coordinate any later publication with the project.

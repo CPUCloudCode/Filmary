@@ -3,7 +3,7 @@
 -- latest history row back in time.
 BEGIN;
 CREATE TEMP TABLE rh_fixture (owner uuid, media uuid, entry uuid);
-GRANT SELECT ON rh_fixture TO filmary_app;
+GRANT SELECT ON rh_fixture TO taleshelf_app;
 DO $$
 DECLARE owner uuid := gen_random_uuid(); media uuid := gen_random_uuid(); entry uuid := gen_random_uuid();
 BEGIN
@@ -15,7 +15,7 @@ BEGIN
 END $$;
 
 -- Everything below runs with the API's own rights.
-SET LOCAL ROLE filmary_app;
+SET LOCAL ROLE taleshelf_app;
 DO $$
 DECLARE f rh_fixture; n integer; r record;
 BEGIN

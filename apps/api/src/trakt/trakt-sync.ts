@@ -1268,14 +1268,14 @@ export function extrasRules(settings: TraktSettings): ExtrasRules {
     initial:
       settings.initialPolicy === 'TRAKT'
         ? 'REMOTE'
-        : settings.initialPolicy === 'FILMARY'
-          ? 'FILMARY'
+        : settings.initialPolicy === 'TALESHELF'
+          ? 'TALESHELF'
           : 'MERGE',
     conflict:
       settings.conflictPolicy === 'TRAKT'
         ? 'REMOTE'
-        : settings.conflictPolicy === 'FILMARY'
-          ? 'FILMARY'
+        : settings.conflictPolicy === 'TALESHELF'
+          ? 'TALESHELF'
           : 'SKIP',
     removals: settings.syncRemovals,
   };

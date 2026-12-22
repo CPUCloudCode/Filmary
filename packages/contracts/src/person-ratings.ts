@@ -86,8 +86,8 @@ export interface PersonTitleInsight {
   /** Taleshelf title id when the title is known to Taleshelf. */
   mediaId: string | null;
   /** Taleshelf mean score; null below the community threshold. */
-  filmary: number | null;
-  filmaryVotes: number;
+  taleshelf: number | null;
+  taleshelfVotes: number;
   /** Signed-in viewer's own status and score. */
   status: TrackingStatus | null;
   rating: number | null;

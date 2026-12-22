@@ -81,18 +81,18 @@ export function localDiscoveryQuery(
   const tmdbBayes = Prisma.sql`CASE WHEN tmdb_rating IS NOT NULL THEN
     (tmdb_votes * tmdb_rating + ${TMDB_PRIOR_VOTES}::float8 * ${TMDB_PRIOR_MEAN}::float8)
       / (tmdb_votes + ${TMDB_PRIOR_VOTES}::float8) END`;
-  const filmaryWeight = Prisma.sql`(${TALESHELF_WEIGHT_MAX}::float8 * ratings / (ratings + ${TALESHELF_WEIGHT_HALF}::float8))`;
+  const taleshelfWeight = Prisma.sql`(${TALESHELF_WEIGHT_MAX}::float8 * ratings / (ratings + ${TALESHELF_WEIGHT_HALF}::float8))`;
   const combinedScore = Prisma.sql`CASE
-    WHEN tmdb_rating IS NULL THEN filmary_score
-    WHEN filmary_score IS NULL THEN ${tmdbBayes}
-    ELSE (1 - ${filmaryWeight}) * ${tmdbBayes} + ${filmaryWeight} * filmary_score END`;
+    WHEN tmdb_rating IS NULL THEN taleshelf_score
+    WHEN taleshelf_score IS NULL THEN ${tmdbBayes}
+    ELSE (1 - ${taleshelfWeight}) * ${tmdbBayes} + ${taleshelfWeight} * taleshelf_score END`;
   const sort = input.sort ?? 'popularity';
   const order: Record<typeof sort, Prisma.Sql> =
     source === 'taleshelf'
       ? {
           popularity: Prisma.sql`trend DESC, members DESC, watchers DESC, tmdb_pop DESC NULLS LAST`,
-          rating: Prisma.sql`filmary_score DESC NULLS LAST, ratings DESC`,
-          votes: Prisma.sql`ratings DESC, filmary_score DESC NULLS LAST`,
+          rating: Prisma.sql`taleshelf_score DESC NULLS LAST, ratings DESC`,
+          votes: Prisma.sql`ratings DESC, taleshelf_score DESC NULLS LAST`,
           watched: Prisma.sql`watchers DESC, views DESC, members DESC`,
           favorites: Prisma.sql`favorites DESC, watchers DESC`,
           newest: Prisma.sql`release_date DESC NULLS LAST`,
@@ -100,7 +100,7 @@ export function localDiscoveryQuery(
           title: Prisma.sql`lower(title) ASC`,
         }
       : {
-          popularity: Prisma.sql`(${TMDB_POPULARITY_SHARE}::float8 * tmdb_pct + ${1 - TMDB_POPULARITY_SHARE}::float8 * filmary_pct) DESC, tmdb_pop DESC NULLS LAST`,
+          popularity: Prisma.sql`(${TMDB_POPULARITY_SHARE}::float8 * tmdb_pct + ${1 - TMDB_POPULARITY_SHARE}::float8 * taleshelf_pct) DESC, tmdb_pop DESC NULLS LAST`,
           rating: Prisma.sql`${combinedScore} DESC NULLS LAST, (tmdb_votes + ratings) DESC`,
           votes: Prisma.sql`(tmdb_votes + ratings) DESC`,
           watched: Prisma.sql`watchers DESC, views DESC, tmdb_pct DESC`,
@@ -123,7 +123,7 @@ export function localDiscoveryQuery(
         coalesce(s."watchers", 0) AS watchers,
         coalesce(s."views", 0) AS views,
         coalesce(s."ratings", 0)::float8 AS ratings,
-        s."weightedScore" AS filmary_score,
+        s."weightedScore" AS taleshelf_score,
         coalesce(s."favorites", 0) AS favorites,
         CASE WHEN p."rank" IS NOT NULL THEN p."score" ELSE 0 END AS trend
       FROM "Media" m
@@ -136,7 +136,7 @@ export function localDiscoveryQuery(
       SELECT
         *,
         percent_rank() OVER (ORDER BY coalesce(tmdb_pop, 0)) AS tmdb_pct,
-        percent_rank() OVER (ORDER BY trend + members + watchers) AS filmary_pct
+        percent_rank() OVER (ORDER BY trend + members + watchers) AS taleshelf_pct
       FROM base
     )
     SELECT "id", (count(*) OVER ())::int AS total

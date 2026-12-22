@@ -56,7 +56,7 @@ test('app sign-in runs in the system browser and is handed to the app once, boun
   const admin = { Authorization: 'Bearer ' + (await token.json()).access_token };
   const username = 'app_' + randomBytes(6).toString('hex');
   const password = randomBytes(24).toString('hex');
-  const created = await request.post(identity + '/admin/realms/filmary/users', {
+  const created = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers: admin,
     data: {
       username,
@@ -145,6 +145,6 @@ test('app sign-in runs in the system browser and is handed to the app once, boun
   } finally {
     await secondBrowser.close();
     await secondWebView.close();
-    await request.delete(identity + '/admin/realms/filmary/users/' + subject, { headers: admin });
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, { headers: admin });
   }
 });

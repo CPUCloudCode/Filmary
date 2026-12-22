@@ -50,8 +50,8 @@ ALTER TABLE "EpisodeTranslation" ADD CONSTRAINT "episode_translation_language_fo
 -- The worker maintains metadata (including translations) but never personal favourites.
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaTranslation", "EpisodeTranslation" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaTranslation", "EpisodeTranslation" TO taleshelf_worker;
   END IF;
 END
 $$;

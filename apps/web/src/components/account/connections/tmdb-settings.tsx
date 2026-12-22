@@ -318,7 +318,7 @@ function OverviewPanel({ disabled }: { disabled: boolean }) {
                   <tr key={item.kind}>
                     <th scope="row">{t(('tmdb.kind.' + item.kind) as MessageKey)}</th>
                     <td>{f.number(item.tmdb)}</td>
-                    <td>{f.number(item.filmary)}</td>
+                    <td>{f.number(item.taleshelf)}</td>
                     <td>{t(('tmdb.dir.' + item.direction) as MessageKey)}</td>
                   </tr>
                 ))}
@@ -778,13 +778,13 @@ export function TmdbSettingsSection() {
                   {select(
                     'initialPolicy',
                     t('tmdb.initial'),
-                    ['MERGE', 'FILMARY', 'TMDB'],
+                    ['MERGE', 'TALESHELF', 'TMDB'],
                     'tmdb.initial.',
                   )}
                   {select(
                     'conflictPolicy',
                     t('tmdb.conflict'),
-                    ['SKIP', 'FILMARY', 'TMDB'],
+                    ['SKIP', 'TALESHELF', 'TMDB'],
                     'tmdb.conflict.',
                   )}
                   <p className="field-hint">{t('tmdb.priorityHint')}</p>

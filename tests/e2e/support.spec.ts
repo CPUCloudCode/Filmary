@@ -52,7 +52,7 @@ async function member(
   const username = 'sp_' + randomBytes(6).toString('hex');
   const password = randomBytes(24).toString('hex');
   const otpSecret = admin && stepUpEnabled ? randomBytes(20).toString('hex') : undefined;
-  const created = await request.post(identity + '/admin/realms/filmary/users', {
+  const created = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers: await adminHeaders(request),
     data: {
       username,
@@ -92,14 +92,14 @@ async function member(
     JSON.stringify([...new Set([...recorded, subject])]),
   );
   if (admin) {
-    const role = await request.get(identity + '/admin/realms/filmary/roles/admin', {
+    const role = await request.get(identity + '/admin/realms/taleshelf/roles/admin', {
       headers: await adminHeaders(request),
     });
     expect(role.ok()).toBe(true);
     expect(
       (
         await request.post(
-          identity + '/admin/realms/filmary/users/' + subject + '/role-mappings/realm',
+          identity + '/admin/realms/taleshelf/users/' + subject + '/role-mappings/realm',
           { headers: await adminHeaders(request), data: [await role.json()] },
         )
       ).ok(),
@@ -146,8 +146,8 @@ async function member(
   expect(session.user.id).toBe(appSession.user.id);
   expect(session.csrfToken).not.toBe(appSession.csrfToken);
   const cookies = await context.cookies(origin);
-  const appCookie = cookies.find((c) => c.name === 'filmary_session')!;
-  const supportCookie = cookies.find((c) => c.name === 'filmary_support_session')!;
+  const appCookie = cookies.find((c) => c.name === 'taleshelf_session')!;
+  const supportCookie = cookies.find((c) => c.name === 'taleshelf_support_session')!;
   expect(appCookie.httpOnly && supportCookie.httpOnly).toBe(true);
   expect(appCookie.value === supportCookie.value).toBe(false);
   await context.addCookies([
@@ -223,7 +223,7 @@ test.afterAll(async ({ request }) => {
   );
   for (const subject of subjects)
     if (adminToken)
-      await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
+      await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, {
         headers: await adminHeaders(request),
       });
 });
@@ -843,8 +843,8 @@ test('support workspace: real SSO, private tickets, roles, moderation, ideas and
     await ana.page.setViewportSize({ width: 390, height: 844 });
     await ana.page.screenshot({ path: 'test-results/support-mobile-dark.png', fullPage: true });
     await ana.page.goto('/changelog');
-    await expect(ana.page.getByRole('heading', { name: 'Eigenständiger Support' })).toBeVisible();
-    await expect(ana.page.getByRole('heading', { name: 'Neues Support-Portal' })).toBeVisible();
+    await expect(ana.page.getByRole('heading', { name: 'Standalone support' })).toBeVisible();
+    await expect(ana.page.getByRole('heading', { name: 'New support portal' })).toBeVisible();
     await ana.page.goto('/tickets');
     await ana.page.getByRole('link', { name: 'Neue Anfrage', exact: true }).click();
     await ana.page.getByText('Fehler melden', { exact: true }).click();

@@ -47,7 +47,7 @@ describe('choices for a saved connection preview', () => {
     const blank = { ...task, plan: { ...plan, local: { ...local, rating: null } } };
     expect(conflictPage([blank], settings).items[0]?.fields[0]?.sources).toEqual(['REMOTE']);
     expect(() =>
-      resolveConflicts([blank], [{ taskId: id, fields: { rating: 'FILMARY' } }], settings),
+      resolveConflicts([blank], [{ taskId: id, fields: { rating: 'TALESHELF' } }], settings),
     ).toThrow();
     expect(() =>
       resolveConflicts([task], [{ taskId: id, fields: { rating: 'REMOTE' } }], {

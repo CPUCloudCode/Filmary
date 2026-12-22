@@ -61,7 +61,7 @@ const de = {
 
   'pi.title': 'Filmografie in Zahlen',
   'pi.tmdb': 'TMDB',
-  'pi.filmary': 'Taleshelf',
+  'pi.taleshelf': 'Taleshelf',
   'pi.mine': 'Deine Wertungen',
   'pi.mean': 'Ø {value}',
   'pi.median': 'Median {value}',
@@ -165,7 +165,7 @@ const en: Messages = {
 
   'pi.title': 'Filmography in numbers',
   'pi.tmdb': 'TMDB',
-  'pi.filmary': 'Taleshelf',
+  'pi.taleshelf': 'Taleshelf',
   'pi.mine': 'Your scores',
   'pi.mean': 'Avg. {value}',
   'pi.median': 'Median {value}',
@@ -268,7 +268,7 @@ const fr: Messages = {
 
   'pi.title': 'La filmographie en chiffres',
   'pi.tmdb': 'TMDB',
-  'pi.filmary': 'Taleshelf',
+  'pi.taleshelf': 'Taleshelf',
   'pi.mine': 'Tes notes',
   'pi.mean': 'Moy. {value}',
   'pi.median': 'Médiane {value}',
@@ -371,7 +371,7 @@ const es: Messages = {
 
   'pi.title': 'La filmografía en cifras',
   'pi.tmdb': 'TMDB',
-  'pi.filmary': 'Taleshelf',
+  'pi.taleshelf': 'Taleshelf',
   'pi.mine': 'Tus puntuaciones',
   'pi.mean': 'Media {value}',
   'pi.median': 'Mediana {value}',
@@ -474,7 +474,7 @@ const it: Messages = {
 
   'pi.title': 'La filmografia in numeri',
   'pi.tmdb': 'TMDB',
-  'pi.filmary': 'Taleshelf',
+  'pi.taleshelf': 'Taleshelf',
   'pi.mine': 'I tuoi voti',
   'pi.mean': 'Media {value}',
   'pi.median': 'Mediana {value}',

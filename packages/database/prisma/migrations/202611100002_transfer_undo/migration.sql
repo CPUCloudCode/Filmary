@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION filmary_transfer_undo(row_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_undo(row_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE r public."ImportRow"; j public."DataTransfer"; c jsonb; current_entry jsonb;
   old_entry public."UserMediaEntry"; v jsonb; list_id uuid;

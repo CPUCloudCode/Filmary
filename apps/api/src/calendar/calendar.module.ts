@@ -909,7 +909,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
             : null;
       const name = shielded.has(item.mediaId) ? '' : item.translations[0]?.title || item.title;
       events.push({
-        uid: 'episode-' + item.id + '@filmary',
+        uid: 'episode-' + item.id + '@taleshelf',
         summary: show.title + ' · ' + code + (marker ? ' · ' + marker : ''),
         description: [name, item.airsAt ? text.timeSource : text.dateOnly, link(item.mediaId)]
           .filter(Boolean)
@@ -925,7 +925,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
       if (!movie) continue;
       const label = row.kind === 'CINEMA' ? text.cinema : text.digital;
       events.push({
-        uid: 'release-' + row.mediaId + '-' + row.kind.toLowerCase() + '@filmary',
+        uid: 'release-' + row.mediaId + '-' + row.kind.toLowerCase() + '@taleshelf',
         summary: movie.title + ' · ' + label,
         description: label + '\n' + link(row.mediaId),
         url: link(row.mediaId),
@@ -936,7 +936,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
       const movie = titles.get(party.mediaId);
       if (!movie || !party.startsAt) continue;
       events.push({
-        uid: 'party-' + party.id + '@filmary',
+        uid: 'party-' + party.id + '@taleshelf',
         summary:
           (party.kind === 'CINEMA' ? text.cinemaVisit : text.party) +
           ': ' +
@@ -958,7 +958,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
       const title = titles.get(plan.mediaId);
       if (!title || !plan.plannedAt) continue;
       events.push({
-        uid: 'plan-' + plan.mediaId + '@filmary',
+        uid: 'plan-' + plan.mediaId + '@taleshelf',
         summary: text.planned + ': ' + title.title,
         description: link(plan.mediaId),
         url: link(plan.mediaId),

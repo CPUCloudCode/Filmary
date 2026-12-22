@@ -160,11 +160,11 @@ CREATE INDEX "UserRanking_auraRank_auraPoints_idx" ON "UserRanking" ("auraRank",
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT ON "UserAuraSignal" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT ON "UserAuraSignal" TO taleshelf_worker;
   END IF;
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_app') THEN
-    GRANT SELECT ON "UserAuraSignal" TO filmary_app;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_app') THEN
+    GRANT SELECT ON "UserAuraSignal" TO taleshelf_app;
   END IF;
 END
 $$;

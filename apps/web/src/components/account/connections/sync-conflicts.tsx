@@ -47,7 +47,7 @@ export function SyncConflicts({
     typeof value === 'number' ? f.number(value) : t(value ? 'tmdb.conflict.present' : 'tmdb.none');
   function choose(item: Conflict, field: Conflict['fields'][number]['field'], value: string) {
     const fields = { ...choices.find((choice) => choice.taskId === item.id)?.fields };
-    if (value === 'FILMARY' || value === 'REMOTE') fields[field] = value;
+    if (value === 'TALESHELF' || value === 'REMOTE') fields[field] = value;
     else delete fields[field];
     const rest = choices.filter((choice) => choice.taskId !== item.id);
     onChange(
@@ -89,7 +89,7 @@ export function SyncConflicts({
                     {sources.map((source) => (
                       <option key={source} value={source}>
                         {t('tmdb.conflict.use', {
-                          source: source === 'FILMARY' ? 'Taleshelf' : provider,
+                          source: source === 'TALESHELF' ? 'Taleshelf' : provider,
                         })}
                       </option>
                     ))}

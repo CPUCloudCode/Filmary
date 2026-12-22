@@ -90,20 +90,20 @@ try {
     db.userMediaEntry.updateMany({ where: { userId: user.id }, data: { rating: 101 } }),
   );
   const roles =
-    await db.$queryRaw`SELECT rolname, rolsuper FROM pg_roles WHERE rolname IN ('filmary_app','filmary_worker')`;
+    await db.$queryRaw`SELECT rolname, rolsuper FROM pg_roles WHERE rolname IN ('taleshelf_app','taleshelf_worker')`;
   assert(roles.every((role) => !role.rolsuper));
   const permissions =
-    await db.$queryRaw`SELECT has_table_privilege('filmary_worker', '"User"', 'SELECT') AS personal, has_table_privilege('filmary_worker', '"Media"', 'SELECT') AS metadata`;
+    await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker', '"User"', 'SELECT') AS personal, has_table_privilege('taleshelf_worker', '"Media"', 'SELECT') AS metadata`;
   assert.equal(permissions[0].personal, false);
   assert.equal(permissions[0].metadata, true);
   // Popularity: the worker reads one aggregate view, never the activity tables behind it.
   const popularity =
-    await db.$queryRaw`SELECT has_table_privilege('filmary_worker', '"MediaPopularitySignal"', 'SELECT') AS signal, has_table_privilege('filmary_worker', '"WatchEvent"', 'SELECT') AS watches, has_table_privilege('filmary_worker', '"ListActivity"', 'SELECT') AS activity`;
+    await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker', '"MediaPopularitySignal"', 'SELECT') AS signal, has_table_privilege('taleshelf_worker', '"WatchEvent"', 'SELECT') AS watches, has_table_privilege('taleshelf_worker', '"ListActivity"', 'SELECT') AS activity`;
   assert.equal(popularity[0].signal, true);
   assert.equal(popularity[0].watches, false);
   assert.equal(popularity[0].activity, false);
   const analyticsPermissions =
-    await db.$queryRaw`SELECT has_table_privilege('filmary_worker', '"SiteStatsSignal"', 'SELECT') AS site_signal, has_table_privilege('filmary_worker', '"SiteStatsDailySignal"', 'SELECT') AS daily_signal, has_table_privilege('filmary_worker', '"UserRankingSignal"', 'SELECT') AS ranking_signal, has_table_privilege('filmary_worker', '"SiteStatsSnapshot"', 'INSERT') AS snapshot_write, has_table_privilege('filmary_worker', '"UserRanking"', 'INSERT') AS ranking_write`;
+    await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker', '"SiteStatsSignal"', 'SELECT') AS site_signal, has_table_privilege('taleshelf_worker', '"SiteStatsDailySignal"', 'SELECT') AS daily_signal, has_table_privilege('taleshelf_worker', '"UserRankingSignal"', 'SELECT') AS ranking_signal, has_table_privilege('taleshelf_worker', '"SiteStatsSnapshot"', 'INSERT') AS snapshot_write, has_table_privilege('taleshelf_worker', '"UserRanking"', 'INSERT') AS ranking_write`;
   assert.equal(analyticsPermissions[0].site_signal, true);
   assert.equal(analyticsPermissions[0].daily_signal, true);
   assert.equal(analyticsPermissions[0].ranking_signal, true);
@@ -171,7 +171,7 @@ try {
   assert.equal(await db.reviewLike.count({ where: { reviewId: review.id } }), 0);
   assert.equal(await db.reviewReport.count({ where: { reviewId: review.id } }), 0);
   const reviewPermissions =
-    await db.$queryRaw`SELECT has_table_privilege('filmary_worker', '"Review"', 'SELECT') AS worker, has_table_privilege('filmary_app', '"Review"', 'INSERT') AS app`;
+    await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker', '"Review"', 'SELECT') AS worker, has_table_privilege('taleshelf_app', '"Review"', 'INSERT') AS app`;
   assert.equal(reviewPermissions[0].worker, false);
   assert.equal(reviewPermissions[0].app, true);
   // Ranking precedes pagination; private rows must not consume public page slots.

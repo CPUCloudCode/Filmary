@@ -20,8 +20,8 @@
     "createUpdaterArtifacts": true,
     "publisher": "Taleshelf",
     "category": "Entertainment",
-    "shortDescription": "Filme, Serien und Bücher sammeln und verfolgen",
-    "longDescription": "Taleshelf als eigenes Fenster: Bibliothek, Kalender, Tagebuch und Statistik. Inhalte kommen live vom Taleshelf-Server.",
+    "shortDescription": "Track movies, TV shows and books",
+    "longDescription": "Taleshelf in its own window: library, calendar, diary and statistics. Content comes live from the Taleshelf server.",
     "copyright": "© Taleshelf",
     "licenseFile": "../../../LICENSE",
     "icon": [
@@ -35,7 +35,7 @@
       "nsis": {
         "installMode": "currentUser",
         "displayLanguageSelector": false,
-        "languages": ["German", "English", "French", "Spanish", "Italian"]
+        "languages": ["English", "German", "French", "Spanish", "Italian"]
       },
       "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true }
     },

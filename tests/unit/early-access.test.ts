@@ -14,7 +14,7 @@ describe('early access badge', () => {
     const base = {
       DATABASE_URL: 'postgresql://example',
       REDIS_URL: 'redis://localhost:6379',
-      OIDC_ISSUER: 'http://localhost:4181/realms/filmary',
+      OIDC_ISSUER: 'http://localhost:4181/realms/taleshelf',
       OIDC_CLIENT_SECRET: 'a'.repeat(64),
       SESSION_ENCRYPTION_KEY: 'b'.repeat(64),
     };

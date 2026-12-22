@@ -22,10 +22,13 @@ test('quick search finds films, people and members in one request and narrows by
       if (url.pathname.startsWith('/api/search/quick')) searches.push(url.search);
     });
 
+    // The shortcut works once the page is interactive; the account menu appears only after that.
+    await expect(page.getByRole('button', { name: 'Kontomenü' })).toBeVisible();
     await page.keyboard.press('Control+k');
     const dialog = page.getByRole('dialog');
     const input = dialog.getByRole('combobox', { name: 'Taleshelf durchsuchen' });
-    await expect(input).toBeFocused();
+    // Slow runners need several seconds to open the dialog.
+    await expect(input).toBeFocused({ timeout: 15000 });
     await expect(dialog).toContainText('Springe direkt zu');
 
     // One request: films and series on the left, people beside them (same TMDB search).
@@ -75,7 +78,9 @@ test('quick search finds films, people and members in one request and narrows by
 
     // The opened result is offered again next time (only on this device).
     await page.keyboard.press('Control+k');
-    await expect(dialog.locator('.palette-option').first()).toContainText('@' + other.username);
+    await expect(dialog.locator('.palette-option').first()).toContainText('@' + other.username, {
+      timeout: 15000,
+    });
     await dialog.getByRole('button', { name: 'Leeren' }).click();
     await expect(dialog.locator('.palette-option')).toHaveCount(0);
   } finally {

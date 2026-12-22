@@ -48,12 +48,12 @@ BEGIN
     'Audit is detached from the deleted account';
   UPDATE "SupportTicket" SET "requesterDeletedAt" = now() - interval '31 days' WHERE id = private_ticket;
 
-  ASSERT NOT has_function_privilege('filmary_app', 'filmary_prune_support()', 'EXECUTE');
-  ASSERT NOT has_function_privilege('filmary_support', 'filmary_prune_support()', 'EXECUTE');
-  ASSERT NOT has_table_privilege('filmary_worker', '"SupportTicket"', 'DELETE');
-  ASSERT NOT has_table_privilege('filmary_worker', '"StaffAudit"', 'DELETE');
-  SET LOCAL ROLE filmary_worker;
-  PERFORM filmary_prune_support();
+  ASSERT NOT has_function_privilege('taleshelf_app', 'taleshelf_prune_support()', 'EXECUTE');
+  ASSERT NOT has_function_privilege('taleshelf_support', 'taleshelf_prune_support()', 'EXECUTE');
+  ASSERT NOT has_table_privilege('taleshelf_worker', '"SupportTicket"', 'DELETE');
+  ASSERT NOT has_table_privilege('taleshelf_worker', '"StaffAudit"', 'DELETE');
+  SET LOCAL ROLE taleshelf_worker;
+  PERFORM taleshelf_prune_support();
   RESET ROLE;
 
   ASSERT NOT EXISTS (SELECT 1 FROM "SupportTicket" WHERE id IN (expired, private_ticket)),

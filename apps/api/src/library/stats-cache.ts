@@ -6,7 +6,7 @@ import { localDay } from '../tracking/progress.js';
 import { DB, ENV, LOG, type Environment, type Logger, type PrismaClient } from '../platform.js';
 import { LibraryStatsService } from './library-stats.service.js';
 
-const QUEUE = 'filmary-user-stats';
+const QUEUE = 'taleshelf-user-stats';
 /** Changes within this window are refreshed together. */
 const DEBOUNCE_MS = 5000;
 type Options = { publicOnly?: boolean; type?: 'MOVIE' | 'TV'; audience?: Visibility[] };

@@ -1,8 +1,8 @@
 -- The runtime may never alter Prisma's migration ledger.
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_app') THEN
-    REVOKE ALL ON TABLE "_prisma_migrations" FROM filmary_app;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_app') THEN
+    REVOKE ALL ON TABLE "_prisma_migrations" FROM taleshelf_app;
   END IF;
 END
 $$;

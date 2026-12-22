@@ -1,6 +1,6 @@
 import { storageRenameScript, themeBootScript } from '@taleshelf/ui/theme-boot';
 
-export const portalAccentKey = 'filmary-support-accent';
+export const portalAccentKey = 'taleshelf-support-accent';
 export const portalBootScript =
   storageRenameScript +
   themeBootScript +

@@ -12,8 +12,8 @@ CREATE INDEX "MediaReleaseDate_region_date_idx" ON "MediaReleaseDate"("region", 
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaReleaseDate" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaReleaseDate" TO taleshelf_worker;
   END IF;
 END
 $$;

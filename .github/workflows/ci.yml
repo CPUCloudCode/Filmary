@@ -75,7 +75,7 @@ jobs:
           docker compose run --rm --no-deps dbtools scripts/test-sync-extras.mjs
           docker compose exec -T -e BOOKS_TEST_API_RUNTIME=true api node --input-type=module < scripts/test-books.mjs
           for file in tests/database/*.sql; do
-            docker compose exec -T postgres psql -X -q -v ON_ERROR_STOP=1 -U postgres -d filmary < "$file"
+            docker compose exec -T postgres psql -X -q -v ON_ERROR_STOP=1 -U postgres -d taleshelf < "$file"
           done
       - name: Build browser test image
         run: docker build --target test -t taleshelf-test:local -f infrastructure/docker/Dockerfile .

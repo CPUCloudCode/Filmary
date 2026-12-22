@@ -10,7 +10,7 @@ CREATE TABLE "StreamingSubscription" (
 );
 
 -- Include subscriptions in the private account export.
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE owner_id uuid; result jsonb; spec text[]; rows jsonb;
 BEGIN

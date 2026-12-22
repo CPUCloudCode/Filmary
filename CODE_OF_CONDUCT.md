@@ -1,5 +1,5 @@
-# Verhaltenskodex
+# Code of conduct
 
-Diskutiere Änderungen sachlich und respektvoll. Akzeptiere unterschiedliche Erfahrungen und Perspektiven. Belästigung, Diskriminierung, persönliche Angriffe und die Veröffentlichung fremder persönlicher Daten haben im Projekt keinen Platz.
+Discuss changes objectively and respectfully. Accept different experiences and perspectives. Harassment, discrimination, personal attacks and publishing other people's personal data have no place in this project.
 
-Melde Verstöße vertraulich bei einem Maintainer, per E-Mail an [support@taleshelf.app](mailto:support@taleshelf.app) oder über GitHubs Meldefunktion. Maintainer können Inhalte entfernen und Beteiligte verwarnen oder sperren. Der Kodex gilt für Issues, Pull Requests und weitere projektbezogene Diskussionen.
+Report violations confidentially to a maintainer, by e-mail to [support@taleshelf.app](mailto:support@taleshelf.app) or through GitHub's reporting feature. Maintainers may remove content and warn or block participants. The code applies to issues, pull requests and all other project-related discussions.

@@ -52,7 +52,7 @@ BEGIN
     RAISE EXCEPTION 'Circle without members kept';
   END IF;
 END $$;
-SET LOCAL ROLE filmary_worker;
+SET LOCAL ROLE taleshelf_worker;
 DO $$ BEGIN
   IF has_table_privilege(current_user, '"WatchCircleVote"', 'SELECT')
      OR has_table_privilege(current_user, '"WatchCircleMember"', 'SELECT') THEN

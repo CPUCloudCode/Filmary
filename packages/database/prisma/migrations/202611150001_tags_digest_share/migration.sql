@@ -30,7 +30,7 @@ CREATE TABLE "DailyDigestNotice" (
  * season" are left out, exactly like in the watchlist. Exact air times (TVmaze) decide the local
  * day; otherwise the TMDB air date counts. No notice on days without episodes.
  */
-CREATE FUNCTION filmary_daily_digests() RETURNS integer
+CREATE FUNCTION taleshelf_daily_digests() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE created integer;
 BEGIN
@@ -83,8 +83,8 @@ BEGIN
   DELETE FROM public."DailyDigestNotice" WHERE "day" < current_date - 7;
   RETURN created;
 END $$;
-REVOKE ALL ON FUNCTION filmary_daily_digests() FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_daily_digests() TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_daily_digests() FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_daily_digests() TO taleshelf_worker;
 
 -- Shareable year in review: one revocable, unguessable link per person and year (opt-in).
 CREATE TABLE "YearReviewShare" (

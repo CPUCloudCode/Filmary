@@ -480,7 +480,9 @@ export class OAuthService {
   }
 
   private get cookieName() {
-    return this.auth.env.APP_ORIGIN.startsWith('https:') ? '__Host-filmary-oauth' : 'filmary_oauth';
+    return this.auth.env.APP_ORIGIN.startsWith('https:')
+      ? '__Host-taleshelf-oauth'
+      : 'taleshelf_oauth';
   }
 
   private pendingKey(browser: string, handle: string) {
