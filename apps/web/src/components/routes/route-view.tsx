@@ -1,0 +1,332 @@
+'use client';
+import Link from 'next/link';
+import { Check, ChevronRight, ExternalLink } from 'lucide-react';
+import type {
+  ViewingRouteItem,
+  ViewingRouteProposal,
+  ViewingRouteStatus,
+  ViewingRouteStepItem,
+} from '@taleshelf/contracts';
+import { useI18n, type MessageKey } from '../../i18n';
+import { episodeCode, tmdbImage } from '../../lib/format';
+import { mediaHref } from '../../lib/links';
+import { useSession } from '../shell/providers';
+
+export const routeHref = (id: string) => '/routes/' + id;
+
+/** Main-route progress and the first unseen step, shared by cards and the full view. */
+export function summarize(route: ViewingRouteItem) {
+  const finished = (step: ViewingRouteStepItem) => step.seen !== null && step.seen >= step.total;
+  const required = route.steps.filter((step) => !step.optional);
+  return {
+    finished,
+    required,
+    done: required.filter(finished).length,
+    next: required.find((step) => !finished(step)),
+  };
+}
+
+function useStepNames() {
+  const { t } = useI18n();
+  const label = (step: Pick<ViewingRouteStepItem, 'kind' | 'season' | 'episode'>) =>
+    step.kind === 'episode'
+      ? episodeCode(step.season!, step.episode!)
+      : step.kind === 'season'
+        ? t('season.label', { number: step.season! })
+        : '';
+  const name = (step: ViewingRouteStepItem) =>
+    [step.media?.title, label(step)].filter(Boolean).join(' · ');
+  return { label, name };
+}
+
+export function RouteProgressBar({ value, total }: { value: number; total: number }) {
+  return (
+    <span className="route-bar" aria-hidden="true">
+      <span style={{ width: (total ? (value / total) * 100 : 0) + '%' }} />
+    </span>
+  );
+}
+
+export function RoutePoster({ path, title }: { path?: string | null; title: string }) {
+  const src = tmdbImage(path, 'w92');
+  return src ? (
+    <img className="route-poster" src={src} alt="" loading="lazy" />
+  ) : (
+    <span className="route-poster is-empty" aria-hidden="true">
+      {title.slice(0, 1)}
+    </span>
+  );
+}
+
+/** One route in a list: opens in place when `onOpen` is given, otherwise its own page. */
+export function RouteCard({ route, onOpen }: { route: ViewingRouteItem; onOpen?: () => void }) {
+  const { t, tp, f } = useI18n();
+  const { session } = useSession();
+  const { name } = useStepNames();
+  const { required, done, next } = summarize(route);
+  const posters = [
+    ...new Map(
+      route.steps.flatMap(({ media }) => (media ? [[media.id, media] as const] : [])),
+    ).values(),
+  ].slice(0, 3);
+  const optional = route.steps.length - required.length;
+  const className = 'route-card' + (session.user && !next ? ' is-done' : '');
+  const content = (
+    <>
+      <span className="route-posters" aria-hidden="true">
+        {posters.map((media) => (
+          <RoutePoster key={media.id} path={media.posterPath} title={media.title} />
+        ))}
+        {!posters.length && <span className="route-poster is-empty" />}
+      </span>
+      <span className="route-card-body">
+        <strong>{route.title}</strong>
+        <span className="route-card-meta">
+          {[
+            tp('route.steps', route.steps.length),
+            optional ? tp('route.optionalCount', optional) : null,
+            route.official
+              ? t('routes.editorial')
+              : t('routes.by', { name: route.author?.displayName ?? t('forum.anonymous') }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+        {session.user ? (
+          <>
+            <span className="route-card-progress">
+              <RouteProgressBar value={done} total={required.length} />
+              <span>
+                {f.number(done)}/{f.number(required.length)}
+              </span>
+            </span>
+            <span className="route-card-next">
+              {next ? (
+                t(done ? 'route.continueWith' : 'route.startWith', { title: name(next) })
+              ) : (
+                <>
+                  <Check size={13} aria-hidden="true" /> {t('route.done')}
+                </>
+              )}
+            </span>
+          </>
+        ) : (
+          required[0] && (
+            <span className="route-card-next">
+              {t('route.startWith', { title: name(required[0]) })}
+            </span>
+          )
+        )}
+      </span>
+      <ChevronRight className="route-card-arrow" size={17} aria-hidden="true" />
+    </>
+  );
+  return onOpen ? (
+    <button type="button" className={className} onClick={onOpen}>
+      {content}
+    </button>
+  ) : (
+    <Link href={routeHref(route.id)} className={className}>
+      {content}
+    </Link>
+  );
+}
+
+export function RouteCardSkeleton() {
+  return (
+    <div className="route-card" aria-hidden="true">
+      <span className="route-posters">
+        <span className="route-poster is-empty" />
+        <span className="route-poster is-empty" />
+      </span>
+      <span className="route-card-body">
+        <span className="route-bar is-loading" />
+      </span>
+    </div>
+  );
+}
+
+/** Progress, the numbered steps and the source of a route. */
+export function RouteSteps({
+  route,
+  added,
+}: {
+  route: ViewingRouteItem;
+  /** Steps that are new compared with the version a proposal replaces. */
+  added?: Set<string>;
+}) {
+  const { t, f } = useI18n();
+  const { session } = useSession();
+  const { label, name } = useStepNames();
+  const { finished, required, done, next } = summarize(route);
+  const signedIn = !!session.user;
+  return (
+    <div className="route-detail">
+      {signedIn && (
+        <div className="route-summary">
+          <span className="route-summary-count">
+            {f.number(done)}
+            <small>/{f.number(required.length)}</small>
+          </span>
+          <span className="route-summary-text">
+            <span>
+              {t('route.progress', { seen: f.number(done), total: f.number(required.length) })}
+            </span>
+            <RouteProgressBar value={done} total={required.length} />
+          </span>
+        </div>
+      )}
+      <ol className="route-timeline">
+        {route.steps.map((step, position) => {
+          const complete = finished(step);
+          const isNext = signedIn && next?.id === step.id;
+          const partial =
+            step.seen !== null && step.total > 1 && !complete && step.seen > 0 ? step.seen : null;
+          const note = route.official ? t(('route.step.' + step.id) as MessageKey) : step.note;
+          const href =
+            step.media &&
+            mediaHref(
+              step.media,
+              step.kind === 'movie' ? '' : '?tab=episodes&season=' + step.season,
+            );
+          return (
+            <li
+              key={step.id}
+              className={[
+                complete ? 'is-done' : '',
+                isNext ? 'is-next' : '',
+                step.optional ? 'is-optional' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <span className="route-marker" aria-hidden="true">
+                {complete ? <Check size={14} strokeWidth={2.6} /> : position + 1}
+              </span>
+              <div className="route-step">
+                {href ? (
+                  <Link className="route-step-poster" href={href} tabIndex={-1} aria-hidden="true">
+                    <RoutePoster path={step.media!.posterPath} title={step.media!.title} />
+                  </Link>
+                ) : (
+                  <span className="route-poster is-empty" aria-hidden="true" />
+                )}
+                <div className="route-step-body">
+                  <div className="route-step-title">
+                    {href ? (
+                      <Link href={href}>{name(step)}</Link>
+                    ) : (
+                      <span>{label(step) || t('route.unavailable')}</span>
+                    )}
+                    {isNext && <span className="route-tag is-next">{t('route.next')}</span>}
+                    {step.optional && <span className="route-tag">{t('route.optional')}</span>}
+                    {added?.has(step.id) && (
+                      <span className="route-tag is-new">{t('routes.newStep')}</span>
+                    )}
+                  </div>
+                  {note && <p>{note}</p>}
+                  {signedIn && (
+                    <p className="route-step-state">
+                      {step.seen === null ? (
+                        t('route.unavailable')
+                      ) : complete ? (
+                        t('route.stepDone')
+                      ) : (
+                        <>
+                          {partial !== null && (
+                            <RouteProgressBar value={partial} total={step.total} />
+                          )}
+                          {t('route.stepProgress', {
+                            seen: f.number(step.seen),
+                            total: f.number(step.total),
+                          })}
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="route-source">
+        {t('route.version', { number: route.version })}
+        {route.sourceUrl && (
+          <>
+            {' · '}
+            <a href={route.sourceUrl} target="_blank" rel="noreferrer nofollow ugc">
+              {route.official
+                ? t('route.source')
+                : t('routes.sourceLink', { host: hostOf(route.sourceUrl) })}{' '}
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+export function RouteStatus({ status }: { status: ViewingRouteStatus }) {
+  const { t } = useI18n();
+  return (
+    <span className={'route-status is-' + status.toLowerCase().replace('_', '-')}>
+      {t(('routes.status.' + status) as MessageKey)}
+    </span>
+  );
+}
+
+/** Own proposals and the review queue share one row. */
+export function ProposalList({
+  items,
+  queue = false,
+}: {
+  items: ViewingRouteProposal[];
+  queue?: boolean;
+}) {
+  const { t, tp, f } = useI18n();
+  return (
+    <ul className="route-proposals">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link href={routeHref(item.id)} className="route-proposal">
+            <span className="route-proposal-main">
+              <strong>{item.title}</strong>
+              <span className="route-card-meta">
+                {[
+                  tp('route.steps', item.steps),
+                  item.change ? t('routes.isChange') : null,
+                  queue
+                    ? t('routes.by', { name: item.author?.displayName ?? t('forum.anonymous') })
+                    : null,
+                  f.relative(item.submittedAt),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              {!queue && item.decisionReason && (
+                <span className="route-proposal-reason">{item.decisionReason}</span>
+              )}
+            </span>
+            {queue ? (
+              <span className="route-card-meta">
+                {tp('routes.approvals', item.approvals.admins + item.approvals.moderators)}
+              </span>
+            ) : (
+              <RouteStatus status={item.status} />
+            )}
+            <ChevronRight className="route-card-arrow" size={17} aria-hidden="true" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -1,3 +1,4 @@
+import { auraBreakdown, type AuraSignal } from '@taleshelf/contracts';
 import type { createDatabase } from '@taleshelf/database';
 import {
   buildAnalyticsRefresh,
@@ -11,7 +12,8 @@ type DistributionRow = { metric: string; population: number; thresholds: number[
 
 /**
  * Populates the analytical tables (`SiteStatsSnapshot`, `SiteStatsHistory`, `UserRanking`) from
- * the read-only aggregate views (`SiteStatsSignal`, `SiteStatsDailySignal`, `UserRankingSignal`).
+ * the read-only aggregate views (`SiteStatsSignal`, `SiteStatsDailySignal`, `UserRankingSignal`,
+ * `UserAuraSignal`).
  * The worker never queries personal tables directly.
  */
 export async function refreshAnalytics(db: Database, now = Date.now()) {
@@ -22,10 +24,17 @@ export async function refreshAnalytics(db: Database, now = Date.now()) {
     // Anonymous percentile limits for "compared with Taleshelf members" (no user ids).
     db.$queryRaw<DistributionRow[]>`SELECT * FROM "StatsDistributionSignal"`,
   ]);
+  // Aura counts for the listed members only; points from the shared formula (as on profiles).
+  const auraRows = rankingRows.length
+    ? await db.$queryRaw<(AuraSignal & { userId: string })[]>`
+        SELECT * FROM "UserAuraSignal"
+        WHERE "userId" = ANY(${rankingRows.map((row) => row.userId)}::uuid[])`
+    : [];
+  const aura = new Map(auraRows.map((row) => [row.userId, auraBreakdown(row).points]));
   const { snapshot, history, ranked, day, updatedAt } = buildAnalyticsRefresh(
     siteRows[0],
     dailyRows,
-    rankingRows,
+    rankingRows.map((row) => ({ ...row, auraPoints: aura.get(row.userId) ?? 0 })),
     now,
   );
   const rankedIds = ranked.map((row) => row.userId);

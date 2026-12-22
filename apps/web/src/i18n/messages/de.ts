@@ -65,6 +65,8 @@ import { searchMessages } from './search';
 import { privacyMessages } from './privacy';
 import { favoritesMessages } from './favorites';
 import { milestoneMessages } from './milestones';
+import { auraMessages } from './aura';
+import { viewingRouteMessages } from './viewing-routes';
 import { notificationMessages } from './notifications';
 import { communityMessages } from './community';
 import { analyticsMessages } from './analytics';
@@ -178,6 +180,8 @@ export const de = {
   ...privacyMessages.de,
   ...favoritesMessages.de,
   ...milestoneMessages.de,
+  ...auraMessages.de,
+  ...viewingRouteMessages.de,
   ...notificationMessages.de,
   ...communityMessages.de,
   ...analyticsMessages.de,

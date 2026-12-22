@@ -49,7 +49,7 @@ import { requestLanguage } from '../i18n.js';
 import { laterEpisode, redactRatings } from './rules.js';
 import { localDay, notSnoozed, userTimezone, waitingSeries } from '../tracking/progress.js';
 import { StreamingModule, StreamingService } from '../streaming/streaming.module.js';
-import { viewingRouteProgress } from './routes.js';
+import { viewingRouteProgress } from '../viewing-routes/steps.js';
 import {
   doubleFeature,
   movieDirectors,

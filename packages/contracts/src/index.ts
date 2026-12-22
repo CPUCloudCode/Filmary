@@ -655,6 +655,7 @@ export const notificationTypes = [
   'WATCH_TAG',
   'SHARED_LIST',
   'VERIFICATION',
+  'ROUTE_PROPOSAL',
 ] as const;
 /** Types delivered in the app only (no e-mail). */
 export const appOnlyNotificationTypes: readonly NotificationType[] = [
@@ -671,6 +672,7 @@ export const appOnlyNotificationTypes: readonly NotificationType[] = [
   'WATCH_TAG',
   'SHARED_LIST',
   'VERIFICATION',
+  'ROUTE_PROPOSAL',
 ];
 export type NotificationType = (typeof notificationTypes)[number];
 const notificationChannels = z.object({ app: z.boolean(), email: z.boolean() }).strict();
@@ -696,6 +698,7 @@ export const notificationSettings = z
     WATCH_TAG: notificationChannels,
     SHARED_LIST: notificationChannels,
     VERIFICATION: notificationChannels,
+    ROUTE_PROPOSAL: notificationChannels,
   })
   .strict();
 export const notificationChannelSettings = notificationChannels;
@@ -723,6 +726,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   WATCH_TAG: { app: true, email: false },
   SHARED_LIST: { app: true, email: false },
   VERIFICATION: { app: true, email: false },
+  ROUTE_PROPOSAL: { app: true, email: false },
 };
 /** Sharing a title, a community or a profile with friends inside Taleshelf. */
 export const shareKinds = ['media', 'community', 'user'] as const;
@@ -834,6 +838,12 @@ export interface NotificationItem {
     bookId: string | null;
     title: string;
     event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED';
+  } | null;
+  /** ROUTE_PROPOSAL: a viewing route of the recipient was decided on, or taken down later. */
+  route: {
+    id: string;
+    title: string;
+    event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'ARCHIVED';
   } | null;
   /** WATCH_CIRCLE: an invitation to a circle, or someone accepted one. */
   /** PROGRESS: a member moved a series the circle follows on (`media` names it). */
@@ -1595,6 +1605,8 @@ export const milestoneCategories = [
   'episodes',
   'days',
   'streak',
+  'books',
+  'pages',
   'ratings',
   'lists',
   'followers',
@@ -1612,6 +1624,10 @@ export const milestoneThresholds: Record<MilestoneCategory, readonly number[]> =
   episodes: [10, 100, 500, 1000, 2500, 5000, 10000],
   days: [1, 7, 30, 60, 100, 200, 365],
   streak: [3, 7, 14, 30, 60, 100, 365],
+  /** Books finished (completed or being reread), like series. */
+  books: [1, 10, 25, 50, 100, 250, 500],
+  /** Pages read: finished books with their page count, rereads again, open books as far as read. */
+  pages: [500, 2500, 10000, 25000, 50000, 100000, 250000],
   ratings: [1, 10, 50, 100, 250, 500, 1000],
   lists: [1, 3, 5, 10, 15, 25, 50],
   followers: [1, 5, 10, 25, 50, 100, 500],
@@ -1666,6 +1682,71 @@ export interface MilestoneSummary {
   tracks: MilestoneTrack[];
   earned: number;
   total: number;
+}
+
+/* ───────────── Aura ───────────── */
+
+/**
+ * Aura: one number for what a member gives the community and how others respond to it. Only
+ * content anyone who may open the profile can see counts (public titles, lists, reviews, open
+ * channels), and resonance only from other members. Own contributions have a cap each, so
+ * volume alone cannot buy Aura; resonance from others has none.
+ */
+export const auraSources = {
+  reviews: { group: 'create', points: 20, cap: 250 },
+  posts: { group: 'create', points: 10, cap: 250 },
+  comments: { group: 'create', points: 2, cap: 500 },
+  ratings: { group: 'create', points: 1, cap: 1000 },
+  lists: { group: 'create', points: 5, cap: 50 },
+  contributions: { group: 'create', points: 10, cap: 250 },
+  routes: { group: 'create', points: 25, cap: 100 },
+  reviewLikes: { group: 'resonance', points: 5, cap: null },
+  upvotes: { group: 'resonance', points: 3, cap: null },
+  commentVotes: { group: 'resonance', points: 2, cap: null },
+  reactions: { group: 'resonance', points: 1, cap: null },
+  followers: { group: 'resonance', points: 5, cap: null },
+} as const satisfies Record<
+  string,
+  { group: 'create' | 'resonance'; points: number; cap: number | null }
+>;
+export type AuraSource = keyof typeof auraSources;
+export const auraSourceKeys = Object.keys(auraSources) as AuraSource[];
+/** Lower bound of each Aura level (0 = Spark … 7 = Aurora). */
+export const AURA_LEVELS = [0, 50, 150, 400, 1000, 2500, 6000, 15000] as const;
+/** Per-member counts as the `UserAuraSignal` view returns them (bigint-safe numbers). */
+export type AuraSignal = Record<AuraSource, number>;
+export interface AuraPart {
+  source: AuraSource;
+  count: number;
+  /** Count after the cap; equals `count` for resonance. */
+  counted: number;
+  points: number;
+}
+export function auraBreakdown(signal: Partial<Record<AuraSource, unknown>>) {
+  const parts: AuraPart[] = auraSourceKeys.map((source) => {
+    const { points, cap } = auraSources[source];
+    const count = Math.max(0, Math.floor(Number(signal[source]) || 0));
+    const counted = cap === null ? count : Math.min(count, cap);
+    return { source, count, counted, points: counted * points };
+  });
+  return { parts, points: parts.reduce((sum, part) => sum + part.points, 0) };
+}
+export function auraLevel(points: number) {
+  let level = 0;
+  AURA_LEVELS.forEach((floor, index) => {
+    if (points >= floor) level = index;
+  });
+  return { level, floor: AURA_LEVELS[level]!, next: AURA_LEVELS[level + 1] ?? null };
+}
+export interface AuraSummary {
+  points: number;
+  /** 0 (Spark) … 7 (Aurora). */
+  level: number;
+  floor: number;
+  next: number | null;
+  parts: AuraPart[];
+  /** Place in the nightly Aura ranking, null when not listed there. */
+  rank: number | null;
 }
 
 /* ───────────── Community forum ───────────── */
@@ -2155,6 +2236,7 @@ export const rankingCategories = [
   'episodes',
   'ratings',
   'reviews',
+  'aura',
 ] as const;
 export type RankingCategory = (typeof rankingCategories)[number];
 export const rankingQueryInput = z
@@ -2236,6 +2318,8 @@ export interface UserRankingItem {
   ratingsCount: number;
   meanScore: number | null;
   reviewsCount: number;
+  /** Aura points from public contributions and resonance (see `auraSources`). */
+  auraPoints: number;
   /** Verified profile (badge next to the name). */
   verified: boolean;
 }

@@ -21,6 +21,7 @@ import { AppsModule } from './apps/apps.module.js';
 import { TransfersModule } from './transfers/transfers.module.js';
 import { TraktModule } from './trakt/trakt.module.js';
 import { WatchToolsModule } from './watch-tools/watch-tools.module.js';
+import { ViewingRoutesModule } from './viewing-routes/viewing-routes.module.js';
 import { StreamingModule } from './streaming/streaming.module.js';
 import { AccountModule } from './account/account.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
@@ -74,6 +75,7 @@ class HealthController {
     TransfersModule,
     TraktModule,
     WatchToolsModule,
+    ViewingRoutesModule,
     StreamingModule,
     AccountModule,
     CalendarModule,

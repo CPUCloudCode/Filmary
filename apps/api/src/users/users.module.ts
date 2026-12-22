@@ -19,8 +19,12 @@ import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
+  auraBreakdown,
+  auraLevel,
   COMPARE_MINIMUM,
   imageKind,
+  type AuraSignal,
+  type AuraSummary,
   type TasteComparison,
   type ProfileVersus,
   type MilestoneSummary,
@@ -66,6 +70,7 @@ import {
   sectionAccess,
   entryAudience,
   friendshipKey,
+  privacyOf,
 } from './access.js';
 import { profileVerification } from '../verification/badges.js';
 
@@ -842,6 +847,35 @@ class UsersController {
       lists: access.lists,
       social: access.social,
     });
+  }
+  /**
+   * Aura of a profile: same audience as the profile itself, because every input is public content
+   * or resonance on it (see `UserAuraSignal`). The rank comes from the nightly ranking and is only
+   * shown while the profile may appear there.
+   */
+  @Get(':username/aura') async aura(
+    @Req() req: Request,
+    @Param('username') username: string,
+  ): Promise<AuraSummary> {
+    const { owner } = await this.owner(req, username);
+    const [[signal], ranking] = await Promise.all([
+      this.db.$queryRaw<AuraSignal[]>`
+        SELECT * FROM "UserAuraSignal" WHERE "userId" = ${owner.id}::uuid`,
+      this.db.userRanking.findUnique({
+        where: { userId: owner.id },
+        select: { auraRank: true },
+      }),
+    ]);
+    const { parts, points } = auraBreakdown(signal ?? {});
+    const privacy = privacyOf(owner.privacy);
+    const listed =
+      owner.visibility === 'PUBLIC' && privacy.library === 'PUBLIC' && privacy.stats === 'PUBLIC';
+    return {
+      points,
+      ...auraLevel(points),
+      parts,
+      rank: listed ? (ranking?.auraRank ?? null) : null,
+    };
   }
   @Get(':username/favorites') async favorites(
     @Req() req: Request,

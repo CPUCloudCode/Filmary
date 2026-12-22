@@ -60,10 +60,20 @@ type Event = {
   datePrecision: string;
   media: { type: 'MOVIE' | 'TV' };
 };
+type Book = {
+  status: string | null;
+  pagesRead: number;
+  totalPages: number | null;
+  rereadCount: number;
+  visibility: Visibility;
+  completedAt: Date | null;
+  updatedAt: Date;
+};
 type Measured = { value: number; crossings: Crossings };
 type Source = {
   entries: Entry[];
   events: Event[];
+  books: Book[];
   lists: { createdAt: Date }[];
   followers: { createdAt: Date }[];
   reviews: { publishedAt: Date | null }[];
@@ -112,6 +122,21 @@ function measure(source: Source): Partial<Record<MilestoneCategory, Measured>> {
       .map((event) => ({ day: localDay(source.timezone, event.watchedAt), at: event.watchedAt })),
     t.streak,
   );
+  // Books: finished like series (completed or rereading), dated by the finish day if known.
+  const finished = source.books
+    .filter((book) => book.status === 'COMPLETED' || book.status === 'REREADING')
+    .map((book) => book.completedAt ?? book.updatedAt)
+    .sort(byTime);
+  // Pages like the reading statistics: finished books with their page count, each reread again.
+  const pages = source.books
+    .filter((book) => book.status)
+    .map((book) => {
+      const total = book.totalPages ?? 0;
+      const read = book.status === 'COMPLETED' ? total || book.pagesRead : book.pagesRead;
+      return { at: book.completedAt ?? book.updatedAt, amount: read + book.rereadCount * total };
+    })
+    .sort((a, b) => byTime(a.at, b.at));
+  const pageCount = pages.reduce((sum, book) => sum + Math.max(0, book.amount), 0);
   const lists = source.lists.map((list) => list.createdAt).sort(byTime);
   const followers = source.followers.map((follow) => follow.createdAt).sort(byTime);
   return {
@@ -127,6 +152,8 @@ function measure(source: Source): Partial<Record<MilestoneCategory, Measured>> {
       ),
     },
     streak: { value: streak.longest, crossings: streak.crossings },
+    books: { value: finished.length, crossings: countCrossings(finished, t.books) },
+    pages: { value: pageCount, crossings: sumCrossings(pages, t.pages) },
     ratings: { value: ratings.length, crossings: countCrossings(ratings, t.ratings) },
     lists: { value: lists.length, crossings: countCrossings(lists, t.lists) },
     followers: { value: followers.length, crossings: countCrossings(followers, t.followers) },
@@ -219,8 +246,8 @@ export class MilestonesService {
       social: boolean;
     },
   ): Promise<MilestoneSummary> {
-    const [timezone, owner, entries, events, lists, followers, stored, reviews] = await Promise.all(
-      [
+    const [timezone, owner, entries, events, lists, followers, stored, reviews, books] =
+      await Promise.all([
         userTimezone(this.db, ownerId),
         this.db.user.findUnique({
           where: { id: ownerId },
@@ -262,10 +289,30 @@ export class MilestonesService {
           where: { authorId: ownerId, published: true, hiddenAt: null },
           select: { mediaId: true, visibility: true, publishedAt: true },
         }),
-      ],
-    );
+        this.db.bookEntry.findMany({
+          where: { userId: ownerId, status: { not: null } },
+          select: {
+            status: true,
+            pagesRead: true,
+            totalPages: true,
+            rereadCount: true,
+            visibility: true,
+            completedAt: true,
+            updatedAt: true,
+          },
+        }),
+      ]);
     const community = await this.community(ownerId);
-    const full = measure({ entries, events, lists, followers, timezone, reviews, community });
+    const full = measure({
+      entries,
+      events,
+      books,
+      lists,
+      followers,
+      timezone,
+      reviews,
+      community,
+    });
     let visible = full;
     if (publicOnly) {
       const shown = entries.filter((entry) => audience.includes(entry.visibility));
@@ -273,6 +320,8 @@ export class MilestonesService {
       visible = measure({
         entries: shown,
         events: events.filter((event) => ids.has(event.mediaId)),
+        // Like the reading statistics: a shelf entry counts when this viewer may see it.
+        books: books.filter((book) => audience.includes(book.visibility)),
         lists: lists.filter((list) => audience.includes(list.visibility)),
         followers,
         timezone,

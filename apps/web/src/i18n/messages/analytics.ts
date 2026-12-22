@@ -58,7 +58,8 @@ const de = {
   'siteStats.footnote':
     'Die Zahlen werden einmal täglich um 02:00 UTC neu berechnet. Nachgetragene Sichtungen zählen zur Gesamtzeit, aber nicht zum Verlauf. In der Rangliste erscheinen nur Profile, deren Bibliothek und Statistik öffentlich sind, und nur öffentliche Einträge.',
   'rankings.title': 'Rangliste',
-  'rankings.lead': 'Die aktivsten öffentlichen Profile auf Taleshelf, in sechs Disziplinen.',
+  'rankings.lead':
+    'Die aktivsten öffentlichen Profile auf Taleshelf, in sieben Disziplinen – von Watchtime bis Aura.',
   'rankings.categories': 'Disziplin',
   'rankings.cat.watchTime': 'Geschaute Zeit',
   'rankings.cat.movies': 'Filme',
@@ -165,7 +166,8 @@ const en: AnalyticsMessages = {
   'siteStats.footnote':
     'Figures are recalculated once a day at 02:00 UTC. Backfilled viewings count towards total time but not towards the activity chart. Rankings only include profiles whose library and statistics are public, and only public entries.',
   'rankings.title': 'Rankings',
-  'rankings.lead': 'The most active public profiles on Taleshelf, in six disciplines.',
+  'rankings.lead':
+    'The most active public profiles on Taleshelf, in seven disciplines, from watch time to Aura.',
   'rankings.categories': 'Discipline',
   'rankings.cat.watchTime': 'Time watched',
   'rankings.cat.movies': 'Films',
@@ -269,7 +271,8 @@ const fr: AnalyticsMessages = {
   'siteStats.footnote':
     'Les chiffres sont recalculés une fois par jour à 02:00 UTC. Les visionnages ajoutés après coup comptent dans le temps total, mais pas dans l’activité. Le classement ne reprend que les profils dont la bibliothèque et les statistiques sont publiques, et uniquement les entrées publiques.',
   'rankings.title': 'Classement',
-  'rankings.lead': 'Les profils publics les plus actifs de Taleshelf, dans six disciplines.',
+  'rankings.lead':
+    'Les profils publics les plus actifs de Taleshelf, dans sept disciplines, du temps de visionnage à l’aura.',
   'rankings.categories': 'Discipline',
   'rankings.cat.watchTime': 'Temps regardé',
   'rankings.cat.movies': 'Films',
@@ -375,7 +378,8 @@ const es: AnalyticsMessages = {
   'siteStats.footnote':
     'Las cifras se recalculan una vez al día a las 02:00 UTC. Los visionados añadidos a posteriori cuentan para el tiempo total, pero no para la actividad. La clasificación solo incluye perfiles cuya biblioteca y estadísticas son públicas, y solo entradas públicas.',
   'rankings.title': 'Clasificación',
-  'rankings.lead': 'Los perfiles públicos más activos de Taleshelf, en seis disciplinas.',
+  'rankings.lead':
+    'Los perfiles públicos más activos de Taleshelf, en siete disciplinas, del tiempo visto al aura.',
   'rankings.categories': 'Disciplina',
   'rankings.cat.watchTime': 'Tiempo visto',
   'rankings.cat.movies': 'Películas',
@@ -479,7 +483,8 @@ const it: AnalyticsMessages = {
   'siteStats.footnote':
     'I numeri vengono ricalcolati una volta al giorno alle 02:00 UTC. Le visioni aggiunte a posteriori contano nel tempo totale, ma non nell’attività. La classifica include solo profili con libreria e statistiche pubbliche, e solo voci pubbliche.',
   'rankings.title': 'Classifica',
-  'rankings.lead': 'I profili pubblici più attivi su Taleshelf, in sei discipline.',
+  'rankings.lead':
+    'I profili pubblici più attivi su Taleshelf, in sette discipline, dal tempo di visione all’aura.',
   'rankings.categories': 'Disciplina',
   'rankings.cat.watchTime': 'Tempo guardato',
   'rankings.cat.movies': 'Film',

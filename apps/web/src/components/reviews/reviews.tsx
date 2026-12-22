@@ -1433,6 +1433,9 @@ export function ReviewModeration() {
           <Link href="/moderation/verification" className="text-link">
             {t('verify.mod.title')}
           </Link>
+          <Link href="/moderation/routes" className="text-link">
+            {t('routes.mod.title')}
+          </Link>
         </p>
       )}
       {!loading && !allowed ? (

@@ -1,0 +1,357 @@
+/* Viewing routes: overview, detail with review, editor. Cards and timeline: watch-tools.css */
+.viewing-routes-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-left: auto;
+}
+.viewing-routes-links .text-button {
+  font-size: 13.5px;
+}
+.route-dialog-more {
+  margin: 14px 0 0;
+}
+.routes-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.routes-page .page-header p {
+  max-width: 64ch;
+}
+.routes-tabs {
+  max-width: 340px;
+  margin-bottom: 18px;
+}
+.routes-search {
+  max-width: 420px;
+  margin-bottom: 18px;
+}
+.route-cards.is-wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+.route-cards > li {
+  min-width: 0;
+}
+a.route-card {
+  text-decoration: none;
+}
+
+/* Status and proposals */
+.route-status {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.route-status.is-pending,
+.route-status.is-changes-requested {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.route-status.is-approved {
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  color: var(--success);
+}
+.route-status.is-rejected,
+.route-status.is-archived {
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+.route-proposals {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-proposal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+.route-proposal:hover {
+  border-color: var(--line-strong);
+}
+.route-proposal-main {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.route-proposal-main strong {
+  overflow-wrap: anywhere;
+}
+.route-proposal-reason {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+/* Detail page */
+.route-page,
+.route-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 22px;
+}
+.route-page-head {
+  display: grid;
+  gap: 10px;
+}
+.route-page-head h1,
+.route-editor h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.route-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+.route-description {
+  max-width: 68ch;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+.route-step-body p,
+.route-review-text {
+  overflow-wrap: anywhere;
+}
+.route-tag.is-new {
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  color: var(--success);
+}
+.route-state-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.route-state-panel > div {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: 14px;
+}
+.route-state-panel p,
+.route-changes p {
+  margin: 0;
+}
+.route-state-panel q {
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+.route-changes {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.route-review {
+  display: grid;
+  gap: 14px;
+}
+.route-review h2,
+.route-reviews h2,
+.route-review > p {
+  margin: 0;
+}
+.route-reviews {
+  display: grid;
+  gap: 12px;
+}
+.route-reviews h2 {
+  font-size: 18px;
+}
+.route-reviews ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-reviews li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.route-reviews li.is-old {
+  opacity: 0.65;
+}
+.route-reviews li p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 14px;
+}
+.route-reviews time {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.route-verdict {
+  font-weight: 600;
+}
+.route-verdict.is-approve {
+  color: var(--success);
+}
+.route-verdict.is-reject {
+  color: var(--danger);
+}
+.route-reviews li p.route-review-text {
+  display: block;
+  white-space: pre-line;
+  color: var(--text-2);
+}
+
+/* Editor */
+.route-editor .lead {
+  margin: -12px 0 0;
+  font-size: 15.5px;
+}
+.route-edit-steps {
+  display: grid;
+  gap: 14px;
+}
+.route-edit-steps h2 {
+  margin: 6px 0 0;
+  font-size: 18px;
+}
+.route-edit-steps h2 .muted {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.route-edit-steps ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-edit-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+}
+.route-edit-step > .route-marker {
+  margin-top: 12px;
+}
+.route-edit-step.is-optional > .route-marker,
+.route-edit-step.is-optional > .route-edit-body {
+  border-style: dashed;
+}
+.route-edit-body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.route-edit-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.route-edit-head .route-poster {
+  width: 34px;
+  height: 51px;
+}
+.route-edit-head strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.route-edit-tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.route-edit-selects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.route-edit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.route-edit-foot .text-button {
+  font-size: 13.5px;
+}
+.route-edit-body .field-error,
+.route-edit-add p,
+.route-edit-submit p {
+  margin: 0;
+}
+.route-edit-add,
+.route-edit-submit {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .viewing-routes-head {
+    flex-wrap: wrap;
+  }
+  .viewing-routes-links {
+    width: 100%;
+    margin-left: 0;
+  }
+  .route-proposal {
+    flex-wrap: wrap;
+  }
+  .route-proposal-main {
+    flex-basis: 100%;
+  }
+  .route-proposal > .route-card-arrow {
+    display: none;
+  }
+  .route-edit-step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .route-edit-step > .route-marker {
+    display: none;
+  }
+}
+/* The search comes from dialogs, where it only has a line below; on a page it is a field. */
+.routes-page .routes-search,
+.route-edit-add .entity-search-input {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.routes-page .routes-search:focus-within,
+.route-edit-add .entity-search-input:focus-within {
+  border-color: var(--accent);
+}

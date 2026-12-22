@@ -590,6 +590,7 @@ class NotificationsController {
         sharedUser: { select: { username: true, displayName: true } },
         circle: { select: { id: true, name: true } },
         list: { select: { id: true, name: true } },
+        route: { select: { id: true, title: true } },
         watchEvent: {
           select: {
             id: true,
@@ -679,6 +680,14 @@ class NotificationsController {
                     row.bookContribution.media?.title ??
                     row.bookContribution.bookAuthor?.name ??
                     '',
+                  event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
+                }
+              : null,
+          route:
+            row.type === 'ROUTE_PROPOSAL' && row.route
+              ? {
+                  id: row.route.id,
+                  title: row.route.title,
                   event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
                 }
               : null,

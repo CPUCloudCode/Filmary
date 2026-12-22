@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@taleshelf/ui';
 import {
+  auraLevel,
   rankingCategories,
   titleRankingCategories,
   type TitleRankingCategory,
@@ -34,6 +35,7 @@ import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { RankingKinds, TitleRankings } from './title-rankings';
 import { InfoTip } from '../shared/feedback/info-tip';
 import { VerifiedIcon } from '../profile/verified-badge';
+import { auraLevelName } from '../profile/aura';
 
 /** Duration formatting with the locale's own unit names ("517 Std.", "28,2 Tage"). */
 function useUnits() {
@@ -843,6 +845,12 @@ function useRankingMetric() {
           raw: item.reviewsCount,
           context: tp('rankings.ctxRatings', item.ratingsCount),
         };
+      case 'aura':
+        return {
+          value: f.number(item.auraPoints),
+          raw: item.auraPoints,
+          context: t(auraLevelName(auraLevel(item.auraPoints).level)),
+        };
     }
   };
 }
@@ -871,8 +879,14 @@ function MyStanding({
             {metric(me.item, category).value} · {t('rankings.meOf', { total: f.number(total) })}
           </span>
         </p>
-        <Link href={'/u/' + me.item.user.username + '/stats'} className="section-link">
-          {t('rankings.meStats')} <ArrowRight size={14} aria-hidden="true" />
+        <Link
+          href={
+            '/u/' + me.item.user.username + (category === 'aura' ? '/milestones#aura' : '/stats')
+          }
+          className="section-link"
+        >
+          {t(category === 'aura' ? 'rankings.meAura' : 'rankings.meStats')}{' '}
+          <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </div>
     );
