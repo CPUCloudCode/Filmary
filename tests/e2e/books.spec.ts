@@ -1,6 +1,7 @@
 import {
   test,
   expect,
+  importReviewed,
   publishFixtureProfile,
   type APIRequestContext,
   type Browser,
@@ -357,6 +358,97 @@ test(
         expect(
           (
             await reader.page.request.post('/api/me/account/delete', {
+              headers: reader.headers,
+              data: { confirm: reader.username },
+            })
+          ).ok(),
+        ).toBeTruthy();
+      } finally {
+        await Promise.all(contexts.map((context) => context.close()));
+      }
+    }
+  },
+);
+
+test(
+  'Goodreads CSV: book preview, confirmed import, private draft and conditional undo',
+  { tag: '@openlibrary' },
+  async ({ browser, request }) => {
+    test.setTimeout(240000);
+    const reader = await member(browser, request);
+    const page = reader.page;
+    const api = page.request;
+    try {
+      const imported = await api.post('/api/books/import', {
+        headers: reader.headers,
+        data: { isbn: '9780545010221' },
+      });
+      expect(imported.ok()).toBeTruthy();
+      const book = await imported.json();
+      const path = '/api/books/' + book.id;
+      const csv =
+        'Book Id,Title,Author,ISBN,ISBN13,My Rating,Number of Pages,Date Read,Date Added,Bookshelves,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count\r\n' +
+        '1,"Harry Potter and the Deathly Hallows (Harry Potter, #7)",J.K. Rowling,"=""0545010225""","=""9780545010221""",4,784,2020/02/29,2020/01/01,book-club,read,My Goodreads draft,true,My private note,2';
+      await page.goto('/settings?section=data');
+      await page.getByRole('radio', { name: 'Goodreads', exact: true }).check();
+      await expect(page.getByRole('link', { name: 'goodreads.com/review/import' })).toHaveAttribute(
+        'href',
+        'https://www.goodreads.com/review/import',
+      );
+      await page.locator('input[type=file]').setInputFiles({
+        name: 'goodreads_library_export.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(csv),
+      });
+      await page.getByRole('button', { name: 'Vorschau vorbereiten', exact: true }).click();
+      await expect(page.getByText('Bereit zur Prüfung', { exact: true })).toBeVisible({
+        timeout: 120000,
+      });
+      expect((await api.get(path + '/library')).status()).toBe(404);
+      await page.getByLabel('Nur offene Zuordnungen zeigen').uncheck();
+      await expect(page.locator('.transfer-row')).toContainText('Gelesen');
+      await expect(page.locator('.transfer-row')).toContainText('Rezensionsentwurf');
+      await importReviewed(page, 1);
+      await expect(page.getByText('Abgeschlossen', { exact: true })).toBeVisible({
+        timeout: 60000,
+      });
+      const entry = await api.get(path + '/library').then((r) => r.json());
+      expect(entry).toMatchObject({
+        status: 'COMPLETED',
+        rating: 80,
+        pagesRead: 784,
+        totalPages: 784,
+        rereadCount: 1,
+        completedAt: '2020-02-29',
+        notes: 'My private note',
+        notesVisibility: 'PRIVATE',
+        visibility: 'PRIVATE',
+      });
+      expect(await api.get(path + '/review').then((r) => r.json())).toMatchObject({
+        body: 'My Goodreads draft',
+        spoiler: true,
+        published: false,
+        visibility: 'PRIVATE',
+      });
+      const lists = await api.get('/api/books/lists').then((r) => r.json());
+      expect(lists.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'book-club', count: 1, visibility: 'PRIVATE' }),
+        ]),
+      );
+      await page.getByText('Import zurücknehmen', { exact: true }).click();
+      await page.getByRole('button', { name: 'Rücknahme bestätigen', exact: true }).click();
+      await expect(page.getByText('Zurückgenommen', { exact: true })).toBeVisible({
+        timeout: 60000,
+      });
+      expect((await api.get(path + '/library')).status()).toBe(404);
+      expect((await api.get(path + '/review')).status()).toBe(404);
+      expect((await api.get('/api/books/lists').then((r) => r.json())).items).toHaveLength(0);
+    } finally {
+      try {
+        expect(
+          (
+            await api.post('/api/me/account/delete', {
               headers: reader.headers,
               data: { confirm: reader.username },
             })

@@ -195,6 +195,8 @@ export async function parseUpload(
 ): Promise<ParsedUpload> {
   if (!bytes.length || bytes.length > MAX_UPLOAD)
     throw new Error('Datei ist leer oder größer als 10 MB.');
+  if (options.source === 'goodreads')
+    throw new Error('Goodreads-Importe werden im Buchkontext der API verarbeitet.');
   if (options.source === 'trakt') {
     if (/\.json$/i.test(filename)) return parseTrakt([{ name: filename, data: bytes }]);
     // Built by the API from the Trakt account connection (compressed JSON).

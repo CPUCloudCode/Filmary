@@ -28,6 +28,7 @@ import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
 import { brandKitMessages } from './brand-kit';
+import { socialLinkMessages } from './social-links';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
@@ -142,6 +143,7 @@ export const es: Messages = {
   ...profileStatsMessages.es,
   ...copyrightMessages.es,
   ...brandKitMessages.es,
+  ...socialLinkMessages.es,
   ...modlogMessages.es,
   ...communityBanMessages.es,
   ...circleMessages.es,
@@ -756,7 +758,8 @@ export const es: Messages = {
   'footer.tmdb': 'Metadatos de TMDB',
   'footer.hardcover': 'Datos de libros de Hardcover',
   'footer.tagline': 'Your Stories. Your Universe.',
-  'footer.description': 'Descubre, colecciona y sigue películas y series episodio a episodio.',
+  'footer.description':
+    'Descubre, colecciona y sigue películas, series y libros episodio a episodio o página a página.',
   'footer.note':
     'Este sitio web utiliza TMDB y las API de TMDB, pero no está respaldado, certificado ni aprobado de ningún otro modo por TMDB. Disponibilidad en streaming de JustWatch. Datos de libros de Hardcover, Open Library y la Biblioteca Nacional Alemana.',
   'footer.backdrop': 'Pósters en tendencia de TMDB',

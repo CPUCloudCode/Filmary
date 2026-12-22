@@ -23,16 +23,21 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import {
   archiveAreas,
+  bookIsbn,
   exportOptions,
   isLocale,
   tmdbLanguages,
   transferOptions,
   transferMergePolicy,
   visibility,
+  type BookImportCandidate,
+  type BookImportPayload,
 } from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { DB, ENV, type PrismaClient, type Environment } from '../platform.js';
+import { BooksModule } from '../books/books.module.js';
+import { GoodreadsTransfers } from './goodreads.js';
 
 /** A preview decision: skip the row, or match it to this TMDB title. */
 const skipDecision = z.object({ skip: z.literal(true) }).strict();
@@ -43,10 +48,22 @@ const matchDecision = z
     type: z.enum(['MOVIE', 'TV']).optional(),
   })
   .strict();
-const decision = z.union([skipDecision, matchDecision]);
+const bookCandidateDecision = z.object({ bookCandidate: z.number().int().min(0).max(19) }).strict();
+const bookIdDecision = z.object({ bookId: z.uuid() }).strict();
+const bookIsbnDecision = z.object({ bookIsbn }).strict();
+const decision = z.union([
+  skipDecision,
+  matchDecision,
+  bookCandidateDecision,
+  bookIdDecision,
+  bookIsbnDecision,
+]);
 const rowDecision = z.union([
   skipDecision.extend({ rowId: z.uuid() }).strict(),
   matchDecision.extend({ rowId: z.uuid() }).strict(),
+  bookCandidateDecision.extend({ rowId: z.uuid() }).strict(),
+  bookIdDecision.extend({ rowId: z.uuid() }).strict(),
+  bookIsbnDecision.extend({ rowId: z.uuid() }).strict(),
 ]);
 
 const active = ['QUEUED', 'MATCHING', 'PREVIEW', 'IMPORTING', 'UNDOING'];
@@ -196,10 +213,6 @@ class TransfersController {
   @ApiConsumes('application/octet-stream')
   async upload(@Req() req: Request) {
     const session = await this.auth.require(req);
-    if (!this.env.TMDB_ACCESS_TOKEN)
-      throw new ServiceUnavailableException(
-        'TMDB ist nicht konfiguriert. Der Import benötigt echte Metadaten.',
-      );
     const body: unknown = req.body;
     if (!Buffer.isBuffer(body) || !body.length || body.length > 10 * 1024 * 1024)
       throw new BadRequestException('Bitte eine Datei bis 10 MB hochladen.');
@@ -226,6 +239,14 @@ class TransfersController {
       .safeParse(input);
     if (!filename.success || !options.success)
       throw new BadRequestException('Dateiname oder Importoptionen ungültig.');
+    if (options.data.source === 'goodreads') {
+      if (!/\.csv$/i.test(filename.data))
+        throw new BadRequestException('Bitte den Goodreads-CSV-Export hochladen.');
+    } else if (!this.env.TMDB_ACCESS_TOKEN) {
+      throw new ServiceUnavailableException(
+        'TMDB ist nicht konfiguriert. Der Import benötigt echte Metadaten.',
+      );
+    }
     const fingerprint = createHash('sha256')
       .update(body)
       .update(JSON.stringify(options.data))
@@ -287,6 +308,36 @@ class TransfersController {
       }),
       this.db.importRow.count({ where }),
     ]);
+    if (toTransfer(job).source === 'goodreads') {
+      const entries = await this.db.bookEntry.findMany({
+        where: {
+          userId: job.userId,
+          workId: {
+            in: items.flatMap((row) => {
+              const workId = (row.payload as unknown as BookImportPayload).workId;
+              return workId ? [workId] : [];
+            }),
+          },
+        },
+        select: { workId: true, status: true, rating: true },
+      });
+      const byWork = new Map(entries.map(({ workId, ...entry }) => [workId, entry]));
+      return {
+        items: items.map((row) => ({
+          id: row.id,
+          position: row.position,
+          payload: row.payload,
+          status: row.status,
+          candidates: row.candidates,
+          message: row.message,
+          kind: 'book',
+          existingEntry:
+            byWork.get((row.payload as unknown as BookImportPayload).workId ?? '') ?? null,
+        })),
+        total,
+        page: page.data,
+      };
+    }
     const entries = await this.db.userMediaEntry.findMany({
       where: {
         userId: job.userId,
@@ -327,7 +378,8 @@ class TransfersController {
     @Body() body: unknown,
   ) {
     const input = decision.safeParse(body);
-    if (!input.success) throw new BadRequestException('Bitte TMDB-ID auswählen oder überspringen.');
+    if (!input.success)
+      throw new BadRequestException('Bitte einen Titel auswählen oder überspringen.');
     return this.decide(req, transferId, [{ ...input.data, rowId }]);
   }
   /**
@@ -373,6 +425,35 @@ class TransfersController {
       for (const item of decisions) {
         const row = byId.get(item.rowId)!;
         const payload = row.payload as Record<string, unknown>;
+        if (toTransfer(job).source === 'goodreads' && !('skip' in item)) {
+          const candidates = row.candidates as unknown as BookImportCandidate[];
+          const choice =
+            'bookCandidate' in item
+              ? { candidate: candidates[item.bookCandidate] }
+              : 'bookId' in item
+                ? { workId: item.bookId }
+                : 'bookIsbn' in item
+                  ? { isbn: item.bookIsbn }
+                  : null;
+          if (!choice || ('candidate' in choice && !choice.candidate))
+            throw new BadRequestException(
+              'Bitte ein Buch auswählen oder eine gültige ISBN eingeben.',
+            );
+          await tx.importRow.update({
+            where: { id: row.id },
+            data: {
+              payload: {
+                ...payload,
+                choice,
+              } as unknown as import('@taleshelf/database').Prisma.InputJsonValue,
+              status: 'PENDING',
+              message: null,
+            },
+          });
+          continue;
+        }
+        if (!('skip' in item) && !('tmdbId' in item))
+          throw new BadRequestException('Bitte TMDB-Titel auswählen.');
         const type = 'type' in item ? item.type : undefined;
         if (type && type !== payload.type && !payload.alternative)
           throw new BadRequestException(
@@ -519,5 +600,9 @@ class TransfersController {
     return res.send(Buffer.from(job.download));
   }
 }
-@Module({ imports: [AuthModule], controllers: [TransfersController] })
+@Module({
+  imports: [AuthModule, BooksModule],
+  controllers: [TransfersController],
+  providers: [GoodreadsTransfers],
+})
 export class TransfersModule {}

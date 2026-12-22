@@ -28,6 +28,7 @@ import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
 import { brandKitMessages } from './brand-kit';
+import { socialLinkMessages } from './social-links';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
@@ -140,6 +141,7 @@ export const de = {
   ...profileStatsMessages.de,
   ...copyrightMessages.de,
   ...brandKitMessages.de,
+  ...socialLinkMessages.de,
   ...modlogMessages.de,
   ...communityBanMessages.de,
   ...circleMessages.de,
@@ -760,7 +762,8 @@ export const de = {
   'footer.tmdb': 'Metadaten von TMDB',
   'footer.hardcover': 'Buchdaten von Hardcover',
   'footer.tagline': 'Your Stories. Your Universe.',
-  'footer.description': 'Filme und Serien entdecken, sammeln und Episode für Episode verfolgen.',
+  'footer.description':
+    'Filme, Serien und Bücher entdecken, sammeln und Episode für Episode oder Seite für Seite verfolgen.',
   'footer.note':
     'Diese Website verwendet TMDB und die TMDB-APIs, wird aber von TMDB weder unterstützt noch zertifiziert oder anderweitig genehmigt. Streaming-Verfügbarkeit von JustWatch. Buchdaten von Hardcover, Open Library und der Deutschen Nationalbibliothek.',
   'footer.backdrop': 'Aktuelle Trend-Poster von TMDB',

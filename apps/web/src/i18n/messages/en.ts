@@ -28,6 +28,7 @@ import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
 import { brandKitMessages } from './brand-kit';
+import { socialLinkMessages } from './social-links';
 import { modlogMessages } from './modlog';
 import { communityBanMessages } from './community-bans';
 import { circleMessages } from './circles';
@@ -141,6 +142,7 @@ export const en: Messages = {
   ...profileStatsMessages.en,
   ...copyrightMessages.en,
   ...brandKitMessages.en,
+  ...socialLinkMessages.en,
   ...modlogMessages.en,
   ...communityBanMessages.en,
   ...circleMessages.en,
@@ -754,7 +756,8 @@ export const en: Messages = {
   'footer.tmdb': 'Metadata by TMDB',
   'footer.hardcover': 'Book data by Hardcover',
   'footer.tagline': 'Your Stories. Your Universe.',
-  'footer.description': 'Discover, collect and track films and series episode by episode.',
+  'footer.description':
+    'Discover, collect and track films, series and books episode by episode or page by page.',
   'footer.note':
     'This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming availability by JustWatch. Book data by Hardcover, Open Library and the German National Library.',
   'footer.backdrop': 'Current trending posters from TMDB',
