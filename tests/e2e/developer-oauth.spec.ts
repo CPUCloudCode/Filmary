@@ -3,7 +3,7 @@ import { localOnly, member, origin, removeSubjects } from './book-accounts';
 import { expect, test, type Page } from './fixtures';
 import type { DeveloperClientView } from '../../packages/contracts/src/index.js';
 
-const localCallback = 'http://127.0.0.1:49153/oauth/callback?source=filmary';
+const localCallback = 'http://127.0.0.1:49153/oauth/callback?source=taleshelf';
 const secureCallback = 'https://oauth-client.example/callback';
 const tokenPath = '/api/oauth/token';
 
@@ -144,7 +144,7 @@ test('DEV client uses browser consent, tester membership and rotating scoped acc
   ).toBe(404);
 
   // With the Taleshelf cookie removed, the OAuth request survives a round trip through Keycloak.
-  await tester.context.clearCookies({ name: 'filmary_session' });
+  await tester.context.clearCookies({ name: 'taleshelf_session' });
   await callbackOn(tester.page, localCallback);
   await tester.page.goto(OAuth.url);
   await expect(tester.page).toHaveURL(/\/oauth\/consent\?request=/);
@@ -157,7 +157,7 @@ test('DEV client uses browser consent, tester membership and rotating scoped acc
   const callback = await decision(tester.page, localCallback, true);
   expect(callback.get('state')).toBe(OAuth.state);
   expect(callback.get('iss')).toBe(origin);
-  expect(callback.get('source')).toBe('filmary');
+  expect(callback.get('source')).toBe('taleshelf');
   expect(callback.get('code')).toMatch(/^[A-Za-z0-9_-]{43}$/);
   const form = {
     grant_type: 'authorization_code',

@@ -37,7 +37,7 @@ async function adminHeaders(request: APIRequestContext) {
 }
 async function member(browser: Browser, request: APIRequestContext, prefix: string) {
   const name = prefix + randomBytes(5).toString('hex');
-  const created = await request.post(identityOrigin + '/admin/realms/filmary/users', {
+  const created = await request.post(identityOrigin + '/admin/realms/taleshelf/users', {
     headers: await adminHeaders(request),
     data: {
       username: name,
@@ -76,7 +76,7 @@ test.afterAll(async ({ request }) => {
   );
   for (const subject of subjects)
     if (adminToken)
-      await request.delete(identityOrigin + '/admin/realms/filmary/users/' + subject, {
+      await request.delete(identityOrigin + '/admin/realms/taleshelf/users/' + subject, {
         headers: await adminHeaders(request),
       });
 });

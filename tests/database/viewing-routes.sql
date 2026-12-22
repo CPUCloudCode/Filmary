@@ -1,7 +1,7 @@
 -- Local database verification. Every fixture and role change is rolled back.
 BEGIN;
 CREATE TEMP TABLE route_fixture (owner_id uuid, peer_id uuid, media_id uuid, job_id uuid);
-GRANT SELECT ON route_fixture TO filmary_worker;
+GRANT SELECT ON route_fixture TO taleshelf_worker;
 DO $$
 DECLARE owner_id uuid := gen_random_uuid(); peer_id uuid := gen_random_uuid();
   media_id uuid := gen_random_uuid(); other_id uuid := gen_random_uuid(); job_id uuid := gen_random_uuid();
@@ -39,7 +39,7 @@ BEGIN
     VALUES (job_id,owner_id,'EXPORT','routes-fixture.zip',job_id::text,now()+interval '1 minute',now());
   INSERT INTO route_fixture VALUES (owner_id,peer_id,media_id,job_id);
 END $$;
-SET LOCAL ROLE filmary_worker;
+SET LOCAL ROLE taleshelf_worker;
 DO $$
 DECLARE result jsonb; fixture record;
 BEGIN
@@ -48,7 +48,7 @@ BEGIN
     RAISE EXCEPTION 'Worker can read viewing routes';
   END IF;
   SELECT * INTO STRICT fixture FROM route_fixture;
-  result := filmary_transfer_export(fixture.job_id);
+  result := taleshelf_transfer_export(fixture.job_id);
   IF jsonb_array_length(result->'ViewingRoute') <> 3 THEN RAISE EXCEPTION 'Incorrect route scope'; END IF;
   IF result::text LIKE '%Foreign open proposal%' THEN RAISE EXCEPTION 'Foreign proposal leaked'; END IF;
   IF NOT result->'Media' @> jsonb_build_array(jsonb_build_object('id', fixture.media_id)) THEN

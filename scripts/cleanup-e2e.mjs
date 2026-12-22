@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { createDatabase } from '../packages/database/dist/index.js';
 const subjects = JSON.parse(
-  await readFile(process.argv[2] ?? '/tmp/filmary-e2e-subjects.json', 'utf8'),
+  await readFile(process.argv[2] ?? '/tmp/taleshelf-e2e-subjects.json', 'utf8'),
 );
 if (
   !Array.isArray(subjects) ||
   !subjects.every((id) => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id))
 )
   throw new Error('Expected exact E2E fixture subject IDs.');
-const issuer = process.env.E2E_ISSUER ?? 'http://localhost:4181/realms/filmary';
+const issuer = process.env.E2E_ISSUER ?? 'http://localhost:4181/realms/taleshelf';
 if (!['localhost', '127.0.0.1'].includes(new URL(issuer).hostname))
   throw new Error('Cleanup is restricted to local test identities.');
 const db = createDatabase(process.env.DATABASE_URL);

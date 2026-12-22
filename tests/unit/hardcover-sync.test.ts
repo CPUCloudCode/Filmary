@@ -11,8 +11,8 @@ describe('Hardcover merge', () => {
     expect(hardcoverDecision(3, 5, undefined, 'TWO_WAY', 'SKIP')).toBe('CONFLICT');
     expect(hardcoverDecision(3, 5, baseline, 'TWO_WAY', 'SKIP')).toBe('CONFLICT');
     expect(hardcoverDecision(3, 5, baseline, 'TWO_WAY', 'HARDCOVER')).toBe('PULL');
-    expect(hardcoverDecision(3, 5, baseline, 'TWO_WAY', 'FILMARY')).toBe('PUSH');
-    expect(hardcoverDecision(4, 5, baseline, 'TWO_WAY', 'FILMARY')).toBe('PULL');
+    expect(hardcoverDecision(3, 5, baseline, 'TWO_WAY', 'TALESHELF')).toBe('PUSH');
+    expect(hardcoverDecision(4, 5, baseline, 'TWO_WAY', 'TALESHELF')).toBe('PULL');
     expect(hardcoverDecision(3, 4, baseline, 'TWO_WAY', 'HARDCOVER')).toBe('PUSH');
   });
 

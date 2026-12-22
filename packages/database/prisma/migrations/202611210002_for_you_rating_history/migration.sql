@@ -47,7 +47,7 @@ CREATE INDEX "RatingChange_mediaId_idx" ON "RatingChange" ("mediaId");
  * correction and amends that row (or drops it when the rating is back where it started).
  * AFTER_WATCH: a real (not back-filled) viewing was logged after the previous change.
  */
-CREATE FUNCTION filmary_rating_history() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION taleshelf_rating_history() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   before_value integer;
   last_id uuid;
@@ -95,7 +95,7 @@ BEGIN
   RETURN NULL;
 END $$;
 CREATE TRIGGER entry_rating_history AFTER INSERT OR UPDATE OF "rating" ON "UserMediaEntry"
-  FOR EACH ROW EXECUTE FUNCTION filmary_rating_history();
+  FOR EACH ROW EXECUTE FUNCTION taleshelf_rating_history();
 
 -- The history starts today: current ratings become the starting point, nothing is reconstructed.
 INSERT INTO "RatingChange" ("id", "entryId", "userId", "mediaId", "rating", "previous", "kind")
@@ -103,12 +103,12 @@ SELECT gen_random_uuid(), e.id, e."userId", e."mediaId", e.rating, NULL, 'BASELI
 FROM "UserMediaEntry" e WHERE e.rating IS NOT NULL;
 
 -- 3) Private account export: rating history and "Für dich" steering with their titles.
-ALTER FUNCTION filmary_transfer_export(uuid) RENAME TO filmary_transfer_export_before_for_you;
-CREATE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+ALTER FUNCTION taleshelf_transfer_export(uuid) RENAME TO taleshelf_transfer_export_before_for_you;
+CREATE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE result jsonb; owner_id uuid; rows jsonb;
 BEGIN
-  result := public.filmary_transfer_export_before_for_you(job_id);
+  result := public.taleshelf_transfer_export_before_for_you(job_id);
   SELECT "userId" INTO STRICT owner_id FROM public."DataTransfer" WHERE id = job_id;
   SELECT coalesce(jsonb_agg(to_jsonb(r) || jsonb_build_object('title', m.title) ORDER BY r."createdAt"), '[]')
     INTO rows
@@ -123,6 +123,6 @@ BEGIN
     FROM public."ForYouMute" u WHERE u."userId" = owner_id;
   RETURN result || jsonb_build_object('ForYouMute', rows);
 END $$;
-REVOKE ALL ON FUNCTION filmary_transfer_export_before_for_you(uuid) FROM PUBLIC, filmary_app, filmary_worker;
-REVOKE ALL ON FUNCTION filmary_transfer_export(uuid) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_transfer_export(uuid) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export_before_for_you(uuid) FROM PUBLIC, taleshelf_app, taleshelf_worker;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export(uuid) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_transfer_export(uuid) TO taleshelf_worker;

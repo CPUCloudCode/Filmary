@@ -27,7 +27,7 @@ const settings = tmdbSettingsInput.parse({
   syncRatings: true,
   syncFavorites: true,
   syncWatchlist: true,
-  conflictPolicy: 'FILMARY',
+  conflictPolicy: 'TALESHELF',
   importReviews: true,
 });
 const typeAt = (index) => (index >= 900 && index < 937 ? 'TV' : 'MOVIE');

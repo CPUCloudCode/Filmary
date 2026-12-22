@@ -90,16 +90,16 @@ export function planAccountState(
       (!previous.directions || previous.directions[field] === mode)
         ? previous
         : null;
-    let winner: 'FILMARY' | 'TMDB' | 'SKIP';
+    let winner: 'TALESHELF' | 'TMDB' | 'SKIP';
     if (!baseline) {
       if (settings.initialPolicy !== 'MERGE') winner = settings.initialPolicy;
       else if (has(local[field]) !== has(remote[field]))
-        winner = has(local[field]) ? 'FILMARY' : 'TMDB';
+        winner = has(local[field]) ? 'TALESHELF' : 'TMDB';
       else winner = settings.conflictPolicy;
     } else {
       const lc = !equal(field, local[field], baseline.local[field]);
       const rc = !equal(field, remote[field], baseline.remote[field]);
-      winner = lc && !rc ? 'FILMARY' : rc && !lc ? 'TMDB' : settings.conflictPolicy;
+      winner = lc && !rc ? 'TALESHELF' : rc && !lc ? 'TMDB' : settings.conflictPolicy;
     }
     if (winner === 'SKIP') {
       conflicts.push(field);
@@ -108,7 +108,7 @@ export function planAccountState(
     if (winner === 'TMDB' && pullAllowed && (settings.syncRemovals || has(remote[field]))) {
       Object.assign(next, { [field]: remote[field] });
     } else if (
-      winner === 'FILMARY' &&
+      winner === 'TALESHELF' &&
       pushAllowed &&
       (settings.syncRemovals || has(local[field]))
     ) {

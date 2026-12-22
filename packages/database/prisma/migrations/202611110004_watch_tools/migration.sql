@@ -24,7 +24,7 @@ CREATE TABLE "TheoryCapsule" (
 CREATE INDEX "TheoryCapsule_userId_mediaId_createdAt_idx" ON "TheoryCapsule"("userId", "mediaId", "createdAt");
 
 -- Extend the job-scoped private export; no direct worker access.
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE owner_id uuid; result jsonb; spec text[]; rows jsonb;
 BEGIN

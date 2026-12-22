@@ -769,7 +769,7 @@ try {
   });
   check((await social.community(book.id)).readers < publicStats.readers);
   // The scoped worker export function is not executable by this restricted API role.
-  await rejects(db.$queryRaw`SELECT filmary_transfer_export(${transfer.id}::uuid)`);
+  await rejects(db.$queryRaw`SELECT taleshelf_transfer_export(${transfer.id}::uuid)`);
   await library.remove(author, book.id, publicEntry.revision);
   check((await reviews.own(author, book.id)).visibility === 'PRIVATE');
   await db.user.delete({ where: { id: author } });

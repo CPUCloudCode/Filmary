@@ -580,13 +580,13 @@ export function TraktSettingsSection() {
                   {select(
                     'initialPolicy',
                     t('tmdb.initial'),
-                    ['MERGE', 'FILMARY', 'TRAKT'],
+                    ['MERGE', 'TALESHELF', 'TRAKT'],
                     'traktsync.initial.',
                   )}
                   {select(
                     'conflictPolicy',
                     t('tmdb.conflict'),
-                    ['SKIP', 'FILMARY', 'TRAKT'],
+                    ['SKIP', 'TALESHELF', 'TRAKT'],
                     'traktsync.conflict.',
                   )}
                   <p className="field-hint">{t('traktsync.rulesHint')}</p>

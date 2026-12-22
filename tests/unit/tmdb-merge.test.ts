@@ -38,7 +38,7 @@ describe('TMDB merge priorities and directions', () => {
     expect(plan.conflicts).toEqual([]);
     expect(local).toEqual(state({ rating: 83, favorite: true }));
   });
-  it.each(['FILMARY', 'TMDB', 'SKIP'] as const)(
+  it.each(['TALESHELF', 'TMDB', 'SKIP'] as const)(
     'makes conflicting initial ratings explicit: %s',
     (conflictPolicy) => {
       const result = planAccountState(
@@ -48,11 +48,11 @@ describe('TMDB merge priorities and directions', () => {
         config({ conflictPolicy }),
       );
       expect(result.next.rating).toBe(conflictPolicy === 'TMDB' ? 90 : 80);
-      expect(result.push).toEqual(conflictPolicy === 'FILMARY' ? { rating: 80 } : {});
+      expect(result.push).toEqual(conflictPolicy === 'TALESHELF' ? { rating: 80 } : {});
       expect(result.conflicts).toEqual(conflictPolicy === 'SKIP' ? ['rating'] : []);
     },
   );
-  it.each(['FILMARY', 'TMDB'] as const)(
+  it.each(['TALESHELF', 'TMDB'] as const)(
     'honors explicit initial authority without clearing by default: %s',
     (initialPolicy) => {
       const result = planAccountState(
@@ -61,7 +61,7 @@ describe('TMDB merge priorities and directions', () => {
         null,
         config({ initialPolicy }),
       );
-      if (initialPolicy === 'FILMARY') {
+      if (initialPolicy === 'TALESHELF') {
         expect(result.push).toEqual({ favorite: true });
         expect(result.next.favorite).toBe(true);
       } else {
@@ -78,8 +78,12 @@ describe('TMDB merge priorities and directions', () => {
         .next,
     ).toEqual(state());
     expect(
-      planAccountState(state(), old, null, config({ initialPolicy: 'FILMARY', syncRemovals: true }))
-        .push,
+      planAccountState(
+        state(),
+        old,
+        null,
+        config({ initialPolicy: 'TALESHELF', syncRemovals: true }),
+      ).push,
     ).toEqual(state());
   });
   it('follows one-sided edits and applies the selected policy to simultaneous edits', () => {

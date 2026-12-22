@@ -12,7 +12,7 @@ const allowed = (rules: MergeRules, plan: Plan, field: Field) => {
     (mode === 'EXPORT' || mode === 'TWO_WAY') &&
     (rules.syncRemovals || filled(plan.local[field]))
   )
-    sources.push('FILMARY');
+    sources.push('TALESHELF');
   if (
     (mode === 'IMPORT' || mode === 'TWO_WAY') &&
     (field !== 'watchlist' || plan.protectedStatus === false) &&

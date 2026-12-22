@@ -2,7 +2,7 @@
 BEGIN;
 CREATE TEMP TABLE notice_fixture (owner_id uuid, muted_id uuid, had_id uuid, ended_id uuid,
   done_id uuid, media_id uuid);
-GRANT SELECT ON notice_fixture TO filmary_worker;
+GRANT SELECT ON notice_fixture TO taleshelf_worker;
 DO $$
 DECLARE owner_id uuid := gen_random_uuid(); muted_id uuid := gen_random_uuid();
   had_id uuid := gen_random_uuid(); ended_id uuid := gen_random_uuid();
@@ -40,7 +40,7 @@ BEGIN
     RAISE EXCEPTION 'Expected DE and US changes in the queue';
   END IF;
 END $$;
-SET LOCAL ROLE filmary_worker;
+SET LOCAL ROLE taleshelf_worker;
 DO $$
 DECLARE created integer;
 BEGIN
@@ -50,7 +50,7 @@ BEGIN
     RAISE EXCEPTION 'Worker can access personal tables directly';
   END IF;
   -- Default region DE applies to the account without a confirmed country (ended_id).
-  created := filmary_streaming_notices('DE');
+  created := taleshelf_streaming_notices('DE');
   IF created <> 1 THEN RAISE EXCEPTION 'Expected exactly one notice, got %', created; END IF;
 END $$;
 RESET ROLE;
@@ -73,7 +73,7 @@ BEGIN
   -- Leaving and returning within 30 days does not notify twice.
   UPDATE "Media" SET "watchProviders" = '{"DE":{"s":[990001],"t":[]}}' WHERE id = f.media_id;
   UPDATE "Media" SET "watchProviders" = '{"DE":{"s":[990001,990002],"t":[]}}' WHERE id = f.media_id;
-  IF filmary_streaming_notices('DE') <> 0 THEN RAISE EXCEPTION 'Duplicate notice'; END IF;
+  IF taleshelf_streaming_notices('DE') <> 0 THEN RAISE EXCEPTION 'Duplicate notice'; END IF;
   -- Untracked titles never fill the queue.
   DELETE FROM "UserMediaEntry" WHERE "mediaId" = f.media_id;
   UPDATE "Media" SET "watchProviders" = '{"DE":{"s":[990003],"t":[]}}' WHERE id = f.media_id;

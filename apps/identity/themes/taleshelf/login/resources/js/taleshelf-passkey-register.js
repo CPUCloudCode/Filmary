@@ -169,4 +169,5 @@ export function setupRegistration(input) {
     created = true;
     submit();
   });
+  button.disabled = false;
 }

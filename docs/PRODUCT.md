@@ -72,7 +72,7 @@ Use a **pnpm monorepo with Turborepo**.
 Suggested structure:
 
 ```text
-filmary/
+taleshelf/
 ├── apps/
 │   ├── web/
 │   ├── api/

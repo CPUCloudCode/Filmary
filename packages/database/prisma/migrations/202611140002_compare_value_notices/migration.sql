@@ -27,7 +27,7 @@ CREATE TABLE "AvailabilityChange" (
   "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE FUNCTION filmary_queue_availability() RETURNS trigger
+CREATE FUNCTION taleshelf_queue_availability() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 BEGIN
   -- The first snapshot is a baseline, not news.
@@ -62,12 +62,12 @@ BEGIN
 END $$;
 CREATE TRIGGER "Media_availability_change"
   AFTER UPDATE OF "watchProviders" ON "Media"
-  FOR EACH ROW EXECUTE FUNCTION filmary_queue_availability();
+  FOR EACH ROW EXECUTE FUNCTION taleshelf_queue_availability();
 
 -- Drains the queue into notices: tracked title (planned, watching, paused), active own
 -- subscription in the account country, not already in another active own subscription before,
 -- in-app setting on, at most one notice per person and title in 30 days. Worker-only entry.
-CREATE FUNCTION filmary_streaming_notices(default_region text) RETURNS integer
+CREATE FUNCTION taleshelf_streaming_notices(default_region text) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE created integer;
 BEGIN
@@ -105,6 +105,6 @@ BEGIN
   GET DIAGNOSTICS created = ROW_COUNT;
   RETURN created;
 END $$;
-REVOKE ALL ON FUNCTION filmary_queue_availability() FROM PUBLIC;
-REVOKE ALL ON FUNCTION filmary_streaming_notices(text) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_streaming_notices(text) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_queue_availability() FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_streaming_notices(text) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_streaming_notices(text) TO taleshelf_worker;

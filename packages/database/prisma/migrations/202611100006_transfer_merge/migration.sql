@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION filmary_transfer_apply(row_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_apply(row_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE r public."ImportRow"; j public."DataTransfer"; p jsonb; before_entry jsonb;
   after_entry jsonb; m public."Media"; w jsonb; n text; list_id uuid; new_id uuid;
@@ -68,7 +68,7 @@ BEGIN
       END IF;
     END LOOP;
   END IF;
-  -- Filmary has one review per title. Preserve additional source reviews as private notes.
+  -- Taleshelf has one review per title. Preserve additional source reviews as private notes.
   IF jsonb_array_length(p->'reviews')>0 THEN
     new_id := NULL;
     INSERT INTO public."Review" (id,"authorId","mediaId",title,body,visibility,published,"createdAt","updatedAt")
@@ -79,7 +79,7 @@ BEGIN
     IF new_id IS NOT NULL THEN
       SELECT jsonb_build_array(to_jsonb(v)) INTO created_reviews FROM public."Review" v WHERE id=new_id;
     ELSE
-      -- Preserve a source review when an existing Filmary review occupies the one-review slot.
+      -- Preserve a source review when an existing Taleshelf review occupies the one-review slot.
       UPDATE public."UserMediaEntry" SET notes=notes || E'\nImportierte Rezension:\n' || (p->'reviews'->0->>'body'),"updatedAt"=now()
         WHERE "userId"=j."userId" AND "mediaId"=m.id AND position((p->'reviews'->0->>'body') in notes)=0
           AND NOT EXISTS (SELECT 1 FROM public."Review" WHERE "authorId"=j."userId" AND "mediaId"=m.id AND body=p->'reviews'->0->>'body');
@@ -124,7 +124,7 @@ BEGIN
     'lists',created_lists,'items',created_items) WHERE id=row_id;
 END $$;
 
-CREATE OR REPLACE FUNCTION filmary_transfer_undo(row_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_undo(row_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE r public."ImportRow"; j public."DataTransfer"; c jsonb; current_entry jsonb;
   old_entry public."UserMediaEntry"; v jsonb; list_id uuid;

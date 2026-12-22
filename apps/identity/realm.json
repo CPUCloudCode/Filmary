@@ -1,5 +1,5 @@
 {
-  "realm": "filmary",
+  "realm": "taleshelf",
   "enabled": true,
   "displayName": "Taleshelf",
   "loginTheme": "taleshelf",
@@ -52,7 +52,7 @@
         "name": "admin"
       },
       {
-        "name": "default-roles-filmary",
+        "name": "default-roles-taleshelf",
         "composite": true,
         "composites": {
           "client": {
@@ -64,7 +64,7 @@
   },
   "clients": [
     {
-      "clientId": "filmary-web",
+      "clientId": "taleshelf-web",
       "name": "Taleshelf",
       "enabled": true,
       "publicClient": false,
@@ -86,12 +86,12 @@
       },
       "protocolMappers": [
         {
-          "name": "filmary-api-audience",
+          "name": "taleshelf-api-audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.custom.audience": "filmary-api",
+            "included.custom.audience": "taleshelf-api",
             "id.token.claim": "false",
             "access.token.claim": "true"
           }
@@ -99,7 +99,7 @@
       ]
     },
     {
-      "clientId": "filmary-support",
+      "clientId": "taleshelf-support",
       "name": "Taleshelf Support",
       "enabled": true,
       "publicClient": false,
@@ -121,12 +121,12 @@
       },
       "protocolMappers": [
         {
-          "name": "filmary-api-audience",
+          "name": "taleshelf-api-audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.custom.audience": "filmary-api",
+            "included.custom.audience": "taleshelf-api",
             "id.token.claim": "false",
             "access.token.claim": "true"
           }
@@ -148,7 +148,7 @@
     ]
   },
   "defaultRole": {
-    "name": "default-roles-filmary"
+    "name": "default-roles-taleshelf"
   },
   "requiredActions": [
     {

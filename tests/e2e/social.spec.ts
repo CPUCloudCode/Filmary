@@ -26,7 +26,7 @@ async function admin(request: APIRequestContext) {
 }
 async function member(browser: Browser, request: APIRequestContext, staffRole?: string) {
   const username = 'soc_' + randomBytes(5).toString('hex');
-  const result = await request.post(identity + '/admin/realms/filmary/users', {
+  const result = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers: await admin(request),
     data: {
       username,
@@ -41,12 +41,12 @@ async function member(browser: Browser, request: APIRequestContext, staffRole?: 
   subjects.push(subject);
   if (staffRole) {
     const headers = await admin(request);
-    const role = await request.get(identity + '/admin/realms/filmary/roles/' + staffRole, {
+    const role = await request.get(identity + '/admin/realms/taleshelf/roles/' + staffRole, {
       headers,
     });
     expect(role.ok()).toBeTruthy();
     const mapped = await request.post(
-      identity + '/admin/realms/filmary/users/' + subject + '/role-mappings/realm',
+      identity + '/admin/realms/taleshelf/users/' + subject + '/role-mappings/realm',
       { headers, data: [await role.json()] },
     );
     expect(mapped.ok()).toBeTruthy();
@@ -92,7 +92,7 @@ test.afterAll(async ({ request }) => {
     JSON.stringify([...new Set([...previous, ...subjects])]),
   );
   for (const subject of subjects)
-    await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, {
       headers: await admin(request),
     });
 });
@@ -481,7 +481,10 @@ test(
 
       // Directory filters and the title page find the community.
       const filtered = await g
-        .get('/api/community/channels?kind=TITLE&tag=kult&access=closed&language=de&media=' + movie)
+        .get(
+          '/api/community/channels?sort=new&kind=TITLE&tag=kult&access=closed&language=de&media=' +
+            movie,
+        )
         .then((r) => r.json());
       expect(filtered.items.map((c: { slug: string }) => c.slug)).toContain(slug);
       for (const item of filtered.items)
@@ -558,12 +561,18 @@ test(
       ).toBeTruthy();
 
       // The directory with its filter column and the title page section.
-      await guest.page.goto('/community/channels?tag=kult');
+      await guest.page.goto('/community/channels?tag=kult&sort=new');
       await expect(guest.page.locator('.channel-list')).toContainText('c/' + slug);
       await guest.page.screenshot({ path: 'test-results/community-directory.png' });
       await guest.page.goto('/media/' + movie);
       const section = guest.page.locator('.media-communities');
-      await expect(section).toContainText('c/' + slug);
+      // The section shows the four most popular ones; earlier runs can leave equally popular
+      // communities behind, so the filter itself is checked through the newest entries.
+      await expect(section).toContainText('Fight Club Fans');
+      const about = await g
+        .get('/api/community/channels?sort=new&media=' + movie)
+        .then((r) => r.json());
+      expect(about.items.map((c: { slug: string }) => c.slug)).toContain(slug);
       await section.scrollIntoViewIfNeeded();
       await section.screenshot({ path: 'test-results/community-media.png' });
       expect(errors).toEqual([]);
@@ -1271,7 +1280,7 @@ test(
       const ics = await request
         .get(new URL(feed.url).pathname.replace(/^/, origin))
         .then((r) => r.text());
-      expect(ics).toContain('UID:party-' + party.id + '@filmary');
+      expect(ics).toContain('UID:party-' + party.id + '@taleshelf');
 
       expect(
         (await api.post('/api/parties/' + party.id + '/cancel', { headers: host.headers })).ok(),
@@ -1479,7 +1488,7 @@ test(
       const ics = await request.get(
         origin + '/api/invites' + personal.replace('/invite', '') + '/ics',
       );
-      expect(await ics.text()).toContain('UID:party-' + poll.id + '@filmary');
+      expect(await ics.text()).toContain('UID:party-' + poll.id + '@taleshelf');
 
       // Dragging the invitation in the calendar moves it for everyone (after asking).
       const openDay = async (page: typeof host.page, day: string) => {

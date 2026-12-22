@@ -17,12 +17,13 @@ export type GithubRelease = {
   assets: { name: string; size: number; browser_download_url: string }[];
 };
 
-/** Shell releases carry their own version line, separate from the web/image tags `v0.x`. */
-export const APP_TAG = /^apps-v(\d+\.\d+\.\d+)$/;
+/** Shell-only releases. Platform releases (`v0.x`) carry the shell files as well. */
+const APP_TAG = /^apps-v(\d+\.\d+\.\d+)$/;
+const PLATFORM_TAG = /^v\d+\.\d+\.\d+$/;
 
 /**
  * Fixed asset names written by .github/workflows/apps-release.yml (see docs/APPS.md). Anything
- * else in a release (AAB, MSIX, signatures, latest.json) is not offered for download.
+ * else in a release (previews, unsigned iOS builds, AAB, signatures) is not offered for download.
  */
 const assetKinds: [RegExp, DownloadKind][] = [
   [/^Taleshelf-\d+\.\d+\.\d+\.apk$/, 'android-apk'],
@@ -37,13 +38,27 @@ export function assetKind(name: string): DownloadKind | null {
   return assetKinds.find(([pattern]) => pattern.test(name))?.[1] ?? null;
 }
 
-/** Newest published (not draft, not pre-release) shell release. */
+/**
+ * Shells have their own version line (apps/native.app.json), so a platform release `v0.24.0` may
+ * carry shell 0.1.0: the version comes from the tag of a shell-only release, else from the files.
+ */
+export function shellVersion(release: GithubRelease): string | null {
+  const tagged = APP_TAG.exec(release.tag_name)?.[1];
+  if (tagged) return tagged;
+  if (!PLATFORM_TAG.test(release.tag_name)) return null;
+  const file = release.assets.find((asset) => assetKind(asset.name));
+  return file ? /\d+\.\d+\.\d+/.exec(file.name)![0] : null;
+}
+
+/** Published (not draft, not pre-release) release with the newest shell; the latest one on a tie. */
 export function latestAppRelease(releases: GithubRelease[]): GithubRelease | null {
   return (
     releases
-      .filter((release) => !release.draft && !release.prerelease && APP_TAG.test(release.tag_name))
-      .sort((a, b) =>
-        compareVersions(APP_TAG.exec(b.tag_name)![1]!, APP_TAG.exec(a.tag_name)![1]!),
+      .filter((release) => !release.draft && !release.prerelease && shellVersion(release))
+      .sort(
+        (a, b) =>
+          compareVersions(shellVersion(b)!, shellVersion(a)!) ||
+          (b.published_at ?? '').localeCompare(a.published_at ?? ''),
       )[0] ?? null
   );
 }
@@ -75,7 +90,7 @@ export function downloadRelease(
     });
   }
   return {
-    version: APP_TAG.exec(release.tag_name)![1]!,
+    version: shellVersion(release)!,
     publishedAt: release.published_at ?? new Date(0).toISOString(),
     notesUrl: release.html_url,
     assets,
@@ -105,7 +120,7 @@ export function desktopUpdate(
   signature: string,
   current: string,
 ): DesktopUpdate | null {
-  const version = APP_TAG.exec(release.tag_name)?.[1];
+  const version = shellVersion(release);
   if (!version || compareVersions(version, current) <= 0) return null;
   return {
     version,

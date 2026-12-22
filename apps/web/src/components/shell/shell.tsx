@@ -312,7 +312,7 @@ function Footer() {
       ],
     },
     {
-      title: 'footer.filmary',
+      title: 'footer.taleshelf',
       items: [
         { href: '/about', key: 'footer.about' },
         { href: '/guidelines', key: 'footer.guidelines' },
@@ -394,7 +394,7 @@ function Footer() {
                     <Link href={item.href}>{t(item.key)}</Link>
                   </li>
                 ))}
-                {group.title === 'footer.filmary' && (
+                {group.title === 'footer.taleshelf' && (
                   <>
                     <li>
                       <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">

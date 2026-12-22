@@ -1256,7 +1256,7 @@ export class PartiesService {
     return buildCalendar(
       [
         {
-          uid: 'party-' + party.id + '@filmary',
+          uid: 'party-' + party.id + '@taleshelf',
           summary:
             (party.kind === 'CINEMA' ? text.cinemaVisit : text.party) +
             ': ' +

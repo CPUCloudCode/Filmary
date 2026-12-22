@@ -89,6 +89,24 @@ describe('app releases', () => {
     expect(picked?.tag_name).toBe('apps-v1.10.0');
     expect(latestAppRelease([release('v1.0.0')])).toBeNull();
   });
+  it('takes the apps from a platform release under their own shell version', () => {
+    const files = [
+      asset('Taleshelf_1.10.0_x64-setup.exe'),
+      asset('Taleshelf_1.10.0_x64-setup.exe.sig'),
+    ];
+    const older = release('v0.30.0', { assets: files, published_at: '2026-12-01T10:00:00Z' });
+    const newer = release('v0.31.0', { assets: files, published_at: '2026-12-20T10:00:00Z' });
+    const picked = latestAppRelease([older, newer, release('apps-v1.9.0'), release('v0.32.0')])!;
+    expect(picked.tag_name).toBe('v0.31.0');
+    expect(downloadRelease(picked, new Map()).version).toBe('1.10.0');
+    // The platform version 0.31.0 must never be mistaken for a shell update.
+    expect(desktopUpdate(picked, 'x', 'sig', '1.10.0')).toBeNull();
+    expect(desktopUpdate(picked, 'x', 'sig', '1.9.0')?.version).toBe('1.10.0');
+    // Test builds without a stable signature are not offered on the download page.
+    expect(assetKind('Taleshelf-1.10.0-preview.apk')).toBeNull();
+    expect(assetKind('Taleshelf-1.10.0-ios-unsigned.ipa')).toBeNull();
+    expect(latestAppRelease([release('v0.33.0-beta.1', { assets: files })])).toBeNull();
+  });
   it('offers only known installers with their checksums', () => {
     const sums = parseChecksums(
       'a'.repeat(64) +
@@ -164,7 +182,7 @@ describe('app sign-in hand-off', () => {
     const env = {
       APP_ORIGIN: appOrigin,
       AUTH_COOKIE_NAMESPACE: 'web',
-      OIDC_CLIENT_ID: 'filmary-web',
+      OIDC_CLIENT_ID: 'taleshelf-web',
       SESSION_ENCRYPTION_KEY: 'ab'.repeat(32),
     };
     const log = { warn: vi.fn(), info: vi.fn(), error: vi.fn() };
@@ -183,7 +201,7 @@ describe('app sign-in hand-off', () => {
         ttl: 3600,
         returnTo: '/library',
         session: {
-          clientId: 'filmary-web',
+          clientId: 'taleshelf-web',
           userId: 'u1',
           csrf: 'old',
           roles: [],
@@ -212,7 +230,7 @@ describe('app sign-in hand-off', () => {
     });
     expect(result).toEqual({ returnTo: '/library' });
     expect(res.cookie).toHaveBeenCalledWith(
-      '__Host-filmary',
+      '__Host-taleshelf',
       expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       expect.objectContaining({ httpOnly: true, maxAge: 3_600_000 }),
     );

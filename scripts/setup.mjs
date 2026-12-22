@@ -44,7 +44,9 @@ try {
     template = template.replace(new RegExp('^' + name + '=$', 'm'), name + '=' + value);
   template = template.replace(
     /^DATABASE_URL=$/m,
-    'DATABASE_URL=postgresql://filmary_app:' + values.APP_DB_PASSWORD + '@localhost:4183/filmary',
+    'DATABASE_URL=postgresql://taleshelf_app:' +
+      values.APP_DB_PASSWORD +
+      '@localhost:4183/taleshelf',
   );
   template = template.replace(
     /^REDIS_URL=$/m,

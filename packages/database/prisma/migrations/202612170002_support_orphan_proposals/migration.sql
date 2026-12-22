@@ -1,6 +1,6 @@
 -- A book proposal that disappears (withdrawn draft, deleted account) closes its support ticket.
 -- Before, such tickets stayed open forever because their status follows the proposal.
-CREATE FUNCTION public.filmary_close_proposal_ticket() RETURNS trigger
+CREATE FUNCTION public.taleshelf_close_proposal_ticket() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE ticket_id uuid;
 BEGIN
@@ -15,9 +15,9 @@ BEGIN
   END IF;
   RETURN OLD;
 END $$;
-REVOKE ALL ON FUNCTION public.filmary_close_proposal_ticket() FROM PUBLIC;
-CREATE TRIGGER filmary_book_proposal_deleted AFTER DELETE ON public."BookContribution"
-  FOR EACH ROW EXECUTE FUNCTION public.filmary_close_proposal_ticket();
+REVOKE ALL ON FUNCTION public.taleshelf_close_proposal_ticket() FROM PUBLIC;
+CREATE TRIGGER taleshelf_book_proposal_deleted AFTER DELETE ON public."BookContribution"
+  FOR EACH ROW EXECUTE FUNCTION public.taleshelf_close_proposal_ticket();
 
 -- Tickets whose proposal is already gone.
 WITH orphaned AS (

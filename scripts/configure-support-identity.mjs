@@ -31,7 +31,7 @@ if (!access) {
   access = (await token.json()).access_token;
 }
 const headers = { Authorization: 'Bearer ' + access, 'content-type': 'application/json' };
-const template = realm.clients.find((c) => c.clientId === 'filmary-support');
+const template = realm.clients.find((c) => c.clientId === 'taleshelf-support');
 if (!template) throw new Error('Support client template missing.');
 const client = JSON.parse(
   JSON.stringify(template)
@@ -57,15 +57,15 @@ async function request(path, method = 'GET', body) {
     );
   return result.status === 204 || result.status === 201 ? null : result.json();
 }
-const [existing] = await request('/clients?clientId=filmary-support');
+const [existing] = await request('/clients?clientId=taleshelf-support');
 const acr = process.env.STAFF_STEP_UP_ACR;
 if (acr && acr !== '2') throw new Error('The managed MFA flow uses ACR 2.');
 let browserFlow;
 if (acr === '2') {
-  const browser = 'Filmary Support Browser';
-  const credentials = 'Filmary Support Credentials';
-  const password = 'Filmary Support Level 1';
-  const mfa = 'Filmary Support Level 2';
+  const browser = 'Taleshelf Support Browser';
+  const credentials = 'Taleshelf Support Credentials';
+  const password = 'Taleshelf Support Level 1';
+  const mfa = 'Taleshelf Support Level 2';
   const flows = '/authentication/flows';
   const endpoint = (alias) => flows + '/' + encodeURIComponent(alias) + '/executions';
   const direct = async (alias) =>
@@ -132,7 +132,7 @@ const settings = {
 };
 if (existing) await request('/clients/' + existing.id, 'PUT', settings);
 else await request('/clients', 'POST', settings);
-const [saved] = await request('/clients?clientId=filmary-support');
+const [saved] = await request('/clients?clientId=taleshelf-support');
 if (
   !saved?.redirectUris?.includes(supportOrigin + '/api/auth/callback') ||
   saved.publicClient !== false ||

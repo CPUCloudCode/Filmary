@@ -1,7 +1,7 @@
 -- When an account is deleted, its community and review messages become tombstones: the text is
 -- removed, the rows (and therefore the replies below them) stay. The foreign keys then detach the
 -- author (ON DELETE SET NULL).
-CREATE OR REPLACE FUNCTION filmary_user_message_tombstones() RETURNS trigger
+CREATE OR REPLACE FUNCTION taleshelf_user_message_tombstones() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
   UPDATE "Community" AS c SET "postCount" = GREATEST(0, c."postCount" - x.n)
@@ -25,7 +25,7 @@ $$;
 
 DROP TRIGGER IF EXISTS "User_message_tombstones" ON "User";
 CREATE TRIGGER "User_message_tombstones" BEFORE DELETE ON "User"
-FOR EACH ROW EXECUTE FUNCTION filmary_user_message_tombstones();
+FOR EACH ROW EXECUTE FUNCTION taleshelf_user_message_tombstones();
 
 -- Messages of accounts deleted before this migration were only detached from their author.
 UPDATE "Community" AS c SET "postCount" = GREATEST(0, c."postCount" - x.n)

@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
-  <img alt="Taleshelf – Deine Geschichten. Dein Universum." src=".github/assets/banner-dark.svg" width="100%">
+  <img alt="Taleshelf – Your Stories. Your Universe." src=".github/assets/banner-dark.svg" width="100%">
 </picture>
 
 <p align="center">
@@ -30,72 +30,72 @@
 </p>
 
 <p align="center">
-  <a href="#funktionen">Funktionen</a> ·
-  <a href="#architektur">Architektur</a> ·
-  <a href="#lokal-starten">Lokal starten</a> ·
-  <a href="#marke-und-medienpaket">Marke</a> ·
-  <a href="#entwicklung-und-qualität">Entwicklung</a> ·
-  <a href="#dokumentation">Dokumentation</a> ·
-  <a href="#lizenz">Lizenz</a>
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="#brand-and-media-kit">Brand</a> ·
+  <a href="#development-and-quality">Development</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#license">License</a>
 </p>
 
 ---
 
-Taleshelf ist eine Plattform für Filme, Serien und Bücher: tracken, bewerten, entdecken und gemeinsam darüber sprechen. Das Taleshelf-Team betreibt die offizielle Plattform. Der Quellcode ist öffentlich einsehbar und kann für Entwicklung, Tests und den privaten Eigenbetrieb genutzt werden.
+Taleshelf is a platform for movies, TV shows and books: track them, rate them, discover new ones and talk about them together. The Taleshelf team runs the official platform. The source code is public and may be used for development, testing and private self-hosting.
 
-> **Früher Filmary.** Seit Dezember 2026 heißt die App Taleshelf, weil sie neben Filmen und Serien auch Bücher abdeckt. Das Repository hieß vorher `CPUCloudCode/Filmary`; alte Links leiten weiter. Bestehende Installationen ziehen mit der Anleitung unter [Umzug vom früheren Namen](docs/OPERATIONS.md#umzug-einer-installation-vom-früheren-namen-filmary) um, ohne Daten oder Sitzungen zu verlieren.
+> **Formerly Filmary.** The app has been called Taleshelf since December 2026, because it covers books as well as movies and shows. The repository used to be `CPUCloudCode/Filmary`; old links redirect. Existing installations move without losing data by following [Moving from the former name](docs/OPERATIONS.md#moving-an-installation-from-the-former-name-filmary).
 
-## Funktionen
+## Features
 
-| Bereich                  | Umfang                                                                                                                                                                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Filme & Serien**       | TMDB-Katalog mit Suche, kombinierbaren Filtern und kuratierten Listen. Titel-, Personen-, Studio- und Senderseiten, Streaming-Verfügbarkeit (JustWatch über TMDB), Trailer im erweiterten Datenschutzmodus von YouTube.            |
-| **Tracking**             | Episoden einzeln oder staffelweise, +1-Fortschritt, Rewatches und Film-Sichtungen mit Datum als unveränderliche Sichtungsereignisse. Watch-Kalender mit kommenden Folgen, Saison-Übersicht, Filmstarts und widerrufbarem iCal-Abo. |
-| **Bibliothek**           | Status-Listen, beliebig viele eigene Listen, Favoriten, private Notizen und Tagebuch. Fünf Bewertungsskalen auf einer gemeinsamen Basis von 1–100, Episodenwertungen mit Staffelmatrix, Spoiler-Schutz nach eigenem Fortschritt.   |
-| **Bücher**               | Suche über Open Library, Deutsche Nationalbibliothek, optional Hardcover und Google Books, ISBN-Direktsuche. Lesebibliothek mit Seitenfortschritt, Rezensionen, Buchlisten, Leseziele, Hardcover-Sync und moderierte Vorschläge.   |
-| **Community & Social**   | Folgen, Freundschaften, Blockieren und Aktivitätsfeed. Communities mit Beiträgen, Umfragen, verschachtelten Antworten, Votes und Moderation. Benachrichtigungen in der App und per E-Mail, je Typ einstellbar.                     |
-| **Statistik**            | Profilstatistiken mit Heatmap, Verteilungen, Genres, Darstellern und Box-Office-Bilanz. Plattform-Statistiken und Rankings aus vorberechneten Aggregaten.                                                                          |
-| **Privatsphäre & Daten** | Sichtbarkeit je Profilbereich und je Titel (öffentlich, nur Freunde, nur ich). Community-Werte erst ab fünf Mitgliedern. Import mit Konfliktregeln und Rücknahme, wählbarer JSON-Export und vollständige Kontolöschung.            |
-| **Sprachen**             | Oberfläche und TMDB-Daten in Deutsch, Englisch, Französisch, Spanisch und Italienisch, auch im Keycloak-Login.                                                                                                                     |
-| **Support & Staff**      | Eigenes Support-Portal mit Tickets, FAQ, Ideen, Roadmap und Versionshinweisen sowie ein Staff-Panel mit Rollen und Moderation.                                                                                                     |
+| Area                   | What it covers                                                                                                                                                                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Movies & TV shows**  | TMDB catalog with search, combinable filters and curated lists. Pages for titles, people, studios and networks, streaming availability (JustWatch via TMDB), trailers in YouTube's privacy-enhanced mode.                                     |
+| **Tracking**           | Episodes one by one or by season, +1 progress, rewatches and dated movie viewings stored as immutable watch events. Watch calendar with upcoming episodes, season overview, movie releases and a revocable iCal subscription.                 |
+| **Library**            | Status lists, any number of custom lists, favorites, private notes and a diary. Five rating scales on a common 1–100 base, episode ratings with a season matrix, spoiler protection based on your own progress.                               |
+| **Books**              | Search across Open Library and the German National Library, optionally Hardcover and Google Books, plus direct ISBN lookup. Reading library with page progress, reviews, book lists, reading goals, Hardcover sync and moderated suggestions. |
+| **Community & social** | Follows, friendships, blocking and an activity feed. Communities with posts, polls, nested replies, votes and moderation. In-app and e-mail notifications, configurable per type.                                                             |
+| **Statistics**         | Profile statistics with heatmap, distributions, genres, actors and box office totals. Platform statistics and rankings from precomputed aggregates.                                                                                           |
+| **Privacy & data**     | Visibility per profile section and per title (public, friends only, only me). Community values appear from five members upwards. Import with conflict rules and undo, selectable JSON export and complete account deletion.                   |
+| **Languages**          | Interface and TMDB data in German, English, French, Spanish and Italian, including the Keycloak sign-in.                                                                                                                                      |
+| **Support & staff**    | A separate support portal with tickets, FAQ, ideas, roadmap and release notes, plus a staff panel with roles and moderation.                                                                                                                  |
 
-Geplante Funktionen und bekannte Grenzen stehen im [Ausbauplan](docs/ROADMAP.md).
+Planned features and known limits are listed in the [roadmap](docs/ROADMAP.md).
 
-## Architektur
+## Architecture
 
-Taleshelf ist ein **modularer Monolith** in einem pnpm-/Turborepo-Monorepo. Transaktionen bleiben in einer Datenbank nachvollziehbar, getrennt laufen nur die Prozesse mit eigener Aufgabe: Web, API, Worker, Identity und das Support-Portal. Alle Dienste werden mit Docker Compose reproduzierbar gebaut.
+Taleshelf is a **modular monolith** in a pnpm/Turborepo monorepo. Transactions stay traceable in one database; only processes with a job of their own run separately: web, API, worker, identity and the support portal. Docker Compose builds all services reproducibly.
 
 ```mermaid
 flowchart LR
   B([Browser])
 
-  subgraph app [App-Origin]
-    G[Caddy Gateway] --> W[Web<br/>Next.js]
+  subgraph app [App origin]
+    G[Caddy gateway] --> W[Web<br/>Next.js]
     G --> A[API / BFF<br/>NestJS]
   end
 
-  subgraph support [Support-Origin]
-    SG[Caddy Gateway] --> SP[Support<br/>Next.js]
+  subgraph support [Support origin]
+    SG[Caddy gateway] --> SP[Support<br/>Next.js]
     SG --> ST[Staff<br/>Next.js]
-    SG --> SA[Support-API<br/>NestJS]
+    SG --> SA[Support API<br/>NestJS]
   end
 
   subgraph identity [Identity]
-    K[Keycloak<br/>OIDC] --> KP[(Identity-<br/>PostgreSQL)]
+    K[Keycloak<br/>OIDC] --> KP[(Identity<br/>PostgreSQL)]
   end
 
-  subgraph background [Hintergrund]
+  subgraph background [Background]
     M[Migrate<br/>Prisma]
     J[Worker<br/>BullMQ]
   end
 
-  subgraph data [App-Daten]
+  subgraph data [App data]
     P[(PostgreSQL)]
-    R[(Redis<br/>Sitzungen, Queues)]
-    RC[(Redis Cache<br/>TMDB)]
+    R[(Redis<br/>sessions, queues)]
+    RC[(Redis cache<br/>TMDB)]
   end
 
-  X[[Metadaten-Anbieter<br/>TMDB, Open Library, DNB,<br/>Hardcover, Google Books, NYT]]
+  X[[Metadata providers<br/>TMDB, Open Library, DNB,<br/>Hardcover, Google Books, NYT]]
   S[[SMTP]]
 
   B --> G
@@ -113,59 +113,61 @@ flowchart LR
   K --> S
 ```
 
-### Dienste
+### Services
 
-| Dienst                                               | Technik                | Aufgabe                                                                                                          |
-| ---------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `gateway`                                            | Caddy 2                | Gemeinsamer App-Origin: `/api/*` an die API, alles andere an Web. In Produktion mit TLS und Beta-Passwortsperre. |
-| `web`                                                | Next.js 16, React 19   | Oberfläche. Greift nur über die HTTP-Verträge auf die API zu, nie auf Datenbank oder IdP-Admin.                  |
-| `api`                                                | NestJS, Express 5      | REST-API und BFF: OIDC-Login, Sitzungen, CSRF, Rollen und Domänenlogik. OpenAPI unter `/api/docs`.               |
-| `worker`                                             | BullMQ                 | Metadaten-Aktualisierung, Kalender, Aggregate und E-Mail-Versand, ohne Zugriff auf personenbezogene Tabellen.    |
-| `migrate`                                            | Prisma 7               | Führt Migrationen vorwärts aus, bevor API und Worker starten.                                                    |
-| `support-gateway`, `support`, `staff`, `support-api` | Caddy, Next.js, NestJS | Support-Portal und Staff-Panel auf eigenem Origin mit eigenem OIDC-Client und eigenen Sitzungen.                 |
-| `identity`                                           | Keycloak 26            | Registrierung, Login, E-Mail-Bestätigung, Passwort-Reset und MFA.                                                |
-| `postgres`, `identity-db`                            | PostgreSQL 18          | App-Daten mit getrennten Rollen für Migrator, App und Worker sowie die Keycloak-Datenbank.                       |
-| `redis`, `redis-cache`                               | Redis 8                | Sitzungen, Rate Limits und Queues ohne Verdrängung sowie ein getrennter LRU-Cache für TMDB-Antworten.            |
+| Service                                              | Technology             | Responsibility                                                                                                     |
+| ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `gateway`                                            | Caddy 2                | Shared app origin: `/api/*` goes to the API, everything else to web. In production with TLS and the beta password. |
+| `web`                                                | Next.js 16, React 19   | User interface. Talks to the API through the HTTP contracts only, never to the database or the IdP admin.          |
+| `api`                                                | NestJS, Express 5      | REST API and BFF: OIDC sign-in, sessions, CSRF, roles and domain logic. OpenAPI at `/api/docs`.                    |
+| `worker`                                             | BullMQ                 | Metadata refresh, calendar, aggregates and e-mail delivery, without access to tables holding personal data.        |
+| `migrate`                                            | Prisma 7               | Applies forward migrations before API and worker start.                                                            |
+| `support-gateway`, `support`, `staff`, `support-api` | Caddy, Next.js, NestJS | Support portal and staff panel on their own origin, with their own OIDC client and sessions.                       |
+| `identity`                                           | Keycloak 26            | Registration, sign-in, e-mail verification, password reset and MFA.                                                |
+| `postgres`, `identity-db`                            | PostgreSQL 18          | App data with separate roles for migrator, app and worker, and the Keycloak database.                              |
+| `redis`, `redis-cache`                               | Redis 8                | Sessions, rate limits and queues without eviction, and a separate LRU cache for TMDB responses.                    |
+
+The API has no subdomain of its own: in production it runs at `https://taleshelf.app/api`, the developer API at `https://taleshelf.app/api/v1`. The reasons are in [Deployment](docs/DEPLOYMENT.md#domain-and-dns).
 
 ### Monorepo
 
 ```text
 apps/
-  web/            Next.js-Oberfläche
-  api/            NestJS-API und Einstieg der Support-API
-  worker/         BullMQ-Worker
-  support/        Support-Portal (Next.js)
-  staff/          Staff-Panel (Next.js)
-  identity/       Keycloak-Image, Realm-Import und Themes
-  mobile/         Capacitor-Hülle für Android und iOS
-  desktop/        Tauri-Hülle für Windows, macOS und Linux
+  web/            Next.js user interface
+  api/            NestJS API and entry point of the support API
+  worker/         BullMQ worker
+  support/        Support portal (Next.js)
+  staff/          Staff panel (Next.js)
+  identity/       Keycloak image, realm import and themes
+  mobile/         Capacitor shell for Android and iOS
+  desktop/        Tauri shell for Windows, macOS and Linux
 packages/
-  contracts/      Zod-Schemas und Transporttypen zwischen Web und API
-  database/       Prisma-Schema, Migrationen und Client (nur serverseitig)
-  metadata/       TMDB- und Buchquellen-Adapter, gemeinsamer Rate-Limiter
-  config/         Validierung der Umgebung und Health-Checks
-  ui/             Zugängliche Design-Primitiven und die Markenquelle (brand.ts)
-  portal/         Gemeinsame Bausteine für Support und Staff
-  utils/          Reine Domänenfunktionen
-infrastructure/   Dockerfile, Caddy, Datenbank-Init und Deployment
-scripts/          Einrichtung, Release, Test- und Betriebsskripte
-tests/            Unit-, Datenbank- und Browsertests
-docs/             Produkt, Architektur, Betrieb und Versionshinweise
+  contracts/      Zod schemas and transport types shared by web and API
+  database/       Prisma schema, migrations and client (server only)
+  metadata/       TMDB and book source adapters, shared rate limiter
+  config/         Environment validation and health checks
+  ui/             Accessible design primitives and the brand source (brand.ts)
+  portal/         Shared building blocks for support and staff
+  utils/          Pure domain functions
+infrastructure/   Dockerfile, Caddy, database init and deployment
+scripts/          Setup, release, test and operations scripts
+tests/            Unit, database and browser tests
+docs/             Product, architecture, operations and release notes
 ```
 
-### Sicherheit und Datenschutz im Entwurf
+### Security and privacy by design
 
-- **OIDC als BFF:** Authorization Code mit PKCE, State und Nonce. Signatur, Issuer und Audience werden geprüft. Der Browser erhält nur eine zufällige HttpOnly-Sitzungskennung, die IdP-Tokens liegen AES-256-GCM-verschlüsselt serverseitig.
-- **Schreibzugriffe** verlangen Origin-Prüfung und einen sitzungsgebundenen CSRF-Header. Dazu kommen Backchannel-Logout und ein verteiltes Rate Limit.
-- **Datenbankgrenzen:** Migrator, App und Worker nutzen getrennte Rollen. Der Worker liest nur Aggregat-Ansichten, keine Nutzerdaten.
-- **Sichtbarkeit** wird für alle sozialen Endpunkte über dieselbe Regel aufgelöst. Private Notizen und das Tagebuch werden nie an andere ausgeliefert.
-- **Laufzeit:** Die Node-Dienste laufen als UID 65532 in einem distroless-Image ohne Shell und Paketmanager. Images enthalten weder Secrets noch Serveradressen.
+- **OIDC as a BFF:** Authorization Code with PKCE, state and nonce. Signature, issuer and audience are verified. The browser only receives a random HttpOnly session identifier; the IdP tokens stay on the server, encrypted with AES-256-GCM.
+- **Write requests** require an origin check and a CSRF header bound to the session. Backchannel logout and a distributed rate limit complete the picture.
+- **Database boundaries:** migrator, app and worker use separate roles. The worker reads aggregate views only, no user data.
+- **Visibility** is resolved by the same rule for every social endpoint. Private notes and the diary are never served to anyone else.
+- **Runtime:** the Node services run as UID 65532 in a distroless image without shell or package manager. Images contain neither secrets nor server addresses.
 
-Details, Datenmodell und Entscheidungen: [Architektur](docs/ARCHITECTURE.md).
+Details, data model and decisions: [Architecture](docs/ARCHITECTURE.md).
 
-## Lokal starten
+## Run it locally
 
-Voraussetzungen: Docker Desktop mit Linux-Containern, Node.js 22.12+ und pnpm 9.4.0. Unter Windows PowerShell bei gesperrten npm-Skripten `npm.cmd` verwenden.
+Requirements: Docker Desktop with Linux containers, Node.js 22.12+ and pnpm 9.4.0. If Windows PowerShell blocks npm scripts, use `npm.cmd`.
 
 ```powershell
 pnpm env:init
@@ -173,63 +175,63 @@ docker compose up -d --build --wait
 node --env-file=.env scripts/configure-identity.mjs
 ```
 
-`pnpm env:init` erzeugt eine ignorierte `.env` mit unabhängigen Zufallsgeheimnissen und überschreibt keine vorhandene Konfiguration. `configure-identity.mjs` richtet im frisch importierten Realm ein, was der Import nicht kann: zweiter Faktor (Authenticator-App, Sicherheitsschlüssel, Wiederherstellungscodes) im Anmelde-Flow, Selbstverwaltung in den Einstellungen und die Passkey-Richtlinie. Das Skript ist idempotent und lässt bestehende Konten und Sitzungen unverändert.
+`pnpm env:init` creates a git-ignored `.env` with independent random secrets and never overwrites an existing configuration. `configure-identity.mjs` sets up what a realm import cannot: the second factor (authenticator app, security key, recovery codes) in the sign-in flow, self-service in the settings and the passkey policy. The script is idempotent and leaves existing accounts and sessions unchanged.
 
-| Dienst                              | Adresse                                |
-| ----------------------------------- | -------------------------------------- |
-| Taleshelf                           | http://localhost:4180                  |
-| Support und Ideen                   | http://localhost:4185                  |
-| Staff-Panel                         | http://localhost:4185/staff            |
-| Keycloak                            | http://localhost:4181                  |
-| Mailpit (Bestätigungs-/Reset-Mails) | http://localhost:4182                  |
-| OpenAPI                             | http://localhost:4180/api/docs         |
-| Readiness                           | http://localhost:4180/api/health/ready |
+| Service                            | Address                                |
+| ---------------------------------- | -------------------------------------- |
+| Taleshelf                          | http://localhost:4180                  |
+| Support and ideas                  | http://localhost:4185                  |
+| Staff panel                        | http://localhost:4185/staff            |
+| Keycloak                           | http://localhost:4181                  |
+| Mailpit (verification/reset mails) | http://localhost:4182                  |
+| OpenAPI                            | http://localhost:4180/api/docs         |
+| Readiness                          | http://localhost:4180/api/health/ready |
 
-- **Konto:** „Anmelden → Registrieren“ legt ein echtes Keycloak-Konto an. Den Bestätigungslink in Mailpit öffnen und danach das Passwort setzen. Es gibt keine Demo-Benutzer oder Standardpasswörter.
-- **Echte Filmdaten:** den TMDB API Read Access Token als `TMDB_ACCESS_TOKEN` in `.env` eintragen und `docker compose up -d api worker` ausführen. Ohne Token bleibt der Katalog bewusst leer.
-- **Buchquellen:** Open Library und DNB funktionieren ohne Schlüssel. Hardcover, Google Books und NYT sind optional, siehe [Bücher](docs/BOOKS.md#quellen-architektur-014).
-- **Bestehender Realm:** Den Support-Client einmalig mit `node --env-file=.env scripts/configure-support-identity.mjs` ergänzen. Neue Realms importieren ihn automatisch.
-- **Öffentlicher Betrieb:** Vorher die Betreiberangaben `LEGAL_NAME`, `LEGAL_ADDRESS` und `LEGAL_EMAIL` setzen. Fehlen sie, zeigen `/privacy` und `/copyright` das offen an.
+- **Account:** "Sign in → Register" creates a real Keycloak account. Open the verification link in Mailpit, then set the password. There are no demo users or default passwords.
+- **Real movie data:** set the TMDB API Read Access Token as `TMDB_ACCESS_TOKEN` in `.env` and run `docker compose up -d api worker`. Without a token the catalog deliberately stays empty.
+- **Book sources:** Open Library and DNB work without a key. Hardcover, Google Books and NYT are optional, see [Books](docs/BOOKS.md#sources-architecture-014).
+- **Existing realm:** add the support client once with `node --env-file=.env scripts/configure-support-identity.mjs`. New realms import it automatically.
+- **Public operation:** set the operator details `LEGAL_NAME`, `LEGAL_ADDRESS` and `LEGAL_EMAIL` first. If they are missing, `/privacy` and `/copyright` say so openly.
 
-**Installation aus der Filmary-Zeit:** Compose heißt jetzt `taleshelf` und würde mit leeren Volumes starten. Bis zum Umzug der Volumes mit `sh scripts/rename-volumes-to-taleshelf.sh` den alten Projektnamen angeben: `docker compose -p filmary up -d --build --wait`. Danach einmal `configure-identity.mjs` ausführen, es setzt Login-Theme und Anzeigenamen im bestehenden Realm.
+**Installations from the Filmary days:** the Compose project is now called `taleshelf` and would start with empty volumes, and the Keycloak realm has a new name. Follow [Moving from the former name](docs/OPERATIONS.md#moving-an-installation-from-the-former-name-filmary) before starting the new version. Until the volumes have moved, pass the old project name: `docker compose -p filmary …`.
 
-`docker compose stop` hält die Dienste ohne Datenverlust an. Nach Codeänderungen nur die betroffenen Dienste neu bauen, etwa `docker compose up -d --build web` oder `docker compose up -d --build api worker`.
+`docker compose stop` pauses the services without losing data. After code changes rebuild only the affected services, for example `docker compose up -d --build web` or `docker compose up -d --build api worker`.
 
-## Marke und Medienpaket
+## Brand and media kit
 
-Das Zeichen zeigt zwei Bücher im Regal und ein drittes, das sich anlehnt – die Geschichte, an der du gerade dran bist. Der Name schreibt sich **Taleshelf**, in einem Wort mit großem T und kleinem s.
+The mark shows two books on a shelf and a third one leaning against them: the story you are in the middle of. The name is written **Taleshelf**, one word with a capital T and a lowercase s.
 
-Alle Logo-Varianten, App-Icons, Farben und Verwendungsregeln stehen im Medienpaket der App unter `/brand` (lokal http://localhost:4180/brand), samt ZIP zum Herunterladen. Die Dateien liegen auch unter [`apps/web/public/brand/taleshelf`](apps/web/public/brand/taleshelf).
+All logo variants, app icons, colors and usage rules are in the app's media kit at `/brand` (locally http://localhost:4180/brand), including a ZIP download. The files also live in [`apps/web/public/brand/taleshelf`](apps/web/public/brand/taleshelf).
 
-| Farbe          | Wert      | Einsatz                                       |
-| -------------- | --------- | --------------------------------------------- |
-| Violett        | `#5a46e0` | Akzent, lehnendes Buch, App-Icon              |
-| Violett dunkel | `#9d90ff` | Akzent auf dunklen Flächen                    |
-| Helles Violett | `#cfc8ff` | Lehnendes Buch auf dem violetten App-Icon     |
-| Tinte          | `#15161b` | Bücher, Regal und Schrift auf hellen Flächen  |
-| Papier         | `#ecedf2` | Bücher, Regal und Schrift auf dunklen Flächen |
-| Nacht          | `#0e0f12` | Dunkle Hintergründe                           |
+| Color        | Value     | Use                                          |
+| ------------ | --------- | -------------------------------------------- |
+| Violet       | `#5a46e0` | Accent, leaning book, app icon               |
+| Violet, dark | `#9d90ff` | Accent on dark surfaces                      |
+| Pale violet  | `#cfc8ff` | Leaning book on the violet app icon          |
+| Ink          | `#15161b` | Books, shelf and lettering on light surfaces |
+| Paper        | `#ecedf2` | Books, shelf and lettering on dark surfaces  |
+| Night        | `#0e0f12` | Dark backgrounds                             |
 
-Einzige Quelle für Zeichen, Schriftzug und Farben ist [`packages/ui/src/brand.ts`](packages/ui/src/brand.ts). Nach einer Änderung erzeugt `node scripts/brand-assets.mjs` Favicons, PWA-Icons, die Login-Logos und das Medienpaket neu. Die nativen Icons folgen mit `pnpm --dir apps/mobile native:assets` und `pnpm --dir apps/desktop native:icons`.
+The single source for mark, wordmark and colors is [`packages/ui/src/brand.ts`](packages/ui/src/brand.ts). After a change, `node scripts/brand-assets.mjs` regenerates favicons, PWA icons, the sign-in logos and the media kit. The native icons follow with `pnpm --dir apps/mobile native:assets` and `pnpm --dir apps/desktop native:icons`.
 
-## Entwicklung und Qualität
+## Development and quality
 
 ```powershell
 pnpm install --frozen-lockfile
 pnpm format:check
-pnpm check                 # Prisma-Client, Build, Typecheck, Lint und Unit-Tests
+pnpm check                 # Prisma client, build, typecheck, lint and unit tests
 pnpm exec playwright install chromium
-pnpm test:e2e              # Browsertests gegen den laufenden Docker-Stack
+pnpm test:e2e              # browser tests against the running Docker stack
 ```
 
-Der Jahresrückblick ist nur im Dezember offen. Für die Browsertests außerhalb des Dezembers `YEAR_REVIEW_ALWAYS_OPEN=true` in `.env` setzen und die API neu starten; die CI macht das automatisch.
+The year in review is only open in December. For browser tests in other months, set `YEAR_REVIEW_ALWAYS_OPEN=true` in `.env` and restart the API; CI does this automatically.
 
-Jeder Pull Request nach `main` durchläuft den Pflichtcheck `foundation`. Er besteht aus Secret-Scan der Git-Historie, Bau aller Images, Formatierung, Typen, Lint, Unit-Tests und Paket-Audit, einem isolierten Stack mit Migrationen, Datenbank-Integritäts- und Rechteprüfungen, der Beta-Gate-Grenze und einem echten OIDC-Browserflow. `main` ist geschützt und wird nur per Squash-Merge aktualisiert.
+Every pull request to `main` has to pass the required check `foundation`. It consists of a secret scan of the Git history, a build of all images, formatting, types, lint, unit tests and package audit, an isolated stack with migrations, database integrity and privilege checks, the beta gate boundary and a real OIDC browser flow. `main` is protected and only updated by squash merge.
 
 <details>
-<summary>Host-Entwicklung, Testdaten und Prüfung ohne lokale Paketinstallation</summary>
+<summary>Host development, test data and checks without a local package installation</summary>
 
-Für Host-Entwicklung die Loopback-Ports zusätzlich aktivieren:
+For development on the host, also enable the loopback ports:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis identity mailpit
@@ -237,11 +239,11 @@ pnpm build
 node --env-file=.env node_modules/turbo/bin/turbo run dev
 ```
 
-Host-Web läuft auf http://localhost:3000, die API auf http://localhost:4000. Für Login-Tests bleibt der Gateway-Origin `:4180` der Standard, weil der gesamte App-Origin konsistent sein muss.
+The host web server runs at http://localhost:3000, the API at http://localhost:4000. For sign-in tests the gateway origin `:4180` stays the default, because the entire app origin has to be consistent.
 
-Ohne TMDB-Konfiguration werden Tests mit `@tmdb` übersprungen. Tests mit `@openlibrary` benötigen `E2E_EXTERNAL_PROVIDERS=true`. Für eine Release-Abnahme `E2E_REQUIRE_METADATA=true` und `E2E_EXTERNAL_PROVIDERS=true` setzen, dann gelten fehlende Provider als Fehler. Die Suite legt ausschließlich eigene Testkonten an und entfernt sie wieder.
+Without a TMDB configuration, tests tagged `@tmdb` are skipped. Tests tagged `@openlibrary` need `E2E_EXTERNAL_PROVIDERS=true`. For a release acceptance run set `E2E_REQUIRE_METADATA=true` and `E2E_EXTERNAL_PROVIDERS=true`; missing providers then count as failures. The suite only creates its own test accounts and removes them again.
 
-Die Toolchain ist auch im Docker-Image verfügbar:
+The toolchain is also available as a Docker image:
 
 ```powershell
 docker build --target checks -t taleshelf-checks:local -f infrastructure/docker/Dockerfile .
@@ -251,36 +253,38 @@ docker compose run --rm --no-deps dbtools scripts/test-database.mjs
 
 </details>
 
-## Betrieb
+## Releases and operations
 
-Releases werden außerhalb des Servers gebaut, versioniert über GHCR ausgeliefert und auf dem Server nur gezogen. Konfiguration und Secrets kommen zur Laufzeit aus `.env.production` auf dem Server. Migrationen laufen nur vorwärts, Datenbank-Volumes werden nie zurückgesetzt.
+One GitHub Actions run per version builds the production images for GHCR and the apps for Windows, macOS, Linux, Android and iOS, and collects everything in a draft [GitHub release](https://github.com/CPUCloudCode/Taleshelf/releases). The server only pulls finished images. Configuration and secrets come from `.env.production` on the server at runtime and are never part of a build. Migrations only run forward, database volumes are never reset.
 
-[Deployment](docs/DEPLOYMENT.md) · [Betrieb, Backup und Restore](docs/OPERATIONS.md) · [Support und Staff](docs/SUPPORT.md)
+[Deployment](docs/DEPLOYMENT.md) · [Native apps](docs/APPS.md) · [Operations, backup and restore](docs/OPERATIONS.md) · [Support and staff](docs/SUPPORT.md)
 
-## Dokumentation
+## Documentation
 
-| Dokument                                    | Inhalt                                                 |
-| ------------------------------------------- | ------------------------------------------------------ |
-| [Produkt](docs/PRODUCT.md)                  | Vision, Technik, Designrichtung und Produktumfang      |
-| [Architektur](docs/ARCHITECTURE.md)         | Module, Datenmodell, Anmeldung, Sitzungen und ADRs     |
-| [Ausbauplan](docs/ROADMAP.md)               | Umgesetzter Stand, Rechenregeln und nächste Schritte   |
-| [Bücher](docs/BOOKS.md)                     | Buchquellen, Datenmodell und Lizenzregeln der Anbieter |
-| [Import und Export](docs/DATA_TRANSFERS.md) | Formate, Zuordnung, Konfliktregeln und Rücknahme       |
-| [TMDB-Konten](docs/TMDB_ACCOUNTS.md)        | Kontoverbindung, Abgleich und Datenschutz              |
-| [Support und Staff](docs/SUPPORT.md)        | Portal, Rollen, Tickets und Moderation                 |
-| [Deployment](docs/DEPLOYMENT.md)            | Releases, VPS, Kapazität, TMDB-Budget und E-Mail       |
-| [Native Apps](docs/APPS.md)                 | Android, iOS und Desktop: Build, Login, Updates        |
-| [Betrieb](docs/OPERATIONS.md)               | Backup, Restore, Rollen und Beobachtbarkeit            |
-| [Mail mit Resend](docs/RESEND.md)           | Produktiven Mailversand einrichten, testen und warten  |
-| [Repository](docs/REPOSITORY.md)            | Branch-Regeln, Checks und Sicherheitseinstellungen     |
-| [Versionshinweise](docs/releases)           | Änderungen je Version                                  |
+| Document                                         | Content                                                   |
+| ------------------------------------------------ | --------------------------------------------------------- |
+| [Product](docs/PRODUCT.md)                       | Vision, technology, design direction and product scope    |
+| [Architecture](docs/ARCHITECTURE.md)             | Modules, data model, sign-in, sessions and ADRs           |
+| [Roadmap](docs/ROADMAP.md)                       | What is implemented, calculation rules and next steps     |
+| [Books](docs/BOOKS.md)                           | Book sources, data model and the providers' license rules |
+| [Import and export](docs/DATA_TRANSFERS.md)      | Formats, matching, conflict rules and undo                |
+| [TMDB accounts](docs/TMDB_ACCOUNTS.md)           | Account connection, sync and privacy                      |
+| [Developer API](docs/DEVELOPER.md)               | OAuth clients, scopes and personal access tokens          |
+| [Identity providers](docs/IDENTITY_PROVIDERS.md) | Sign-in with Google, Hardcover and Trakt                  |
+| [Support and staff](docs/SUPPORT.md)             | Portal, roles, tickets and moderation                     |
+| [Deployment](docs/DEPLOYMENT.md)                 | Releases, VPS, capacity, TMDB budget and e-mail           |
+| [Native apps](docs/APPS.md)                      | Android, iOS and desktop: build, sign-in, updates         |
+| [Operations](docs/OPERATIONS.md)                 | Backup, restore, roles and observability                  |
+| [Mail with Resend](docs/RESEND.md)               | Set up, test and maintain production mail delivery        |
+| [Repository](docs/REPOSITORY.md)                 | Branch rules, checks and security settings                |
+| [Release notes](docs/releases)                   | Changes per version                                       |
 
-## Sicherheit
+## Security
 
-Mutmaßliche Sicherheitslücken bitte vertraulich über [GitHubs private Sicherheitsmeldungen](https://github.com/CPUCloudCode/Taleshelf/security/advisories/new) melden, nicht als öffentliches Issue. Details stehen in der [Sicherheitsrichtlinie](SECURITY.md).
+Please report suspected vulnerabilities confidentially through [GitHub's private vulnerability reporting](https://github.com/CPUCloudCode/Taleshelf/security/advisories/new), not as a public issue. Details are in the [security policy](SECURITY.md).
 
-## Lizenz
+## License
 
-Taleshelfs Quellcode steht unter der [Elastic License 2.0](LICENSE) (`Elastic-2.0`). Du kannst ihn einsehen, forken, verändern und für Entwicklung, Tests und den privaten Eigenbetrieb verwenden. Die Lizenz untersagt, Taleshelf Dritten als gehosteten oder verwalteten Dienst bereitzustellen, wenn diese dabei Zugang zu wesentlichen Funktionen erhalten.
+Taleshelf's source code is licensed under the [Elastic License 2.0](LICENSE) (`Elastic-2.0`). You may read, fork and modify it and use it for development, testing and private self-hosting. The license does not allow providing Taleshelf to third parties as a hosted or managed service that gives them access to a substantial set of its features.
 
-Die Lizenz gewährt keine Rechte an Taleshelf- oder Drittanbietermarken; wie Name und Logo verwendet werden dürfen, steht im [Medienpaket](#marke-und-medienpaket). Schriften, Abhängigkeiten sowie Katalogdaten, Poster und Cover unterliegen den Bedingungen ihrer Rechteinhaber: [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).
+The license grants no rights to Taleshelf or third-party trademarks; how the name and logo may be used is described in the [media kit](#brand-and-media-kit). Fonts, dependencies, catalog data, posters and covers are subject to the terms of their owners: [third-party notices](THIRD_PARTY_NOTICES.md).

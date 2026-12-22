@@ -1,12 +1,12 @@
 ---
-name: Funktion vorschlagen
-about: Einen Vorschlag zur Weiterentwicklung von Taleshelf einreichen
+name: Suggest a feature
+about: Submit an idea for the further development of Taleshelf
 ---
 
-## Anwendungsfall
+## Use case
 
-<!-- Was möchtest du erledigen? -->
+<!-- What would you like to get done? -->
 
-## Vorschlag
+## Suggestion
 
-<!-- Wie sollte Taleshelf dabei unterstützen? -->
+<!-- How should Taleshelf help with it? -->

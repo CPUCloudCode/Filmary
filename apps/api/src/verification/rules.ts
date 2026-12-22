@@ -7,7 +7,7 @@ const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
  * proves that whoever controls the linked channel also asked from this account.
  */
 export function proofCode(userId: string, attempt: number) {
-  const digest = createHash('sha256').update(userId + ':' + attempt + ':filmary-verification');
+  const digest = createHash('sha256').update(userId + ':' + attempt + ':taleshelf-verification');
   const bytes = digest.digest();
   let code = '';
   for (let index = 0; index < 8; index++) code += CODE_ALPHABET[bytes[index]! % 32];

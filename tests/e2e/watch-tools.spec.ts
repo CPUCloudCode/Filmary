@@ -23,7 +23,7 @@ async function admin(request: APIRequestContext) {
 }
 async function member(browser: Browser, request: APIRequestContext) {
   const username = 'watch_' + randomBytes(5).toString('hex');
-  const result = await request.post(identity + '/admin/realms/filmary/users', {
+  const result = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers: await admin(request),
     data: {
       username,
@@ -70,7 +70,7 @@ test.afterAll(async ({ request }) => {
     JSON.stringify([...new Set([...previous, ...subjects])]),
   );
   for (const subject of subjects)
-    await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, {
       headers: await admin(request),
     });
 });
@@ -282,13 +282,13 @@ test(
       await expect(a.page.locator('.tonight-picks li').first()).toBeVisible();
       await a.page.getByRole('button', { name: 'Heute überspringen', exact: true }).first().click();
       await expect(a.page.locator('.tonight-picks li')).toHaveCount(0);
-      await a.context.addCookies([{ name: 'filmary_locale', value: 'en', url: origin }]);
+      await a.context.addCookies([{ name: 'taleshelf_locale', value: 'en', url: origin }]);
       await a.page.reload();
       await expect(
         a.page.getByRole('heading', { name: 'Watch tonight', exact: true }),
       ).toBeVisible();
       await expect(a.page.locator('.tonight-picks li')).toHaveCount(0);
-      await a.context.addCookies([{ name: 'filmary_locale', value: 'de', url: origin }]);
+      await a.context.addCookies([{ name: 'taleshelf_locale', value: 'de', url: origin }]);
       await a.page.reload();
       await a.page
         .getByRole('button', { name: 'Übersprungene wieder zeigen', exact: true })

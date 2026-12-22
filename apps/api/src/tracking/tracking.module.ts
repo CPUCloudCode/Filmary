@@ -261,7 +261,7 @@ export class TrackingService {
     ]);
     const today = dayDate(localDay(timezone))!;
     // Every aired regular episode seen completes the series, also a running one ("caught up").
-    // A new episode reopens it (filmary_reopen_caught_up_series, run by the worker).
+    // A new episode reopens it (taleshelf_reopen_caught_up_series, run by the worker).
     const finished = !!progress.total && progress.watched >= progress.total;
     if (!entry) {
       if (!increased || progress.watched === 0) return;

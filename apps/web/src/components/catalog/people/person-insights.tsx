@@ -15,7 +15,7 @@ import { useScore } from '../../../lib/score';
 import { useI18n } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 
-type Source = 'tmdb' | 'filmary' | 'mine';
+type Source = 'tmdb' | 'taleshelf' | 'mine';
 type Role = 'all' | 'cast' | 'crew';
 /** TMDB scores from fewer votes say little; they stay out of averages and the chart. */
 const MIN_VOTES = 50;
@@ -35,7 +35,7 @@ interface Item {
   crew: boolean;
   tmdb: number | null;
   votes: number;
-  filmary: number | null;
+  taleshelf: number | null;
   status: TrackingStatus | null;
   rating: number | null;
   href: string;
@@ -83,7 +83,7 @@ function itemsOf(person: PersonDetail, insights: Insights | undefined): Item[] {
       crew: side === 'crew',
       tmdb: credit.communityRating,
       votes: credit.votes ?? 0,
-      filmary: info?.filmary ?? null,
+      taleshelf: info?.taleshelf ?? null,
       status: info?.status ?? null,
       rating: info?.rating ?? null,
       href: info?.mediaId
@@ -97,7 +97,7 @@ function itemsOf(person: PersonDetail, insights: Insights | undefined): Item[] {
 }
 function valueOf(item: Item, source: Source) {
   if (source === 'tmdb') return item.votes >= CHART_VOTES ? item.tmdb : null;
-  return source === 'filmary' ? item.filmary : item.rating;
+  return source === 'taleshelf' ? item.taleshelf : item.rating;
 }
 
 function useWidth<T extends HTMLElement>() {
@@ -284,7 +284,7 @@ function Timeline({ items, source, name }: { items: Item[]; source: Source; name
             {current.item.tmdb !== null && current.item.votes >= CHART_VOTES && (
               <span>TMDB {current.item.tmdb}%</span>
             )}
-            {current.item.filmary !== null && <span>Taleshelf {current.item.filmary}%</span>}
+            {current.item.taleshelf !== null && <span>Taleshelf {current.item.taleshelf}%</span>}
             {current.item.rating !== null && (
               <span>{t('pi.yourScore', { value: score.show(current.item.rating) })}</span>
             )}
@@ -356,12 +356,12 @@ export function PersonInsights({ person }: { person: PersonDetail }) {
   const [table, setTable] = useState(false);
   const items = useMemo(() => all.filter((item) => role === 'all' || item[role]), [all, role]);
   const tmdb = items.filter((item) => item.tmdb !== null && item.votes >= MIN_VOTES);
-  const filmary = items.filter((item) => item.filmary !== null);
+  const taleshelf = items.filter((item) => item.taleshelf !== null);
   const mine = items.filter((item) => item.rating !== null);
   const seen = items.filter(
     (item) => SEEN.includes(item.status as TrackingStatus) || item.rating !== null,
   ).length;
-  const ranked = (source === 'tmdb' ? tmdb : source === 'filmary' ? filmary : mine)
+  const ranked = (source === 'tmdb' ? tmdb : source === 'taleshelf' ? taleshelf : mine)
     .map((item) => ({ item, value: valueOf(item, source) ?? item.tmdb! }))
     .sort((a, b) => b.value - a.value);
   const show = (value: number) => (source === 'mine' ? score.show(value) : value + '%');
@@ -389,7 +389,7 @@ export function PersonInsights({ person }: { person: PersonDetail }) {
   };
   const sources: [Source, string][] = [
     ['tmdb', t('pi.tmdb')],
-    ['filmary', t('pi.filmary')],
+    ['taleshelf', t('pi.taleshelf')],
     ...(session.user ? ([['mine', t('pi.mine')]] as [Source, string][]) : []),
   ];
   return (
@@ -435,16 +435,16 @@ export function PersonInsights({ person }: { person: PersonDetail }) {
           tone={mean(tmdb.map((item) => item.tmdb!))}
         />
         <Tile
-          label={t('pi.filmary')}
+          label={t('pi.taleshelf')}
           value={pair(
-            filmary.map((item) => item.filmary!),
+            taleshelf.map((item) => item.taleshelf!),
             (value) => value + '%',
           )}
           detail={t('pi.basisTaleshelf', {
-            count: filmary.length,
+            count: taleshelf.length,
             min: query.data?.threshold ?? 5,
           })}
-          tone={mean(filmary.map((item) => item.filmary!))}
+          tone={mean(taleshelf.map((item) => item.taleshelf!))}
         />
         {session.user && (
           <Tile
@@ -552,7 +552,7 @@ export function PersonInsights({ person }: { person: PersonDetail }) {
                   </td>
                   <td className="muted">{item.roles.slice(0, 2).join(', ')}</td>
                   <td>{item.tmdb !== null && item.votes >= CHART_VOTES ? item.tmdb + '%' : '–'}</td>
-                  <td>{item.filmary !== null ? item.filmary + '%' : '–'}</td>
+                  <td>{item.taleshelf !== null ? item.taleshelf + '%' : '–'}</td>
                   {session.user && <td>{item.rating !== null ? score.show(item.rating) : '–'}</td>}
                 </tr>
               ))}

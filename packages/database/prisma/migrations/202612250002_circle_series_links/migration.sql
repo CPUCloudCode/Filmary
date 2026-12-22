@@ -80,7 +80,7 @@ ALTER TABLE "Notification" ADD CONSTRAINT "Notification_circleEvent_check"
   CHECK ("circleEvent" IS NULL OR "circleEvent" IN ('INVITE', 'JOINED', 'PROGRESS'));
 
 -- Guests of a link that expired or was replaced more than 30 days ago are removed with their votes.
-CREATE OR REPLACE FUNCTION filmary_prune_circle_guests() RETURNS integer
+CREATE OR REPLACE FUNCTION taleshelf_prune_circle_guests() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE removed integer;
 BEGIN
@@ -91,9 +91,9 @@ BEGIN
   GET DIAGNOSTICS removed = ROW_COUNT;
   RETURN removed;
 END $$;
-REVOKE ALL ON FUNCTION filmary_prune_circle_guests() FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_prune_circle_guests() FROM PUBLIC;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT EXECUTE ON FUNCTION filmary_prune_circle_guests() TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT EXECUTE ON FUNCTION taleshelf_prune_circle_guests() TO taleshelf_worker;
   END IF;
 END $$;

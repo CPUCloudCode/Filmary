@@ -1,6 +1,6 @@
 -- Netflix import: the library status of the title as well, so a planned title can follow the
 -- Netflix history when the person lets the import win ("Netflix gewinnt"); otherwise unchanged.
-CREATE OR REPLACE FUNCTION filmary_transfer_logged(row_id uuid, media_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_logged(row_id uuid, media_id uuid) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE owner uuid;
 BEGIN
@@ -23,9 +23,9 @@ BEGIN
         EXISTS (SELECT 1 FROM public."EpisodeProgress" p WHERE p."userId"=owner AND p."episodeId"=e.id)
         OR EXISTS (SELECT 1 FROM public."WatchEvent" w WHERE w."userId"=owner AND w."episodeId"=e.id))), '[]'));
 END $$;
-REVOKE ALL ON FUNCTION filmary_transfer_logged(uuid, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_transfer_logged(uuid, uuid) FROM PUBLIC;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='filmary_worker') THEN
-    GRANT EXECUTE ON FUNCTION filmary_transfer_logged(uuid, uuid) TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='taleshelf_worker') THEN
+    GRANT EXECUTE ON FUNCTION taleshelf_transfer_logged(uuid, uuid) TO taleshelf_worker;
   END IF;
 END $$;

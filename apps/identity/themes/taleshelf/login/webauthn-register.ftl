@@ -34,7 +34,8 @@
 
       <p id="rl-webauthn-status" class="rl-status" role="status" aria-live="polite" hidden></p>
 
-      <button type="button" id="registerWebAuthn" class="rl-btn rl-btn-primary rl-btn-block rl-btn-lg">
+      <#-- Enabled by the script once it listens, so an early click is not lost. -->
+      <button type="button" id="registerWebAuthn" class="rl-btn rl-btn-primary rl-btn-block rl-btn-lg" disabled>
         ${msg(passkey?then("rlPasskeyCreate", "rlSecurityKeyCreate"))}
       </button>
     </form>

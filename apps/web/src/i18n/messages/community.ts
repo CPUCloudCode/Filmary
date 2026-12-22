@@ -53,11 +53,11 @@ const de = {
   'forum.sys.feedback.description': 'Ideen, Fehler und Wünsche für Taleshelf.',
   'forum.sys.rules':
     '1. Freundlich und respektvoll bleiben – keine Beleidigungen, kein Hass.\n2. Spoiler kennzeichnen (Spoiler-Schalter oder Flair).\n3. Beim Thema Film und Serie bleiben, keine Werbung oder Spam.\n4. Keine illegalen Streams oder Download-Links.\n5. Verstöße bitte melden statt eskalieren.',
-  'fact.filmaryPopularity': 'Taleshelf-Popularität',
-  'fact.filmaryPopularityHint':
+  'fact.taleshelfPopularity': 'Taleshelf-Popularität',
+  'fact.taleshelfPopularityHint':
     'Aktivität der letzten 30 Tage auf Taleshelf: hinzugefügt, geschaut, rezensiert, diskutiert und aufgerufen. Jüngeres zählt mehr, jede Person pro Tag nur einmal; Aufrufe werden anonym gezählt.',
-  'fact.filmaryRank': '#{rank} auf Taleshelf',
-  'fact.filmaryPopularityFew': 'noch zu wenig Aktivität',
+  'fact.taleshelfRank': '#{rank} auf Taleshelf',
+  'fact.taleshelfPopularityFew': 'noch zu wenig Aktivität',
   'fact.tmdbCommunity': 'TMDB-Community',
   'fact.weighted': 'Gewichteter Score · Taleshelf',
   'fact.weightedHint':
@@ -359,11 +359,11 @@ const en: Messages = {
   'forum.sys.feedback.description': 'Ideas, bugs and wishes for Taleshelf.',
   'forum.sys.rules':
     '1. Be kind and respectful – no insults, no hate.\n2. Mark spoilers (spoiler toggle or flair).\n3. Stay on films and series, no advertising or spam.\n4. No illegal streams or download links.\n5. Report violations instead of escalating.',
-  'fact.filmaryPopularity': 'Taleshelf popularity',
-  'fact.filmaryPopularityHint':
+  'fact.taleshelfPopularity': 'Taleshelf popularity',
+  'fact.taleshelfPopularityHint':
     'Activity of the last 30 days on Taleshelf: added, watched, reviewed, discussed and viewed. Recent activity counts more, each person once a day; views are counted anonymously.',
-  'fact.filmaryRank': '#{rank} on Taleshelf',
-  'fact.filmaryPopularityFew': 'not enough activity yet',
+  'fact.taleshelfRank': '#{rank} on Taleshelf',
+  'fact.taleshelfPopularityFew': 'not enough activity yet',
   'fact.tmdbCommunity': 'TMDB community',
   'fact.weighted': 'Weighted score · Taleshelf',
   'fact.weightedHint':
@@ -664,11 +664,11 @@ const fr: Messages = {
   'forum.sys.feedback.description': 'Idées, bugs et souhaits pour Taleshelf.',
   'forum.sys.rules':
     '1. Restez aimable et respectueux – pas d’insultes, pas de haine.\n2. Signalez les spoilers (option spoiler ou flair).\n3. Restez sur les films et séries, pas de publicité ni de spam.\n4. Pas de streams illégaux ni de liens de téléchargement.\n5. Signalez les infractions plutôt que d’envenimer.',
-  'fact.filmaryPopularity': 'Popularité Taleshelf',
-  'fact.filmaryPopularityHint':
+  'fact.taleshelfPopularity': 'Popularité Taleshelf',
+  'fact.taleshelfPopularityHint':
     'Activité des 30 derniers jours sur Taleshelf : ajouts, visionnages, critiques, discussions et vues. Le récent compte davantage, chaque personne une fois par jour ; les vues sont anonymes.',
-  'fact.filmaryRank': 'n° {rank} sur Taleshelf',
-  'fact.filmaryPopularityFew': 'pas encore assez d’activité',
+  'fact.taleshelfRank': 'n° {rank} sur Taleshelf',
+  'fact.taleshelfPopularityFew': 'pas encore assez d’activité',
   'fact.tmdbCommunity': 'Communauté TMDB',
   'fact.weighted': 'Score pondéré · Taleshelf',
   'fact.weightedHint':
@@ -963,11 +963,11 @@ const es: Messages = {
   'forum.sys.feedback.description': 'Ideas, errores y deseos para Taleshelf.',
   'forum.sys.rules':
     '1. Sé amable y respetuoso: sin insultos ni odio.\n2. Marca los spoilers (opción de spoiler o etiqueta).\n3. Céntrate en películas y series, sin publicidad ni spam.\n4. Nada de streams ilegales ni enlaces de descarga.\n5. Denuncia las infracciones en lugar de escalar.',
-  'fact.filmaryPopularity': 'Popularidad en Taleshelf',
-  'fact.filmaryPopularityHint':
+  'fact.taleshelfPopularity': 'Popularidad en Taleshelf',
+  'fact.taleshelfPopularityHint':
     'Actividad de los últimos 30 días en Taleshelf: añadidos, vistos, reseñas, debates y visitas. Lo reciente cuenta más, cada persona una vez al día; las visitas son anónimas.',
-  'fact.filmaryRank': 'n.º {rank} en Taleshelf',
-  'fact.filmaryPopularityFew': 'aún poca actividad',
+  'fact.taleshelfRank': 'n.º {rank} en Taleshelf',
+  'fact.taleshelfPopularityFew': 'aún poca actividad',
   'fact.tmdbCommunity': 'Comunidad TMDB',
   'fact.weighted': 'Puntuación ponderada · Taleshelf',
   'fact.weightedHint':
@@ -1263,11 +1263,11 @@ const it: Messages = {
   'forum.sys.feedback.description': 'Idee, bug e desideri per Taleshelf.',
   'forum.sys.rules':
     '1. Sii gentile e rispettoso: niente insulti, niente odio.\n2. Segnala gli spoiler (opzione spoiler o flair).\n3. Resta su film e serie, niente pubblicità o spam.\n4. Niente stream illegali o link di download.\n5. Segnala le violazioni invece di inasprire.',
-  'fact.filmaryPopularity': 'Popolarità Taleshelf',
-  'fact.filmaryPopularityHint':
+  'fact.taleshelfPopularity': 'Popolarità Taleshelf',
+  'fact.taleshelfPopularityHint':
     'Attività degli ultimi 30 giorni su Taleshelf: aggiunte, visioni, recensioni, discussioni e visite. Il recente conta di più, ogni persona una volta al giorno; le visite sono anonime.',
-  'fact.filmaryRank': 'n. {rank} su Taleshelf',
-  'fact.filmaryPopularityFew': 'ancora poca attività',
+  'fact.taleshelfRank': 'n. {rank} su Taleshelf',
+  'fact.taleshelfPopularityFew': 'ancora poca attività',
   'fact.tmdbCommunity': 'Community TMDB',
   'fact.weighted': 'Punteggio ponderato · Taleshelf',
   'fact.weightedHint':

@@ -86,7 +86,7 @@ export function RatingsPanel({
           detail={!blind && media.voteCount ? tp('common.votes', media.voteCount) : undefined}
         />
         <ScoreCard
-          label={t('ratings.filmary') + ' · ' + t('ratings.mean')}
+          label={t('ratings.taleshelf') + ' · ' + t('ratings.mean')}
           value={blind ? null : (stats?.meanScore ?? null)}
           detail={stats?.scored ? tp('ratings.scored', stats.scored) : undefined}
         />

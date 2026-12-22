@@ -2,7 +2,7 @@
 BEGIN;
 CREATE TEMP TABLE season_fixture (waiter uuid, plain uuid, muted uuid, seen uuid, media uuid,
   running uuid);
-GRANT SELECT ON season_fixture TO filmary_worker;
+GRANT SELECT ON season_fixture TO taleshelf_worker;
 DO $$
 DECLARE waiter uuid := gen_random_uuid(); plain uuid := gen_random_uuid();
   muted uuid := gen_random_uuid(); seen uuid := gen_random_uuid();
@@ -41,7 +41,7 @@ BEGIN
     SELECT seen, e.id, now() FROM "Episode" e WHERE e."seasonId" = done_season;
   INSERT INTO season_fixture VALUES (waiter, plain, muted, seen, media, running);
 END $$;
-SET LOCAL ROLE filmary_worker;
+SET LOCAL ROLE taleshelf_worker;
 DO $$
 DECLARE created integer;
 BEGIN
@@ -50,10 +50,10 @@ BEGIN
      has_table_privilege(current_user, '"SeasonCompleteNotice"', 'INSERT') THEN
     RAISE EXCEPTION 'Worker can access personal tables directly';
   END IF;
-  created := filmary_season_notices();
+  created := taleshelf_season_notices();
   IF created <> 1 THEN RAISE EXCEPTION 'Expected exactly one notice, got %', created; END IF;
   -- Each season is announced once.
-  created := filmary_season_notices();
+  created := taleshelf_season_notices();
   IF created <> 0 THEN RAISE EXCEPTION 'Expected no repeated notice, got %', created; END IF;
 END $$;
 RESET ROLE;
@@ -74,16 +74,16 @@ DO $$
 DECLARE f season_fixture; got record; total integer;
 BEGIN
   SELECT * INTO STRICT f FROM season_fixture;
-  SELECT count(*) INTO total FROM filmary_waiting_series(f.waiter, ARRAY[f.media, f.running], current_date);
-  SELECT * INTO STRICT got FROM filmary_waiting_series(f.waiter, ARRAY[f.media, f.running], current_date);
+  SELECT count(*) INTO total FROM taleshelf_waiting_series(f.waiter, ARRAY[f.media, f.running], current_date);
+  SELECT * INTO STRICT got FROM taleshelf_waiting_series(f.waiter, ARRAY[f.media, f.running], current_date);
   IF total <> 1 OR got."mediaId" <> f.running OR got."until" <> current_date + 6 THEN
     RAISE EXCEPTION 'Wrong waiting result: %', row_to_json(got);
   END IF;
   -- Once the finale aired, nothing waits any more.
-  IF EXISTS (SELECT 1 FROM filmary_waiting_series(f.waiter, ARRAY[f.running], current_date + 6)) THEN
+  IF EXISTS (SELECT 1 FROM taleshelf_waiting_series(f.waiter, ARRAY[f.running], current_date + 6)) THEN
     RAISE EXCEPTION 'Series still waiting after its finale';
   END IF;
-  IF EXISTS (SELECT 1 FROM filmary_waiting_series(f.plain, ARRAY[f.media, f.running], current_date)) THEN
+  IF EXISTS (SELECT 1 FROM taleshelf_waiting_series(f.plain, ARRAY[f.media, f.running], current_date)) THEN
     RAISE EXCEPTION 'Series held back without the waiting strategy';
   END IF;
 END $$;

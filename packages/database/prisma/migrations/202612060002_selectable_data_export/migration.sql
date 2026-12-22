@@ -1,5 +1,5 @@
 -- Keep the worker's existing job-scoped entry point and database grants.
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
   owner_id uuid;
@@ -276,4 +276,4 @@ BEGIN
   RETURN result;
 END $$;
 
-REVOKE ALL ON FUNCTION filmary_transfer_export_before_support(uuid) FROM PUBLIC, filmary_app, filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export_before_support(uuid) FROM PUBLIC, taleshelf_app, taleshelf_worker;

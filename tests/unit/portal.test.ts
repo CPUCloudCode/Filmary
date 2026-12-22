@@ -55,13 +55,17 @@ describe('separate Taleshelf support application', () => {
     );
   });
   it('isolates sessions by OIDC client and retains existing web sessions', () => {
-    expect(sessionMatchesClient({}, 'filmary-web', true)).toBe(true);
-    expect(sessionMatchesClient({}, 'filmary-support', false)).toBe(false);
-    expect(sessionMatchesClient({ clientId: 'filmary-web' }, 'filmary-support', false)).toBe(false);
-    expect(sessionMatchesClient({ clientId: 'filmary-support' }, 'filmary-web', true)).toBe(false);
-    expect(sessionMatchesClient({ clientId: 'filmary-support' }, 'filmary-support', false)).toBe(
-      true,
+    expect(sessionMatchesClient({}, 'taleshelf-web', true)).toBe(true);
+    expect(sessionMatchesClient({}, 'taleshelf-support', false)).toBe(false);
+    expect(sessionMatchesClient({ clientId: 'taleshelf-web' }, 'taleshelf-support', false)).toBe(
+      false,
     );
+    expect(sessionMatchesClient({ clientId: 'taleshelf-support' }, 'taleshelf-web', true)).toBe(
+      false,
+    );
+    expect(
+      sessionMatchesClient({ clientId: 'taleshelf-support' }, 'taleshelf-support', false),
+    ).toBe(true);
   });
   it('rejects executable and protocol-relative Markdown links', () => {
     for (const href of [

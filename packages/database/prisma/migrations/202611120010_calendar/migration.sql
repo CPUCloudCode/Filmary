@@ -50,9 +50,9 @@ CREATE VIEW "StreamingRegionSignal" AS
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT ON "LibraryMediaSignal", "StreamingRegionSignal" TO filmary_worker;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "CalendarSeasonEntry", "CalendarRelease" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT ON "LibraryMediaSignal", "StreamingRegionSignal" TO taleshelf_worker;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "CalendarSeasonEntry", "CalendarRelease" TO taleshelf_worker;
   END IF;
 END
 $$;

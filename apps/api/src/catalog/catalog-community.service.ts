@@ -41,7 +41,7 @@ export class CatalogCommunityService {
     const saltKey = 'pop:salt:' + day;
     await this.redis.set(saltKey, randomBytes(16).toString('hex'), 'EX', 2 * 86400, 'NX');
     const salt = (await this.redis.get(saltKey)) ?? '';
-    const cookie: unknown = req.cookies?.['__Host-filmary'] ?? req.cookies?.['filmary_session'];
+    const cookie: unknown = req.cookies?.['__Host-taleshelf'] ?? req.cookies?.['taleshelf_session'];
     const who =
       typeof cookie === 'string' && cookie
         ? 's:' + cookie

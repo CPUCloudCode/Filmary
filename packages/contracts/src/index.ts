@@ -40,7 +40,7 @@ import type { ProfileVerification } from './verification.js';
 export const locales = ['de', 'en', 'fr', 'es', 'it'] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = 'de';
-export const localeCookie = 'filmary_locale';
+export const localeCookie = 'taleshelf_locale';
 export const tmdbLanguages: Record<Locale, string> = {
   de: 'de-DE',
   en: 'en-US',
@@ -1028,8 +1028,8 @@ export type CatalogSource = (typeof catalogSources)[number];
 export const legacyCatalogSource = <T>(value: T): T | 'taleshelf' =>
   value === 'filmary' ? 'taleshelf' : value;
 /** Sorts that need Taleshelf figures and therefore a Taleshelf or combined source. */
-export const filmarySorts = ['watched', 'favorites'] as const;
-export const discoverySorts = [...catalogSorts, ...filmarySorts] as const;
+export const taleshelfSorts = ['watched', 'favorites'] as const;
+export const discoverySorts = [...catalogSorts, ...taleshelfSorts] as const;
 export type DiscoverySort = (typeof discoverySorts)[number];
 /** Filters TMDB evaluates but Taleshelf's stored metadata cannot (ignored for other sources). */
 export const tmdbOnlyFilters = ['providers', 'country', 'company', 'network'] as const;
@@ -1076,7 +1076,7 @@ export const catalogQueryInput = z
   })
   .refine(
     (value) =>
-      !(filmarySorts as readonly string[]).includes(value.sort ?? '') ||
+      !(taleshelfSorts as readonly string[]).includes(value.sort ?? '') ||
       (value.source !== undefined && value.source !== 'tmdb'),
     { path: ['sort'], message: 'Sort needs Taleshelf data' },
   )

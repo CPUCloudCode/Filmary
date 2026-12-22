@@ -1,184 +1,184 @@
-SPAETERE PHASE: Nur nach ausdruecklichem Auftrag zur Beta-Abnahme ausfuehren.
-Aktuell wird ausschliesslich die Umgebung vorbereitet; siehe VPS_CODEX_PROMPT.txt.
+LATER PHASE: Only carry this out after an explicit request for the beta acceptance.
+Currently, only the environment is being prepared; see VPS_CODEX_PROMPT.txt.
 
-Du arbeitest direkt auf meinem VPS am Taleshelf-Deployment. Richte den Betrieb ein
-und führe die Produktionsabnahme für eine erste öffentliche Beta vollständig durch.
-Lies zuerst AGENTS.md, docs/DEPLOYMENT.md, docs/OPERATIONS.md und die zum
-ausgewählten Release gehörenden Compose-/Caddy-/Identity-Dateien.
+You are working directly on my VPS on the Taleshelf deployment. Set up operation
+and carry out the complete production acceptance for a first public beta.
+First read AGENTS.md, docs/DEPLOYMENT.md, docs/OPERATIONS.md and the
+Compose/Caddy/identity files that belong to the chosen release.
 
-Arbeite eigenständig, sichere vorhandene Daten und dokumentiere die Ergebnisse.
-Baue niemals Images auf dem VPS. Verwende ausschließlich die bereits außerhalb
-des Servers gebauten, versionierten Release-Images. Erfinde keine Zugangsdaten,
-Betreiberangaben, Mailadressen, Domainnamen oder erfolgreiche Prüfergebnisse.
+Work independently, back up existing data and document the results.
+Never build images on the VPS. Only use the versioned release images that were
+already built outside the server. Do not invent credentials,
+operator details, mail addresses, domain names or successful check results.
 
-1. Bestand und fehlende Angaben
+1. Inventory and missing details
 
-Prüfe Distribution, Architektur, RAM, Swap, CPU, Plattenplatz, Docker/Compose,
-laufende Projekte, vorhandene Volumes, belegte Ports und den bestehenden
-SSH-Zugang. Ermittle Checkout und Release-Version aus den vorhandenen Dateien.
-Keine bestehenden Projekte überschreiben. Bei einer Bestandsinstallation Daten,
-Konten, Issuer, Passwörter der DB-Rollen und Sitzungen erhalten. Vor Änderungen
-ein überprüfbares Backup erstellen. Keine Volume-Resets, kein db push, keine
-ungeprüften destruktiven Migrationen und keine Kopie laufender DB-Verzeichnisse.
+Check the distribution, architecture, RAM, swap, CPU, disk space, Docker/Compose,
+running projects, existing volumes, occupied ports and the existing
+SSH access. Determine checkout and release version from the existing files.
+Do not overwrite existing projects. For an existing installation, preserve data,
+accounts, issuer, passwords of the DB roles and sessions. Create a
+verifiable backup before changes. No volume resets, no db push, no
+unchecked destructive migrations and no copy of running DB directories.
 
-Suche die benötigten Werte zuerst in der vorhandenen privaten Serverkonfiguration,
-ohne sie auszugeben. Frage fehlende Werte gesammelt ab:
-- App-, Identity- und Support-Domain sowie ACME-Kontakt;
-- veröffentlichter Release-Tag und private Registry-Zugangsberechtigung;
-- SMTP-Relay, Port, Benutzer und verifizierter Absender; Zugangsdaten über eine
-  geschützte Konfigurationsquelle bereitstellen lassen;
-- meine ausdrücklich freigegebene Testmailadresse;
-- LEGAL_NAME, LEGAL_ADDRESS, LEGAL_EMAIL und tatsächliche Dienstleister;
-- verschlüsseltes Offsite-Backupziel, Zugang und gewünschte Aufbewahrung/RPO/RTO;
-- externes Monitoring-/Alarmziel und erlaubte Testmöglichkeiten.
-Bis zu einer Antwort erledigst du alle unabhängigen Prüfungen. Fehlende Werte
-bleiben offene Freigabekriterien. Secrets gehören nur in geschützte Dateien oder
-Secret Stores, niemals in Chat, Shell-Argumente, Prozesslisten, Logs oder Git.
+First look for the required values in the existing private server configuration
+without printing them. Ask for missing values collectively:
+- app, identity and support domain and the ACME contact;
+- published release tag and private registry access permission;
+- SMTP relay, port, user and verified sender; have credentials provided through a
+  protected configuration source;
+- my explicitly approved test mail address;
+- LEGAL_NAME, LEGAL_ADDRESS, LEGAL_EMAIL and the actual service providers;
+- encrypted offsite backup target, access and the desired retention/RPO/RTO;
+- external monitoring/alarm target and allowed ways of testing.
+Until there is an answer, complete all independent checks. Missing values
+remain open approval criteria. Secrets only belong in protected files or
+secret stores, never in chat, shell arguments, process lists, logs or Git.
 
-2. Release und sichere Erstkonfiguration
+2. Release and safe initial configuration
 
-Verwende den vorhandenen Release-Tag und prüfe dessen Commit-/Image-Zuordnung.
-Der Abnahmestand und verbleibende Herstellerbefunde stehen in docs/VALIDATION.md
-(Ergänzung vom 22. November). Prüfe die zugehörigen Release-Digests erneut; weder
-einen fehlenden Herstellerfix noch eine geringe Erreichbarkeit mit CVE-Freiheit
-gleichsetzen. Alle zehn Taleshelf-Release-Images müssen verfügbar sein, einschließlich
-database, gateway und identity mit ihren geprüften Dependency-Fixes. Keine JARs
-oder Go-Abhängigkeiten auf dem VPS von Hand austauschen.
-Kein latest, kein Tag-Überschreiben, keine Builds und keine Entwicklungstools
-auf dem VPS nachinstallieren, um dort doch zu bauen. Vorhandene Registry-Logins
-verwenden; neue Tokens nur mit read:packages. Keine produktiven Secrets erzeugen,
-falls gültige Werte bereits bestehen. Separate Zufallsgeheimnisse beim Erststart;
-die beiden Session-Schlüssel müssen unterschiedliche 64-stellige Hexwerte sein.
-chmod 600 für die Env-Datei und restriktive Rechte für Backup-/Secret-Verzeichnisse.
+Use the existing release tag and check its commit/image assignment.
+The acceptance state and remaining vendor findings are in docs/VALIDATION.md
+(addition of November 22). Check the related release digests again; do not
+equate a missing vendor fix or low reachability with freedom from CVEs.
+All ten Taleshelf release images must be available, including
+database, gateway and identity with their checked dependency fixes. Do not
+exchange JARs or Go dependencies by hand on the VPS.
+No latest, no overwriting of tags, no builds, and do not install development tools
+on the VPS in order to build there after all. Use existing registry
+logins; new tokens only with read:packages. Do not create production secrets
+if valid values already exist. Separate random secrets for the first start;
+the two session keys must be different 64-digit hex values.
+chmod 600 for the env file and restrictive permissions for backup/secret directories.
 
-Passe ausschließlich die Serverkonfiguration des Release an. Prüfe:
+Only adjust the server configuration of the release. Check:
 docker compose -p taleshelf-production --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml config --quiet
-Wenn Node verfügbar ist, zusätzlich: node scripts/check-production.mjs
-Bei abweichendem Env-Dateipfad TALESHELF_ENV_FILE setzen. Niemals das vollständige
-gerenderte Compose ausgeben: Es enthält Secrets.
-Images ziehen und mit up -d --no-build --wait starten; nur betroffene Dienste
-aktualisieren. Migrationen müssen vor API/Worker erfolgreich abgeschlossen sein.
-Alte Release-Version und Rückweg dokumentieren; kein Schema-Downgrade erzwingen.
+If Node is available, additionally: node scripts/check-production.mjs
+Set TALESHELF_ENV_FILE for a different env file path. Never print the complete
+rendered Compose file: it contains secrets.
+Pull images and start with up -d --no-build --wait; only update affected
+services. Migrations must have finished successfully before API/worker.
+Document the old release version and the way back; do not force a schema downgrade.
 
-3. Staff-Owner prüfen
+3. Check the staff owner
 
-Bei einem neuen Realm die öffentliche Registrierung zunächst geschlossen halten.
-Ein kontrolliertes Konto mit verifizierter E-Mail und MFA nach dem Betriebshandbuch
-als Owner einrichten. Eine vorhandene Owner-Zuordnung erhalten. Die Bindung an die
-IdP-Identität mit dem Owner-Login über /api/staff/me prüfen. Danach die allgemeine
-Registrierung freigeben.
+For a new realm, keep public registration closed at first.
+Set up a controlled account with a verified e-mail and MFA as the owner
+according to the operations manual. Preserve an existing owner assignment. Check the
+binding to the IdP identity with the owner's sign-in through /api/staff/me. Then open
+general registration.
 
-4. Netzwerk, SSH, DNS und TLS
+4. Network, SSH, DNS and TLS
 
-SSH-Schlüsselzugang in einer zweiten Verbindung prüfen, bevor du Passwortlogin
-oder Rootlogin deaktivierst. Aktuellen SSH-Port und bestehende notwendige
-Firewallregeln erhalten. SSH erlauben, bevor eine Firewall eingeschaltet wird.
-Öffentlich nur den tatsächlichen SSH-Zugang und Gateway TCP 80/443 zulassen.
-Docker-Publishing umgeht häufig UFW: IPv4 und IPv6 und die tatsächlich gebundenen
-Ports kontrollieren. Postgres, Identity-DB, beide Redis-Instanzen, APIs, Next.js-
-Ports, Keycloak 8080/9000 und Mailpit dürfen nicht öffentlich erreichbar sein.
-Andere bestehende Projekte und Zugänge nicht versehentlich aussperren.
+Check SSH key access in a second connection before you disable password login
+or root login. Preserve the current SSH port and existing necessary
+firewall rules. Allow SSH before a firewall is switched on.
+Publicly allow only the actual SSH access and gateway TCP 80/443.
+Docker publishing often bypasses UFW: check IPv4 and IPv6 and the ports actually
+bound. Postgres, identity DB, both Redis instances, APIs, Next.js
+ports, Keycloak 8080/9000 and Mailpit must not be publicly reachable.
+Do not accidentally lock out other existing projects and access.
 
-Solange BETA_GATE=on ist, müssen fehlende Zugangsdaten und ein erfundener
-Authorization: Bearer-Header auf allen drei Hosts weiterhin die Basic-Sperre
-auslösen, insbesondere vor Registrierung und App-/Support-APIs. Nur die eng
-begrenzte Keycloak-Konto-API auf dem Identity-Host darf Bearer-Credentials an
-Keycloaks eigene Tokenprüfung weiterreichen. Pfadmanipulationen dürfen diese
-Ausnahme nicht erweitern. Vor dem öffentlichen Umschalten auf off nachweisen.
+As long as BETA_GATE=on, missing credentials and an invented
+Authorization: Bearer header must still trigger the Basic gate on all three
+hosts, in particular before registration and the app/support APIs. Only the narrowly
+limited Keycloak account API on the identity host may pass bearer credentials on to
+Keycloak's own token check. Path manipulation must not extend this
+exception. Prove this before publicly switching to off.
 
-A-/AAAA-Records aller drei Domains gegen die tatsächlichen IPs prüfen. Defekte
-AAAA-Records nicht ignorieren. Caddy-Konfiguration validieren; erfolgreiche ACME-
-Ausstellung und Erneuerbarkeit nachweisen. Von außen gültige Zertifikatskette,
-Hostnamen und Ablaufdatum, HTTP-zu-HTTPS-Umleitung und HSTS prüfen.
-Am Identity-Host müssen /admin, /metrics, /health und der Master-Realm gesperrt
-sein. OIDC-Discovery/Login/Registrierung für den Taleshelf-Realm bleiben erreichbar.
-Hostnamen, Issuer, Redirect-URIs und Cookie-Eigenschaften konsistent prüfen.
-Keycloak darf ausschließlich optimiert im Production-Modus laufen. Administration
-über Tunnel/VPN oder internen CLI-Zugang, ohne öffentliche Admin-Ports. Bootstrap-
-Admin nach Einrichtung durch persönliche MFA-gesicherte Admin-Konten ersetzen.
+Check the A/AAAA records of all three domains against the actual IPs. Do not ignore
+broken AAAA records. Validate the Caddy configuration; prove successful ACME
+issuance and renewability. From outside, check a valid certificate chain,
+host names and expiry date, the HTTP to HTTPS redirect and HSTS.
+On the identity host, /admin, /metrics, /health and the master realm must be
+blocked. OIDC discovery/sign-in/registration for the Taleshelf realm stay reachable.
+Check host names, issuer, redirect URIs and cookie attributes for consistency.
+Keycloak may only run optimized in production mode. Administration
+through a tunnel/VPN or internal CLI access, without public admin ports. After the
+setup, replace the bootstrap admin with personal admin accounts secured by MFA.
 
-5. SMTP und öffentliche Betreiberangaben
+5. SMTP and public operator details
 
-Port 587/STARTTLS zum vorhandenen Relay und Zertifikatsprüfung kontrollieren.
-SPF, DKIM und DMARC anhand der tatsächlichen Absenderdomain prüfen; keine
-fremden DNS-Einträge überschreiben. SMTP für Keycloak UND Worker testen.
-Testmails ausschließlich an meine ausdrücklich freigegebene Testadresse senden.
-Registrierung mit tatsächlich zugestellter Verifikationsmail, Passwort-Reset
-und eine aktivierte Taleshelf-Benachrichtigung testen. Keine Secrets in Logs.
-Bei existierendem Realm dessen SMTP- und Löschkonfiguration gezielt aktualisieren;
-ein erneuter JSON-Import ändert einen existierenden Realm nicht. Insbesondere
-delete_account und die Account-Rolle delete-account prüfen. Der komplette
-Kontolöschablauf muss App-Daten, andere Sitzungen und die IdP-Identität entfernen;
-Abbruch muss klar angezeigt werden. Nur eigene exakt bezeichnete Testkonten löschen.
+Check port 587/STARTTLS to the existing relay and the certificate check.
+Check SPF, DKIM and DMARC for the actual sender domain; do not
+overwrite DNS entries that belong to others. Test SMTP for Keycloak AND the worker.
+Only send test mails to my explicitly approved test address.
+Test registration with an actually delivered verification mail, password reset
+and an activated Taleshelf notification. No secrets in logs.
+For an existing realm, update its SMTP and deletion configuration specifically;
+importing the JSON again does not change an existing realm. In particular, check
+delete_account and the account role delete-account. The complete
+account deletion flow must remove app data, other sessions and the IdP identity;
+a cancellation must be shown clearly. Only delete your own precisely named test accounts.
 
-Die vom Betreiber gelieferten LEGAL_* setzen. /api/legal muss configured=true
-liefern; /privacy muss die korrekten Angaben und tatsächlichen Dienstleister
-darstellen. Keine juristischen Platzhalter als fertige Datenschutzerklärung
-ausgeben. TMDB-Attribution/Logo, reale Metadaten und externe Anbieterhinweise prüfen.
+Set the LEGAL_* supplied by the operator. /api/legal must return
+configured=true; /privacy must show the correct details and actual service
+providers. Do not present legal placeholders as a finished privacy
+policy. Check TMDB attribution/logo, real metadata and external provider notices.
 
-6. Kapazität, Redis und Stabilität
+6. Capacity, Redis and stability
 
-Die Containergrenzen im Produktions-Compose auf den konkreten Host abstimmen.
-Einzelsummen von Maximalgrenzen sind keine Kapazitätsgarantie. RAM-Reserve,
-Swap-Nutzung, OOM-Ereignisse, PIDs, Plattenplatz und rotierende Logs prüfen.
-Redis-Sitzungen/Queues: persistent, noeviction, vm.overcommit_memory=1.
-redis-cache: getrennte Instanz, allkeys-lru, eigene Speichergrenze, ersetzbar.
-REDIS_MAXMEMORY und REDIS_CACHE_MAXMEMORY müssen unter ihren Containergrenzen
-mit ausreichend Overhead liegen. CACHE_REDIS_URL darf nicht zur Session-Instanz
-zeigen. Datenbankspeicher und Bilderwachstum berücksichtigen.
+Match the container limits in the production Compose file to the specific host.
+Sums of maximum limits are no capacity guarantee. Check the RAM reserve,
+swap usage, OOM events, PIDs, disk space and rotating logs.
+Redis sessions/queues: persistent, noeviction, vm.overcommit_memory=1.
+redis-cache: separate instance, allkeys-lru, its own memory limit, replaceable.
+REDIS_MAXMEMORY and REDIS_CACHE_MAXMEMORY must be below their container limits
+with sufficient overhead. CACHE_REDIS_URL must not point to the session
+instance. Consider database storage and the growth of images.
 
-Unter kleiner, schrittweise gesteigerter Last Latenzen, Fehlerrate, CPU/RAM,
-Redis-Belegung und Queue-Alter messen. Keine ungebremsten Lasttests oder parallelen
-Builds/Scans neben Produktion. Vor jeder ressourcenintensiven Prüfung begrenzen
-und abbrechen, wenn die Hostreserve schwindet. Container-CVE-/Dependency-Nachweise
-für genau die Release-Digests bevorzugt von Buildrechner/CI verwenden. Rohzahlen
-nach Herstellerstatus und Erreichbarkeit bewerten, keine ungeprüften pauschalen
-Ausnahmen. Bei lokal nötigem Scan ohne Docker-Socket, seriell mit festen RAM-/CPU-
-Grenzen arbeiten. Ein abgebrochener Scan ist keine Sicherheitsfreigabe.
+Under a small load that is raised step by step, measure latencies, error rate, CPU/RAM,
+Redis usage and queue age. No unrestrained load tests or parallel
+builds/scans next to production. Before every resource-intensive check, set limits
+and abort if the host reserve shrinks. Preferably use container CVE/dependency evidence
+for exactly the release digests from the build machine/CI. Assess raw numbers
+by vendor status and reachability, no unchecked blanket
+exceptions. If a scan is needed locally, work without the Docker socket, in series and with
+fixed RAM/CPU limits. An aborted scan is no security approval.
 
-7. Monitoring und Backups tatsächlich in Betrieb nehmen
+7. Actually put monitoring and backups into operation
 
-Externe Checks für App /api/health/ready, Support und Identity-Discovery einrichten.
-Zertifikatsablauf, RAM/Swap/OOM, Disk/Inodes, Redis-Belegung (früh alarmieren,
-Readiness fällt ab 90 %), Redis-Schreibfehler, Worker-Heartbeat, fehlgeschlagene
-Jobs, älteste wartende Jobs und Backup-Alter überwachen. Alerts müssen ein
-verifiziertes externes Ziel erreichen. Einen kontrollierten Probealarm testen.
-Ein Docker-Healthcheck allein startet einen ungesunden Dienst nicht neu.
-Keine öffentlichen unauthentifizierten Dashboards oder Metrics-Ports freigeben.
+Set up external checks for the app /api/health/ready, support and identity discovery.
+Monitor certificate expiry, RAM/swap/OOM, disk/inodes, Redis usage (alert early,
+readiness fails from 90%), Redis write errors, worker heartbeat, failed
+jobs, oldest waiting jobs and backup age. Alerts must reach a
+verified external target. Test a controlled trial alarm.
+A Docker health check alone does not restart an unhealthy service.
+Do not open public unauthenticated dashboards or metrics ports.
 
-Automatische logische Backups von App- und Identity-DB sowie benötigter
-Konfiguration, Caddy-Persistenz und getrennt geschützten Secrets einrichten.
-Backups verschlüsseln, Offsite-Ziel tatsächlich beschreiben, Fehler alarmieren,
-Aufbewahrung und freien Speicher prüfen. Ein lokales Dump allein genügt nicht.
-Redis-Verlust bedeutet Sitzungsverlust; die Import-Outbox liegt in PostgreSQL.
+Set up automatic logical backups of the app and identity DB and of the required
+configuration, Caddy persistence and separately protected secrets.
+Encrypt backups, actually write to the offsite target, alert on errors,
+check retention and free storage. A local dump alone is not enough.
+Losing Redis means losing sessions; the import outbox is in PostgreSQL.
 
-Ein Backup vom Offsite-Ziel zurückholen und ausschließlich in ein neues isoliertes
-Restore-Projekt mit neuen Volumes und ohne öffentliche Ports einspielen. Keine
-produktiven Daten überschreiben; keine offenen Queues/SMTP-Jobs aus der Kopie
-an echte Empfänger senden. Vor dem App-Restore in die frisch initialisierte Kopie
-scripts/prepare-database-restore.sql mit psql -v ON_ERROR_STOP=1
--v isolated_restore=1 ausführen, dann pg_restore --clean --if-exists
---exit-on-error --no-owner --role=filmary_migrator verwenden. Sonst können die
-frischen Default-Grants zusätzliche App-Rechte hinterlassen. Anschließend alle
-tests/database/*.sql auf der Kopie ausführen: App darf keine Owner-Zuordnung
-löschen, Worker darf keine Nutzertabellen lesen. Rollen, Migrationen, Identity und vorhandene Daten
-prüfen; soweit sicher möglich Login und Bibliothek in der isolierten Kopie testen.
-Wiederherstellungsdauer und erreichbares RPO/RTO protokollieren. Nur die während
-dieser Probe erzeugten Ressourcen anschließend eindeutig identifizieren/aufräumen.
+Fetch a backup back from the offsite target and restore it only into a new isolated
+restore project with new volumes and without public ports. Do not overwrite
+production data; do not send open queues/SMTP jobs from the copy
+to real recipients. Before the app restore into the freshly initialized copy,
+run scripts/prepare-database-restore.sql with psql -v ON_ERROR_STOP=1
+-v isolated_restore=1, then use pg_restore --clean --if-exists
+--exit-on-error --no-owner --role=taleshelf_migrator. Otherwise, the
+fresh default grants can leave additional app permissions behind. Then run all
+tests/database/*.sql on the copy: the app must not delete an owner
+assignment, the worker must not read user tables. Check roles, migrations, identity and existing
+data; as far as safely possible, test sign-in and library in the isolated copy.
+Log the recovery time and the achievable RPO/RTO. Afterwards, clearly identify and clean up
+only the resources created during this rehearsal.
 
-8. Abnahme und Ergebnis
+8. Acceptance and result
 
-Mit eigenen Testkonten prüfen: anonym gesperrte persönliche Endpunkte, echter
-OIDC-Login/Logout, Verifikation/Reset, HttpOnly/Secure-Cookies, Origin-/CSRF-
-Ablehnung, Rollenabgrenzung, privater Eintrag/Notiz, Freunde/Blockieren, echte
-Suche/Titeldetail, Speichern in Bibliothek, Bild-Upload, Support/Staff und komplette
-Kontolöschung. Keine fremden Konten oder Inhalte bearbeiten.
+Check with your own test accounts: personal endpoints blocked for anonymous access, real
+OIDC sign-in/sign-out, verification/reset, HttpOnly/Secure cookies, origin/CSRF
+rejection, separation of roles, a private entry/note, friends/blocking, real
+search/title detail, saving to the library, image upload, support/staff and complete
+account deletion. Do not edit accounts or content that belong to others.
 
-Lege einen bereinigten Abnahmebericht mit Zeitpunkt, Release-Commit/Digests,
-geprüften Domains, Prüfschritten, Ergebnissen, gemessenen Ressourcen, Backup-/
-Restore-Nachweis und Rückweg an. Keine Secrets, Dumps, Token-URLs oder unnötigen
-personenbezogenen Inhalte im Bericht. Trenne BESTANDEN, FEHLGESCHLAGEN und NICHT
-GEPRÜFT. Für jedes offene Kriterium benenne genau die fehlende Information oder
-Maßnahme. Gib nur dann GO für die öffentliche Beta, wenn alle verpflichtenden
-Kriterien tatsächlich bestanden sind. Keine Freigabe aus bloßen Healthchecks
-oder aus bereits vorher lokal bestandenen Tests ableiten.
+Create a sanitized acceptance report with the time, release commit/digests,
+checked domains, check steps, results, measured resources, backup/
+restore evidence and the way back. No secrets, dumps, token URLs or unnecessary
+personal content in the report. Separate PASSED, FAILED and NOT
+CHECKED. For every open criterion, name exactly the missing information or
+measure. Only give a GO for the public beta if all mandatory
+criteria have actually passed. Do not derive an approval from mere health checks
+or from tests that passed locally before.

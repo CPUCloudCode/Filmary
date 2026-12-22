@@ -220,7 +220,7 @@ export class AuthService {
     @Inject(LOG) private readonly log: Logger,
   ) {
     this.secure = new URL(env.APP_ORIGIN).protocol === 'https:';
-    const name = env.AUTH_COOKIE_NAMESPACE === 'support' ? 'filmary_support' : 'filmary';
+    const name = env.AUTH_COOKIE_NAMESPACE === 'support' ? 'taleshelf_support' : 'taleshelf';
     this.cookieName = this.secure ? '__Host-' + name : name + '_session';
     this.transactionName = this.secure ? '__Host-' + name + '_tx' : name + '_tx';
     this.suspensionName = this.secure ? '__Host-' + name + '_suspension' : name + '_suspension';
@@ -298,7 +298,7 @@ export class AuthService {
       : null;
     const { payload } = await jwtVerify(tokens.access_token, keys, {
       issuer: this.env.OIDC_ISSUER,
-      audience: 'filmary-api',
+      audience: 'taleshelf-api',
       algorithms: ['RS256'],
       requiredClaims: ['sub', 'iat', 'exp'],
     });
@@ -1068,12 +1068,12 @@ export class AuthService {
       ...current.filter(({ session }) =>
         sessionMatchesClient(session, this.env.OIDC_CLIENT_ID, !!this.supportSessions),
       ),
-      ...support.filter(({ session }) => session.clientId === 'filmary-support'),
+      ...support.filter(({ session }) => session.clientId === 'taleshelf-support'),
     ];
   }
   removeSession(hash: string, session: AuthSession) {
     const store =
-      session.clientId === 'filmary-support'
+      session.clientId === 'taleshelf-support'
         ? (this.supportSessions ?? this.sessions)
         : this.sessions;
     return store.remove(hash, session);

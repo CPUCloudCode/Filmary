@@ -12,9 +12,9 @@ FROM public."SupportTicket" AS ticket
 WHERE sanction."ticketId" = ticket.id
   AND ticket."targetKind" IN ('COMMUNITY_POST', 'COMMUNITY_COMMENT');
 
-REVOKE INSERT, UPDATE ON public."User" FROM filmary_app, filmary_support;
+REVOKE INSERT, UPDATE ON public."User" FROM taleshelf_app, taleshelf_support;
 REVOKE INSERT ("staffRoles"), UPDATE ("staffRoles") ON public."User"
-  FROM filmary_app, filmary_support;
+  FROM taleshelf_app, taleshelf_support;
 DO $$
 DECLARE columns text;
 BEGIN
@@ -22,13 +22,13 @@ BEGIN
   FROM pg_catalog.pg_attribute
   WHERE attrelid = 'public."User"'::regclass
     AND attnum > 0 AND NOT attisdropped AND attname <> 'staffRoles';
-  EXECUTE format('GRANT INSERT (%s), UPDATE (%s) ON public."User" TO filmary_app', columns, columns);
-  EXECUTE format('GRANT INSERT (%s) ON public."User" TO filmary_support', columns);
+  EXECUTE format('GRANT INSERT (%s), UPDATE (%s) ON public."User" TO taleshelf_app', columns, columns);
+  EXECUTE format('GRANT INSERT (%s) ON public."User" TO taleshelf_support', columns);
 END $$;
 GRANT UPDATE ("displayName", "bio", "email", "locale", "staffRealmRoles", "updatedAt")
-  ON public."User" TO filmary_support;
+  ON public."User" TO taleshelf_support;
 
-CREATE FUNCTION public.filmary_set_staff_roles(
+CREATE FUNCTION public.taleshelf_set_staff_roles(
   actor_id uuid, target_id uuid, previous_roles text[], next_roles text[]
 ) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
@@ -65,7 +65,7 @@ BEGIN
     jsonb_build_object('before', target_roles, 'after', next_roles));
   RETURN 'ok';
 END $$;
-REVOKE ALL ON FUNCTION public.filmary_set_staff_roles(uuid, uuid, text[], text[]) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION public.filmary_set_staff_roles(uuid, uuid, text[], text[]) TO filmary_support;
+REVOKE ALL ON FUNCTION public.taleshelf_set_staff_roles(uuid, uuid, text[], text[]) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION public.taleshelf_set_staff_roles(uuid, uuid, text[], text[]) TO taleshelf_support;
 
 COMMIT;

@@ -19,8 +19,8 @@ export const tmdbSettingsInput = z
     listsDirection: z.enum(['INHERIT', 'IMPORT', 'EXPORT', 'TWO_WAY']).default('INHERIT'),
     /** Former option (fill missing episode ratings); runs prepared before 0.24 still carry it. */
     importEpisodeRatings: z.boolean().optional(),
-    initialPolicy: z.enum(['MERGE', 'FILMARY', 'TMDB']).default('MERGE'),
-    conflictPolicy: z.enum(['FILMARY', 'TMDB', 'SKIP']).default('SKIP'),
+    initialPolicy: z.enum(['MERGE', 'TALESHELF', 'TMDB']).default('MERGE'),
+    conflictPolicy: z.enum(['TALESHELF', 'TMDB', 'SKIP']).default('SKIP'),
     syncRemovals: z.boolean().default(false),
     importReviews: z.boolean().default(false),
     updateReviewDrafts: z.boolean().default(false),
@@ -123,7 +123,7 @@ export interface TmdbOverview {
   items: {
     kind: TmdbDataKind;
     tmdb: number;
-    filmary: number;
+    taleshelf: number;
     /** Sync direction; lists and episode ratings are imported on request (REVIEW). */
     direction: 'OFF' | 'IMPORT' | 'EXPORT' | 'TWO_WAY' | 'REVIEW';
   }[];

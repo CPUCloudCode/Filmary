@@ -21,7 +21,7 @@ async function admin(request: APIRequestContext) {
 }
 async function member(browser: Browser, request: APIRequestContext) {
   const username = 'sec_' + randomBytes(5).toString('hex');
-  const result = await request.post(identity + '/admin/realms/filmary/users', {
+  const result = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers: await admin(request),
     data: {
       username,
@@ -93,7 +93,7 @@ test.afterAll(async ({ request }) => {
     JSON.stringify([...new Set([...previous, ...subjects])]),
   );
   for (const subject of subjects)
-    await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, {
       headers: await admin(request),
     });
 });
@@ -105,7 +105,7 @@ test('external sign-in links are session-bound and the last sign-in cannot be re
   test.setTimeout(300_000);
   const authorization = await admin(request);
   const providers = await request.get(
-    identity + '/admin/realms/filmary/identity-provider/instances',
+    identity + '/admin/realms/taleshelf/identity-provider/instances',
     { headers: authorization },
   );
   expect(providers.ok()).toBeTruthy();
@@ -118,7 +118,7 @@ test('external sign-in links are session-bound and the last sign-in cannot be re
   );
   const me = await member(browser, request);
   try {
-    const account = identity + '/admin/realms/filmary/users/' + me.subject;
+    const account = identity + '/admin/realms/taleshelf/users/' + me.subject;
     const session = await (await me.page.request.get('/api/auth/session')).json();
     const headers = { Origin: origin, 'x-csrf-token': session.csrfToken as string };
     const prepare = '/api/auth/security/providers/google';
@@ -264,7 +264,7 @@ test('sign-in security: managed in the app, carried out by the identity provider
     await toast(page, 'Abgebrochen – es wurde nichts geändert.');
 
     // Keycloak's generic account console is switched off.
-    await page.goto(identity + '/realms/filmary/account/');
+    await page.goto(identity + '/realms/taleshelf/account/');
     await expect(page.getByText(/Personal info|Persönliche Daten/)).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {

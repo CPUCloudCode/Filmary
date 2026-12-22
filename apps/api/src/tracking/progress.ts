@@ -89,7 +89,7 @@ export async function waitingSeries(db: PrismaClient, userId: string, mediaIds: 
   const today = localDay(await userTimezone(db, userId));
   const rows = await db.$queryRaw<{ mediaId: string; until: Date | null }[]>`
     SELECT "mediaId", "until"
-    FROM filmary_waiting_series(${userId}::uuid, ${mediaIds}::uuid[], ${today}::date)`;
+    FROM taleshelf_waiting_series(${userId}::uuid, ${mediaIds}::uuid[], ${today}::date)`;
   for (const row of rows)
     result.set(row.mediaId, row.until ? row.until.toISOString().slice(0, 10) : null);
   return result;

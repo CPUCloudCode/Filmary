@@ -51,16 +51,16 @@ BEGIN
   END;
 
   -- Only the support BFF reads files; the main app and the worker never do.
-  ASSERT has_table_privilege('filmary_support', '"SupportAttachment"', 'SELECT');
-  ASSERT has_table_privilege('filmary_support', '"SupportAttachment"', 'INSERT');
-  ASSERT NOT has_table_privilege('filmary_app', '"SupportAttachment"', 'SELECT');
-  ASSERT NOT has_table_privilege('filmary_worker', '"SupportAttachment"', 'SELECT');
+  ASSERT has_table_privilege('taleshelf_support', '"SupportAttachment"', 'SELECT');
+  ASSERT has_table_privilege('taleshelf_support', '"SupportAttachment"', 'INSERT');
+  ASSERT NOT has_table_privilege('taleshelf_app', '"SupportAttachment"', 'SELECT');
+  ASSERT NOT has_table_privilege('taleshelf_worker', '"SupportAttachment"', 'SELECT');
 
   -- Export: metadata of the requester's visible files, never bytes or internal notes.
   INSERT INTO "DataTransfer" (id, "userId", kind, filename, fingerprint, options, "expiresAt", "updatedAt")
   VALUES (export_job, requester, 'EXPORT', 'export.zip', repeat('0', 64),
     '{"format":"archive","sections":["support"]}'::jsonb, now() + interval '1 hour', now());
-  exported := filmary_transfer_export(export_job);
+  exported := taleshelf_transfer_export(export_job);
   ASSERT jsonb_array_length(exported->'SupportAttachment') = 1, 'Only the visible request file is exported';
   ASSERT exported->'SupportAttachment'->0->>'id' = on_ticket::text;
   ASSERT NOT (exported->'SupportAttachment'->0 ? 'data'), 'Export carries no file bytes';
@@ -69,8 +69,8 @@ BEGIN
   DELETE FROM "User" WHERE id = other;
   ASSERT (SELECT "uploaderId" IS NULL FROM "SupportAttachment" WHERE id = on_note);
 
-  SET LOCAL ROLE filmary_worker;
-  PERFORM filmary_prune_support();
+  SET LOCAL ROLE taleshelf_worker;
+  PERFORM taleshelf_prune_support();
   RESET ROLE;
   ASSERT EXISTS (SELECT 1 FROM "SupportAttachment" WHERE id = fresh_pending), 'Fresh uploads stay';
   ASSERT NOT EXISTS (SELECT 1 FROM "SupportAttachment" WHERE id IN (old_pending, orphan_pending)),

@@ -88,7 +88,7 @@ try {
   const row = await db.importRow.create({
     data: { transferId: job.id, position: 0, payload, status: 'READY', mediaId: mediaIds[0] },
   });
-  await db.$queryRaw`SELECT filmary_transfer_apply(${row.id}::uuid)::text`;
+  await db.$queryRaw`SELECT taleshelf_transfer_apply(${row.id}::uuid)::text`;
   assert.equal(
     await db.userMediaEntry.count({ where: { userId: owner.id } }),
     0,
@@ -933,17 +933,17 @@ try {
   assert.equal(await db.savedLibraryView.count({ where: { userId: owner.id } }), 0);
   assert.equal(await db.forYouMute.count({ where: { userId: owner.id } }), 0);
   const permissions =
-    await db.$queryRaw`SELECT has_table_privilege('filmary_worker','"User"','SELECT') personal,
-    has_table_privilege('filmary_worker','"WatchEvent"','INSERT') watches,
-    has_column_privilege('filmary_worker','"DataTransfer"','userId','UPDATE') owner_write,
-    has_function_privilege('filmary_worker','filmary_transfer_apply(uuid)','EXECUTE') capability`;
+    await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker','"User"','SELECT') personal,
+    has_table_privilege('taleshelf_worker','"WatchEvent"','INSERT') watches,
+    has_column_privilege('taleshelf_worker','"DataTransfer"','userId','UPDATE') owner_write,
+    has_function_privilege('taleshelf_worker','taleshelf_transfer_apply(uuid)','EXECUTE') capability`;
   assert.equal(permissions[0].personal, false);
   assert.equal(permissions[0].watches, false);
   assert.equal(permissions[0].owner_write, false);
   assert(permissions[0].capability);
   const expired = await makeJob(peer.id, 'EXPORT', 'QUEUED');
   await db.dataTransfer.update({ where: { id: expired.id }, data: { expiresAt: new Date(0) } });
-  await assert.rejects(db.$queryRaw`SELECT filmary_transfer_export(${expired.id}::uuid)`);
+  await assert.rejects(db.$queryRaw`SELECT taleshelf_transfer_export(${expired.id}::uuid)`);
   console.log(
     'Transfer integration checks passed: preview isolation, merging, idempotency, same-day rewatches, episode imports with ratings, inexact viewing dates, archive extras (apply and undo), conditional undo, complete, spreadsheet and Trakt export, expiry and restricted worker permissions.',
   );

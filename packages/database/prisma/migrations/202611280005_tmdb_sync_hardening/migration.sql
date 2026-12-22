@@ -13,8 +13,8 @@ ALTER TABLE "TmdbConnection"
   ADD COLUMN "needsReauth" BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN "lastCompletedAt" TIMESTAMPTZ(3),
   ADD CONSTRAINT "TmdbConnection_mode_check" CHECK (mode IN ('OFF','IMPORT','EXPORT','TWO_WAY')),
-  ADD CONSTRAINT "TmdbConnection_initial_check" CHECK ("initialPolicy" IN ('MERGE','FILMARY','TMDB')),
-  ADD CONSTRAINT "TmdbConnection_conflict_check" CHECK ("conflictPolicy" IN ('FILMARY','TMDB','SKIP')),
+  ADD CONSTRAINT "TmdbConnection_initial_check" CHECK ("initialPolicy" IN ('MERGE','TALESHELF','TMDB')),
+  ADD CONSTRAINT "TmdbConnection_conflict_check" CHECK ("conflictPolicy" IN ('TALESHELF','TMDB','SKIP')),
   ADD CONSTRAINT "TmdbConnection_directions_check" CHECK (
     "ratingsDirection" IN ('INHERIT','IMPORT','EXPORT','TWO_WAY') AND
     "favoritesDirection" IN ('INHERIT','IMPORT','EXPORT','TWO_WAY') AND

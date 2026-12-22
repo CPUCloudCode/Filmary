@@ -1,5 +1,5 @@
 -- Customisable statistics (layout, overview summaries, type colours) and the anonymous
--- distributions behind "compared with Filmary members".
+-- distributions behind "compared with Taleshelf members".
 
 ALTER TABLE "User" ADD COLUMN "statsLayout" JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE "User" ADD CONSTRAINT "user_stats_layout_object" CHECK (jsonb_typeof("statsLayout") = 'object');
@@ -57,9 +57,9 @@ GROUP BY m.metric;
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT ON "StatsDistributionSignal" TO filmary_worker;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "StatsDistribution" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT ON "StatsDistributionSignal" TO taleshelf_worker;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "StatsDistribution" TO taleshelf_worker;
   END IF;
 END
 $$;

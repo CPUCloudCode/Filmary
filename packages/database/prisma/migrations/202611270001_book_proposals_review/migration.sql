@@ -55,17 +55,17 @@ ALTER TABLE "Notification"
 ALTER TABLE "Notification" ADD CONSTRAINT "Notification_bookContributionId_fkey" FOREIGN KEY ("bookContributionId") REFERENCES "BookContribution"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- Account export: reviews written as moderator.
-ALTER FUNCTION filmary_transfer_export(uuid) RENAME TO filmary_transfer_export_before_proposal_reviews;
-CREATE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+ALTER FUNCTION taleshelf_transfer_export(uuid) RENAME TO taleshelf_transfer_export_before_proposal_reviews;
+CREATE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE result jsonb; owner_id uuid; rows jsonb;
 BEGIN
-  result := public.filmary_transfer_export_before_proposal_reviews(job_id);
+  result := public.taleshelf_transfer_export_before_proposal_reviews(job_id);
   SELECT "userId" INTO STRICT owner_id FROM public."DataTransfer" WHERE id = job_id;
   SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r."createdAt"), '[]') INTO rows
     FROM public."BookContributionReview" r WHERE r."reviewerId" = owner_id;
   RETURN result || jsonb_build_object('BookContributionReview', rows);
 END $$;
-REVOKE ALL ON FUNCTION filmary_transfer_export_before_proposal_reviews(uuid) FROM PUBLIC, filmary_app, filmary_worker;
-REVOKE ALL ON FUNCTION filmary_transfer_export(uuid) FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_transfer_export(uuid) TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export_before_proposal_reviews(uuid) FROM PUBLIC, taleshelf_app, taleshelf_worker;
+REVOKE ALL ON FUNCTION taleshelf_transfer_export(uuid) FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_transfer_export(uuid) TO taleshelf_worker;

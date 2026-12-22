@@ -413,7 +413,7 @@ export function sortOptions(source: string | null) {
 /** Taleshelf's own popularity, rating and votes get their own names; combined uses the plain ones. */
 export function sortLabel(t: (key: MessageKey) => string, sort: string, source: string | null) {
   if (source === 'taleshelf' && ['popularity', 'rating', 'votes'].includes(sort))
-    return t(('sort.filmary.' + sort) as MessageKey);
+    return t(('sort.taleshelf.' + sort) as MessageKey);
   return t(('sort.' + sort) as MessageKey);
 }
 /**

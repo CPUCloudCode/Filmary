@@ -25,7 +25,7 @@ WHERE "importEpisodeRatings";
 ALTER TABLE "TmdbConnection" DROP COLUMN "importEpisodeRatings";
 
 -- Both sides of an episode rating after the last sync: tells real changes from old values.
--- `local` is the Filmary score (1–100), `remote` the provider score in tenths (Trakt 10–100,
+-- `local` is the Taleshelf score (1–100), `remote` the provider score in tenths (Trakt 10–100,
 -- TMDB 5–100). `direction` is the rule the baseline was written with; another rule rebuilds it.
 CREATE TABLE "SyncEpisodeRating" (
   "userId" UUID NOT NULL,
@@ -47,9 +47,9 @@ ALTER TABLE "SyncEpisodeRating"
   ADD CONSTRAINT "SyncEpisodeRating_episodeId_fkey" FOREIGN KEY ("episodeId")
     REFERENCES "Episode"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- A Filmary list paired with a list of the connected account. Lists are never deleted by the
+-- A Taleshelf list paired with a list of the connected account. Lists are never deleted by the
 -- sync: a list deleted on one side only loses its pairing (`listId` NULL or remoteGone).
--- `base` holds per title ("MOVIE:603") whether it was in the Filmary and the remote list.
+-- `base` holds per title ("MOVIE:603") whether it was in the Taleshelf and the remote list.
 CREATE TABLE "SyncListLink" (
   "id" UUID NOT NULL,
   "userId" UUID NOT NULL,
@@ -80,7 +80,7 @@ ALTER TABLE "SyncListLink"
 
 -- Disconnecting or switching the remote account starts the sync from scratch, like the
 -- title snapshots that cascade with the connection.
-CREATE FUNCTION filmary_forget_sync_baseline() RETURNS trigger
+CREATE FUNCTION taleshelf_forget_sync_baseline() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 DECLARE
   name text := CASE TG_TABLE_NAME WHEN 'TraktConnection' THEN 'trakt' ELSE 'tmdb' END;
@@ -89,28 +89,28 @@ BEGIN
   DELETE FROM public."SyncListLink" WHERE "userId" = OLD."userId" AND provider = name;
   RETURN NULL;
 END $$;
-REVOKE ALL ON FUNCTION filmary_forget_sync_baseline() FROM PUBLIC;
-CREATE TRIGGER filmary_trakt_forget_baseline AFTER DELETE ON "TraktConnection"
-  FOR EACH ROW EXECUTE FUNCTION filmary_forget_sync_baseline();
-CREATE TRIGGER filmary_trakt_switch_baseline AFTER UPDATE OF "traktUserId" ON "TraktConnection"
+REVOKE ALL ON FUNCTION taleshelf_forget_sync_baseline() FROM PUBLIC;
+CREATE TRIGGER taleshelf_trakt_forget_baseline AFTER DELETE ON "TraktConnection"
+  FOR EACH ROW EXECUTE FUNCTION taleshelf_forget_sync_baseline();
+CREATE TRIGGER taleshelf_trakt_switch_baseline AFTER UPDATE OF "traktUserId" ON "TraktConnection"
   FOR EACH ROW WHEN (OLD."traktUserId" IS DISTINCT FROM NEW."traktUserId")
-  EXECUTE FUNCTION filmary_forget_sync_baseline();
-CREATE TRIGGER filmary_tmdb_forget_baseline AFTER DELETE ON "TmdbConnection"
-  FOR EACH ROW EXECUTE FUNCTION filmary_forget_sync_baseline();
-CREATE TRIGGER filmary_tmdb_switch_baseline AFTER UPDATE OF "tmdbUserId" ON "TmdbConnection"
+  EXECUTE FUNCTION taleshelf_forget_sync_baseline();
+CREATE TRIGGER taleshelf_tmdb_forget_baseline AFTER DELETE ON "TmdbConnection"
+  FOR EACH ROW EXECUTE FUNCTION taleshelf_forget_sync_baseline();
+CREATE TRIGGER taleshelf_tmdb_switch_baseline AFTER UPDATE OF "tmdbUserId" ON "TmdbConnection"
   FOR EACH ROW WHEN (OLD."tmdbUserId" IS DISTINCT FROM NEW."tmdbUserId")
-  EXECUTE FUNCTION filmary_forget_sync_baseline();
+  EXECUTE FUNCTION taleshelf_forget_sync_baseline();
 -- Revoking the v4 list approval or approving another account drops the list pairings only.
-CREATE FUNCTION filmary_forget_tmdb_list_links() RETURNS trigger
+CREATE FUNCTION taleshelf_forget_tmdb_list_links() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 BEGIN
   DELETE FROM public."SyncListLink" WHERE "userId" = OLD."userId" AND provider = 'tmdb';
   RETURN NULL;
 END $$;
-REVOKE ALL ON FUNCTION filmary_forget_tmdb_list_links() FROM PUBLIC;
-CREATE TRIGGER filmary_tmdb_lists_baseline AFTER UPDATE OF "listAccountId" ON "TmdbConnection"
+REVOKE ALL ON FUNCTION taleshelf_forget_tmdb_list_links() FROM PUBLIC;
+CREATE TRIGGER taleshelf_tmdb_lists_baseline AFTER UPDATE OF "listAccountId" ON "TmdbConnection"
   FOR EACH ROW WHEN (OLD."listAccountId" IS DISTINCT FROM NEW."listAccountId")
-  EXECUTE FUNCTION filmary_forget_tmdb_list_links();
+  EXECUTE FUNCTION taleshelf_forget_tmdb_list_links();
 
 -- TMDB runs: result of the list and episode rating step once it ran (null: still to do).
 ALTER TABLE "TmdbSyncRun" ADD COLUMN "extras" JSONB;

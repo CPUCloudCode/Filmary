@@ -94,7 +94,7 @@ export const appStores = ['appStore', 'playStore', 'microsoftStore', 'flathub'] 
 export type AppStore = (typeof appStores)[number];
 
 export const appDownloads = z.object({
-  /** Latest published shell release (GitHub tag `apps-v<version>`), or null before the first. */
+  /** Latest published release with app files (shell version), or null before the first. */
   release: z
     .object({
       version: z.string(),

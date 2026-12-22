@@ -95,7 +95,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
                 id: taskId,
                 title: 'Testfilm mit unterschiedlichen Bewertungen',
                 type: 'MOVIE',
-                fields: [{ field: 'rating', local: 80, remote: 90, sources: ['FILMARY'] }],
+                fields: [{ field: 'rating', local: 80, remote: 90, sources: ['TALESHELF'] }],
               },
             ],
             next: null,
@@ -174,7 +174,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
       if (path.endsWith('/sync')) {
         expect(route.request().postDataJSON()).toEqual({
           runId,
-          resolutions: [{ taskId, fields: { rating: 'FILMARY' } }],
+          resolutions: [{ taskId, fields: { rating: 'TALESHELF' } }],
         });
         syncRequests++;
         run = { ...run!, status: 'RUNNING' };

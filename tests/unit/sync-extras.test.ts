@@ -63,13 +63,13 @@ describe('sync directions', () => {
       syncLists: true,
       syncEpisodeRatings: true,
       initialPolicy: 'TMDB',
-      conflictPolicy: 'FILMARY',
+      conflictPolicy: 'TALESHELF',
     });
     expect(tmdbExtrasRules(settings, false)).toMatchObject({
       lists: 'OFF',
       episodeRatings: 'TWO_WAY',
       initial: 'REMOTE',
-      conflict: 'FILMARY',
+      conflict: 'TALESHELF',
     });
     expect(tmdbExtrasRules(settings, true).lists).toBe('TWO_WAY');
   });
@@ -127,7 +127,7 @@ describe('episode ratings', () => {
   it('follows the conflict rule when both sides changed', () => {
     const input = { local: 40, remote: 60, seen: true, baseline: base(80, 80) };
     expect(planEpisodeRating(input, rules(), 10)).toEqual({ action: 'CONFLICT' });
-    expect(planEpisodeRating(input, rules({ conflict: 'FILMARY' }), 10)).toMatchObject({
+    expect(planEpisodeRating(input, rules({ conflict: 'TALESHELF' }), 10)).toMatchObject({
       action: 'PUSH',
       value: 40,
     });

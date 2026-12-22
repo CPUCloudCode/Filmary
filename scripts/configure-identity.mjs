@@ -217,7 +217,8 @@ const sessionSettings = {
   ssoSessionMaxLifespanRememberMe: realm.ssoSessionMaxLifespanRememberMe,
 };
 // Display name, login theme and mail sender name follow realm.json, so a realm imported under an
-// earlier product name shows the current one; realm and client ids stay (issuer, sessions).
+// earlier product name shows the current one. The realm and client ids are not renamed here:
+// rename-identity-to-taleshelf.mjs does that once for installations from before the rename.
 const sender =
   smtp ??
   (currentRealm.smtpServer?.fromDisplayName &&

@@ -17,7 +17,7 @@ ALTER TABLE "BookReview" ADD COLUMN "showCriteria" BOOLEAN NOT NULL DEFAULT fals
 -- Archive restore: own criteria settings come back with the other settings, so restored values
 -- of own criteria keep their names, but only into an account without own criteria settings yet
 -- (like the bio). The opt-in for community means is deliberately not restored.
-CREATE OR REPLACE FUNCTION filmary_transfer_apply_extra(extra_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_apply_extra(extra_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE x public."ImportExtra"; j public."DataTransfer"; p jsonb; owner_id uuid;
   vis public."Visibility"; result_status text := 'APPLIED'; note text; change_set jsonb;
@@ -70,9 +70,9 @@ BEGIN
       ELSE change_set := jsonb_build_object('before', before_row, 'after', after_row); END IF;
 
     WHEN 'BOOK' THEN
-      wid := filmary_archive_book_work(p);
+      wid := taleshelf_archive_book_work(p);
       IF wid IS NULL THEN
-        result_status := 'SKIPPED'; note := 'Buch ist im Katalog dieser Filmary-Instanz nicht vorhanden.';
+        result_status := 'SKIPPED'; note := 'Buch ist im Katalog dieser Taleshelf-Instanz nicht vorhanden.';
       ELSE
         IF coalesce(p->>'editionId','') ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN
           SELECT id INTO eid FROM public."BookEdition" WHERE id=(p->>'editionId')::uuid AND "workId"=wid;
@@ -101,7 +101,7 @@ BEGIN
           VALUES (gen_random_uuid(), owner_id, left(p->>'name',120), left(coalesce(p->>'description',''),2000),
             vis, coalesce((p->>'ranked')::boolean,false), now()) RETURNING id INTO new_id;
         FOR item IN SELECT value FROM jsonb_array_elements(coalesce(p->'items','[]')) LOOP
-          wid := filmary_archive_book_work(item);
+          wid := taleshelf_archive_book_work(item);
           IF wid IS NULL THEN missing := missing + 1; CONTINUE; END IF;
           INSERT INTO public."BookListItem" ("listId","workId",position,note)
             VALUES (new_id, wid, coalesce((item->>'position')::integer,0), left(coalesce(item->>'note',''),2000))
@@ -267,9 +267,9 @@ BEGIN
 END $$;
 
 
-REVOKE ALL ON FUNCTION filmary_transfer_apply_extra(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_transfer_apply_extra(uuid) FROM PUBLIC;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT EXECUTE ON FUNCTION filmary_transfer_apply_extra(uuid) TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT EXECUTE ON FUNCTION taleshelf_transfer_apply_extra(uuid) TO taleshelf_worker;
   END IF;
 END $$;

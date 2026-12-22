@@ -397,7 +397,7 @@ function CommunityFacts({ book, stats }: { book: Detail; stats: BookCommunitySta
   const total = stats?.statuses.reduce((sum, item) => sum + item.count, 0) ?? 0;
   return (
     <div className="book-community-facts">
-      <h3>{t('books.filmaryStats')}</h3>
+      <h3>{t('books.taleshelfStats')}</h3>
       {!stats ? (
         <div className="skeleton skeleton-line" />
       ) : stats.available ? (

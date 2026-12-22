@@ -46,7 +46,7 @@ test.beforeAll(async ({ request }) => {
   await new Promise((resolve) => setTimeout(resolve, 61000));
   if (!['localhost', '127.0.0.1'].includes(new URL(identityOrigin).hostname))
     throw new Error('E2E fixtures may only run against a local identity provider.');
-  const user = await request.post(identityOrigin + '/admin/realms/filmary/users', {
+  const user = await request.post(identityOrigin + '/admin/realms/taleshelf/users', {
     headers: await adminHeaders(request),
     data: {
       username: fixtureUsername,
@@ -73,7 +73,7 @@ test.afterAll(async ({ request }) => {
   );
   for (const subject of fixtureSubjects) {
     if (adminToken)
-      await request.delete(identityOrigin + '/admin/realms/filmary/users/' + subject, {
+      await request.delete(identityOrigin + '/admin/realms/taleshelf/users/' + subject, {
         headers: await adminHeaders(request),
       });
   }
@@ -114,7 +114,7 @@ test('anonymous boundaries and responsive discovery shell', async ({ page, reque
   await expect(page.getByRole('heading', { name: 'Deine Bibliothek wartet' })).toBeVisible();
 });
 test('interface and catalogue follow the chosen language', async ({ page, context }) => {
-  await context.addCookies([{ name: 'filmary_locale', value: 'en', url: appOrigin }]);
+  await context.addCookies([{ name: 'taleshelf_locale', value: 'en', url: appOrigin }]);
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(
@@ -124,7 +124,7 @@ test('interface and catalogue follow the chosen language', async ({ page, contex
   const genres = await (await page.request.get('/api/catalog/genres?type=MOVIE')).json();
   if (genres.configured)
     expect(genres.genres.map((g: { name: string }) => g.name)).toContain('Comedy');
-  await context.addCookies([{ name: 'filmary_locale', value: 'fr', url: appOrigin }]);
+  await context.addCookies([{ name: 'taleshelf_locale', value: 'fr', url: appOrigin }]);
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Paramètres', level: 1 })).toBeVisible();
 });
@@ -191,7 +191,7 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
   await expect(page).toHaveURL(appOrigin + '/settings');
   await expect(page.getByRole('heading', { name: 'Dein Profil', exact: true })).toBeVisible();
   const cookies = await context.cookies(appOrigin);
-  expect(cookies.find((cookie) => cookie.name === 'filmary_session')?.httpOnly).toBe(true);
+  expect(cookies.find((cookie) => cookie.name === 'taleshelf_session')?.httpOnly).toBe(true);
   const session = await (await page.request.get('/api/auth/session')).json();
   expect(session.user.visibility).toBe('PRIVATE');
   expect(Object.values(session.user.privacy).every((visibility) => visibility === 'PRIVATE')).toBe(
@@ -620,7 +620,7 @@ for (const { optionalFirstName, verification } of [
       await page.locator('input[type="submit"]').click();
       const registered = await request.get(
         identityOrigin +
-          '/admin/realms/filmary/users?exact=true&email=' +
+          '/admin/realms/taleshelf/users?exact=true&email=' +
           encodeURIComponent(registrationEmail),
         { headers: await adminHeaders(request) },
       );
@@ -663,7 +663,7 @@ for (const { optionalFirstName, verification } of [
         await verificationPage.getByRole('link', { name: 'Weiter', exact: true }).click();
       await verificationPage.locator('#password-new').fill(password);
       await verificationPage.locator('#password-confirm').fill(password);
-      if (verification === 'missing-cookie') await context.clearCookies({ name: 'filmary_tx' });
+      if (verification === 'missing-cookie') await context.clearCookies({ name: 'taleshelf_tx' });
       await verificationPage.locator('[type="submit"]').click();
       if (verification === 'new-browser') {
         // Keycloak intentionally ends a verification completed in a different browser.
@@ -704,7 +704,7 @@ for (const { optionalFirstName, verification } of [
         (await verificationPage.request.get('/api/auth/session').then((r) => r.json())).user.id,
       ).toBe(registeredSession.user.id);
       const revoked = await request.post(
-        identityOrigin + '/admin/realms/filmary/users/' + users[0]!.id + '/logout',
+        identityOrigin + '/admin/realms/taleshelf/users/' + users[0]!.id + '/logout',
         { headers: await adminHeaders(request) },
       );
       expect(revoked.status()).toBe(204);
@@ -742,7 +742,7 @@ test('expired browser callbacks offer a fresh login without accepting an unbound
 
 test('legacy email login keeps an existing application profile', async ({ page, request }) => {
   const legacyEmail = 'legacy-' + randomBytes(5).toString('hex') + '@example.test';
-  const created = await request.post(identityOrigin + '/admin/realms/filmary/users', {
+  const created = await request.post(identityOrigin + '/admin/realms/taleshelf/users', {
     headers: await adminHeaders(request),
     data: {
       username: legacyEmail,
@@ -777,7 +777,7 @@ test('legacy email login keeps an existing application profile', async ({ page, 
     },
   });
   expect(saved.ok()).toBeTruthy();
-  await request.post(identityOrigin + '/admin/realms/filmary/users/' + subject + '/logout', {
+  await request.post(identityOrigin + '/admin/realms/taleshelf/users/' + subject + '/logout', {
     headers: await adminHeaders(request),
   });
   const next = await login();
@@ -1135,7 +1135,7 @@ test(
     expect((await request.get(path + '/stats')).status()).toBe(403);
     expect((await request.get(path + '/followers')).status()).toBe(403);
     const friendName = 'friend_' + randomBytes(5).toString('hex');
-    const created = await request.post(identityOrigin + '/admin/realms/filmary/users', {
+    const created = await request.post(identityOrigin + '/admin/realms/taleshelf/users', {
       headers: await adminHeaders(request),
       data: {
         username: friendName,
@@ -1382,7 +1382,7 @@ test('friend requests notify in the bell, by e-mail when chosen, and can be decl
   async function member(prefix: string) {
     const name = prefix + randomBytes(5).toString('hex');
     const address = name + '@example.test';
-    const created = await request.post(identityOrigin + '/admin/realms/filmary/users', {
+    const created = await request.post(identityOrigin + '/admin/realms/taleshelf/users', {
       headers: await adminHeaders(request),
       data: {
         username: name,

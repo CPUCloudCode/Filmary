@@ -1,214 +1,214 @@
-# TMDB-Kontoverbindung und Abgleich
+# TMDB account connection and sync
 
-Unter **Einstellungen → Verbindungen** kann ein eigenes TMDB-Konto verbunden werden. Taleshelf
-bleibt der Speicher für persönliche Daten. Die Anbindung funktioniert auch mit auf beiden Seiten
-befüllten Bibliotheken; manuelle Übertragungen beginnen mit einer prüfbaren Vorschau.
+Your own TMDB account can be connected under **Settings → Connections**. Taleshelf
+remains the store for personal data. The connection also works when both sides already have filled
+libraries; manual transfers start with a preview that can be checked.
 
-## Einrichtung und Sicherheit
+## Setup and security
 
-Die API verwendet das bestehende serverseitige `TMDB_ACCESS_TOKEN` (API Read Access Token),
-keine zusätzliche Client-ID und kein zusätzliches Client-Secret. Ohne Konfiguration erscheint ein
-offener Hinweis. `APP_ORIGIN` bestimmt die öffentliche Callback-Adresse.
+The API uses the existing server-side `TMDB_ACCESS_TOKEN` (API Read Access Token),
+no additional client ID and no additional client secret. Without configuration, an open
+notice appears. `APP_ORIGIN` determines the public callback address.
 
-`POST /api/tmdb/connect` prüft Taleshelf-Sitzung, Origin und CSRF und erzeugt einen TMDB-Request-Token.
-Die Zustimmung erfolgt auf TMDB. Der Callback prüft einen zufälligen, einmaligen State, die
-ursprüngliche Taleshelf-Sitzung, den Request-Token und die Zustimmung; der State gilt zehn Minuten.
-Die API tauscht den Token gegen eine Sitzung und prüft das TMDB-Konto. Eindeutige DB-Constraints
-verhindern, dass dasselbe TMDB-Konto gleichzeitig mehreren Taleshelf-Konten gehört.
+`POST /api/tmdb/connect` checks Taleshelf session, origin and CSRF and creates a TMDB request token.
+Consent is given on TMDB. The callback checks a random one-time state, the
+original Taleshelf session, the request token and the consent; the state is valid for ten minutes.
+The API exchanges the token for a session and checks the TMDB account. Unique DB constraints
+prevent the same TMDB account from belonging to several Taleshelf accounts at the same time.
 
-Sitzungen werden mit `SESSION_ENCRYPTION_KEY` verschlüsselt und nie im Browser, in Vorschauen,
-Logs oder Datenexporten ausgegeben. Persönliche TMDB-Antworten werden nicht im Metadaten-Cache
-gespeichert. Wiederverbinden desselben Kontos erhält Einstellungen und Fortschritt; ein Wechsel
-des TMDB-Kontos entfernt alte Zuordnungen und Läufe, erhält aber sämtliche Taleshelf-Einträge.
-Trennen und Kontolöschung widerrufen die Sitzung bestmöglich und entfernen lokale Zugangsdaten.
-Dies funktioniert auch, wenn eine alte Sitzung nach einem Schlüsselwechsel nicht mehr entschlüsselbar ist.
+Sessions are encrypted with `SESSION_ENCRYPTION_KEY` and never output in the browser, in previews,
+logs or data exports. Personal TMDB responses are not stored in the metadata cache.
+Reconnecting the same account keeps settings and progress; switching
+the TMDB account removes old mappings and runs but keeps all Taleshelf entries.
+Disconnecting and deleting the account revoke the session on a best-effort basis and remove local credentials.
+This also works if an old session can no longer be decrypted after a key change.
 
-## Daten und Grenzen
+## Data and limits
 
-| Daten                                                        | TMDB → Taleshelf                                 | Taleshelf → TMDB                            |
-| ------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------- |
-| Film-/Serienbewertungen                                      | Ja, 0,5–10 auf 1–100 umgerechnet                 | Ja, auf halbe TMDB-Punkte gerundet          |
-| Favoriten                                                    | Ja                                               | Ja                                          |
-| Watchlist                                                    | Als „Geplant“, ohne aktive Sehstatus zu ersetzen | Ausschließlich der Status „Geplant“         |
-| Eigene öffentliche Rezensionen                               | Optional als private Entwürfe mit Spoilerschutz  | Kein dokumentierter TMDB-API-Schreibzugriff |
-| Eigene TMDB-Listen                                           | Ja, mit v4-Listenfreigabe (neue Listen privat)   | Ja, mit v4-Listenfreigabe (neue privat)     |
-| Folgenbewertungen                                            | Ja, nur für gesehene Folgen                      | Ja, auf halbe TMDB-Punkte gerundet          |
-| Sichtungen, Abgeschlossen-Status, Folgenfortschritt, Notizen | Keine Übernahme                                  | Keine Übernahme                             |
+| Data                                                    | TMDB → Taleshelf                                       | Taleshelf → TMDB                             |
+| ------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------- |
+| Movie/show ratings                                      | Yes, 0.5–10 converted to 1–100                         | Yes, rounded to half TMDB points             |
+| Favorites                                               | Yes                                                    | Yes                                          |
+| Watchlist                                               | As "Planned", without replacing active watch statuses  | Only the status "Planned"                    |
+| Own public reviews                                      | Optionally as private drafts with spoiler protection   | No documented TMDB API write access          |
+| Own TMDB lists                                          | Yes, with the v4 list approval (new lists are private) | Yes, with the v4 list approval (new private) |
+| Episode ratings                                         | Yes, only for watched episodes                         | Yes, rounded to half TMDB points             |
+| Watch events, completed status, episode progress, notes | Not transferred                                        | Not transferred                              |
 
-TMDB-Gast-Sessions erlauben ausschließlich numerische Wertungen. Sie geben keinen Zugriff auf
-Rezensionen oder auf das Konto einer Person. Taleshelf verwendet für den persönlichen Abgleich die
-autorisierte Kontositzung. Entfernte Film- und Serienwertungen gehen beim nächsten Abgleich an
-TMDB, wenn die Wertungsrichtung Export erlaubt und **Entfernungen übernehmen** aktiv ist.
+TMDB guest sessions only allow numeric ratings. They give no access to
+reviews or to a person's account. For the personal sync, Taleshelf uses the
+authorized account session. Removed movie and show ratings go to TMDB with the next sync
+if the rating direction allows export and **Transfer removals** is active.
 
-**Übersicht und Listen/Folgenbewertungen (seit 6. Dezember 2026, ohne Migration):** Die
-Verbindungskarte zeigt auf Wunsch pro Datenart (Bewertungen, Favoriten, Watchlist, eigene Listen,
-Folgenbewertungen), wie viele Einträge das TMDB-Konto und Taleshelf haben und wie abgeglichen wird
-(`GET /api/tmdb/overview`, erste Seiten der Kontolisten, fünf Minuten zwischengespeichert).
-„Listen und Folgenbewertungen abrufen“ (`POST /api/tmdb/extras`) liest eigene Listen (v3
-`account/{id}/lists`, `list/{id}`, höchstens 100 Listen) und bewertete Folgen
-(`account/{id}/rated/tv/episodes`, ohne Specials) und legt daraus einen normalen Import mit
-Vorschau, Konfliktregel und Rücknahme an (`tmdb-account.json.gz`, intern im Trakt-Format).
-Listen werden private Taleshelf-Listen mit Reihenfolge und Beschreibung, Folgenbewertungen behalten
-halbe Punkte und gelten nur für bereits gesehene Folgen. Im Wertungsmenü einer bewerteten Folge
-kannst du die Wertung einzeln an TMDB senden. Taleshelf zeigt die bisherige und die gerundete neue
-TMDB-Wertung zur Bestätigung und prüft Konto und Werte beim Schreiben erneut. Bei automatischen
-Läufen übernimmt der laufende Abgleich beide Datenarten (siehe unten).
+**Overview and lists/episode ratings (since December 6, 2026, without a migration):** on request, the
+connection card shows for each data type (ratings, favorites, watchlist, own lists,
+episode ratings) how many entries the TMDB account and Taleshelf have and how they are synced
+(`GET /api/tmdb/overview`, first pages of the account lists, cached for five minutes).
+"Fetch lists and episode ratings" (`POST /api/tmdb/extras`) reads own lists (v3
+`account/{id}/lists`, `list/{id}`, at most 100 lists) and rated episodes
+(`account/{id}/rated/tv/episodes`, without specials) and turns them into a normal import with
+preview, conflict rule and undo (`tmdb-account.json.gz`, internally in the Trakt format).
+Lists become private Taleshelf lists with order and description; episode ratings keep
+half points and only apply to episodes already watched. In the rating menu of a rated episode
+you can send the rating to TMDB individually. Taleshelf shows the previous and the rounded new
+TMDB rating for confirmation and checks account and values again when writing. In automatic
+runs, the continuous sync handles both data types (see below).
 
-**Laufender Abgleich von Listen und Folgenbewertungen (seit 17. Dezember 2026, Migration
-`202612240002_sync_lists_episode_ratings`):** „Folgenbewertungen“ und „Eigene Listen“ sind eigene
-Datenarten mit Schalter und Richtung wie Bewertungen oder Watchlist; sie folgen derselben Erst- und
-Konfliktregel und dem Schalter **Entfernungen übernehmen**. Taleshelf merkt sich je Folge und je
-Listeneintrag den Stand beider Seiten nach dem letzten Abgleich (`SyncEpisodeRating`,
-`SyncListLink`): Eine einseitige Änderung wandert in die erlaubte Richtung, gleichzeitige Änderungen
-entscheidet die Konfliktregel, sonst bleibt beides stehen. Nach einem Richtungswechsel wandern nur
-Ergänzungen, nie Entfernungen. Folgenbewertungen gehen auf halbe TMDB-Punkte gerundet an TMDB
-(`tv/{id}/season/{n}/episode/{n}/rating`); TMDB-Wertungen werden nur für Folgen übernommen, die in
-Taleshelf als gesehen markiert sind. Die frühere Option „Fehlende Folgenbewertungen automatisch
-importieren“ wird dabei zu einem Folgenbewertungs-Abgleich in Richtung Import.
+**Continuous sync of lists and episode ratings (since December 17, 2026, migration
+`202612240002_sync_lists_episode_ratings`):** "Episode ratings" and "Custom lists" are separate
+data types with a switch and direction like ratings or watchlist; they follow the same first sync and
+conflict rule and the switch **Transfer removals**. For each episode and each
+list entry, Taleshelf remembers the state of both sides after the last sync (`SyncEpisodeRating`,
+`SyncListLink`): a one-sided change moves in the allowed direction, simultaneous changes
+are decided by the conflict rule, otherwise both stay as they are. After a change of direction, only
+additions are transferred, never removals. Episode ratings go to TMDB rounded to half TMDB points
+(`tv/{id}/season/{n}/episode/{n}/rating`); TMDB ratings are only applied to episodes that are
+marked as watched in Taleshelf. The former option "Automatically import missing episode ratings"
+becomes an episode rating sync in the import direction.
 
-Listen schreibt TMDB nur über die v4-API mit eigener Benutzerfreigabe. **Listen bei TMDB freigeben**
-(`POST /api/tmdb/lists/connect`) erzeugt mit dem Anwendungstoken ein Request-Token und führt zur
-TMDB-Freigabeseite; der Rückweg (`GET /api/tmdb/lists/callback`) ist wie die Kontoverbindung an
-die Taleshelf-Sitzung gebunden, tauscht das Token gegen ein v4-Zugriffstoken und prüft über eine
-kurzlebige, sofort widerrufene v3-Sitzung, dass die Freigabe zum verbundenen TMDB-Konto gehört.
-Das Zugriffstoken liegt verschlüsselt in `TmdbConnection.listToken`. **Freigabe widerrufen**
-(`DELETE /api/tmdb/lists`), Trennen und Kontolöschung melden es bei TMDB ab und entfernen die
-Listen-Zuordnungen. Ohne Freigabe bleibt der Listen-Abgleich aus, die einmalige Übernahme über
-„Listen und Folgenbewertungen abrufen“ funktioniert weiterhin.
+TMDB only writes lists through the v4 API with a separate user approval. **Approve lists on TMDB**
+(`POST /api/tmdb/lists/connect`) creates a request token with the application token and leads to the
+TMDB approval page; the return path (`GET /api/tmdb/lists/callback`) is bound to the
+Taleshelf session like the account connection, exchanges the token for a v4 access token and uses a
+short-lived, immediately revoked v3 session to check that the approval belongs to the connected TMDB account.
+The access token is stored encrypted in `TmdbConnection.listToken`. **Revoke approval**
+(`DELETE /api/tmdb/lists`), disconnecting and account deletion sign it out at TMDB and remove the
+list mappings. Without the approval, the list sync does not run; the one-time transfer with
+"Fetch lists and episode ratings" still works.
 
-Listen werden zuerst über eine bestehende Zuordnung, dann über den Namen (ohne Groß-/Kleinschreibung)
-gepaart; was auf der anderen Seite fehlt, wird dort privat angelegt (Taleshelf höchstens 50 Listen
-mit je 2000 Titeln). Namen und Beschreibungen folgen einseitigen Änderungen. Ganze Listen werden nie
-gelöscht: Wird eine Liste auf einer Seite gelöscht, endet nur die Zuordnung, die andere Liste bleibt
-und wird nicht neu angelegt. TMDB-Titel, die Taleshelf noch nicht kennt, werden mit echten
-TMDB-Metadaten angelegt; unbekannte oder abgelehnte Einträge zählt die Vorschau als „nicht
-übertragbar“.
+Lists are paired first through an existing mapping, then by name (case-insensitive);
+whatever is missing on the other side is created there as private (Taleshelf at most 50 lists
+with 2,000 titles each). Names and descriptions follow one-sided changes. Entire lists are never
+deleted: if a list is deleted on one side, only the mapping ends, the other list stays
+and is not created again. TMDB titles that Taleshelf does not know yet are created with real
+TMDB metadata; the preview counts unknown or rejected entries as "not
+transferable".
 
-Eine Bewertung erfindet weder Sichtungen noch einen Abgeschlossen-Status. Ein abgeschlossener
-Film ohne ausgewählte Bewertung, Favorit oder Watchlist-Zuordnung hat bei TMDB keinen entsprechenden
-Tracking-Eintrag. Taleshelfs präzise Bewertung bleibt erhalten, wenn sie derselben gerundeten
-TMDB-Bewertung entspricht. Neue Bibliothekseinträge sind immer privat; vorhandene Sichtbarkeit,
-Notizen, Tags, Sichtungen und Fortschritte bleiben erhalten.
+A rating invents neither watch events nor a completed status. A completed
+movie without a selected rating, favorite or watchlist assignment has no corresponding
+tracking entry at TMDB. Taleshelf's precise rating is kept if it corresponds to the same rounded
+TMDB rating. New library entries are always private; existing visibility,
+notes, tags, watch events and progress are kept.
 
-Rezensionen werden nur für die abgeglichenen Titel und die gewählte Sprache gesucht, nicht als
-vollständige Liste aller Rezensionen eines TMDB-Kontos. Der Autor muss exakt dem von der Sitzung
-bestätigten TMDB-Benutzernamen entsprechen; Anzeigenamen genügen nicht. Vor der Übernahme wird
-die aktuelle Rezension erneut auf Autor, Titelzuordnung und Textversion geprüft. Bestehende
-Taleshelf-Rezensionen werden behalten. Optional dürfen ausschließlich unveränderte, zuvor importierte
-private Entwürfe aktualisiert werden. Ein Fingerprint schützt auch Änderungen an Titel und
-Spoilereinstellungen. Veröffentlichte, moderierte oder selbst bearbeitete Texte werden nicht
-überschrieben; absichtlich gelöschte importierte Entwürfe erscheinen nicht erneut. Texte über
-12.000 Zeichen oder leere Texte werden sichtbar übersprungen und nicht still gekürzt.
+Reviews are only searched for the synced titles and the chosen language, not as a
+complete list of all reviews of a TMDB account. The author must match exactly the TMDB username
+confirmed by the session; display names are not sufficient. Before the transfer,
+the current review is checked again for author, title assignment and text version. Existing
+Taleshelf reviews are kept. Optionally, only unchanged, previously imported
+private drafts may be updated. A fingerprint also protects changes to title and
+spoiler settings. Published, moderated or self-edited texts are not
+overwritten; imported drafts that were deleted on purpose do not reappear. Texts over
+12,000 characters or empty texts are visibly skipped and not silently shortened.
 
-## Personalisierung und Priorität
+## Personalization and priority
 
-Standard für neue Verbindungen: **Nur importieren**, **Nur manuell**, alle drei Datenarten aktiv,
-jeweilige Richtung **Wie Gesamtabgleich**, **Zusammenführen**, **Konflikttitel überspringen**.
-Entfernungen, Rezensionen, Entwurfsaktualisierungen und öffentliches Profilabzeichen sind aus.
+Default for new connections: **Import only**, **Manual only**, all three data types active,
+each direction **Use overall direction**, **Merge**, **Skip conflicting titles**.
+Removals, reviews, draft updates and the public profile badge are off.
 
-Der Gesamtabgleich kann auf Import, Export, beide Richtungen oder Aus gestellt werden. Bewertung,
-Favorit und Watchlist können einzeln ausgeschaltet oder mit einer eigenen Richtung versehen werden.
-Aus schaltet den gesamten Datenabgleich einschließlich Richtungs-Overrides aus; das Profilabzeichen
-bleibt unabhängig davon schaltbar. Jeder Export kann ausgewählte private Werte an TMDB übertragen,
-wo die dortigen Sichtbarkeitseinstellungen gelten; dies wird direkt in der Oberfläche erläutert.
+The overall sync can be set to import, export, both directions or off. Rating,
+favorite and watchlist can be switched off individually or given their own direction.
+Off switches off the entire data sync including direction overrides; the profile badge
+can still be switched independently. Every export can transfer selected private values to TMDB,
+where the visibility settings there apply; this is explained directly in the interface.
 
-Beim ersten Zusammenführen sind drei Strategien wählbar:
+Three strategies are available for the first merge:
 
-- **Zusammenführen:** Fehlende Bewertungen auffüllen, Favoriten und Planungen vereinigen.
-  Unterschiedliche vorhandene Bewertungen folgen der gewählten Konfliktregel.
-- **Taleshelf bevorzugen:** Taleshelf ist bei der ersten Zuordnung die bevorzugte Quelle.
-- **TMDB bevorzugen:** TMDB ist bei der ersten Zuordnung die bevorzugte Quelle.
+- **Merge:** fill in missing ratings, combine favorites and planned titles.
+  Different existing ratings follow the chosen conflict rule.
+- **Prefer Taleshelf:** Taleshelf is the preferred source for the first mapping.
+- **Prefer TMDB:** TMDB is the preferred source for the first mapping.
 
-Bei späteren Abgleichen vergleichen Feld-Snapshots beide Seiten. Eine einseitige Änderung gewinnt,
-soweit die erlaubte Richtung sie übertragen darf. Gleichzeitige Änderungen und verbleibende
-abweichende Bewertungen folgen **Taleshelf gewinnt**, **TMDB gewinnt** oder **Konflikttitel überspringen**.
-Letzteres überspringt den ganzen Titel einschließlich anderer Felder. TMDB v3 liefert keinen
-zuverlässigen gemeinsamen Änderungszeitpunkt; es wird kein vermeintlich „neuerer“ Wert erfunden.
-Ein Richtungswechsel baut die betroffene Feld-Basis konservativ neu auf; ausgeschaltete Felder
-schreiben keine neue Basis und verändern keine Daten.
+In later syncs, field snapshots compare both sides. A one-sided change wins,
+as far as the allowed direction may transfer it. Simultaneous changes and remaining
+differing ratings follow **Taleshelf wins**, **TMDB wins** or **Skip conflicting titles**.
+The latter skips the entire title including other fields. TMDB v3 provides no
+reliable shared modification time; no supposedly "newer" value is invented.
+A change of direction rebuilds the affected field base conservatively; switched-off fields
+write no new base and change no data.
 
-**Entfernungen übernehmen** ist ein eigener, standardmäßig ausgeschalteter Schalter. Nur damit
-darf das Entfernen einer Bewertung, eines Favoriten oder einer Planung die Gegenseite leeren.
-Auch bevorzugte Quellen dürfen ohne diese Option keine vorhandenen Werte durch leere ersetzen.
-Bibliothekseinträge, Rezensionen, Sichtungen und Episodenfortschritte werden niemals durch den
-Abgleich gelöscht. Aktive Sehstatus werden auch bei eingeschalteten Entfernungen nicht überschrieben.
+**Transfer removals** is a separate switch that is off by default. Only with it
+may the removal of a rating, a favorite or a planned title clear the other side.
+Even preferred sources may not replace existing values with empty ones without this option.
+Library entries, reviews, watch events and episode progress are never deleted by the
+sync. Active watch statuses are not overwritten even with removals switched on.
 
-## Vorschau, große Bibliotheken und Wiederaufnahme
+## Preview, large libraries and resuming
 
-1. **Speichern**, dann **Vorschau erstellen**. Alle ausgewählten TMDB-Listen werden paginiert
-   gelesen. Veränderte Gesamtzahlen, doppelte IDs und unvollständige Seiten brechen die Vorbereitung ab,
-   bevor fehlende Werte als Entfernungen interpretiert werden können.
-2. Die Vorschau zeigt geplante Importe, Aktualisierungen, Exporte, Entfernungen, Konflikte,
-   Rezensionsentwürfe sowie Beispiele mit Ausgangs- und Zielwerten. Sie gilt eine Stunde.
-   Andere Datenregeln oder ein anderes verbundenes Konto machen sie ungültig. Badge und Zeitplan
-   verändern den Datenplan nicht. Der Badge-Schalter speichert sofort und funktioniert auch während eines Laufs.
-3. **Vorschau anwenden** überträgt genau den gespeicherten Plan. Vor Änderungen werden TMDB-Zustand,
-   lokale Revision und gegebenenfalls Quellrezension erneut geprüft. Zwischenzeitlich veränderte
-   Titel werden übersprungen und benötigen eine neue Vorschau.
-   Strittige Felder können in der Vorschau je Titel einzeln aus Taleshelf oder TMDB ausgewählt
-   werden. Die Auswahl respektiert Richtung, Entfernungsoption und aktive Sehstatus. Titel ohne
-   vollständige Auswahl bleiben offen.
-4. Fortschritt und einzelne bestätigte Schreibzugriffe werden in `TmdbSyncRun` und `TmdbSyncTask`
-   gespeichert. Batches bearbeiten höchstens 100 Titel beziehungsweise etwa 30 Sekunden und werden
-   weitergeführt. Ein Prozessneustart liest den gespeicherten Fortschritt; abgeschlossene Titel
-   werden nicht erneut geschrieben. Eine unterbrochene Vorbereitung wird ohne persönliche Änderungen
-   frisch aufgebaut, damit eine konsistente Vorschau entsteht.
+1. **Save**, then **Create preview**. All selected TMDB lists are read page by page.
+   Changed totals, duplicate IDs and incomplete pages abort the preparation
+   before missing values could be interpreted as removals.
+2. The preview shows planned imports, updates, exports, removals, conflicts,
+   review drafts and examples with initial and target values. It is valid for one hour.
+   Different data rules or a different connected account invalidate it. Badge and schedule
+   do not change the data plan. The badge switch saves immediately and also works during a run.
+3. **Apply preview** transfers exactly the stored plan. Before changes, TMDB state,
+   local revision and, where applicable, the source review are checked again. Titles that changed
+   in the meantime are skipped and need a new preview.
+   Disputed fields can be chosen individually from Taleshelf or TMDB per title in the preview.
+   The selection respects direction, removal option and active watch statuses. Titles without
+   a complete selection stay open.
+4. Progress and individually confirmed writes are stored in `TmdbSyncRun` and `TmdbSyncTask`.
+   Batches process at most 100 titles or about 30 seconds and are
+   continued. A process restart reads the stored progress; completed titles
+   are not written again. An interrupted preparation is rebuilt from scratch without personal
+   changes so that a consistent preview results.
 
-Vor jedem Rating-Schreibzugriff wird die gewünschte Watchlist-Wiederherstellung gespeichert:
-TMDB kann beim Bewerten die Watchlist automatisch leeren. Auch bei ausgeschaltetem Watchlist-Abgleich
-wird der zuvor gewählte Zustand erhalten. Geht eine Antwort nach einem tatsächlich erfolgten
-Schreibzugriff verloren, liest der nächste Versuch den Zustand neu und gleicht den unbekannten
-Ausgang mit der gespeicherten Absicht ab. Bereits bestätigte Werte werden nicht blind wiederholt.
-Lokale Änderungen, Entwürfe, Snapshots und der Abschluss eines Titels werden gemeinsam mit
-optimistischer Konkurrenzprüfung in einer DB-Transaktion gespeichert.
+Before every rating write, the desired watchlist restoration is stored:
+TMDB can automatically clear the watchlist when a title is rated. Even with the watchlist sync switched
+off, the previously chosen state is preserved. If a response is lost after a write that actually
+happened, the next attempt reads the state again and reconciles the unknown
+outcome with the stored intention. Values already confirmed are not blindly repeated.
+Local changes, drafts, snapshots and the completion of a title are stored together with
+an optimistic concurrency check in one DB transaction.
 
-Lesefehler werden begrenzt wiederholt. Titel mit vorübergehenden Schreibfehlern erhalten drei
-Versuche und danach einen sichtbaren Fehler; **Fehlgeschlagene Titel fortsetzen** behält bereits
-bestätigte Schritte. Abgelaufene oder widerrufene Sitzungen verlangen eine erneute Verbindung und
-verbergen das öffentliche TMDB-Abzeichen. Fortsetzen ist auf 24 Stunden und unveränderte Einstellungen
-begrenzt. Konflikte, zwischenzeitlich geänderte Titel und beendete Läufe benötigen eine neue Vorschau.
+Read errors are retried a limited number of times. Titles with temporary write errors get three
+attempts and then a visible error; **Resume failed titles** keeps steps that were already
+confirmed. Expired or revoked sessions require a new connection and
+hide the public TMDB badge. Resuming is limited to 24 hours and unchanged settings.
+Conflicts, titles changed in the meantime and ended runs need a new preview.
 
-**Abgleich beenden** stoppt weitere Titel, setzt bereits übertragene Daten aber nicht zurück.
-Ein laufender Titel darf eine durch seinen Rating-Aufruf nötige Watchlist-Reparatur noch abschließen.
-Alle privaten Läufe bleiben im API-Prozess und verwenden dessen DB-Rolle; der Metadaten-/Mail-Worker
-erhält weder persönliche Tabellenrechte noch Sitzungsschlüssel. Verarbeitungssperren gelten
-instanzübergreifend, werden erneuert und vor Änderungen überprüft. Eine nach einem Absturz
-verwaiste Sperre läuft nach spätestens 60 Sekunden ab.
+**Stop sync** stops further titles but does not reset data that has already been transferred.
+A title in progress may still complete a watchlist repair made necessary by its rating call.
+All private runs stay in the API process and use its DB role; the metadata/mail worker
+receives neither personal table rights nor session keys. Processing locks apply
+across instances, are renewed and are checked before changes. A lock
+orphaned after a crash expires after 60 seconds at the latest.
 
-Optionaler automatischer Abgleich läuft im gewählten Abstand (1, 3, 6, 12 oder 24 Stunden, Standard 6) mit den gespeicherten Regeln,
-nachdem ein erster Lauf manuell bestätigt wurde. Er benötigt keine erneute Bestätigung pro Lauf.
-Abgeschlossene oder beendete Pläne werden nach sieben Tagen entfernt; Verbindungs- und
-Feld-Snapshots bleiben bis zum Trennen bestehen. Alle API-Anfragen teilen das vorhandene globale
-TMDB-Budget, Hintergrundabgleiche dessen langsamere Bulk-Spur.
+The optional automatic sync runs at the chosen interval (1, 3, 6, 12 or 24 hours, default 6) with the stored rules
+after a first run has been confirmed manually. It needs no new confirmation per run.
+Completed or ended plans are removed after seven days; connection and
+field snapshots stay until disconnection. All API requests share the existing global
+TMDB budget, background syncs its slower bulk lane.
 
-Die Listenobergrenze beträgt 500 Seiten pro ausgewählter TMDB-Liste. Ein Lauf gilt höchstens
-24 Stunden. Während eines externen Schreibzugriffs kann TMDB mangels atomarer Versionsprüfung
-keine perfekte Isolation gegen gleichzeitige Änderungen auf seiner Website garantieren; frisches
-Lesen, feste Absichten und lokale Transaktionen begrenzen dieses verbleibende Zeitfenster.
+The list limit is 500 pages per selected TMDB list. A run is valid for at most
+24 hours. During an external write, TMDB cannot guarantee perfect isolation against simultaneous
+changes on its website because there is no atomic version check; fresh
+reads, fixed intentions and local transactions limit this remaining window.
 
-## Prüfung
+## Checks
 
-- `pnpm check`: Build, Typprüfung, Lint und Unit-Tests.
+- `pnpm check`: build, type check, lint and unit tests.
 - `pnpm test:e2e tests/e2e/tmdb-connections.spec.ts tests/e2e/account-deletion.spec.ts`:
-  echte lokale Anmeldung, echte Freigabe-URL, CSRF, Callback-Fehler, Einstellungen, Vorschau,
-  Bestätigung, Abbruch, mobile Darstellung und Kontolöschung. Verbundene UI-Zustände werden nur
-  im Testbrowser simuliert; kein persönliches TMDB-Konto wird verändert.
-- `docker compose run --rm --no-deps dbtools scripts/test-tmdb.mjs`: Constraints, Rollen,
-  Export ohne Sitzungsschlüssel und Löschkaskaden.
-- `docker compose run --rm --no-deps dbtools scripts/test-tmdb-sync.mjs`: echte lokale DB mit
-  900 Film-, 37 Serien- und 20 zusätzlichen TMDB-Testtiteln, 957 gespeicherte Pläne, neuer
-  DB-Client während der Verarbeitung, verlorene Schreibantwort, parallele Änderungen,
-  Rezensionen, Lösch-Tombstones, unveränderte Sichtungen/Episoden und Profil-Badge über die echte API.
-  Provider-Antworten sind isoliert; alle Fixture-Daten werden anschließend entfernt.
-- `docker compose run --rm --no-deps dbtools scripts/test-sync-extras.mjs`: Listen und
-  Folgenbewertungen gegen die echte lokale DB mit einem Anbieter im Speicher (Vorschau ohne
-  Schreiben, Rundung, nur gesehene Folgen, Paarung per Name, Entfernungen, Konflikte, gelöschte
-  Listen, Richtungswechsel). `tests/database/sync-baselines.sql` prüft Constraints und das
-  Vergessen der Abgleichstände beim Trennen, Kontowechsel und Widerruf der Listenfreigabe.
+  real local sign-in, real approval URL, CSRF, callback errors, settings, preview,
+  confirmation, cancellation, mobile display and account deletion. Connected UI states are only
+  simulated in the test browser; no personal TMDB account is changed.
+- `docker compose run --rm --no-deps dbtools scripts/test-tmdb.mjs`: constraints, roles,
+  export without session keys and deletion cascades.
+- `docker compose run --rm --no-deps dbtools scripts/test-tmdb-sync.mjs`: real local DB with
+  900 movie, 37 show and 20 additional TMDB test titles, 957 stored plans, a new
+  DB client during processing, a lost write response, parallel changes,
+  reviews, deletion tombstones, unchanged watch events/episodes and the profile badge through the real API.
+  Provider responses are isolated; all fixture data is removed afterwards.
+- `docker compose run --rm --no-deps dbtools scripts/test-sync-extras.mjs`: lists and
+  episode ratings against the real local DB with an in-memory provider (preview without
+  writing, rounding, watched episodes only, pairing by name, removals, conflicts, deleted
+  lists, changes of direction). `tests/database/sync-baselines.sql` checks constraints and the
+  forgetting of sync states on disconnection, account change and revocation of the list approval.
 
-Ein vollständiger Live-Abgleich eines persönlichen TMDB-Kontos benötigt weiterhin dessen persönliche
-Freigabe. Offizielle Referenzen: [Sitzungsfluss](https://developer.themoviedb.org/reference/authentication-how-do-i-generate-a-session-id),
-[Anwendungstoken](https://developer.themoviedb.org/docs/authentication-application),
-[Account-Zustand](https://developer.themoviedb.org/reference/movie-account-states),
-[Bewertungen und Watchlist](https://developer.themoviedb.org/reference/movie-add-rating),
-[Rezension lesen](https://developer.themoviedb.org/reference/review-details).
+A complete live sync of a personal TMDB account still needs that person's own
+approval. Official references: [session flow](https://developer.themoviedb.org/reference/authentication-how-do-i-generate-a-session-id),
+[application token](https://developer.themoviedb.org/docs/authentication-application),
+[account states](https://developer.themoviedb.org/reference/movie-account-states),
+[ratings and watchlist](https://developer.themoviedb.org/reference/movie-add-rating),
+[reading reviews](https://developer.themoviedb.org/reference/review-details).

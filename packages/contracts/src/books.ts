@@ -731,7 +731,7 @@ export const hardcoverSettingsInput = z
     libraryDirection: syncFieldDirection.default('INHERIT'),
     ratingsDirection: syncFieldDirection.default('INHERIT'),
     reviewsDirection: syncFieldDirection.default('INHERIT'),
-    conflictPolicy: z.enum(['SKIP', 'FILMARY', 'HARDCOVER']).default('SKIP'),
+    conflictPolicy: z.enum(['SKIP', 'TALESHELF', 'HARDCOVER']).default('SKIP'),
     syncRemovals: z.boolean().default(false),
     syncLists: z.boolean(),
     syncGoals: z.boolean(),

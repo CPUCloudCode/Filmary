@@ -409,9 +409,9 @@ LEFT JOIN review_agg ra ON ra."userId" = eu."userId";
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT ON "SiteStatsSignal", "SiteStatsDailySignal", "UserRankingSignal" TO filmary_worker;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "SiteStatsSnapshot", "SiteStatsHistory", "UserRanking" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT ON "SiteStatsSignal", "SiteStatsDailySignal", "UserRankingSignal" TO taleshelf_worker;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "SiteStatsSnapshot", "SiteStatsHistory", "UserRanking" TO taleshelf_worker;
   END IF;
 END
 $$;

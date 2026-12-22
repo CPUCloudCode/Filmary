@@ -143,9 +143,9 @@ for (const gate of ['on', 'off']) {
     ]) {
       for (const path of [
         '/private',
-        '/realms/filmary/protocol/openid-connect/registrations',
-        '/realms/filmary/account/../protocol/openid-connect/registrations',
-        '/realms/filmary/account/%252e%252e/protocol/openid-connect/registrations',
+        '/realms/taleshelf/protocol/openid-connect/registrations',
+        '/realms/taleshelf/account/../protocol/openid-connect/registrations',
+        '/realms/taleshelf/account/%252e%252e/protocol/openid-connect/registrations',
       ]) {
         for (const auth of [undefined, 'Bearer invalid']) {
           const response = await get(port, host, path, auth);
@@ -280,7 +280,7 @@ for (const gate of ['on', 'off']) {
     const account = await get(
       port,
       'identity.validation.invalid',
-      '/realms/filmary/account/',
+      '/realms/taleshelf/account/',
       'Bearer invalid',
     );
     assert.ok(

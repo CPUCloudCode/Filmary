@@ -14,7 +14,7 @@
 -- A dump grants each existing object's saved ACL. It need not revoke extra
 -- privileges inherited from a fresh install's defaults when recreating tables.
 -- The dump restores the original default ACLs after restoring the object ACLs.
-ALTER DEFAULT PRIVILEGES FOR ROLE filmary_migrator IN SCHEMA public
-  REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM filmary_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE filmary_migrator IN SCHEMA public
-  REVOKE USAGE, SELECT ON SEQUENCES FROM filmary_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE taleshelf_migrator IN SCHEMA public
+  REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM taleshelf_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE taleshelf_migrator IN SCHEMA public
+  REVOKE USAGE, SELECT ON SEQUENCES FROM taleshelf_app;

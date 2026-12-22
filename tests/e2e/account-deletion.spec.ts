@@ -27,7 +27,7 @@ test('account deletion cancels clearly and removes the app, identity and other s
   }
   const username = 'del_' + randomBytes(6).toString('hex');
   const password = randomBytes(24).toString('hex');
-  const created = await request.post(identity + '/admin/realms/filmary/users', {
+  const created = await request.post(identity + '/admin/realms/taleshelf/users', {
     headers: await admin(),
     data: {
       username,
@@ -89,7 +89,7 @@ test('account deletion cancels clearly and removes the app, identity and other s
     await expect
       .poll(async () =>
         (
-          await request.get(identity + '/admin/realms/filmary/users/' + subject, {
+          await request.get(identity + '/admin/realms/taleshelf/users/' + subject, {
             headers: await admin(),
           })
         ).status(),
@@ -98,7 +98,7 @@ test('account deletion cancels clearly and removes the app, identity and other s
     expect((await other.request.get('/api/me')).status()).toBe(401);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
-    await request.delete(identity + '/admin/realms/filmary/users/' + subject, {
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + subject, {
       headers: await admin(),
     });
   }

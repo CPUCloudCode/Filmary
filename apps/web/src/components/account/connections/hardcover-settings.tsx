@@ -404,7 +404,7 @@ export function HardcoverSettingsSection() {
                       }
                     >
                       <option value="SKIP">{t('tmdb.conflict.SKIP')}</option>
-                      <option value="FILMARY">{t('tmdb.conflict.FILMARY')}</option>
+                      <option value="TALESHELF">{t('tmdb.conflict.TALESHELF')}</option>
                       <option value="HARDCOVER">{t('hardcover.conflict.remote')}</option>
                     </Select>
                   </div>

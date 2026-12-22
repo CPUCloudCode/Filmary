@@ -15,10 +15,10 @@ ALTER TABLE "BookEntry"
 -- "User" uses column-level grants since 202612090002_staff_authority: the defaults are saved
 -- through PATCH /me/preferences.
 GRANT INSERT ("criteriaVisibility", "notesVisibility"), UPDATE ("criteriaVisibility", "notesVisibility")
-  ON public."User" TO filmary_app;
+  ON public."User" TO taleshelf_app;
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_support') THEN
-    GRANT INSERT ("criteriaVisibility", "notesVisibility") ON public."User" TO filmary_support;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_support') THEN
+    GRANT INSERT ("criteriaVisibility", "notesVisibility") ON public."User" TO taleshelf_support;
   END IF;
 END $$;

@@ -25,7 +25,7 @@ test.afterAll(async ({ request }) => {
   const previous = JSON.parse(await readFile(fixturePath, 'utf8').catch(() => '[]')) as string[];
   await writeFile(fixturePath, JSON.stringify([...new Set([...previous, ...subjects])]));
   for (const id of subjects)
-    await request.delete(identity + '/admin/realms/filmary/users/' + id, {
+    await request.delete(identity + '/admin/realms/taleshelf/users/' + id, {
       headers: { Authorization: 'Bearer ' + adminToken },
     });
 });
@@ -54,7 +54,7 @@ test(
     async function member(prefix: string, moderator = false) {
       const username = prefix + randomBytes(5).toString('hex');
       const password = randomBytes(24).toString('hex');
-      const created = await request.post(identity + '/admin/realms/filmary/users', {
+      const created = await request.post(identity + '/admin/realms/taleshelf/users', {
         headers: admin,
         data: {
           username,
@@ -68,14 +68,14 @@ test(
       const subject = created.headers().location!.split('/').at(-1)!;
       subjects.push(subject);
       if (moderator) {
-        const role = await request.get(identity + '/admin/realms/filmary/roles/moderator', {
+        const role = await request.get(identity + '/admin/realms/taleshelf/roles/moderator', {
           headers: admin,
         });
         expect(role.ok()).toBe(true);
         expect(
           (
             await request.post(
-              identity + '/admin/realms/filmary/users/' + subject + '/role-mappings/realm',
+              identity + '/admin/realms/taleshelf/users/' + subject + '/role-mappings/realm',
               { headers: admin, data: [await role.json()] },
             )
           ).ok(),

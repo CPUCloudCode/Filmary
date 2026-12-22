@@ -14,8 +14,8 @@ export interface ExtrasRules {
   episodeRatings: Direction;
   lists: Direction;
   /** First sync of an item (no baseline yet). */
-  initial: 'MERGE' | 'FILMARY' | 'REMOTE';
-  conflict: 'FILMARY' | 'REMOTE' | 'SKIP';
+  initial: 'MERGE' | 'TALESHELF' | 'REMOTE';
+  conflict: 'TALESHELF' | 'REMOTE' | 'SKIP';
   removals: boolean;
 }
 /** Direction of a data kind: off when the kind or the whole sync is off, else override or mode. */
@@ -145,7 +145,7 @@ export function planEpisodeRating(
   else if (remoteChanged && !localChanged) winner = 'REMOTE';
   else if (localChanged && remoteChanged) {
     const policy = !base && rules.initial !== 'MERGE' ? rules.initial : rules.conflict;
-    if (policy === 'FILMARY') winner = 'LOCAL';
+    if (policy === 'TALESHELF') winner = 'LOCAL';
     else if (policy === 'REMOTE') winner = 'REMOTE';
     else return { action: 'CONFLICT' };
   }
@@ -209,7 +209,7 @@ export function planListItems(
     else if (remoteChanged && !localChanged) winner = 'REMOTE';
     else if (localChanged && remoteChanged) {
       const policy = fresh && rules.initial !== 'MERGE' ? rules.initial : rules.conflict;
-      winner = policy === 'FILMARY' ? 'LOCAL' : policy === 'REMOTE' ? 'REMOTE' : null;
+      winner = policy === 'TALESHELF' ? 'LOCAL' : policy === 'REMOTE' ? 'REMOTE' : null;
       if (!winner) {
         plan.conflicts.push(key);
         if (base[key]) plan.next[key] = base[key];

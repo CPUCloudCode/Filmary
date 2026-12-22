@@ -6,6 +6,6 @@ export default defineConfig({
   migrations: { path: 'prisma/migrations' },
   datasource: {
     url:
-      process.env.DATABASE_URL ?? 'postgresql://unconfigured:unconfigured@localhost:5432/filmary',
+      process.env.DATABASE_URL ?? 'postgresql://unconfigured:unconfigured@localhost:5432/taleshelf',
   },
 });

@@ -19,7 +19,7 @@ CREATE INDEX "SeasonCompleteNotice_seasonId_idx" ON "SeasonCompleteNotice" ("sea
  * one aired (in the person's time zone) within the last 14 days. Only seasons the person has
  * not fully watched count, the app setting is respected and each season is announced once.
  */
-CREATE FUNCTION filmary_season_notices() RETURNS integer
+CREATE FUNCTION taleshelf_season_notices() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE created integer;
 BEGIN
@@ -59,8 +59,8 @@ BEGIN
   GET DIAGNOSTICS created = ROW_COUNT;
   RETURN created;
 END $$;
-REVOKE ALL ON FUNCTION filmary_season_notices() FROM PUBLIC, filmary_app;
-GRANT EXECUTE ON FUNCTION filmary_season_notices() TO filmary_worker;
+REVOKE ALL ON FUNCTION taleshelf_season_notices() FROM PUBLIC, taleshelf_app;
+GRANT EXECUTE ON FUNCTION taleshelf_season_notices() TO taleshelf_worker;
 
 /*
  * Waiting strategy (API, invoker rights): own series marked "wait for the season" whose next
@@ -68,7 +68,7 @@ GRANT EXECUTE ON FUNCTION filmary_season_notices() TO filmary_worker;
  * by `today`. `until` is the day its last episode airs when all episodes are known and dated.
  * Seasons without imported episodes are unknown and never hold a series back.
  */
-CREATE FUNCTION filmary_waiting_series(owner uuid, media_ids uuid[], today date)
+CREATE FUNCTION taleshelf_waiting_series(owner uuid, media_ids uuid[], today date)
 RETURNS TABLE ("mediaId" uuid, "until" date)
 LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
   WITH target AS (
@@ -98,5 +98,5 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
     count(x.id) < coalesce(t."episodeCount", 0)
     OR bool_or(x."airDate" IS NULL OR x."airDate" > today))
 $$;
-REVOKE ALL ON FUNCTION filmary_waiting_series(uuid, uuid[], date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION filmary_waiting_series(uuid, uuid[], date) TO filmary_app;
+REVOKE ALL ON FUNCTION taleshelf_waiting_series(uuid, uuid[], date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION taleshelf_waiting_series(uuid, uuid[], date) TO taleshelf_app;

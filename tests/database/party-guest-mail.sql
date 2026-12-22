@@ -1,7 +1,7 @@
 -- Local database verification for link guests' mails. Everything is rolled back.
 BEGIN;
 CREATE TEMP TABLE guest_fixture (party uuid, cancelled uuid, confirmed uuid, pending uuid, declined uuid, gone uuid, starts timestamptz);
-GRANT SELECT ON guest_fixture TO filmary_worker;
+GRANT SELECT ON guest_fixture TO taleshelf_worker;
 DO $$
 DECLARE host uuid := gen_random_uuid(); media uuid := gen_random_uuid();
   party uuid := gen_random_uuid(); cancelled uuid := gen_random_uuid(); old uuid := gen_random_uuid();
@@ -26,7 +26,7 @@ BEGIN
     (late, old, 'Eva', repeat('e', 64), 'YES', 'eva@example.org', now(), 'sealed');
   INSERT INTO guest_fixture VALUES (party, cancelled, confirmed, pending, declined, gone, starts);
 END $$;
-SET LOCAL ROLE filmary_worker;
+SET LOCAL ROLE taleshelf_worker;
 DO $$
 DECLARE f guest_fixture;
 BEGIN
@@ -35,36 +35,36 @@ BEGIN
   END IF;
   SELECT * INTO STRICT f FROM guest_fixture;
   -- Confirmation only while unconfirmed; the address must match.
-  IF NOT filmary_party_guest_mail(f.pending, 'tom@example.org', 'CONFIRM', NULL) THEN
+  IF NOT taleshelf_party_guest_mail(f.pending, 'tom@example.org', 'CONFIRM', NULL) THEN
     RAISE EXCEPTION 'Confirmation not delivered';
   END IF;
-  IF filmary_party_guest_mail(f.pending, 'other@example.org', 'CONFIRM', NULL)
-     OR filmary_party_guest_mail(f.confirmed, 'lea@example.org', 'CONFIRM', NULL) THEN
+  IF taleshelf_party_guest_mail(f.pending, 'other@example.org', 'CONFIRM', NULL)
+     OR taleshelf_party_guest_mail(f.confirmed, 'lea@example.org', 'CONFIRM', NULL) THEN
     RAISE EXCEPTION 'Confirmation to the wrong address or twice';
   END IF;
   -- Changes and reminders only to confirmed guests who have not declined.
-  IF NOT filmary_party_guest_mail(f.confirmed, 'lea@example.org', 'CHANGED', NULL)
-     OR NOT filmary_party_guest_mail(f.confirmed, 'lea@example.org', 'REMINDER', f.starts) THEN
+  IF NOT taleshelf_party_guest_mail(f.confirmed, 'lea@example.org', 'CHANGED', NULL)
+     OR NOT taleshelf_party_guest_mail(f.confirmed, 'lea@example.org', 'REMINDER', f.starts) THEN
     RAISE EXCEPTION 'Change or reminder not delivered';
   END IF;
-  IF filmary_party_guest_mail(f.pending, 'tom@example.org', 'CHANGED', NULL)
-     OR filmary_party_guest_mail(f.declined, 'ida@example.org', 'REMINDER', f.starts) THEN
+  IF taleshelf_party_guest_mail(f.pending, 'tom@example.org', 'CHANGED', NULL)
+     OR taleshelf_party_guest_mail(f.declined, 'ida@example.org', 'REMINDER', f.starts) THEN
     RAISE EXCEPTION 'Mail to an unconfirmed or declined guest';
   END IF;
   -- A reminder queued for another start time is dropped.
-  IF filmary_party_guest_mail(f.confirmed, 'lea@example.org', 'REMINDER', f.starts + interval '1 hour') THEN
+  IF taleshelf_party_guest_mail(f.confirmed, 'lea@example.org', 'REMINDER', f.starts + interval '1 hour') THEN
     RAISE EXCEPTION 'Stale reminder delivered';
   END IF;
   -- Cancellations only for called-off nights, and nothing else for them.
-  IF NOT filmary_party_guest_mail(f.gone, 'max@example.org', 'CANCELLED', NULL)
-     OR filmary_party_guest_mail(f.gone, 'max@example.org', 'REMINDER', f.starts)
-     OR filmary_party_guest_mail(f.confirmed, 'lea@example.org', 'CANCELLED', NULL) THEN
+  IF NOT taleshelf_party_guest_mail(f.gone, 'max@example.org', 'CANCELLED', NULL)
+     OR taleshelf_party_guest_mail(f.gone, 'max@example.org', 'REMINDER', f.starts)
+     OR taleshelf_party_guest_mail(f.confirmed, 'lea@example.org', 'CANCELLED', NULL) THEN
     RAISE EXCEPTION 'Wrong cancellation handling';
   END IF;
-  IF filmary_party_guest_mail(f.confirmed, 'lea@example.org', 'SOMETHING', NULL) THEN
+  IF taleshelf_party_guest_mail(f.confirmed, 'lea@example.org', 'SOMETHING', NULL) THEN
     RAISE EXCEPTION 'Unknown kind delivered';
   END IF;
-  IF filmary_party_guest_mail_cleanup() < 1 THEN
+  IF taleshelf_party_guest_mail_cleanup() < 1 THEN
     RAISE EXCEPTION 'Old addresses not cleared';
   END IF;
 END $$;

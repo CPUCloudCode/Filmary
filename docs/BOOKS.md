@@ -1,633 +1,627 @@
-# Bücher
+# Books
 
-Stand: 23. November 2026 (0.14: mehrere Quellen, Entwürfe, Charaktere und Reihen). Bücher sind
-ein eigener Kontext mit eigener API und eigener Oberfläche unter `/books`. Die bestehenden
-Film-/TV-Verträge erhalten keine neuen Medientypen.
+As of November 23, 2026 (0.14: several sources, drafts, characters and series), with later additions.
+Books are a context of their own with their own API and their own interface under `/books`. The existing
+movie/TV contracts receive no new media types.
 
-## Quellen-Architektur (0.14)
+## Sources architecture (0.14)
 
-Open Library allein liefert für viele (vor allem deutsche) Ausgaben zu wenig: oft weder
-Beschreibung noch Cover, teils falsche Themen. Taleshelf verbindet deshalb mehrere **kostenlose**
-Quellen und baut daraus einen eigenen, dauerhaften Katalog auf:
+For many editions (German ones in particular), Open Library alone provides too little: often neither
+description nor cover, sometimes wrong subjects. Taleshelf therefore connects several **free**
+sources and builds its own permanent catalog from them:
 
 ```text
-Suche/Import/Abgleich ──► BookSources (apps/api/src/books/sources.ts)
-                            │  pro Quelle: Adapter (packages/metadata), Redis-Takt + Tagesbudget,
-                            │  dauerhafter Antwort-Cache (BookProviderCache), Fehler → Status statt Abbruch
+Search/import/sync ─────► BookSources (apps/api/src/books/sources.ts)
+                            │  per source: adapter (packages/metadata), Redis rate + daily budget,
+                            │  permanent response cache (BookProviderCache), errors → status instead of abort
                             ▼
-                     normalisierte BookSourceRecords (packages/contracts/src/book-sources.ts)
+                     normalized BookSourceRecords (packages/contracts/src/book-sources.ts)
                             ▼
-BookIngestService ──► BookSource-Snapshots je Werk/Ausgabe (mit Ablauf, falls Lizenz es verlangt)
+BookIngestService ──────► BookSource snapshots per work/edition (with expiry if the license requires it)
                             ▼
-              mergeWork / mergeEdition: Feldprioritäten + freigegebene localFields
+              mergeWork / mergeEdition: field priorities + approved localFields
                             ▼
-     materialisierte Spalten in BookWork/BookEdition + fieldSources (Herkunft je Feld)
+     materialized columns in BookWork/BookEdition + fieldSources (origin per field)
 ```
 
-| `/moderation/books` | Warteschlange offener Vorschläge (Person, Umfang, Zustimmungen, „Bereit“) mit Link zur Vorschlagsseite; gemeldete Buchrezensionen verbergen/abweisen mit protokollierter Begründung. |
-| --------------------------------- | ------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| Open Library | keiner | Werk-Identität, Autor:innen, Cover-IDs, Ausgaben | dauerhaft (Daten CC0) |
-| Deutsche Nationalbibliothek (SRU) | keiner (`DNB_ENABLED`) | deutsche Ausgaben: Titel, Seiten, Verlag, Format, Reihe/Band, GND-Themen | dauerhaft (CC0 1.0) |
-| Hardcover (GraphQL) | `HARDCOVER_API_TOKEN` | Beschreibungen, Reihen + Position, Charakternamen (mit Spoiler-Flag), Genres, Cover, „Gerade beliebt“ | dauerhaft (Katalogdaten ohne Rechtevorbehalt, keine Nutzerdaten) |
-| Google Books | `GOOGLE_BOOKS_API_KEY` | Beschreibungen in Ausgabesprache, Seiten, Cover | nur 30 Tage (Google APIs Terms), danach geleert |
-| New York Times Books | `NYT_BOOKS_API_KEY` | wöchentliche Bestsellerlisten | nur Cache (12 h frisch, 7 Tage als Ersatz) |
+| Source                            | Key                    | Provides                                                                                             | Storage                                                    |
+| --------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Open Library                      | none                   | Work identity, authors, cover IDs, editions                                                          | permanent (data CC0)                                       |
+| German National Library DNB (SRU) | none (`DNB_ENABLED`)   | German editions: title, pages, publisher, format, series/volume, GND subjects                        | permanent (CC0 1.0)                                        |
+| Hardcover (GraphQL)               | `HARDCOVER_API_TOKEN`  | Descriptions, series + position, character names (with spoiler flag), genres, covers, "Trending now" | permanent (catalog data without reservation, no user data) |
+| Google Books                      | `GOOGLE_BOOKS_API_KEY` | Descriptions in the edition's language, pages, covers                                                | only 30 days (Google APIs Terms), then emptied             |
+| New York Times Books              | `NYT_BOOKS_API_KEY`    | weekly bestseller lists                                                                              | cache only (fresh for 12 h, 7 days as a fallback)          |
 
-Ohne Schlüssel ist eine Quelle aus; die Oberfläche zeigt das offen („nicht eingerichtet“) und
-`GET /api/books/providers` nennt die fehlende Variable. Google Books ohne Schlüssel ist praktisch
-nicht nutzbar (geteiltes Kontingent 0) und wird daher gar nicht erst angefragt.
+Without a key, a source is off; `GET /api/books/providers` names the missing variable. Without a key,
+Google Books is practically unusable (shared quota 0) and is therefore not asked at all.
 
-**Ablauf wie bei Filmen:** Suchtreffer, „Gerade beliebt“ und Bestseller verlinken direkt auf
-`/books/open/<quelle>/<id>` (bzw. `/books/open/isbn/<isbn>`). Kennt Taleshelf das Buch, geht es sofort
-zur Buchseite; sonst wird es einmal aus den Quellen gespeichert (inkl. ISBN-Abfrage bei den übrigen
-Quellen) und danach nur noch aus der Datenbank ausgeliefert – auch ohne Anmeldung, wie Filmseiten.
-Neue Importe sind auf 60 pro Stunde und Besucher:in begrenzt, zusätzlich zum globalen API-Limit.
-Ist ein Buch beim Aufruf älter als 30 Tage, gleicht Taleshelf es nach der Auslieferung im Hintergrund
-mit den Quellen ab (höchstens einmal täglich pro Buch, instanzübergreifend per Redis gesperrt).
-Lesestand, Bewertung, Rezension und Vorschläge funktionieren auf jeder Buchseite.
+**The same flow as for movies:** Search results, "Trending now" and bestsellers link directly to
+`/books/open/<source>/<id>` (or `/books/open/isbn/<isbn>`). If Taleshelf knows the book, it goes straight
+to the book page; otherwise the book is stored once from the sources (including an ISBN query to the
+remaining sources) and served only from the database afterwards, also without signing in, like movie pages.
+New imports are limited to 60 per hour and visitor, in addition to the global API limit.
+If a book is older than 30 days when opened, Taleshelf syncs it with the sources in the background after
+serving it (at most once a day per book, locked across instances through Redis).
+Reading status, rating, review and suggestions work on every book page.
 
-**Vorrang:** Quellendaten haben Vorrang. Freigegebene Community-Werte füllen, was keine Quelle
-liefert (z. B. Beschreibung, Untertitel, Reihe), und bleiben bei jedem Abgleich gespeichert. Für
-nachweislich falsche Quellendaten kann die Moderation einen Vorschlag „mit Vorrang vor den Quellen“
-freigeben: Die Felder landen in `lockedFields` und gewinnen dann auch gegen spätere Abgleiche
-(inkl. bewusst geleerter Werte). Charaktere werden zusammengeführt: Quellencharaktere bleiben, die
-Community ergänzt fehlende Charaktere und leere Beschreibungen; eine Spoiler-Markierung von einer
-Seite genügt. **Übersetzungen** (`translations`, Titel + Beschreibung je UI-Sprache) pflegt nur die
-Community; die Buchseite zeigt eine Ausgabe in der UI-Sprache zuerst, dann die Übersetzung, dann
-die Quellenbeschreibung. Vor 0.14 freigegebene Korrekturen wurden bei der Migration gesperrt, weil
-sie damals Vorrang hatten.
+**Priority:** Source data takes priority. Approved community values fill what no source provides
+(such as description, subtitle, series) and stay stored with every sync. For source data that is
+demonstrably wrong, moderation can approve a suggestion "with priority over the sources":
+the fields end up in `lockedFields` and then also win against later syncs
+(including deliberately emptied values). Characters are merged: source characters stay, the
+community adds missing characters and empty descriptions; a spoiler flag from one
+side is enough. **Translations** (`translations`, per UI language) are maintained by the
+community only; the book page first shows an edition in the UI language, then the translation, then
+the source description. Corrections approved before 0.14 were locked during the migration because
+they had priority back then.
 
-**Feldprioritäten** (erste Quelle mit Wert gewinnt; Hardcover ist Hauptquelle):
+**Field priorities** (the first source with a value wins; Hardcover is the main source):
 
-- Werk: Titel, Untertitel, Beschreibung, Autor:innen, Reihe und Charaktere zuerst Hardcover, dann
-  Open Library (bzw. DNB für Reihen); Themen Hardcover → DNB (GND) → Open Library;
-  Erstveröffentlichung = frühestes bekanntes Jahr (DNB-Übersetzungsjahre zählen nicht).
-- Ausgabe: Titel, Sprache, Verlag, Seiten, Format zuerst DNB, dann Hardcover und Open Library;
-  Beschreibung Google → Hardcover. Die Buchseite zeigt die Beschreibung jeweils mit „Quelle: …“.
-- Cover: gesperrte/Community-Cover-URL bzw. Hardcover-Cover → Open-Library-Cover-ID → Google.
-  Cover-URLs sind nur von bekannten CDNs über HTTPS erlaubt (`bookCoverHosts`), auch in Vorschlägen.
-- Suche „Alle Quellen“: Hardcover-Treffer zuerst, dann Open Library, DNB, Google.
+- Work: title, subtitle, description, authors, series and characters first Hardcover, then
+  Open Library (or DNB for series); subjects Hardcover → DNB (GND) → Open Library;
+  first publication = earliest known year (DNB translation years do not count).
+- Edition: title, language, publisher, pages, format first DNB, then Hardcover and Open Library;
+  description Google → Hardcover. The book page shows the description with "Source: …" each time.
+- Cover: locked/community cover URL or Hardcover cover → Open Library cover ID → Google.
+  Cover URLs are only allowed from known CDNs over HTTPS (`bookCoverHosts`), also in suggestions.
+- Search "All sources": Hardcover results first, then Open Library, DNB, Google.
 
-**Identität:** Ein Import wird einem bestehenden Werk zugeordnet über (1) einen bekannten
-Quellen-Link, (2) die Werk-ID der Quelle (Open-Library-Werk, Hardcover-Buch), (3) die
-Open-Library-ID oder (4) eine bekannte ISBN. Sonst entsteht ein neues Werk. Eine ISBN, die einer
-Ausgabe eines anderen Werks gehört, wird nie umgehängt; ein Quellen-Link bleibt bei seinem Werk.
-Beim Import wird nie über Werke hinweg zusammengeführt. Eindeutige Dubletten (gleicher Titel samt
-Untertitel, dieselben Autor:innen, höchstens ein Open-Library-Werk, passendes Jahr und passender Band)
-führt seit 17. Dezember 2026 ein Lauf alle sechs Stunden mit den Prüfungen der manuellen
-Zusammenführung zusammen; alles mit Konflikt bleibt für Admins unter „Mögliche Dubletten“
-(siehe [Roadmap](ROADMAP.md)).
+**Identity:** An import is assigned to an existing work through (1) a known
+source link, (2) the source's work ID (Open Library work, Hardcover book), (3) the
+Open Library ID or (4) a known ISBN. Otherwise a new work is created. An ISBN that belongs to an
+edition of another work is never moved; a source link stays with its work.
+The import never merges across works. Since December 17, 2026, unambiguous duplicates (same title including
+subtitle, the same authors, at most one Open Library work, matching year and matching volume) are
+merged by a run every six hours with the checks of the manual merge;
+everything with a conflict stays for admins under "Possible duplicates"
+(see [roadmap](ROADMAP.md)).
 
-**Revisionen:** Die Re-Materialisierung erhöht die Revision nur, wenn sich ein sichtbarer Wert
-ändert (jsonb-stabiler Vergleich). Offene Vorschläge bleiben so bei reinen Abgleichen gültig.
+**Revisions:** Rematerialization only raises the revision if a visible value
+changes (jsonb-stable comparison). Open suggestions thus stay valid during pure syncs.
 
-**Lizenzbedingtes Ablaufen:** Google-Snapshots haben `expiresAt` (30 Tage). Stündlich werden
-höchstens 200 abgelaufene Snapshots geleert (der Link bleibt für einen späteren Abgleich) und
-die betroffenen Werke neu berechnet. Bis 0.13 importierte Werke ohne Snapshot nutzen ihr
-`providerData` weiter als Open-Library-Quelle.
+**Expiry required by licenses:** Google snapshots have an `expiresAt` (30 days). Every hour,
+at most 200 expired snapshots are emptied (the link stays for a later sync) and
+the affected works are recalculated. Works imported up to 0.13 without a snapshot keep using their
+`providerData` as the Open Library source.
 
-**Erweiterungspunkt (z. B. ISBNdb):** Ein neuer Anbieter braucht einen Adapter in
-`packages/metadata` (Funktionen `isbn`, `record`, optional `search`, Ausgabe `BookSourceRecord`),
-einen Eintrag in `bookProviders`, `BOOK_LIMITS`, `BOOK_STORAGE`, den Feldprioritäten und dem
-CHECK-Constraint von `BookSource.provider`. ISBNdb (ab 14,99 $/Monat) und API.market sind
-bewusst **nicht** eingebaut, solange es wirtschaftlich nicht trägt; der Pfad ist vorbereitet.
+**Extension point (such as ISBNdb):** A new provider needs an adapter in
+`packages/metadata` (functions `isbn`, `record`, optionally `search`, output `BookSourceRecord`),
+an entry in `bookProviders`, `BOOK_LIMITS`, `BOOK_STORAGE`, the field priorities and the
+CHECK constraint of `BookSource.provider`. ISBNdb (from $14.99/month) and API.market are
+deliberately **not** built in as long as it is not economically viable; the path is prepared.
 
-## Lesebibliothek, Buchlisten und Leseziele (0.15)
+## Reading library, book lists and reading goals (0.15)
 
-Der Profil-Reiter „Bücher“ und `/books/library` verwenden dieselbe Bibliotheks-Oberfläche wie Filme
-und Serien (`BookShelf`): Suche, Status-Navigation mit Zählern, Favoriten, eigene Buchlisten,
-Sortierung (zuletzt geändert, Titel, Bewertung, gelesene Seiten, Beginn, Ende, hinzugefügt),
-maximale Seitenzahl, Tabelle oder Raster, nach Status gruppiert. Andere sehen nur, was Profil,
-Bibliotheksbereich und Eintrag freigeben; Notizen nie.
+The profile tab "Books" and `/books/library` use the same library interface as movies
+and shows (`BookShelf`): search, status navigation with counters, favorites, your own book lists,
+sorting (last changed, title, rating, pages read, start, end, added),
+maximum page count, table or grid, grouped by status. Others only see what profile,
+library section and entry allow; never notes.
 
-- **Buchlisten** (`BookList`, `BookListItem`) sind ein eigener Kontext neben Film-/TV-Listen:
-  Name, Beschreibung, Sichtbarkeit (Start: privat), optional nummerierte Rangliste, bis 100 Listen
-  und 1.000 Bücher je Liste. Es gilt die strengste Freigabe aus Profil, Bereich „Listen“ und Liste.
-  Auf jeder Buchseite fügt „Auf Liste“ das Buch hinzu oder entfernt es.
-- **Leseziele** (`BookGoal`): Bücher oder Seiten in einem Zeitraum. Der Fortschritt wird immer aus
-  abgeschlossenen Einträgen mit Enddatum im Zeitraum berechnet (Seiten: Gesamtseiten), nie von Hand
-  gesetzt. Die Karte zeigt zusätzlich die Planlinie (gleichmäßiges Tempo bis heute). Andere sehen
-  nur Ziele, die sie sehen dürfen, und nur Fortschritt aus Einträgen, die sie sehen dürfen.
+- **Book lists** (`BookList`, `BookListItem`) are a context of their own next to movie/TV lists:
+  name, description, visibility (starts private), optionally a numbered ranking, up to 100 lists
+  and 1,000 books per list. The strictest permission of profile, section "Lists" and list applies.
+  On every book page, "Add to list" adds or removes the book.
+- **Reading goals** (`BookGoal`): books or pages within a period. Progress is always calculated from
+  completed entries with an end date in the period (pages: total pages), never set by
+  hand. The card also shows the plan line (an even pace up to today). Others only see
+  goals they may see, and only progress from entries they may see.
 
-## Hardcover-Kontoverbindung (0.15)
+## Hardcover account connection (0.15)
 
-Unter Einstellungen → Verbindungen verbinden Leser:innen ihr eigenes Hardcover-Konto per OAuth
-(vertraulicher Client mit PKCE S256, `state` an das angemeldete Taleshelf-Konto gebunden,
-Issuer-Prüfung `https://api.hardcover.app`). Access- und Refresh-Token liegen AES-256-GCM-
-verschlüsselt (Schlüssel `SESSION_ENCRYPTION_KEY`) in `HardcoverConnection`; „Trennen“ widerruft
-sie bei Hardcover und löscht sie. Ein Hardcover-Konto kann nur mit einem Taleshelf-Konto verbunden
-sein. Angefragte Scopes: `read:me:content`, `read:me:roles`, `read:library`, `read:catalog:data`,
+Under Settings → Connections, readers connect their own Hardcover account through OAuth
+(confidential client with PKCE S256, `state` bound to the signed-in Taleshelf account,
+issuer check `https://api.hardcover.app`). Access and refresh tokens are stored AES-256-GCM-
+encrypted (key `SESSION_ENCRYPTION_KEY`) in `HardcoverConnection`; "Disconnect" revokes
+them at Hardcover and deletes them. A Hardcover account can only be connected to one Taleshelf account.
+Requested scopes: `read:me:content`, `read:me:roles`, `read:library`, `read:catalog:data`,
 `write:library`, `write:reviews`, `read:lists`, `write:lists`, `read:goals`, `write:goals`,
 `read:social`, `write:social`, `offline_access`.
 
-| Einstellung                                           | Wirkung                                                                                                                                                                                                                                                                                        |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Abgleich: Aus / Nur importieren / In beide Richtungen | Aus behält die Verbindung ohne Sync. Import: Hardcover → Taleshelf. Zwei-Wege: zusätzlich Taleshelf → Hardcover.                                                                                                                                                                               |
-| Zeitpunkt: Automatisch / Nur manuell                  | Automatisch im gewählten Abstand von 1, 3, 6, 12 oder 24 Stunden (Standard 6; API-Prozess, alle 10 Minuten bis zu 5 fällige Konten, instanzübergreifend gesperrt); manuell höchstens alle 2 Minuten.                                                                                           |
-| Rezensionen, Listen, Leseziele, Follows               | einzeln abschaltbar; Bibliothek, Status, Wertung, Fortschritt und Lesedaten immer.                                                                                                                                                                                                             |
-| Hardcover-Abzeichen                                   | Jedes verbundene Konto: „Hardcover-Leser:in“; Supporter-Abo (`pro`): „Hardcover-Supporter“; jede Rolle außer den Standardrollen `""`/`appender` (z. B. `librarian`, `editor`, `book_mapper`): „Hardcover-Bibliothekar:in“; `hardcover_admin`: „Hardcover-Team“. Standardmäßig an, abschaltbar. |
+| Setting                                | Effect                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sync: off / import only / both ways    | Off keeps the connection without a sync. Import: Hardcover → Taleshelf. Two-way: additionally Taleshelf → Hardcover. Since 0.22, the directions can be chosen independently (see [Hardcover sync](HARDCOVER_SYNC.md)).                                                                                  |
+| Timing: automatic / manual only        | Automatic at the chosen interval of 1, 3, 6, 12 or 24 hours (default 6; API process, up to 5 due accounts every 10 minutes, locked across instances); manually at most every 2 minutes.                                                                                                                 |
+| Reviews, lists, reading goals, follows | can be switched off individually; library, status, rating, progress and reading dates always run.                                                                                                                                                                                                       |
+| Hardcover badge                        | Every connected account: "Hardcover reader"; supporter subscription (`pro`): "Hardcover supporter"; every role except the default roles `""`/`appender` (such as `librarian`, `editor`, `book_mapper`): "Hardcover librarian"; `hardcover_admin`: "Hardcover team". On by default, can be switched off. |
 
-**Abbildung:** Status Want to Read/Currently Reading/Read/Paused/Did Not Finish ↔ Geplant/Lese
-ich/Gelesen/Pausiert/Abgebrochen („Ignored“ wird übersprungen, „Erneut lesen“ wird zu Currently
-Reading). Wertung 0,5–5 Sterne ↔ 1–100 (×20, zurück auf halbe Sterne gerundet). Fortschritt und
-Lesedaten über den neuesten Hardcover-Lesedurchgang; Neulesen über `read_count`. Die Ausgabe wird
-per ISBN zugeordnet. Bücher, die Taleshelf noch nicht kennt, werden aus den mitgelieferten
-Hardcover-Buchdaten gespeichert (keine zusätzlichen Katalogabfragen).
+**Mapping:** Status Want to Read/Currently Reading/Read/Paused/Did Not Finish ↔ Planned/Reading/Read/Paused/Dropped
+("Ignored" is skipped, "Rereading" becomes Currently
+Reading). Rating 0.5–5 stars ↔ 1–100 (×20, rounded back to half stars). Progress and
+reading dates through the latest Hardcover read; rereads through `read_count`. The edition is
+matched by ISBN. Books that Taleshelf does not know yet are stored from the Hardcover book data
+that comes along (no additional catalog queries).
 
-**Konflikte:** Pro Eintrag merkt sich Taleshelf den Zeitpunkt des letzten Syncs
-(`hardcoverSyncedAt` = `updatedAt` nach dem Sync, per SQL ohne `@updatedAt`). Geändert hat sich,
-was danach bearbeitet wurde; sind beide Seiten geändert, gewinnt die neuere Änderung.
-Löschungen von Bibliothekseinträgen, Rezensionen, Listen und Zielen werden **nicht** übertragen.
-Listeneinträge und Follows werden mit dem Stand des letzten Syncs verglichen
-(`hardcoverSnapshot`, `followSnapshot`), sodass Hinzufügen und Entfernen auf beiden Seiten
-übernommen werden. Hardcovers automatische Liste „Owned“ wird übersprungen.
+**Conflicts:** For each entry, Taleshelf remembers the time of the last sync
+(`hardcoverSyncedAt` = `updatedAt` after the sync, through SQL without `@updatedAt`). Whatever was
+edited after that has changed; if both sides changed, the newer change wins.
+Deletions of library entries, reviews, lists and goals are **not** transferred.
+List entries and follows are compared with the state of the last sync
+(`hardcoverSnapshot`, `followSnapshot`), so that additions and removals on both sides
+are applied. Hardcover's automatic list "Owned" is skipped.
 
-**Datenschutz:** Importierte Einträge, Listen und Rezensionen starten in Taleshelf privat;
-importierte Rezensionen sind Entwürfe. Nach Hardcover gehen nur veröffentlichte Rezensionen mit öffentlicher Profil-, Bibliotheks-, Eintrags- und Rezensionsfreigabe. Neue Einträge werden mit der Taleshelf-Sichtbarkeit (öffentlich/Freund:innen/privat → Public/Followers/Private) übertragen. Private Notizen verlassen Taleshelf nie. Follows werden nur zwischen Personen gespiegelt,
-die beide Hardcover verbunden und Follows nicht abgeschaltet haben; Blocks verhindern sie. Status,
-Rezensionen oder Bibliotheken anderer Hardcover-Nutzer:innen importiert Taleshelf nicht (Hardcover-
-API-Bedingungen). Kontoexport enthält Listen, Ziele und die Verbindung ohne Tokens.
+**Privacy:** Imported entries, lists and reviews start private in Taleshelf;
+imported reviews are drafts. Only published reviews with public profile, library, entry and review permission go to Hardcover. New entries are transferred with the Taleshelf visibility (public/friends/private → Public/Followers/Private). Private notes never leave Taleshelf. Follows are only mirrored between people
+who have both connected Hardcover and have not switched off follows; blocks prevent them. Taleshelf does not import the status,
+reviews or libraries of other Hardcover users (Hardcover
+API terms). The account export contains lists, goals and the connection without tokens.
 
-**Grenzen eines Laufs:** bis 2.000 Bibliothekseinträge lesen, 100 geänderte Einträge schreiben,
-50 Listen mit je 500 Büchern, 50 Ziele, 1.000 Follows; Anfragen im Abstand von 1,1 s und höchstens
-400 je Lauf (Hardcover: 60/min). Was übrig bleibt, folgt im nächsten Lauf (`PARTIAL`).
+**Limits of a run:** read up to 2,000 library entries, write 100 changed entries,
+50 lists with 500 books each, 50 goals, 1,000 follows; requests at intervals of 1.1 s and at most
+400 per run (Hardcover: 60/min). Whatever is left follows in the next run (`PARTIAL`).
 
-| Methode / Pfad                                                                           | Zweck                                                                   |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `GET /books/hardcover`                                                                   | Verbindungsstatus, Einstellungen, letzter Sync.                         |
-| `GET /books/hardcover/connect`                                                           | Startet OAuth und leitet zu Hardcover weiter.                           |
-| `GET /books/hardcover/callback`                                                          | Redirect-Ziel; leitet nach `/settings?section=connections&hardcover=…`. |
-| `PUT /books/hardcover`                                                                   | Einstellungen speichern.                                                |
-| `POST /books/hardcover/sync`                                                             | Manuellen Sync im Hintergrund starten (202).                            |
-| `DELETE /books/hardcover`                                                                | Trennen, Tokens widerrufen; Taleshelf-Daten bleiben.                    |
-| `GET/POST /books/lists`, `GET/PUT/DELETE /books/lists/:id`                               | Eigene Buchlisten.                                                      |
-| `PUT/DELETE /books/lists/:id/books/:bookId`                                              | Buch auf eine Liste setzen bzw. entfernen.                              |
-| `GET /books/users/:handle/lists`, `GET /books/:id/lists`                                 | Sichtbare Listen einer Person; eigene Listen mit „enthält dieses Buch“. |
-| `GET/POST /books/goals`, `PUT/DELETE /books/goals/:id`, `GET /books/users/:handle/goals` | Leseziele.                                                              |
-| `GET /books/library/facets`, `GET /books/users/:handle/library/facets`                   | Zähler je Status und Favoriten.                                         |
-| `GET /books/library/index`, `POST /books/library/bulk`, `PUT /books/:id/favorite`        | Kompakter Bibliotheksindex, mehrere Bücher markieren, Herz ohne Status. |
+| Method / path                                                                            | Purpose                                                                |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `GET /books/hardcover`                                                                   | Connection status, settings, last sync.                                |
+| `GET /books/hardcover/connect`                                                           | Starts OAuth and redirects to Hardcover.                               |
+| `GET /books/hardcover/callback`                                                          | Redirect target; leads to `/settings?section=connections&hardcover=…`. |
+| `PUT /books/hardcover`                                                                   | Save settings.                                                         |
+| `POST /books/hardcover/sync`                                                             | Start a manual sync in the background (202).                           |
+| `DELETE /books/hardcover`                                                                | Disconnect, revoke tokens; Taleshelf data stays.                       |
+| `GET/POST /books/lists`, `GET/PUT/DELETE /books/lists/:id`                               | Your own book lists.                                                   |
+| `PUT/DELETE /books/lists/:id/books/:bookId`                                              | Put a book on a list or remove it.                                     |
+| `GET /books/users/:handle/lists`, `GET /books/:id/lists`                                 | A person's visible lists; your own lists with "contains this book".    |
+| `GET/POST /books/goals`, `PUT/DELETE /books/goals/:id`, `GET /books/users/:handle/goals` | Reading goals.                                                         |
+| `GET /books/library/facets`, `GET /books/users/:handle/library/facets`                   | Counters per status and favorites.                                     |
+| `GET /books/library/index`, `POST /books/library/bulk`, `PUT /books/:id/favorite`        | Compact library index, mark several books, heart without a status.     |
 
-## Bearbeiten-Seite und Prüfung (0.16)
+## Edit page and review (0.16)
 
-**Bearbeiten:** „Korrektur vorschlagen“ öffnet `/books/<id>/edit` statt eines Dialogs. Tabs:
-Allgemein (Titel, Untertitel, Autor:innen, Jahr, Reihe/Band, Beschreibung), Details
-(Originaltitel, Originalsprache, Zielgruppe, Themen, Inhaltshinweise, Auszeichnungen, Cover),
-Charaktere, Übersetzungen, Ausgaben (bestehende ändern, neue mit ISBN ergänzen), „Meine
-Änderungen“ (Vorher/Nachher je Feld) und Vorschau (die Buchseite, wie sie nach dem
-Veröffentlichen aussähe, Änderungen markiert). Jedes Feld zeigt seine Herkunft und lässt sich
-einzeln zurücksetzen. Liefert eine Quelle das Feld, gilt ein Community-Wert nur als Lückenfüller,
-außer die Person beantragt ausdrücklich Vorrang („Quelle ist falsch“); die Vorschau und der Diff
-zeigen das als „Quelle hat Vorrang“ bzw. „Vorrang beantragt“.
+**Editing:** "Suggest a correction" opens `/books/<id>/edit` instead of a dialog. Tabs:
+General (title, subtitle, authors, year, series/volume, description), Details
+(original title, original language, audience, subjects, content warnings, awards, cover),
+Characters, Translations, Editions (change existing ones, add new ones with an ISBN), "My
+changes" (before/after per field) and Preview (the book page as it would look after
+publishing, changes marked). Every field shows its origin and can be
+reset individually. If a source provides the field, a community value only counts as a gap filler,
+unless the person explicitly requests priority ("The source is wrong"); preview and diff
+show this as "Source takes priority" or "Priority requested".
 
-**Änderungssatz:** Alles landet in einem `EDIT_BOOK`-Vorschlag je Buch und Person
-(`work` als Teil-Patch, `editions[]`, `newEditions[]`, `override[]`, `reason`). „Entwurf
-speichern“ ändert offiziell nichts; die Seite lädt den Entwurf beim nächsten Besuch. Diff und
-Vorschau rechnen gegen den aktuellen Katalog (`web/src/lib/book-changes.ts`), deshalb prüft
-`EDIT_BOOK` keine `baseRevision` – Hintergrund-Aktualisierungen machen Entwürfe nicht ungültig.
-Ältere Arten (`EDIT_WORK`, `EDIT_EDITION`, `ADD_EDITION`) werden für Diff und Vorschau als
-Änderungssatz gelesen; neue Bücher (`CREATE`) zeigen die eingereichten Felder.
+**Change set:** Everything ends up in one `EDIT_BOOK` suggestion per book and person
+(`work` as a partial patch, `editions[]`, `newEditions[]`, `override[]`, `reason`). "Save
+draft" officially changes nothing; the page loads the draft on the next visit. Diff and
+preview are calculated against the current catalog (`web/src/lib/book-changes.ts`), which is why
+`EDIT_BOOK` checks no `baseRevision`; background updates do not invalidate drafts.
+Older kinds (`EDIT_WORK`, `EDIT_EDITION`, `ADD_EDITION`) are read as a change set for diff and
+preview; new books (`CREATE`) show the submitted fields.
 
-**Prüfung wie ein Pull Request:** Eingereichte Vorschläge haben unter `/books/proposals/<id>`
-eine eigene Seite: Änderungen (Diff), Vorschau, Verlauf, wer vorschlägt (dabei seit,
-Vorschläge gesamt/übernommen/abgelehnt, Buch- und Filmrezensionen, Community-Beiträge,
-Bibliothekseinträge) und der Freigabestand. Moderation und Admins stimmen zu, bitten um
-Änderungen oder lehnen ab (die beiden letzten mit Kommentar, den die Person sieht). Regel
-(`BOOK_PROPOSAL_RULE`): **zwei Zustimmungen aus Moderation/Admin oder eine Admin-Zustimmung**;
-Ablehnungen brauchen dasselbe Gewicht. „Änderungen anfragen“ gibt den Vorschlag sofort als
-`CHANGES_REQUESTED` zurück. Bearbeitet die Person einen eingereichten Vorschlag, steigt seine
-Revision, und alle bisherigen Stimmen zählen nicht mehr (sie bleiben im Verlauf als „Ältere
-Fassung“). Eigene Vorschläge prüfen immer andere. Sind genug Zustimmungen da, veröffentlicht
-eine Moderatorin, ein Moderator oder ein Admin („Jetzt veröffentlichen“); erst dann werden die
-Werte offiziell. Die einreichende Person bekommt eine In-App-Benachrichtigung
-(`BOOK_PROPOSAL`: veröffentlicht, Änderungen angefragt, abgelehnt; in den
-Benachrichtigungseinstellungen abschaltbar, keine E-Mail).
+**Review like a pull request:** Submitted suggestions have a page of their own under
+`/books/proposals/<id>`: changes (diff), preview, history, who is suggesting (member since,
+suggestions total/accepted/rejected, book and movie reviews, community posts,
+library entries) and the approval state. Moderation and admins approve, ask for
+changes or reject (the latter two with a comment that the person sees). Rule
+(`BOOK_PROPOSAL_RULE`): **two approvals from moderation/admins or one admin approval**;
+rejections need the same weight. "Request changes" immediately returns the suggestion as
+`CHANGES_REQUESTED`. If the person edits a submitted suggestion, its
+revision goes up and all previous votes no longer count (they stay in the history as "Older
+version"). Your own suggestions are always reviewed by others (exception for admins since 0.19, see below). Once there are enough approvals,
+a moderator or an admin publishes ("Publish now"); only then do the
+values become official. The submitting person receives an in-app notification
+(`BOOK_PROPOSAL`: published, changes requested, rejected; can be switched off in the
+notification settings, no e-mail).
 
-Moderator:innen schreiben Vorschläge nicht mehr selbst um; `decision` mit `payload` wird mit
-400 abgelehnt. `decision` bleibt als Kurzweg erhalten und zählt als Stimme (bei erreichter Regel
-wird direkt veröffentlicht).
+Moderators no longer rewrite suggestions themselves; `decision` with a `payload` is rejected with 400. `decision` remains as a shortcut and counts as a vote (if the rule is met,
+it publishes directly).
 
-## Übersetzungen, Listenfelder, Charaktere und eigene Cover (0.17)
+## Translations, list fields, characters and your own covers (0.17)
 
-**Übersetzungen** gibt es für jeden Text des Werks und jede UI-Sprache: Titel, Untertitel,
-Reihenname, Beschreibung, Themen, Inhaltshinweise, Auszeichnungen und je Charakter Name und
-Beschreibung (zugeordnet über den Originalnamen; Umbenennen im Editor zieht die Übersetzungen
-mit). Leere Felder fallen auf das Original zurück; der Editor zeigt das Original neben jedem
-Feld und kann Listen des Originals als Ausgangspunkt übernehmen. Vor 0.17 gespeicherte
-Übersetzungen (nur Titel/Beschreibung) bleiben gültig, die neuen Felder haben Standardwerte.
-`localizeBook` (Web) wendet die Übersetzung der UI-Sprache auf Buchseite und Vorschau an; Titel
-und Beschreibung behalten ihre Reihenfolge (Ausgabe in der Lesesprache zuerst).
+**Translations** exist for every text of the work and every UI language: title, subtitle,
+series name, description, subjects, content warnings, awards and, per character, name and
+description (assigned through the original name; renaming in the editor takes the translations
+along). Empty fields fall back to the original; the editor shows the original next to each
+field and can take over lists of the original as a starting point. Translations
+stored before 0.17 (only title/description) stay valid; the new fields have default values.
+`localizeBook` (web) applies the translation of the UI language to the book page and preview; title
+and description keep their order (edition in the reading language first).
 
-**Listenfelder** (Autor:innen, Themen, Inhaltshinweise, Auszeichnungen, Verlage, ISBNs) sind
-Chips mit Entfernen-Knopf; Hinzufügen und Bearbeiten öffnen einen Dialog mit Eingabe (Enter,
-eingefügte Listen werden getrennt), Sortieren, Korrigieren und – bei Themen und
-Inhaltshinweisen – Vorschlägen. ISBNs werden beim Hinzufügen geprüft und normalisiert.
+**List fields** (authors, subjects, content warnings, awards, publishers, ISBNs) are
+chips with a remove button; adding and editing open a dialog with an input (Enter,
+pasted lists are split), sorting, correcting and, for subjects and
+content warnings, suggestions. ISBNs are checked and normalized when added.
 
-**Charaktere** werden als Karten gepflegt und in einem Dialog bearbeitet: Name, Beschreibung
-als richtiges Textfeld mit Knopf „Als Spoiler markieren“ für ausgewählte Wörter
-(`||so||`, mit Vorschau) und Schalter „Der ganze Charakter ist ein Spoiler“. Auf der Buchseite
-sind markierte Stellen unscharf, bis man sie anklickt; Spoiler-Charaktere bleiben wie bisher
-hinter „weitere anzeigen“.
+**Characters** are maintained as cards and edited in a dialog: name, description
+as a proper text field with a button "Mark as spoiler" for selected words
+(`||like this||`, with a preview) and a switch "The whole character is a spoiler". On the book page,
+marked passages are blurred until clicked; spoiler characters stay
+behind "show more" as before.
 
-**Eigene Cover:** Im Editor (Werk und Ausgaben, auch beim Vorschlagen neuer Bücher) lässt sich
-ein Bild hochladen. Der Browser schneidet auf 2:3 zu und skaliert auf 600×900 (WebP, sonst
-JPEG). `POST /api/books/covers` (Rohdaten, höchstens 1,5 MB, 150–3000 px, 20 je Konto und Tag)
-speichert es in `BookCoverUpload` und liefert die Adresse `/api/books/covers/<id>`, die wie eine
-Cover-URL im Vorschlag steht. Unveröffentlicht liefert `GET /api/books/covers/:id` das Bild nur
-der hochladenden Person und der Moderation (`no-store`); Vorschläge dürfen nur eigene oder
-bereits öffentliche Uploads verwenden. Beim Veröffentlichen werden die verwendeten Uploads
-öffentlich (unveränderlich, ein Jahr Cache). Eigene unveröffentlichte Uploads, die älter als
-30 Tage sind und in keinem offenen Vorschlag stehen, löscht der nächste Upload. Nach einer
-Kontolöschung bleiben veröffentlichte Cover im Katalog (ohne Verweis auf die Person). Der
-Buchexport listet die eigenen Uploads.
+**Your own covers:** In the editor (work and editions, also when suggesting new books), an
+image can be uploaded. The browser crops to 2:3 and scales to 600×900 (WebP, otherwise
+JPEG). `POST /api/books/covers` (raw data, at most 1.5 MB, 150–3000 px, 20 per account and day)
+stores it in `BookCoverUpload` and returns the address `/api/books/covers/<id>`, which is used like a
+cover URL in the suggestion. While unpublished, `GET /api/books/covers/:id` only returns the image to the
+uploading person and moderation (`no-store`); suggestions may only use your own or
+already public uploads. On publishing, the uploads used become
+public (immutable, one year of caching). The next upload deletes your own unpublished uploads that are
+older than 30 days and not in any open suggestion. After an account is deleted,
+published covers stay in the catalog (without a reference to the person). The
+book export lists your own uploads.
 
-## Autorenseiten, Verlauf, Wiederherstellen und Charakterbilder (0.18)
+## Author pages, history, restore and character images (0.18)
 
-**Autorenseiten** (`/books/authors/<id>`): Jede Person aus den Autorennamen eines Werks bekommt
-eine Seite (`BookAuthor`, verknüpft über `BookWorkAuthor` per normalisiertem Namen,
-`authorKey()`; die Migration hat bestehende Werke zurückgefüllt, jede Materialisierung eines
-Werks hält die Verknüpfung aktuell). Hardcover liefert, wo es die Person unter genau diesem
-Namen kennt, Biografie, Bild, Lebensdaten und Ort (höchstens alle 30 Tage abgefragt, im
-Quellen-Cache, Hardcover-ID nur einmal vergeben). Sonst zeigt die Seite nur den Namen. Die
-Community ergänzt Foto (Upload 3:4), Biografie, Biografie-Übersetzungen, Lebensdaten, Ort und
-Website über `EDIT_AUTHOR`-Vorschläge mit derselben Prüfung; Hardcover-Werte bleiben vorne,
-außer Vorrang wird beantragt. Die Seite zeigt alle verknüpften Werke und – auf Knopfdruck –
-weitere Bücher der Person bei den Quellen (`GET /books/authors/:id/candidates`: externe Suche
-nach dem Namen, nur Treffer mit exakt passendem Autornamen). „Hinzufügen“ importiert das Buch
-(per ISBN, wo bekannt), die Verknüpfung entsteht automatisch über den Namen. Buchseiten
-verlinken ihre Autor:innen.
+**Author pages** (`/books/authors/<id>`): Every person from a work's author names gets
+a page (`BookAuthor`, linked through `BookWorkAuthor` by normalized name,
+`authorKey()`; the migration backfilled existing works, and every materialization of a
+work keeps the link current). Where Hardcover knows the person under exactly this
+name, it provides biography, image, life dates and place (queried at most every 30 days, in the
+source cache, each Hardcover ID assigned only once). Otherwise the page only shows the name. The
+community adds a photo (upload 3:4), biography, biography translations, life dates, place and
+website through `EDIT_AUTHOR` suggestions with the same review; Hardcover values stay in front
+unless priority is requested. The page shows all linked works and, at the push of a button,
+more books by the person at the sources (`GET /books/authors/:id/candidates`: external search
+for the name, only results with an exactly matching author name). "Add" imports the book
+(by ISBN where known), and the link is created automatically through the name. Book pages
+link their authors.
 
-**Begründung immer:** Jede Prüfung (auch Zustimmen) und jedes Veröffentlichen braucht eine
-Begründung (mindestens 5 Zeichen); das Veröffentlichen speichert sie als `decisionReason`.
+**Always a reason:** Every review (including approval) and every publication needs a
+reason (at least 5 characters); publishing stores it as `decisionReason`.
 
-**Verlauf** (`GET /books/:id/history`, `GET /books/authors/:id/history`, Reiter „Verlauf“):
-veröffentlichte Änderungen mit Art, geänderten Feldern, vorschlagender Person (Name),
-Begründung, den zählenden Prüfungen (nur Rolle, kein Name) und der Veröffentlichungs-Begründung.
-Buchseiten zeigen „Zuletzt geändert“ im Faktenblatt.
+**History** (`GET /books/:id/history`, `GET /books/authors/:id/history`, tab "History"):
+published changes with kind, changed fields, suggesting person (name),
+reason, the reviews that counted (role only, no name) and the reason for publishing.
+Book pages show "Last changed" in the fact sheet.
 
-**Eine Version zurück:** Vor jedem Veröffentlichen speichert Taleshelf den Community-Stand
-(`snapshot`: lokale Felder und Sperren von Werk und Ausgaben bzw. Autor:in, dazu neu angelegte
-Ausgaben). Die jeweils letzte veröffentlichte Änderung eines Buchs oder einer Autorenseite kann
-die Moderation mit Begründung zurücknehmen lassen (`POST
-/moderation/books/contributions/:id/restore`): Das erzeugt einen `RESTORE`-Vorschlag, der wie
-jeder andere geprüft wird (zwei Moderator:innen oder ein Admin, nie von der beantragenden
-Person). Beim Veröffentlichen werden die gespeicherten Werte zurückgeschrieben, angelegte
-Ausgaben ohne Leseeinträge entfernt und die Änderung als `revertedAt` markiert. Ältere
-Änderungen und neue Bücher (`CREATE`) lassen sich nicht zurücknehmen.
+**One version back:** Before every publication, Taleshelf stores the community state
+(`snapshot`: local fields and locks of work and editions or author, plus newly created
+editions). Moderation can have the latest published change of a book or an author page
+reverted with a reason (`POST
+/moderation/books/contributions/:id/restore`): this creates a `RESTORE` suggestion that is
+reviewed like any other (two moderators or one admin). On publishing, the stored values are written back, created
+editions without reading entries are removed and the change is marked with `revertedAt`. Older
+changes and new books (`CREATE`) cannot be reverted.
 
-**Charakterbilder:** Charaktere haben ein optionales Bild (Upload quadratisch zugeschnitten
-oder Link von den bekannten Cover-Hosts), das mit dem Vorschlag geprüft und beim Veröffentlichen
-öffentlich wird. `BookCoverUpload.kind` unterscheidet Cover, Charakter- und Autorenbilder.
+**Character images:** Characters have an optional image (upload cropped to a square
+or a link from the known cover hosts), which is reviewed with the suggestion and becomes
+public on publishing. `BookCoverUpload.kind` distinguishes cover, character and author images.
 
-**Charakterrollen (wie AniList):** Protagonist:in, weibliche/männliche Hauptrolle,
-Hauptcharakter, Antagonist:in, Nebencharakter, Randfigur, nur erwähnt (`characterRoles`). Hardcover
-liefert nur „nur erwähnt“ (`only_mentioned`), dazu Reihenfolge und – wo vorhanden – die
-Charakter-Biografie als Beschreibung; alle anderen Rollen setzt die Community im Charakter-Dialog.
-Eine Community-Rolle gewinnt beim Zusammenführen. Die Buchseite zeigt Charaktere als Kacheln
-(Bild, Name, Beschreibung, Rolle), sortiert nach Rolle, mit Filter Hauptcharaktere/
-Nebencharaktere/nur erwähnt.
+**Character roles (as on AniList):** protagonist, female/male lead,
+main character, antagonist, supporting character, background character, only mentioned (`characterRoles`). Hardcover
+only provides "only mentioned" (`only_mentioned`), plus the order and, where available, the
+character biography as a description; the community sets all other roles in the character dialog.
+A community role wins when merging. The book page shows characters as tiles
+(image, name, description, role), sorted by role, with a filter main characters/
+supporting characters/only mentioned.
 
-**Autor:innen als Favoriten:** Auf Autorenseiten gibt es das Herz wie bei Personen
-(`FavoriteKind.AUTHOR`, `externalId` = ID der Autorenseite). Favoriten-Tab und Profilübersicht
-zeigen sie als „Lieblingsautor:innen“; ein neues Foto der Autorenseite wird in den Favoriten
-übernommen.
+**Authors as favorites:** Author pages have the heart as for people
+(`FavoriteKind.AUTHOR`, `externalId` = ID of the author page). The favorites tab and profile overview
+show them as "Favourite authors"; a new photo on the author page is taken over in the
+favorites.
 
-**Weitere Änderungen:** Neue Leseeinträge sind standardmäßig öffentlich (begrenzt durch Profil-
-und Bibliotheks-Freigabe; Notizen bleiben privat; eingeschränkte Konten speichern neue Einträge
-privat; Hardcover-Importe bleiben privat). Quellen werden pro Anbieter zusammengefasst
-angezeigt. In der Ausgabenliste trägt die eigene Ausgabe den Lesestand („Du liest diese
-Ausgabe“) statt „Diese Ausgabe lesen“. DNB-Titel verlieren MARC-Nichtsortier-Steuerzeichen.
+**Further changes:** New reading entries are public by default (limited by profile
+and library permission; notes stay private; restricted accounts store new entries
+privately; Hardcover imports stay private). Sources are shown grouped per
+provider. In the list of editions, your own edition carries the reading status ("You're reading this
+edition") instead of "Read this edition". DNB titles lose MARC non-sorting control characters.
 
-## Reihen, ähnliche Bücher und Hardcover zuerst (0.19)
+## Series, similar books and Hardcover first (0.19)
 
-**Reihen:** Hardcover-Bücher bringen `featured_book_series` (Position, Reihen-ID, Zahl der
-Hauptbände) und `cached_similar_book_ids` mit; der Quellen-Snapshot speichert beides als
-`related` (`seriesId` `s<id>`, `seriesTotal`, `similar` als `b<id>`). Ältere Snapshots ohne
-`related` werden beim Öffnen einmal am Tag je Werk im Hintergrund neu geladen (Cache-Schlüssel
-`record:v2:`/`isbn:v2:`). `BookDetail.seriesRef` führt zur Reihenseite
-(`GET /books/series/:id?language=`, `/books/series/<id>`): Bände in Lesereihenfolge, ganze
-Positionen sind Hauptbände (`primary`). Mehrere Bücher auf derselben Position (Übersetzungen,
-Doppelungen) werden auf das meistgelesene (`users_count`) reduziert. Bekannte Bücher öffnen
-direkt, andere über `/books/open/hardcover/<id>` (Import beim Öffnen).
+**Series:** Hardcover books bring `featured_book_series` (position, series ID, number of
+main volumes) and `cached_similar_book_ids`; the source snapshot stores both as
+`related` (`seriesId` `s<id>`, `seriesTotal`, `similar` as `b<id>`). Older snapshots without
+`related` are reloaded in the background once a day per work when opened (cache keys
+`record:v2:`/`isbn:v2:`). `BookDetail.seriesRef` leads to the series page
+(`GET /books/series/:id?language=`, `/books/series/<id>`): volumes in reading order, whole
+positions are main volumes (`primary`). Several books at the same position (translations,
+duplicates) are reduced to the most-read one (`users_count`). Known books open
+directly, others through `/books/open/hardcover/<id>` (import on opening).
 
-**Ähnliche Bücher** (`GET /books/:id/similar?language=`): bis zu 12 Bücher aus Hardcovers
-`cached_similar_book_ids`, in einer Abfrage geladen und im Quellen-Cache gehalten.
+**Similar books** (`GET /books/:id/similar?language=`): up to 12 books from Hardcover's
+`cached_similar_book_ids`, loaded in one query and kept in the source cache.
 
-**Autorenseiten:** `GET /books/authors/:id/hardcover?language=` liefert alle Bücher der Person
-bei Hardcover (`contributions` nach `author_id`) und ihre Reihen (`series` nach `author_id`) als
-`BookAuthorCatalog`. Die Autorenseite zeigt sie in den Reitern „Werke“ und „Reihen“.
+**Author pages:** `GET /books/authors/:id/hardcover?language=` returns all of the person's books
+at Hardcover (`contributions` by `author_id`) and their series (`series` by `author_id`) as
+`BookAuthorCatalog`. The author page shows them in the tabs "Works" and "Series".
 
-**Hardcover zuerst:** Die externe Suche fragt Open Library nur, wenn Hardcover nicht antwortet
-oder weniger als 8 Treffer liefert (`OPEN_LIBRARY_FALLBACK`); sonst meldet die Suche Open Library
-als „übersprungen“. Grund: Open Library ist nach eigenen Regeln kein Daten-Backend für Dritte.
-Hardcover-Treffer werden neu gereiht (`rankHardcoverHits`): Treffer innerhalb von 2 % der besten
-Textrelevanz (`text_match`) gelten als gleich relevant und folgen der Leserzahl
-(`users_count`); Teilbände (gebrochene Reihenposition) zählen ein Zehntel, Sammelbände 30 %.
-Die Ergebnisliste verschränkt die Quellen im Muster Hardcover, Hardcover, Hardcover, DNB, Open
-Library; Treffer mit gemeinsamer ISBN oder gleichem Titel/Autor werden zusammengeführt.
+**Hardcover first:** The external search only asks Open Library if Hardcover does not answer
+or returns fewer than 8 results (`OPEN_LIBRARY_FALLBACK`); otherwise the search reports Open Library
+as "skipped". Reason: according to its own rules, Open Library is not a data backend for third parties.
+Hardcover results are reordered (`rankHardcoverHits`): results within 2% of the best
+text relevance (`text_match`) count as equally relevant and follow the number of readers
+(`users_count`); partial volumes (fractional series position) count a tenth, omnibus editions 30%.
+The result list interleaves the sources in the pattern Hardcover, Hardcover, Hardcover, DNB, Open
+Library; results with a shared ISBN or the same title/author are merged.
 
-**DNB nur für Deutschland:** Die Textsuche fragt die DNB nur, wenn das Konto
-`User.streamingRegion = 'DE'` hat; ohne gewähltes Land (und abgemeldet) entscheidet die
-Oberflächensprache `de`. Ergänzende Treffer von DNB und Open Library ohne gemeinsame ISBN mit einem Hardcover-Treffer brauchen eine Autor:in, ein nicht zukünftiges Erscheinungsjahr und alle Suchwörter in Titel, Untertitel oder Autor (`supplementWorthShowing`): Die DNB liefert neueste Einträge zuerst, darunter Malsets, Puzzles und Ankündigungen; Open Libraries Volltextsuche trifft auch Beschreibungen. ISBN-Suchen und ISBN-Abgleiche fragen die DNB immer. Hardcover-Bücher
-bringen die ISBN ihrer meistgelesenen deutschen Ausgabe mit (`related.germanIsbn`, Alias
-`german: editions(...)` in derselben Abfrage); der Import gleicht sie bei allen Quellen ab, so
-landet die deutsche Ausgabe samt DNB-Daten in den Ausgaben. Cache-Schlüssel dafür:
-Hardcover `isbn:v3:`/`record:v3:`, DNB `isbn:v2:`/`record:v2:` (Texte als NFC), Suche `search:v2:`.
+**DNB only for Germany:** The text search only asks the DNB if the account has
+`User.streamingRegion = 'DE'`; without a chosen country (and signed out), the
+interface language `de` decides. Supplementary results from DNB and Open Library without an ISBN shared with a Hardcover result need an author, a publication year that is not in the future and all search words in title, subtitle or author (`supplementWorthShowing`): the DNB returns the newest entries first, including coloring sets, puzzles and announcements; Open Library's full-text search also matches descriptions. ISBN searches and ISBN syncs always ask the DNB. Hardcover books
+bring the ISBN of their most-read German edition (`related.germanIsbn`, alias
+`german: editions(...)` in the same query); the import looks it up at all sources, so
+the German edition including DNB data ends up in the editions. Cache keys for this:
+Hardcover `isbn:v3:`/`record:v3:`, DNB `isbn:v2:`/`record:v2:` (texts as NFC), search `search:v2:`.
 
-**Oberfläche:** Quellenmarken sind Logos (`/brand/hardcover.svg`, `/brand/openlibrary.png`,
-`/brand/dnb.png`, jeweils die offizielle Bildmarke als reine Herkunftskennzeichnung). Die Suche
-nennt nur befragte Quellen; nicht eingerichtete oder übersprungene Quellen und
-Konfigurationshinweise erscheinen nicht, „gerade nicht erreichbar“ schon. Google Books ist aus
-Oberfläche, Suche und Abgleich genommen (`BookSources.active()`); Adapter und Konfiguration
-bleiben im Backend.
+**Interface:** Source marks are logos (`/brand/hardcover.svg`, `/brand/openlibrary.png`,
+`/brand/dnb.png`, each the official mark purely to indicate the origin). The search
+only names sources that were asked; sources that are not set up or were skipped and
+configuration notes do not appear, "currently unavailable" does. Google Books has been taken out of
+interface, search and sync (`BookSources.active()`); adapter and configuration
+stay in the backend.
 
-**DMCA:** Hardcover verlangt für öffentlich gezeigte Bilder eine Takedown-Seite. `/copyright`
-beschreibt Meldung (Werk, Fundstelle, Kontakt, Gutgläubigkeit, Richtigkeit, Unterschrift),
-Entfernung bzw. Ausblenden externer Bilder, Weiterleitung an die Quelle, Gegendarstellung und
-Wiederholungsfälle; Kontakt aus `LEGAL_*`.
+**DMCA:** Hardcover requires a takedown page for publicly shown images. `/copyright`
+describes the report (work, location, contact, good faith, accuracy, signature),
+removal or hiding of external images, forwarding to the source, counter-notice and
+repeat cases; contact from `LEGAL_*`.
 
-## Ausgaben, Vorschläge im Support, Charakter-Sprachen (0.19)
+## Editions, suggestions in support, character languages (0.19)
 
-**Ausgaben von Hardcover:** Beim Import und beim Quellenabgleich holt Taleshelf zu jedem
-Hardcover-Buch dessen Ausgabenliste (`editions` nach `book_id`, ohne von Hardcover
-zusammengeführte Dubletten, `users_count` absteigend, höchstens 40) in einer Abfrage
-(`hardcoverEditions`, Cache-Schlüssel `editions:<id>`, Metadaten-Frist). Jede Ausgabe wird ein
-Editionsdatensatz desselben Werks (`e<id>`). Der Buchdatensatz notiert die Zahl
-(`related.editions`); Snapshots ohne diese Angabe werden beim Öffnen einmal im Hintergrund
-ergänzt. Der ISBN-Abgleich bei anderen Quellen bleibt begrenzt (Haupt-ISBN, deutsche Ausgabe;
-beim Abgleich die ersten drei Ausgaben).
+**Editions from Hardcover:** On import and during the source sync, Taleshelf fetches the list of
+editions for every Hardcover book (`editions` by `book_id`, without duplicates merged by
+Hardcover, `users_count` descending, at most 40) in one query
+(`hardcoverEditions`, cache key `editions:<id>`, metadata period). Every edition becomes an
+edition record of the same work (`e<id>`). The book record notes the number
+(`related.editions`); snapshots without this information are supplemented once in the background
+when opened. The ISBN sync with other sources stays limited (main ISBN, German edition;
+during the sync the first three editions).
 
-**Vorschläge als Support-Tickets:** Jeder eingereichte Vorschlag ist ein Ticket
+**Suggestions as support tickets:** Every submitted suggestion is a ticket
 (`kind = SUPPORT`, `category = BOOK_PROPOSAL`, `targetKind = BOOK_PROPOSAL`,
-`sourceKey = book-proposal:<id>`, anfragende Person = einreichende Person;
-`syncProposalTicket`). Status: in Prüfung `OPEN`, Änderungen angefordert `WAITING`,
-veröffentlicht `RESOLVED`, abgelehnt/zurückgezogen `CLOSED`; Einreichen, neue Revisionen,
-Prüfungen (mit Rolle und Kommentar), Veröffentlichung und Rückzug stehen im Ticketverlauf.
-Entwürfe bleiben privat und haben kein Ticket. Das Staff-Panel zeigt Buch, Begründung und alle
-Bilder des Vorschlags (Uploads und verlinkte Bilder, `proposalImages`) mit dem Link zur Prüfseite;
-geprüft und freigegeben wird weiterhin in Taleshelf. Migration
-`202611290001_book_proposal_tickets` trägt Tickets für offene Vorschläge nach. Ein Fehler beim
-Ticket blockiert den Vorschlag nie (Log-Warnung).
+`sourceKey = book-proposal:<id>`, requesting person = submitting person;
+`syncProposalTicket`). Status: under review `OPEN`, changes requested `WAITING`,
+published `RESOLVED`, rejected/withdrawn `CLOSED`; submission, new revisions,
+reviews (with role and comment), publication and withdrawal are in the ticket history.
+Drafts stay private and have no ticket. The staff panel shows book, reason and all
+images of the suggestion (uploads and linked images, `proposalImages`) with the link to the review page;
+reviewing and approving still happens in Taleshelf. Migration
+`202611290001_book_proposal_tickets` adds tickets for open suggestions. An error with the
+ticket never blocks the suggestion (log warning).
 
-**Eigene Vorschläge:** Moderator:innen prüfen nie eigene Vorschläge. Admins dürfen es; ihre
-Zustimmung zählt (`tally`) und reicht wie jede Admin-Freigabe.
+**Your own suggestions:** Moderators never review their own suggestions. Admins may; their
+approval counts (`tally`) and is sufficient like any admin approval.
 
-**Bilder in der Prüfung:** Die Änderungsansicht zeigt Charakterbilder als Vorschau neben dem
-Charakter, Cover und Autorenfotos als Bild; alle öffnen in voller Größe. Unveröffentlichte
-Uploads sehen nur die hochladende Person und die Moderation.
+**Images in the review:** The change view shows character images as a preview next to the
+character, covers and author photos as an image; all open in full size. Only the
+uploading person and moderation see unpublished uploads.
 
-**Charaktere je Sprache:** Der Charakter-Dialog der Bearbeiten-Seite hat Reiter „Original“ und
-je Oberflächensprache. Name und Beschreibung je Sprache landen in
-`translations[<sprache>].characters` (über den Originalnamen zugeordnet; Umbenennen und Löschen
-nehmen die Übersetzungen mit). Rolle, Bild und Spoiler gelten für alle Sprachen.
+**Characters per language:** The character dialog of the edit page has tabs "Original" and
+one per interface language. Name and description per language end up in
+`translations[<language>].characters` (assigned through the original name; renaming and deleting
+take the translations along). Role, image and spoiler apply to all languages.
 
-**Coverleisten** (`ScrollStrip`): Reihe und ähnliche Bücher ohne Browser-Scrollbar, mit
-Pfeiltasten (nur wo es weitergeht, nicht auf Touch-Geräten), Ziehen mit der Maus (ein Ziehen
-öffnet kein Buch) und weichen Rändern.
+**Cover strips** (`ScrollStrip`): series and similar books without a browser scrollbar, with
+arrow buttons (only where there is more, not on touch devices), dragging with the mouse (dragging
+does not open a book) and soft edges.
 
-## Favoriten ohne Status, Schnellaktionen und Reihen (12. Dezember 2026)
+## Favorites without a status, quick actions and series (December 12, 2026)
 
-Migrationen `202612150001_book_favorites_series`, `202612150002_book_series_favorite_ids` und
-`202612150003_favorites_layout_grants` (Schreibrecht der App-Rolle auf `User.favoritesLayout`).
+Migrations `202612150001_book_favorites_series`, `202612150002_book_series_favorite_ids` and
+`202612150003_favorites_layout_grants` (write permission of the app role on `User.favoritesLayout`).
 
-**Favorit unabhängig vom Lesestand:** `BookEntry.status` ist nullbar. Ein Eintrag ohne Status
-ist ein reiner Favorit (Check `BookEntry_status_or_favorite`: Status gesetzt oder Favorit ohne
-Enddatum). Das Herz auf einem Buch, das noch nicht in der Bibliothek ist, legt einen solchen
-Eintrag an (`PUT /books/:id/favorite {favorite}`) statt „Geplant“; das Herz wieder lösen löscht
-ihn. Reine Favoriten erscheinen in der Lesebibliothek nur unter „Favoriten“ (eigene Gruppe
-„Nur Favorit“), zählen in keiner Statusgruppe und in keiner Lesestatistik, in den Favoriten aber
-schon. Der Goodreads-Export führt sie als `to-read`, der Hardcover-Abgleich überträgt sie nicht.
-Der Editor hat dafür die Option „Kein Status (nur Favorit)“; ohne Status und ohne Herz entfernt
-Speichern den Eintrag.
+**Favorite independent of the reading status:** `BookEntry.status` is nullable. An entry without a status
+is a pure favorite (check `BookEntry_status_or_favorite`: status set, or favorite without
+an end date). The heart on a book that is not in the library yet creates such an
+entry (`PUT /books/:id/favorite {favorite}`) instead of "Planned"; removing the heart deletes
+it. Pure favorites only appear in the reading library under "Favorites" (their own group
+"Favorites only") and count in no status group and in no reading statistics, but do count in the favorites.
+The Goodreads export lists them as `to-read`, the Hardcover sync does not transfer them.
+The editor has the option "No status (favourite only)" for this; without a status and without a heart,
+saving removes the entry.
 
-**Schnellaktionen:** Buchseite (Geplant / Lese ich / Gelesen / Bearbeiten neben dem Herz) und
-Cover in Regalen, Reihe und „Ähnliche Bücher“ (beim Überfahren, wie bei Filmen: Herz oben rechts,
-Status-Knöpfe und Stift für den globalen Editor). Ein Status aus der Leiste nutzt
-`POST /books/library/bulk` mit einem Buch und setzt bei „Gelesen“ das heutige Enddatum;
-„Geplant“ auf einem Buch mit weiterem Status öffnet stattdessen den Editor, damit nichts still
-verloren geht. Externe Treffer werden vorher über `GET /books/resolve/...` übernommen.
-`GET /books/library/index` liefert dafür kompakt Status, Herz und Revision aller eigenen Einträge.
+**Quick actions:** Book page (Planned / Reading / Read / Edit next to the heart) and
+covers in shelves, series and "Similar books" (on hover, as for movies: heart at the top right,
+status buttons and a pencil for the global editor). A status from the bar uses
+`POST /books/library/bulk` with one book and sets today's end date for "Read";
+"Planned" on a book with a more advanced status opens the editor instead, so that nothing is
+silently lost. External results are first added through `GET /books/resolve/...`.
+For this, `GET /books/library/index` compactly returns status, heart and revision of all your own entries.
 
-**Mehrere Bücher auf einmal:** `POST /books/library/bulk {bookIds (1–100), status, date, dated,
-language}` antwortet mit `{created, updated, unchanged}`. Bestehende Einträge wechseln den Status
-(„Gelesen“ setzt bekannte Gesamtseiten, ein Enddatum nur mit `dated` und nur, wenn keines
-existiert; „Neu lesen“ aus „Gelesen“ zählt hoch), neue starten privat bzw. mit der
-Standardfreigabe und mit der Standardausgabe (siehe unten).
+**Several books at once:** `POST /books/library/bulk {bookIds (1–100), status, date, dated,
+language}` answers with `{created, updated, unchanged}`. Existing entries change their status
+("Read" sets known total pages, an end date only with `dated` and only if none
+exists; "Reread" from "Read" counts up), new ones start private or with the
+default permission and with the default edition (see below).
 
-**Reihen:** Auf der Reihenseite lässt sich die ganze Reihe als Favorit markieren
-(`FavoriteKind.BOOK_SERIES`, `externalId` = `s<Hardcover-Reihen-ID>`, Snapshot mit Name,
-Cover des ersten Hauptbands und Autor:in). „Bände markieren“ öffnet eine Auswahl (vorausgewählt:
-Hauptbände ohne den gewählten Status; Schnellwahl Alle Hauptbände / Alle / Keine), Status
-„Gelesen“ oder „Geplant“ und optional ein heutiges Enddatum. Unbekannte Bände werden zu zweit
-importiert (mit Fortschritt), dann in einem Bulk-Aufruf gespeichert. Ohne Datum, weil
-nachgetragene Reihen meist kein bekanntes Lesedatum haben.
+**Series:** On the series page, the entire series can be marked as a favorite
+(`FavoriteKind.BOOK_SERIES`, `externalId` = `s<Hardcover series ID>`, snapshot with name,
+cover of the first main volume and author). "Mark volumes" opens a selection (preselected:
+main volumes without the chosen status; quick selection all main volumes / all / none), status
+"Read" or "Planned" and optionally today's end date. Unknown volumes are imported two at a time
+(with progress) and then saved in one bulk call. Without a date by default, because
+series added later usually have no known reading date.
 
-**Standardausgabe:** `preferredEdition` (Verträge) wählt für neue Einträge und den Editor: zuerst
-eine Ausgabe in der eigenen Sprache, sonst in der Originalsprache (Werk, sonst Referenzausgabe);
-bei Japanisch, Koreanisch und Chinesisch gilt Englisch als Original (Light Novels, Manga).
-Innerhalb der Sprache gewinnt eine Ausgabe mit Seitenzahl, dann Druck vor E-Book vor Hörbuch,
-dann die Referenzausgabe (`referenceEditionId` in `GET /books/:id`: die Standardausgabe von
+**Default edition:** `preferredEdition` (contracts) chooses for new entries and the editor: first
+an edition in your own language, otherwise in the original language (work, otherwise reference edition);
+for Japanese, Korean and Chinese, English counts as the original (light novels, manga).
+Within the language, an edition with a page count wins, then print over e-book over audiobook,
+then the reference edition (`referenceEditionId` in `GET /books/:id`: the default edition from
 Hardcover, `default_physical_edition`).
 
-**Schnellerer Import:** Ein neues Buch speichert Taleshelf jetzt, sobald Hardcover-Datensatz und
-Ausgabenliste da sind (Hardcover-Takt 1,1 s je Abfrage). Die ISBN-Querabfragen bei DNB und
-Open Library liefen vorher seriell davor (rund 4 s) und laufen jetzt im Hintergrund
-(`BookIngestService.complete`); die Buchseite fragt in den ersten 20 Sekunden nach dem Import
-alle 4 Sekunden nach Ergänzungen. Der Quellenabgleich (`sync`) bleibt vollständig.
+**Faster import:** Taleshelf now stores a new book as soon as the Hardcover record and
+list of editions are there (Hardcover rate 1.1 s per query). The ISBN cross-queries at DNB and
+Open Library previously ran serially before that (around 4 s) and now run in the background
+(`BookIngestService.complete`); during the first 20 seconds after the import, the book page asks
+for additions every 4 seconds. The source sync (`sync`) stays complete.
 
-**Favoriten auf dem Profil:** `User.favoritesLayout` (`{blocks:[{id,visible}]}`, Blöcke Filme,
-Serien, Bücher, Buchreihen, Personen, Charaktere, Autor:innen, Firmen) bestimmt Reihenfolge und
-Sichtbarkeit der Favoriten-Blöcke in der Profilübersicht; Einstellungen → Darstellung mit
-„Standard“. Der Favoriten-Tab zeigt immer alles. Gespeichert über `PATCH /me/preferences`.
-Der Schalter „Platzierungen zeigen“ im Favoriten-Tab (`favoritesLayout.ranked`) nummeriert alle
-Abschnitte nach der eigenen Reihenfolge, die ersten zehn Plätze in Akzentfarbe; er gilt für alle,
-die das Profil sehen, und ist beim Sortieren ausgeblendet.
+**Favorites on the profile:** `User.favoritesLayout` (`{blocks:[{id,visible}]}`, blocks movies,
+shows, books, book series, people, characters, authors, companies) determines the order and
+visibility of the favorite blocks in the profile overview; Settings → Appearance with
+"Default". The favorites tab always shows everything. Saved through `PATCH /me/preferences`.
+The switch "Show rankings" in the favorites tab (`favoritesLayout.ranked`) numbers all
+sections by your own order, the first ten places in the accent color; it applies to everyone
+who sees the profile, and is hidden while sorting.
 
-## Datenmodell
+## Data model
 
-`BookWork` bezeichnet ein Werk, `BookEdition` dessen Ausgabe mit Sprache, Verlag,
-Seitenzahl, Format und ISBN. `BookIsbn` normalisiert geprüfte ISBN-10 auf ISBN-13 und
-sichert katalogweite Eindeutigkeit. Ein persönlicher `BookEntry` gehört einem Konto
-und Werk; ein zusammengesetzter Fremdschlüssel verhindert eine fremde Ausgabe.
+`BookWork` denotes a work, `BookEdition` its edition with language, publisher,
+page count, format and ISBN. `BookIsbn` normalizes checked ISBN-10 to ISBN-13 and
+secures uniqueness across the catalog. A personal `BookEntry` belongs to one account
+and work; a composite foreign key prevents an edition of another work.
 
-Quellen-Snapshots (`BookSource`) und freigegebene `localFields` bleiben getrennt. Die validierte Kombination
-materialisiert Metadaten für lokale Abfragen (Quellen zuerst, Community füllt Lücken, gesperrte
-Felder gewinnen). Fehlende Angaben bleiben leer/null. Revisionen verhindern
-das Überschreiben paralleler Änderungen. `BookCoverUpload` hält hochgeladene Cover (siehe oben). `BookContributionReview` speichert jede Stimme mit der
-Revision des Vorschlags, für die sie abgegeben wurde; `Notification.bookContributionId` und
-`proposalEvent` verknüpfen Benachrichtigungen mit dem Vorschlag. ISBN-Konflikte verlangen redaktionelle Klärung;
-automatisches Zusammenführen gibt es nicht.
+Source snapshots (`BookSource`) and approved `localFields` stay separate. The validated combination
+materializes metadata for local queries (sources first, community fills gaps, locked
+fields win). Missing details stay empty/null. Revisions prevent
+parallel changes from being overwritten. `BookCoverUpload` holds uploaded covers (see above). `BookContributionReview` stores every vote with the
+revision of the suggestion for which it was cast; `Notification.bookContributionId` and
+`proposalEvent` link notifications with the suggestion. ISBN conflicts require editorial clarification.
 
-Der Kontext ist bewusst getrennt vom aktuellen `Media`-Aggregat: dessen Verträge setzen
-TMDB, Film-Laufzeiten, Staffeln und Streaming voraus. Eine gemeinsame Oberfläche kann
-später die unabhängigen Kartenverträge kombinieren. Film-/TV-Statistiken zählen keine Bücher.
+The context is deliberately separate from the current `Media` aggregate: its contracts assume
+TMDB, movie runtimes, seasons and streaming. A shared interface can
+later combine the independent card contracts. Movie/TV statistics count no books.
 
-## Cache und externe Last
+## Cache and external load
 
-| Ressource                        | Frisch     | Bei Fehler noch nutzbar |
-| -------------------------------- | ---------- | ----------------------- |
-| Suchantwort                      | 24 Stunden | bis 7 Tage nach Abruf   |
-| Werk / Ausgabe / Zusammenfassung | 30 Tage    | bis 365 Tage nach Abruf |
-| Leere Suche                      | 1 Stunde   | bis 24 Stunden          |
-| Tatsächliches HTTP-404           | 6 Stunden  | bis 24 Stunden          |
+| Resource                 | Fresh    | Still usable on errors        |
+| ------------------------ | -------- | ----------------------------- |
+| Search response          | 24 hours | up to 7 days after fetching   |
+| Work / edition / summary | 30 days  | up to 365 days after fetching |
+| Empty search             | 1 hour   | up to 24 hours                |
+| Actual HTTP 404          | 6 hours  | up to 24 hours                |
 
-Antworten liegen dauerhaft in PostgreSQL. Schlüssel enthalten Ressource, Sprache, Seite
-und Schemaversion; Suchtexte werden normalisiert und gehasht. Redis bündelt gleiche
-Abrufe instanzübergreifend. Bei laufendem Abruf wird ein alter Wert sofort ausgeliefert;
-ohne alten Wert wird höchstens drei Sekunden gewartet, danach 503.
+Responses are stored permanently in PostgreSQL. Keys contain resource, language, page
+and schema version; search texts are normalized and hashed. Redis bundles identical
+fetches across instances. While a fetch is running, an old value is served immediately;
+without an old value, the wait is at most three seconds, then 503.
 
-Je Quelle begrenzt ein gemeinsamer Redis-Slot den Takt: Open Library **eine Anfrage je
-1.250 ms**, DNB 1.000 ms, Google 1.000 ms, Hardcover 1.100 ms (Plan: 60/min), NYT 12,5 s
-(Plan: 5/min). Tagesbudgets unter den Gratisplänen: Google 900, Hardcover 4.500, NYT 450.
-Auf den Slot wird höchstens fünf Sekunden gewartet. Ohne Redis gibt es keinen externen
-Abruf. HTTP-Timeout: acht Sekunden, maximal 2 MB Antwort, keine Redirects oder automatischen
-HTTP-Wiederholungen. 429/503 aktiviert eine gemeinsame Pause von mindestens 60 Sekunden,
-`Retry-After` wird bis 24 Stunden berücksichtigt. Fehler werden nicht als fehlende Bücher
-gespeichert. Ein Fehler-Backoff pro Ressource dämpft weitere Versuche für eine Minute.
+Per source, a shared Redis slot limits the rate: Open Library **one request per
+1,250 ms**, DNB 1,000 ms, Google 1,000 ms, Hardcover 1,100 ms (plan: 60/min), NYT 12.5 s
+(plan: 5/min). Daily budgets below the free plans: Google 900, Hardcover 4,500, NYT 450.
+The wait for the slot is at most five seconds. Without Redis, there is no external
+fetch. HTTP timeout: eight seconds, response at most 2 MB, no redirects or automatic
+HTTP retries. 429/503 activates a shared pause of at least 60 seconds;
+`Retry-After` is respected up to 24 hours. Errors are not stored as missing books.
+An error backoff per resource dampens further attempts for one minute.
 
-Externe Suche, Öffnen eines noch unbekannten Buchs, Import, der Abgleich „Mit Quellen abgleichen“
-und die Hintergrund-Aktualisierung veralteter Bücher (älter als 30 Tage) kontaktieren Quellen. Details, Bibliothek
-und Rezensionen lesen unsere Datenbank. Suchtreffer werden nicht pauschal importiert.
-Es gibt keinen Crawl oder Hintergrund-Gesamtimport. Abgelaufene Response-Caches werden
-stündlich in Batches von maximal 500 entfernt; gespeicherte Bücher bleiben erhalten.
+External search, opening a book that is still unknown, import, "Sync with sources"
+and the background update of outdated books (older than 30 days) contact sources. Details, library
+and reviews read our database. Search results are not imported wholesale.
+There is no crawl or complete background import. Expired response caches are
+removed hourly in batches of at most 500; stored books are kept.
 
-`OPEN_LIBRARY_ENABLED=false` deaktiviert externe Aufrufe. Der lokale Katalog bleibt
-verfügbar. `OPEN_LIBRARY_CONTACT` ist die optionale Betreiber-E-Mail im User-Agent.
-Cover-URLs zeigen anhand ihrer Cover-ID direkt auf `covers.openlibrary.org`, wie von der
-[Covers-API](https://openlibrary.org/dev/docs/api/covers) gewünscht. Kein Cover-Crawl oder
-Massendownload; `?default=false` ermöglicht einen Platzhalter bei 404. Die spätere
-Oberfläche soll Open Library verlinken. API-Zugang ist keine pauschale Cover-Rechtefreigabe.
-Bei stark besuchtem kommerziellem Betrieb sind Abstimmung oder Dumps nötig:
-[Nutzungsregeln](https://openlibrary.org/developers/api).
+`OPEN_LIBRARY_ENABLED=false` disables external calls. The local catalog stays
+available. `OPEN_LIBRARY_CONTACT` is the optional operator e-mail in the User-Agent.
+Based on their cover ID, cover URLs point directly to `covers.openlibrary.org`, as requested by the
+[Covers API](https://openlibrary.org/dev/docs/api/covers). No cover crawl or
+mass download; `?default=false` allows a placeholder for a 404. The
+interface links Open Library. API access is not a blanket clearance of cover rights.
+Commercial operation with a lot of traffic needs coordination or dumps:
+[usage rules](https://openlibrary.org/developers/api).
 
 ## API
 
-Die lokale Suche berücksichtigt Werktitel, gespeicherte Ausgabentitel, Autoren und ISBN.
-`preferredEdition` enthält den Titel und das Cover der bevorzugten Ausgabe. Ihre interne
-`id` ist bei externen Suchtreffern null; bei lokalen Ausgaben ist die `openLibraryId`
-optional. So lassen sich auch rein lokal erstellte Ausgaben auswählen.
+The local search considers work titles, stored edition titles, authors and ISBN.
+`preferredEdition` contains the title and cover of the preferred edition. Its internal
+`id` is null for external search results; for local editions, the `openLibraryId` is
+optional. This way, editions created purely locally can be selected too.
 
-Alle Pfade beginnen mit `/api`. Schreiben verlangt Sitzung, Origin und `X-CSRF-Token`
-aus `/auth/session`. Strikte Zod-Eingaben und Antworttypen: `packages/contracts/src/books.ts`.
+All paths start with `/api`. Writing requires a session, origin and `X-CSRF-Token`
+from `/auth/session`. Strict Zod inputs and response types: `packages/contracts/src/books.ts`.
 
-| Methode / Pfad                                                    | Zweck                                                                                                                                                                                                                                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /books/search?q=…&source=local\|external&language=de&page=1` | Standard lokal. `external` (Alias `openlibrary`) fragt alle aktiven Quellen parallel, führt Treffer per ISBN/Titel+Autor zusammen (`sources`, `seed`) und meldet `providers[].state`. Eine gültige ISBN wird bei jeder Quelle direkt nachgeschlagen (`isbn`). |
-| `GET /books/resolve/:provider/:externalId?isbn=`                  | Öffnen wie bei Filmen: liefert `{id}` eines bekannten Buchs oder importiert es einmalig (`provider` auch `isbn`). Ohne Anmeldung; max. 60 neue Importe/Stunde je Besucher:in.                                                                                 |
-| `GET /books/:id/community`                                        | Anonyme Taleshelf-Werte (Leser:innen, Favoriten, Rezensionen, Status-Verteilung, gewichtete Wertung) erst ab 5 Personen, wie bei Filmen.                                                                                                                      |
-| `GET /books/:id/friends`                                          | Bestätigte Freund:innen mit dem Buch (Status, Wertung, Fortschritt, Favorit, Rezension) – nur soweit Profil, Bibliotheksbereich und Eintrag es erlauben.                                                                                                      |
-| `GET /books/:id/related`                                          | Bücher derselben Reihe (nach Band sortiert) und derselben Erstautor:in aus dem Taleshelf-Katalog, ohne Quellenabfrage.                                                                                                                                        |
-| `POST /books/import`                                              | `{refs:[{provider,externalId}],isbn?}` (aus `seed`), `{isbn}` oder wie bisher `{workId,editionId?}`. Fragt die ISBN zusätzlich bei allen übrigen Quellen an. Nur angemeldet; idempotent.                                                                      |
-| `POST /books/:id/sync`                                            | „Mit Quellen abgleichen“: verknüpfte Quellen + ISBN-Abfrage bei den übrigen; einmal pro Buch und Tag, je Konto höchstens alle 5 Minuten und 30/Tag (Moderation jederzeit). Bücher aktualisieren sich zusätzlich selbst (älter als 30 Tage).                   |
-| `GET /books/providers`                                            | Quellen mit Status, Lizenz, Speicherart und fehlender Konfiguration.                                                                                                                                                                                          |
-| `GET /books/bestsellers`                                          | NYT-Listen (gecacht) samt bekannter Taleshelf-Bücher; `enabled:false` ohne Schlüssel.                                                                                                                                                                         |
-| `GET /books/trending?period=week\|month\|year&language=de`        | Von Hardcover-Leser:innen am häufigsten beendete Bücher (aggregierte Katalogdaten, 2 Anfragen, 12 h gecacht) als importierbare Treffer.                                                                                                                       |
-| `GET /books/:id?page=1`                                           | Werk, Provenienz und 40 gespeicherte Ausgaben pro Seite.                                                                                                                                                                                                      |
-| `GET /books/library?status=READING&q=…&page=1`                    | Eigene Bibliothek, 20 Einträge pro Seite.                                                                                                                                                                                                                     |
-| `GET /books/:id/library`                                          | Eigener Eintrag.                                                                                                                                                                                                                                              |
-| `PUT /books/:id/library`                                          | Vollständiges Ersetzen; `revision:null` erstellt, aktuelle Revision aktualisiert.                                                                                                                                                                             |
-| `DELETE /books/:id/library?revision=…`                            | Eigenen Eintrag entfernen und Rezension privat setzen.                                                                                                                                                                                                        |
-| `GET /books/users/:handle/library?page=1`                         | Lesbare Einträge; keine privaten Notizen.                                                                                                                                                                                                                     |
-| `GET /books/:id/reviews?page=1`                                   | Lesbare veröffentlichte Rezensionen, ohne Gesamtzahl verborgener Inhalte.                                                                                                                                                                                     |
-| `GET /books/reviews/:reviewId`                                    | Lesbare Einzelrezension.                                                                                                                                                                                                                                      |
-| `GET /books/:id/review`                                           | Eigene Rezension samt Entwurf/Moderationsstatus.                                                                                                                                                                                                              |
-| `PUT /books/:id/review`                                           | Eine eigene Rezension pro Werk; Bibliothekseintrag erforderlich. Revision wie oben.                                                                                                                                                                           |
-| `DELETE /books/:id/review?revision=…`                             | Eigene Rezension löschen.                                                                                                                                                                                                                                     |
-| `POST /books/reviews/:reviewId/reports`                           | Lesbaren fremden Inhalt mit `{reason}` melden.                                                                                                                                                                                                                |
-| `POST /books/contributions`                                       | Metadaten direkt einreichen, maximal 20 Einreichungen/Konto in 24 Stunden.                                                                                                                                                                                    |
-| `POST /books/contributions/drafts`                                | `{revision:null,payload}` legt einen privaten Entwurf an (max. 30 offene).                                                                                                                                                                                    |
-| `PUT /books/contributions/:id`                                    | Entwurf mit `{revision,payload}` speichern; Art und Ziel bleiben gleich.                                                                                                                                                                                      |
-| `POST /books/contributions/:id/submit`                            | `{revision}` reicht einen Entwurf ein (prüft die Revision des Ziels, zählt zum Tageslimit).                                                                                                                                                                   |
-| `GET /books/contributions/mine?status=DRAFT&page=1`               | Eigene Entwürfe/Vorschläge/Entscheidungen, inkl. `current` (Vorher-Werte) und `appliedPayload`.                                                                                                                                                               |
-| `GET /books/contributions/:id`                                    | Eigener Vorschlag; Moderation sieht eingereichte, nie fremde Entwürfe.                                                                                                                                                                                        |
-| `GET /books/contributions/:id/review`                             | Vorschlagsseite für die einreichende Person (und Moderation): Stimmen, Statistik, Freigabestand.                                                                                                                                                              |
-| `GET /books/:id/draft`                                            | `{item}`: eigener Änderungssatz dieses Buchs (Entwurf, zurückgegeben oder in Prüfung) oder `null`.                                                                                                                                                            |
-| `DELETE /books/contributions/:id`                                 | Offenen Vorschlag zurückziehen bzw. Entwurf löschen.                                                                                                                                                                                                          |
-| `GET /books/export`                                               | Eigene Buchdaten mit Notizen, Rezensionen, Vorschlägen und Meldungen.                                                                                                                                                                                         |
-| `GET /moderation/books/contributions?page=1&status=`              | Offene Vorschläge (`PENDING`, nach Einreichung sortiert) bzw. `CHANGES_REQUESTED`; Admin/Moderator.                                                                                                                                                           |
-| `GET /moderation/books/contributions/:id`                         | Vorschlagsseite: Vorschlag mit Stimmen, Statistik der einreichenden Person, `canReview`, `canPublish`.                                                                                                                                                        |
-| `POST /moderation/books/contributions/:id/reviews`                | `{verdict:"APPROVE"\|"REQUEST_CHANGES"\|"REJECT",comment}`; Kommentar ab 5 Zeichen außer bei Zustimmung. Eigene Vorschläge nur als Admin.                                                                                                                     |
-| `POST /moderation/books/contributions/:id/publish`                | Veröffentlicht, sobald zwei aus Moderation/Admin oder ein Admin zugestimmt haben; benachrichtigt die Person.                                                                                                                                                  |
-| `POST /moderation/books/contributions/:id/decision`               | Kurzweg `{action:"APPROVE"\|"REJECT",reason,override?}`: zählt als Stimme, veröffentlicht bei erreichter Regel. `payload` wird seit 0.16 abgelehnt.                                                                                                           |
-| `GET /moderation/books/reports?page=1`                            | Offene Meldungen, Admin/Moderator.                                                                                                                                                                                                                            |
-| `POST /moderation/books/reports/:id/decision`                     | `{action:"HIDE"\|"DISMISS",reason}`.                                                                                                                                                                                                                          |
+| Method / path                                                     | Purpose                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /books/search?q=…&source=local\|external&language=de&page=1` | Local by default. `external` (alias `openlibrary`) asks all active sources in parallel, merges results by ISBN/title+author (`sources`, `seed`) and reports `providers[].state`. A valid ISBN is looked up directly at every source (`isbn`). |
+| `GET /books/resolve/:provider/:externalId?isbn=`                  | Opening as for movies: returns `{id}` of a known book or imports it once (`provider` also `isbn`). Without signing in; at most 60 new imports/hour per visitor.                                                                               |
+| `GET /books/:id/community`                                        | Anonymous Taleshelf values (readers, favorites, reviews, status distribution, weighted rating) only from 5 people, as for movies.                                                                                                             |
+| `GET /books/:id/friends`                                          | Confirmed friends with the book (status, rating, progress, favorite, review), only as far as profile, library section and entry allow it.                                                                                                     |
+| `GET /books/:id/related`                                          | Books of the same series (sorted by volume) and by the same first author from the Taleshelf catalog, without a source query.                                                                                                                  |
+| `POST /books/import`                                              | `{refs:[{provider,externalId}],isbn?}` (from `seed`), `{isbn}` or as before `{workId,editionId?}`. Additionally asks all remaining sources for the ISBN. Signed in only; idempotent.                                                          |
+| `POST /books/:id/sync`                                            | "Sync with sources": linked sources + ISBN query at the others; once per book and day, per account at most every 5 minutes and 30/day (moderation at any time). Books also update themselves (older than 30 days).                            |
+| `GET /books/providers`                                            | Sources with status, license, kind of storage and missing configuration.                                                                                                                                                                      |
+| `GET /books/bestsellers`                                          | NYT lists (cached) including known Taleshelf books; `enabled:false` without a key.                                                                                                                                                            |
+| `GET /books/trending?period=week\|month\|year&language=de`        | Books finished most often by Hardcover readers (aggregated catalog data, 2 requests, cached for 12 h) as importable results.                                                                                                                  |
+| `GET /books/:id?page=1`                                           | Work, provenance and 40 stored editions per page.                                                                                                                                                                                             |
+| `GET /books/library?status=READING&q=…&page=1`                    | Your own library, 20 entries per page.                                                                                                                                                                                                        |
+| `GET /books/:id/library`                                          | Your own entry.                                                                                                                                                                                                                               |
+| `PUT /books/:id/library`                                          | Complete replacement; `revision:null` creates, the current revision updates.                                                                                                                                                                  |
+| `DELETE /books/:id/library?revision=…`                            | Remove your own entry and set the review to private.                                                                                                                                                                                          |
+| `GET /books/users/:handle/library?page=1`                         | Readable entries; no private notes.                                                                                                                                                                                                           |
+| `GET /books/:id/reviews?page=1`                                   | Readable published reviews, without a total number of hidden content.                                                                                                                                                                         |
+| `GET /books/reviews/:reviewId`                                    | A readable single review.                                                                                                                                                                                                                     |
+| `GET /books/:id/review`                                           | Your own review including draft/moderation status.                                                                                                                                                                                            |
+| `PUT /books/:id/review`                                           | One review of your own per work; library entry required. Revision as above.                                                                                                                                                                   |
+| `DELETE /books/:id/review?revision=…`                             | Delete your own review.                                                                                                                                                                                                                       |
+| `POST /books/reviews/:reviewId/reports`                           | Report readable content of others with `{reason}`.                                                                                                                                                                                            |
+| `POST /books/contributions`                                       | Submit metadata directly, at most 20 submissions/account in 24 hours.                                                                                                                                                                         |
+| `POST /books/contributions/drafts`                                | `{revision:null,payload}` creates a private draft (at most 30 open).                                                                                                                                                                          |
+| `PUT /books/contributions/:id`                                    | Save a draft with `{revision,payload}`; kind and target stay the same.                                                                                                                                                                        |
+| `POST /books/contributions/:id/submit`                            | `{revision}` submits a draft (checks the revision of the target, counts towards the daily limit).                                                                                                                                             |
+| `GET /books/contributions/mine?status=DRAFT&page=1`               | Your own drafts/suggestions/decisions, including `current` (before values) and `appliedPayload`.                                                                                                                                              |
+| `GET /books/contributions/:id`                                    | Your own suggestion; moderation sees submitted ones, never other people's drafts.                                                                                                                                                             |
+| `GET /books/contributions/:id/review`                             | Suggestion page for the submitting person (and moderation): votes, statistics, approval state.                                                                                                                                                |
+| `GET /books/:id/draft`                                            | `{item}`: your own change set for this book (draft, returned or under review) or `null`.                                                                                                                                                      |
+| `DELETE /books/contributions/:id`                                 | Withdraw an open suggestion or delete a draft.                                                                                                                                                                                                |
+| `GET /books/export`                                               | Your own book data with notes, reviews, suggestions and reports.                                                                                                                                                                              |
+| `GET /moderation/books/contributions?page=1&status=`              | Open suggestions (`PENDING`, sorted by submission) or `CHANGES_REQUESTED`; admin/moderator.                                                                                                                                                   |
+| `GET /moderation/books/contributions/:id`                         | Suggestion page: suggestion with votes, statistics of the submitting person, `canReview`, `canPublish`.                                                                                                                                       |
+| `POST /moderation/books/contributions/:id/reviews`                | `{verdict:"APPROVE"\|"REQUEST_CHANGES"\|"REJECT",comment}`; a comment of at least 5 characters. Your own suggestions only as an admin.                                                                                                        |
+| `POST /moderation/books/contributions/:id/publish`                | Publishes as soon as two from moderation/admins or one admin have approved; notifies the person.                                                                                                                                              |
+| `POST /moderation/books/contributions/:id/decision`               | Shortcut `{action:"APPROVE"\|"REJECT",reason,override?}`: counts as a vote, publishes when the rule is met. `payload` has been rejected since 0.16.                                                                                           |
+| `GET /moderation/books/reports?page=1`                            | Open reports, admin/moderator.                                                                                                                                                                                                                |
+| `POST /moderation/books/reports/:id/decision`                     | `{action:"HIDE"\|"DISMISS",reason}`.                                                                                                                                                                                                          |
 
-Ein Lesestand kann mit `{revision:null,status:"READING",pagesRead:80,totalPages:334}`
-angelegt werden. Weitere Felder: `editionId`, `rating` (1–100/null), `favorite`, `notes`,
-`rereadCount`, `visibility`, `startedAt`, `completedAt` (Datum/null). Die Seitenzahl
-stammt sonst aus der ausgewählten Ausgabe; der gespeicherte Snapshot ändert sich bei
-Metadatenupdates nicht. „Abgeschlossen“ setzt bekannte Gesamtseiten als Fortschritt.
-Unbekannte Lesedaten werden nicht erfunden; unbekannte Gesamtzahl ergibt `progressPercent:null`.
+A reading status can be created with `{revision:null,status:"READING",pagesRead:80,totalPages:334}`.
+Further fields: `editionId`, `rating` (1–100/null), `favorite`, `notes`,
+`rereadCount`, `visibility`, `startedAt`, `completedAt` (date/null). Otherwise, the page count
+comes from the selected edition; the stored snapshot does not change with
+metadata updates. "Completed" sets known total pages as progress.
+Unknown reading dates are not invented; an unknown total results in `progressPercent:null`.
 
-Einträge und Rezensionen starten privat. Veröffentlichung benötigt mindestens 80 Zeichen.
-Die restriktivste Freigabe aus Profil, Bibliotheksbereich, Eintrag und Rezension gilt.
-`FOLLOWERS` meint bestätigte Freunde; Blocks gelten beidseitig. Notizen bleiben privat.
-Rezensionen beziehen den Score aus der Bibliothek. Verborgene Rezensionen bleiben nach
-Autorenänderungen verborgen. Bestehende MUTE-/SUSPEND-Sanktionen gelten auch hier.
+Without an explicit visibility, reading entries follow the default since 0.18 (public as far as profile and library allow); reviews start private. Publication needs at least 80 characters.
+The most restrictive permission of profile, library section, entry and review applies.
+`FOLLOWERS` means confirmed friends; blocks apply in both directions. Notes stay private.
+Reviews take the score from the library. Hidden reviews stay hidden after
+changes by the author. Existing MUTE/SUSPEND sanctions apply here too.
 
-## Lokale Ergänzungen und Datenschutz
+## Local additions and privacy
 
-Werkfelder: Titel, Untertitel, Beschreibung, Autor:innen, Themen, Erstveröffentlichung, Reihe
-(`{name, position}`), Charaktere (`[{name, description, spoiler}]`, max. 80), Cover-ID und
-Cover-URL; seit 0.16 Originaltitel, Originalsprache (MARC-Code), Zielgruppe
-(`CHILDREN`/`MIDDLE_GRADE`/`YOUNG_ADULT`/`ADULT`), Inhaltshinweise und Auszeichnungen (je max. 30).
-Quellen: Originaltitel/-sprache und Zielgruppe aus der DNB, Inhaltshinweise aus Hardcover-Tags. Ausgabenfelder zusätzlich: Untertitel, eigene Beschreibung (Sprache der Ausgabe),
-Cover-URL. Vor 0.14 gespeicherte Vorschläge ohne diese Felder bleiben gültig.
+Work fields: title, subtitle, description, authors, subjects, first publication, series
+(`{name, position}`), characters (`[{name, description, spoiler}]`, at most 80), cover ID and
+cover URL; since 0.16 original title, original language (MARC code), audience
+(`CHILDREN`/`MIDDLE_GRADE`/`YOUNG_ADULT`/`ADULT`), content warnings and awards (at most 30 each).
+Sources: original title/language and audience from the DNB, content warnings from Hardcover tags. Edition fields additionally: subtitle, own description (language of the edition),
+cover URL. Suggestions stored before 0.14 without these fields stay valid.
 
-**Entwürfe:** Vorschläge lassen sich als privater Entwurf (`DRAFT`) speichern, beliebig oft
-überarbeiten und später einreichen (`PENDING`). Erst das Einreichen zählt zum Tageslimit und
-prüft die Revision des Ziels. Abgelehnte oder zurückgezogene Vorschläge können als neuer Entwurf
-übernommen werden. Geprüft wird auf der Vorschlagsseite (siehe oben); vor 0.16 korrigiert freigegebene Vorschläge
-behalten ihr `appliedPayload`. Veröffentlichen schreibt `localFields` (beantragter Vorrang wird
-zu `lockedFields`) und berechnet das Werk mit derselben Merge-Logik neu.
+**Drafts:** Suggestions can be saved as a private draft (`DRAFT`), revised as often as you
+like and submitted later (`PENDING`). Only submission counts towards the daily limit and
+checks the revision of the target. Rejected or withdrawn suggestions can be taken over as a new
+draft. Reviewing happens on the suggestion page (see above); suggestions that were approved with corrections before 0.16
+keep their `appliedPayload`. Publishing writes `localFields` (requested priority
+becomes `lockedFields`) and recalculates the work with the same merge logic.
 
-`CREATE` schlägt ein Werk vor (optional erste Ausgabe/ISBNs), `EDIT_BOOK` einen ganzen
-Änderungssatz (Bearbeiten-Seite), `EDIT_WORK` Werkfelder, `EDIT_EDITION` Ausgabenfelder und
-`ADD_EDITION` eine zusätzliche Ausgabe. Änderungen
-enthalten `bookId`, `baseRevision`, `fields` und `reason`; Ausgabenänderungen zusätzlich
-`editionId`. Neue Werke verwenden vollständige `bookWorkFields`; Ausgaben vollständige
-`bookEditionFields`. Änderungen und neue Einträge erscheinen erst nach Freigabe.
+`CREATE` suggests a work (optionally with a first edition/ISBNs), `EDIT_BOOK` an entire
+change set (edit page), `EDIT_WORK` work fields, `EDIT_EDITION` edition fields and
+`ADD_EDITION` an additional edition. Changes
+contain `bookId`, `baseRevision`, `fields` and `reason`; edition changes additionally
+`editionId`. New works use complete `bookWorkFields`; editions complete
+`bookEditionFields`. Changes and new entries only appear after approval.
 
-Freigaben beachten die Revision und sind transaktional. Import und Redaktion teilen
-Werk-Sperren. ISBN-Konflikte rollen alles zurück; veraltete Vorschläge bleiben offen.
-Offensichtliche doppelte lokale Werke werden anhand Titel/Autoren abgefangen.
+Approvals respect the revision and are transactional. Import and editing share
+work locks. ISBN conflicts roll everything back; outdated suggestions stay open.
+Obvious duplicate local works are caught by title/authors.
 
-Kontolöschung entfernt eigene Buchdaten per Kaskade. Freigegebene bibliografische Angaben
-bleiben im Katalog. Der vollständige Kontoexport enthält Buchtabellen und referenzierte
-Metadaten; der Worker erhält keine Leserechte auf persönliche Buchtabellen. Die bestehende
-Film-/TV-CSV bleibt unverändert; Bücher sind im JSON enthalten. Buch-Reimport fehlt noch.
+Deleting the account removes your own book data by cascade. Approved bibliographic details
+stay in the catalog. The complete account export contains book tables and referenced
+metadata; the worker receives no read permissions on personal book tables. The existing
+movie/TV CSV stays unchanged; books are included in the JSON and can be restored from the archive.
 
-Nicht enthalten: Rezensionslikes/-kommentare, Übersetzungstabellen, Empfehlungen,
-automatisches Merging und eine Charakter-Datenbank über Werke hinweg. Reihen-Seiten und
-Lesestatistiken sind inzwischen umgesetzt (siehe oben und [Roadmap](ROADMAP.md)).
-`rereadCount` ist ein persönlicher Zähler; eine Lesesitzungs-/Reread-Historie fehlt noch.
+Not included: review likes/comments, a character database across works, and a history of reading sessions.
+`rereadCount` is a personal counter.
 
-## Oberfläche
+## Interface
 
-| Route                   | Inhalt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/books`                | Suche im Taleshelf-Katalog; „Alle Quellen“ nur nach ausdrücklicher Umschaltung, mit Quellen-Badges und Quellenstatus. Ohne Suche: „Gerade beliebt“ (Hardcover, Woche/Monat/Jahr) und NYT-Bestseller als Cover-Regale mit Rang. Angemeldet: „Gerade am Lesen“.                                                                                                                                                                                                                                  |
-| `/books/[id]`           | Werk mit Cover, Untertitel, Reihe/Band, Autor:innen, Herz direkt neben dem Lesestand, Freund:innen-Leiste; Überblick mit Beschreibung (Herkunft), Themen, Charakter-Vorschau, Freund:innen, „Mehr aus der Reihe“ und „Mehr von …“; Faktenblatt mit Taleshelf-Werten (ab 5 Leser:innen), Hardcover-Kennzahlen (als Hardcover-Daten gekennzeichnet), Seiten, Lesezeit, Verlag, Sprache, Quellen und Abgleich. Tabs Überblick, Charaktere (mit Filter und Spoiler-Schutz), Ausgaben, Rezensionen. |
-| `/books/library`        | Eigene Lesebibliothek mit Status-Filter, Titelsuche, Fortschritt, Bewertung, Freigabe und JSON-Export (`/api/books/export`).                                                                                                                                                                                                                                                                                                                                                                   |
-| `/books/contributions`  | Reiter „Eingereicht“ und „Entwürfe“; Entwürfe bearbeiten/einreichen/löschen, Vorschlagsseite öffnen, offene oder zurückgegebene Vorschläge zurückziehen, neues Buch vorschlagen (`?new=1`).                                                                                                                                                                                                                                                                                                    |
-| `/books/[id]/edit`      | Bearbeiten-Seite mit Tabs, Herkunft je Feld, Entwurf, „Meine Änderungen“, Vorschau und Einreichen.                                                                                                                                                                                                                                                                                                                                                                                             |
-| `/books/proposals/[id]` | Vorschlagsseite wie ein Pull Request: Diff, Vorschau, Verlauf, Person, Freigabestand, Prüfen und Veröffentlichen.                                                                                                                                                                                                                                                                                                                                                                              |
-| `/books/reviews/[id]`   | Einzelne lesbare Rezension.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/u/[username]/books`   | Profil-Tab mit den für Betrachtende freigegebenen Einträgen, ohne Notizen.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `/moderation/books`     | Vorschläge freigeben/ablehnen und gemeldete Buchrezensionen verbergen/abweisen, jeweils mit protokollierter Begründung.                                                                                                                                                                                                                                                                                                                                                                        |
+| Route                   | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/books`                | Search in the Taleshelf catalog; "All sources" only after explicitly switching, with source badges and source status. Without a search: "Trending now" (Hardcover, week/month/year) and NYT bestsellers as cover shelves with rank. Signed in: "Currently reading".                                                                                                                                                                                                                |
+| `/books/[id]`           | Work with cover, subtitle, series/volume, authors, heart right next to the reading status, friends strip; overview with description (origin), subjects, character preview, friends, "More in the series" and "More by …"; fact sheet with Taleshelf values (from 5 readers), Hardcover figures (marked as Hardcover data), pages, reading time, publisher, language, sources and sync. Tabs overview, characters (with filter and spoiler protection), editions, reviews, history. |
+| `/books/library`        | Your own reading library with status filter, title search, progress, rating, permission and JSON export (`/api/books/export`).                                                                                                                                                                                                                                                                                                                                                     |
+| `/books/contributions`  | Tabs "Submitted" and "Drafts"; edit/submit/delete drafts, open the suggestion page, withdraw open or returned suggestions, suggest a new book (`?new=1`).                                                                                                                                                                                                                                                                                                                          |
+| `/books/[id]/edit`      | Edit page with tabs, origin per field, draft, "My changes", preview and submission.                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/books/proposals/[id]` | Suggestion page like a pull request: diff, preview, history, person, approval state, reviewing and publishing.                                                                                                                                                                                                                                                                                                                                                                     |
+| `/books/reviews/[id]`   | A single readable review.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `/u/[username]/books`   | Profile tab with the entries the viewer may see, without notes.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/moderation/books`     | Queue of open suggestions (person, scope, approvals, "Ready") with a link to the suggestion page; hide/dismiss reported book reviews with a logged reason.                                                                                                                                                                                                                                                                                                                         |
 
-Der Leseeintrag-Editor (Buchseite, Lesebibliothek) bearbeitet Status, Ausgabe, gelesene und
-gesamte Seiten, Bewertung auf der persönlichen Skala, Favorit, Lesedaten, Wiederholungen,
-Freigabe und private Notizen. Neue Einträge und Rezensionen starten privat. Ein Enddatum setzt
-„Gelesen“, Seitenfortschritt auf einem geplanten Buch setzt „Lese ich“. Auf der Buchseite
-erhöht „+10 Seiten“ den Fortschritt direkt. Vorschläge senden nur geänderte Felder (der Änderungssatz der Bearbeiten-Seite ebenso); ISBNs
-werden vor dem Senden geprüft. Cover kommen direkt von Open Library mit Platzhalter bei 404;
-Quelle und Lizenzhinweis sind auf Suche und Buchseite verlinkt. Die Oberfläche ist in allen
-fünf UI-Sprachen übersetzt; fachliche API-Fehler erscheinen wie überall auf Deutsch.
+The reading entry editor (book page, reading library) edits status, edition, pages read and
+total, rating on your personal scale, favorite, reading dates, rereads,
+permission and private notes. An end date sets
+"Read", page progress on a planned book sets "Reading". On the book page,
+"+10 pages" raises the progress directly. Suggestions only send changed fields (as does the change set of the edit page); ISBNs
+are checked before sending. Covers come directly from their source with a placeholder on a 404;
+source and license notice are linked on the search and book page. The interface is translated into all
+five UI languages; domain-specific API errors appear in German, as everywhere.
 
-## Validierung
+## Validation
 
 `pnpm check`, `pnpm format:check`, `pnpm test -- tests/unit/books.test.ts tests/unit/book-sources.test.ts`
-(Merge-Prioritäten, Lizenz-/Cover-Regeln, DNB-MARC21-, Google-, Hardcover- und NYT-Adapter).
-`scripts/test-books.mjs` prüft echte PostgreSQL-/Redis-Invarianten mit eigenen temporären
-Fixtures und ohne externe Buchabfragen. `pnpm test:e2e tests/e2e/books.spec.ts` prüft
-OIDC, CSRF und Backend-Grenzen sowie den Browser-Ablauf Suche → Buch → Lesestand → Lesebibliothek
-→ Rezensionsentwurf gegen den lokalen Stack. Die Migration ist additiv.
+(merge priorities, license/cover rules, DNB MARC21, Google, Hardcover and NYT adapters).
+`scripts/test-books.mjs` checks real PostgreSQL/Redis invariants with its own temporary
+fixtures and without external book queries. `pnpm test:e2e tests/e2e/books.spec.ts` checks
+OIDC, CSRF and backend boundaries as well as the browser flow search → book → reading status → reading library
+→ review draft against the local stack. The migration is additive.

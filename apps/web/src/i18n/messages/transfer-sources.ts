@@ -4,7 +4,7 @@ const de = {
   'transfer.sourceFormat.letterboxd': 'Datenexport · ZIP oder CSV',
   'transfer.sourceFormat.trakt': 'Datenexport · ZIP oder JSON',
   'transfer.sourceFormat.spreadsheet': 'CSV oder Excel',
-  'transfer.sourceFormat.filmary': 'Wiederherstellung · ZIP',
+  'transfer.sourceFormat.taleshelf': 'Wiederherstellung · ZIP',
   'transfer.howTo': 'So bekommst du die Datei',
   'transfer.takes': 'Was übernommen wird',
   'transfer.guide.netflix.1':
@@ -23,9 +23,9 @@ const de = {
     'Eine Zeile pro Titel oder Folge; Spalten wie Titel, Jahr, Bewertung und Gesehen am werden erkannt.',
   'transfer.guide.spreadsheet.2':
     'Eigene Spaltennamen ordnest du unten unter „Eigene Spalten zuordnen“ zu.',
-  'transfer.guide.filmary.1':
+  'transfer.guide.taleshelf.1':
     'Fordere unten unter „Daten exportieren“ ein Taleshelf-Archiv an und lade es herunter.',
-  'transfer.guide.filmary.2':
+  'transfer.guide.taleshelf.2':
     'Lade die ZIP oder die taleshelf.json hier hoch; was wiederhergestellt wird, wählst du in der Vorschau.',
   'transfer.fileHintNetflix':
     'Filme und Folgen mit dem Tag, an dem du sie gesehen hast. Netflix nennt nur Titel und Datum: Filme werden über Name und Erscheinen vor deiner Sichtung gefunden, Folgen über ihren Titel in der Serie bei TMDB. Bewertungen und Jahr enthält die Datei nicht.',
@@ -60,7 +60,7 @@ const en: Messages = {
   'transfer.sourceFormat.letterboxd': 'Data export · ZIP or CSV',
   'transfer.sourceFormat.trakt': 'Data export · ZIP or JSON',
   'transfer.sourceFormat.spreadsheet': 'CSV or Excel',
-  'transfer.sourceFormat.filmary': 'Restore · ZIP',
+  'transfer.sourceFormat.taleshelf': 'Restore · ZIP',
   'transfer.howTo': 'How to get the file',
   'transfer.takes': 'What is imported',
   'transfer.guide.netflix.1':
@@ -77,9 +77,9 @@ const en: Messages = {
   'transfer.guide.spreadsheet.1':
     'One row per title or episode; columns such as title, year, rating and watched date are recognised.',
   'transfer.guide.spreadsheet.2': 'Map your own column names below under “Map custom columns”.',
-  'transfer.guide.filmary.1':
+  'transfer.guide.taleshelf.1':
     'Request a Taleshelf archive below under “Export data” and download it.',
-  'transfer.guide.filmary.2':
+  'transfer.guide.taleshelf.2':
     'Upload the ZIP or taleshelf.json here; choose what to restore in the preview.',
   'transfer.fileHintNetflix':
     'Films and episodes with the day you watched them. Netflix only lists title and date: films are found by name and release before your viewing, episodes by their title within the show on TMDB. The file has no ratings or years.',
@@ -113,7 +113,7 @@ const fr: Messages = {
   'transfer.sourceFormat.letterboxd': 'Export · ZIP ou CSV',
   'transfer.sourceFormat.trakt': 'Export · ZIP ou JSON',
   'transfer.sourceFormat.spreadsheet': 'CSV ou Excel',
-  'transfer.sourceFormat.filmary': 'Restauration · ZIP',
+  'transfer.sourceFormat.taleshelf': 'Restauration · ZIP',
   'transfer.howTo': 'Obtenir le fichier',
   'transfer.takes': 'Ce qui est importé',
   'transfer.guide.netflix.1':
@@ -130,9 +130,9 @@ const fr: Messages = {
     'Une ligne par titre ou épisode ; les colonnes titre, année, note et date de visionnage sont reconnues.',
   'transfer.guide.spreadsheet.2':
     'Associe tes propres colonnes plus bas dans « Associer vos colonnes ».',
-  'transfer.guide.filmary.1':
+  'transfer.guide.taleshelf.1':
     'Demande une archive Taleshelf plus bas dans « Exporter les données » et télécharge-la.',
-  'transfer.guide.filmary.2':
+  'transfer.guide.taleshelf.2':
     'Importe le ZIP ou taleshelf.json ici ; choisis ce qui est restauré dans l’aperçu.',
   'transfer.fileHintNetflix':
     'Films et épisodes avec le jour où tu les as vus. Netflix ne donne que le titre et la date : les films sont trouvés par leur nom et leur sortie avant ton visionnage, les épisodes par leur titre dans la série sur TMDB. Le fichier ne contient ni notes ni années.',
@@ -166,7 +166,7 @@ const es: Messages = {
   'transfer.sourceFormat.letterboxd': 'Exportación · ZIP o CSV',
   'transfer.sourceFormat.trakt': 'Exportación · ZIP o JSON',
   'transfer.sourceFormat.spreadsheet': 'CSV o Excel',
-  'transfer.sourceFormat.filmary': 'Restaurar · ZIP',
+  'transfer.sourceFormat.taleshelf': 'Restaurar · ZIP',
   'transfer.howTo': 'Cómo conseguir el archivo',
   'transfer.takes': 'Qué se importa',
   'transfer.guide.netflix.1':
@@ -181,9 +181,9 @@ const es: Messages = {
     'Una fila por título o episodio; se reconocen columnas como título, año, valoración y fecha vista.',
   'transfer.guide.spreadsheet.2':
     'Asigna tus propios nombres de columna abajo en «Asignar columnas propias».',
-  'transfer.guide.filmary.1':
+  'transfer.guide.taleshelf.1':
     'Solicita un archivo de Taleshelf abajo en «Exportar datos» y descárgalo.',
-  'transfer.guide.filmary.2':
+  'transfer.guide.taleshelf.2':
     'Sube el ZIP o taleshelf.json aquí; en la vista previa eliges qué se restaura.',
   'transfer.fileHintNetflix':
     'Películas y episodios con el día en que los viste. Netflix solo da título y fecha: las películas se buscan por nombre y estreno anterior a tu visionado, los episodios por su título dentro de la serie en TMDB. El archivo no tiene valoraciones ni años.',
@@ -217,7 +217,7 @@ const it: Messages = {
   'transfer.sourceFormat.letterboxd': 'Esportazione · ZIP o CSV',
   'transfer.sourceFormat.trakt': 'Esportazione · ZIP o JSON',
   'transfer.sourceFormat.spreadsheet': 'CSV o Excel',
-  'transfer.sourceFormat.filmary': 'Ripristino · ZIP',
+  'transfer.sourceFormat.taleshelf': 'Ripristino · ZIP',
   'transfer.howTo': 'Come ottenere il file',
   'transfer.takes': 'Cosa viene importato',
   'transfer.guide.netflix.1':
@@ -232,9 +232,9 @@ const it: Messages = {
     'Una riga per titolo o episodio; colonne come titolo, anno, voto e data di visione vengono riconosciute.',
   'transfer.guide.spreadsheet.2':
     'Abbina i nomi delle tue colonne più sotto in «Associa colonne personalizzate».',
-  'transfer.guide.filmary.1':
+  'transfer.guide.taleshelf.1':
     'Richiedi un archivio Taleshelf più sotto in «Esporta dati» e scaricalo.',
-  'transfer.guide.filmary.2':
+  'transfer.guide.taleshelf.2':
     'Carica qui lo ZIP o taleshelf.json; nell’anteprima scegli cosa ripristinare.',
   'transfer.fileHintNetflix':
     'Film ed episodi con il giorno in cui li hai visti. Netflix indica solo titolo e data: i film vengono trovati per nome e uscita prima della visione, gli episodi per titolo all’interno della serie su TMDB. Il file non contiene voti né anni.',

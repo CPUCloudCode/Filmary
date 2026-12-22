@@ -43,14 +43,14 @@ describe('iCal feed', () => {
     const body = buildCalendar(
       [
         {
-          uid: 'episode-1@filmary',
+          uid: 'episode-1@taleshelf',
           summary: 'Show · S01E02',
           description: 'Pilot',
           url: 'https://x/media/1',
           day: '2026-12-31',
         },
         {
-          uid: 'episode-2@filmary',
+          uid: 'episode-2@taleshelf',
           summary: 'Show · S01E03',
           description: '',
           url: 'https://x/media/1',

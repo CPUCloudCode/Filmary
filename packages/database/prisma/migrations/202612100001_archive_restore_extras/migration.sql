@@ -1,4 +1,4 @@
--- Filmary archive restore beyond the film/TV library: settings, books, social connections and
+-- Taleshelf archive restore beyond the film/TV library: settings, books, social connections and
 -- planning. Each item is previewed, applied and undone individually; nothing is overwritten
 -- (settings restore keeps a before-image, everything else is only created when missing).
 -- Spreadsheet export additionally carries episode progress and season ratings.
@@ -18,7 +18,7 @@ CREATE UNIQUE INDEX "ImportExtra_transferId_position_key" ON "ImportExtra" ("tra
 CREATE INDEX "ImportExtra_transferId_status_idx" ON "ImportExtra" ("transferId", status);
 
 -- Resolves an archived book (work id, Open Library id, ISBNs) to a work of this catalog.
-CREATE OR REPLACE FUNCTION filmary_archive_book_work(b jsonb) RETURNS uuid
+CREATE OR REPLACE FUNCTION taleshelf_archive_book_work(b jsonb) RETURNS uuid
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE wid uuid;
 BEGIN
@@ -35,7 +35,7 @@ BEGIN
   RETURN wid;
 END $$;
 
-CREATE OR REPLACE FUNCTION filmary_transfer_apply_extra(extra_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_apply_extra(extra_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE x public."ImportExtra"; j public."DataTransfer"; p jsonb; owner_id uuid;
   vis public."Visibility"; result_status text := 'APPLIED'; note text; change_set jsonb;
@@ -86,9 +86,9 @@ BEGIN
       ELSE change_set := jsonb_build_object('before', before_row, 'after', after_row); END IF;
 
     WHEN 'BOOK' THEN
-      wid := filmary_archive_book_work(p);
+      wid := taleshelf_archive_book_work(p);
       IF wid IS NULL THEN
-        result_status := 'SKIPPED'; note := 'Buch ist im Katalog dieser Filmary-Instanz nicht vorhanden.';
+        result_status := 'SKIPPED'; note := 'Buch ist im Katalog dieser Taleshelf-Instanz nicht vorhanden.';
       ELSE
         IF coalesce(p->>'editionId','') ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN
           SELECT id INTO eid FROM public."BookEdition" WHERE id=(p->>'editionId')::uuid AND "workId"=wid;
@@ -117,7 +117,7 @@ BEGIN
           VALUES (gen_random_uuid(), owner_id, left(p->>'name',120), left(coalesce(p->>'description',''),2000),
             vis, coalesce((p->>'ranked')::boolean,false), now()) RETURNING id INTO new_id;
         FOR item IN SELECT value FROM jsonb_array_elements(coalesce(p->'items','[]')) LOOP
-          wid := filmary_archive_book_work(item);
+          wid := taleshelf_archive_book_work(item);
           IF wid IS NULL THEN missing := missing + 1; CONTINUE; END IF;
           INSERT INTO public."BookListItem" ("listId","workId",position,note)
             VALUES (new_id, wid, coalesce((item->>'position')::integer,0), left(coalesce(item->>'note',''),2000))
@@ -282,7 +282,7 @@ BEGIN
   UPDATE public."ImportExtra" SET status=result_status, message=note, changes=change_set WHERE id=extra_id;
 END $$;
 
-CREATE OR REPLACE FUNCTION filmary_transfer_undo_extra(extra_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION taleshelf_transfer_undo_extra(extra_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE x public."ImportExtra"; j public."DataTransfer"; c jsonb; owner_id uuid; f text; image jsonb;
 BEGIN
@@ -343,7 +343,7 @@ BEGIN
   UPDATE public."ImportExtra" SET status='UNDONE' WHERE id=extra_id;
 END $$;
 
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
   owner_id uuid;
@@ -622,11 +622,11 @@ BEGIN
   RETURN result;
 END $$;
 
-REVOKE ALL ON FUNCTION filmary_transfer_apply_extra(uuid), filmary_transfer_undo_extra(uuid),
-  filmary_archive_book_work(jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_transfer_apply_extra(uuid), taleshelf_transfer_undo_extra(uuid),
+  taleshelf_archive_book_work(jsonb) FROM PUBLIC;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='filmary_worker') THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "ImportExtra" TO filmary_worker;
-    GRANT EXECUTE ON FUNCTION filmary_transfer_apply_extra(uuid), filmary_transfer_undo_extra(uuid) TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='taleshelf_worker') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "ImportExtra" TO taleshelf_worker;
+    GRANT EXECUTE ON FUNCTION taleshelf_transfer_apply_extra(uuid), taleshelf_transfer_undo_extra(uuid) TO taleshelf_worker;
   END IF;
 END $$;

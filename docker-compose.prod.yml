@@ -90,7 +90,7 @@ services:
       TALESHELF_SMTP_STARTTLS: 'true'
       TALESHELF_SMTP_SSL: 'false'
     volumes: !override
-      - ./apps/identity/realm.json:/opt/keycloak/data/import/filmary-realm.json:ro
+      - ./apps/identity/realm.json:/opt/keycloak/data/import/taleshelf-realm.json:ro
   mailpit:
     profiles: [development]
   web:

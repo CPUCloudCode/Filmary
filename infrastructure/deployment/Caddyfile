@@ -24,7 +24,7 @@
     expression `"{$BETA_GATE:on}" != "off"`
     not {
       host {$IDENTITY_HOST}
-      path_regexp beta_account ^/realms/filmary/account(?:/[A-Za-z0-9_-]+)*/?$
+      path_regexp beta_account ^/realms/taleshelf/account(?:/[A-Za-z0-9_-]+)*/?$
       header Authorization "Bearer *"
     }
     not {
@@ -101,7 +101,7 @@
   header Strict-Transport-Security "max-age=31536000"
   # The account console is replaced by the app's security settings; the API reads Keycloak's
   # account API on the internal network only.
-  @management path /admin* /metrics* /health* /realms/master /realms/master/* /realms/filmary/account /realms/filmary/account/*
+  @management path /admin* /metrics* /health* /realms/master /realms/master/* /realms/taleshelf/account /realms/taleshelf/account/*
   respond @management 403
   reverse_proxy identity:8080
 }

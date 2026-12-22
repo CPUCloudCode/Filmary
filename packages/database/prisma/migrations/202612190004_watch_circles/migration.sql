@@ -81,7 +81,7 @@ CREATE INDEX "Notification_circleId_idx" ON "Notification"("circleId") WHERE "ci
 -- Whoever leaves (or deletes the account): a removed member's votes go with them, and a circle
 -- without joined members is deleted. Without an owner, the longest-joined admin (or member)
 -- takes over, so a circle never stays unmanaged.
-CREATE FUNCTION filmary_watch_circle_member_left() RETURNS trigger
+CREATE FUNCTION taleshelf_watch_circle_member_left() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE successor uuid;
 BEGIN
@@ -105,14 +105,14 @@ BEGIN
   END IF;
   RETURN OLD;
 END $$;
-REVOKE ALL ON FUNCTION filmary_watch_circle_member_left() FROM PUBLIC;
+REVOKE ALL ON FUNCTION taleshelf_watch_circle_member_left() FROM PUBLIC;
 CREATE TRIGGER "WatchCircleMember_left"
   AFTER DELETE ON "WatchCircleMember"
-  FOR EACH ROW EXECUTE FUNCTION filmary_watch_circle_member_left();
+  FOR EACH ROW EXECUTE FUNCTION taleshelf_watch_circle_member_left();
 
 -- Data export: circles join the planning section; link guests' mail fields never leave with the
 -- host's export.
-CREATE OR REPLACE FUNCTION filmary_transfer_export(job_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION taleshelf_transfer_export(job_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
   owner_id uuid;

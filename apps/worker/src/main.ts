@@ -132,7 +132,7 @@ const mailer = transport
           // Link guest: only while the address is still theirs and the mail still applies.
           if (!job.data.inviteeId || !job.data.guestMail) return;
           const [open] = await db.$queryRaw<{ open: boolean }[]>`
-            SELECT filmary_party_guest_mail(
+            SELECT taleshelf_party_guest_mail(
               ${job.data.inviteeId}::uuid, ${to}, ${job.data.guestMail.kind},
               ${job.data.guestMail.startsAt}::timestamptz
             ) AS open`;
@@ -144,7 +144,7 @@ const mailer = transport
           // Address on an organisation's domain: only while the request still waits for it.
           if (!job.data.verificationId) return;
           const [open] = await db.$queryRaw<{ open: boolean }[]>`
-            SELECT filmary_verification_mail_open(${job.data.verificationId}::uuid, ${to}) AS open`;
+            SELECT taleshelf_verification_mail_open(${job.data.verificationId}::uuid, ${to}) AS open`;
           if (open?.open)
             await transport.sendMail({ from: env.SMTP_FROM, replyTo, to, subject, text, html });
           return;
@@ -153,7 +153,7 @@ const mailer = transport
           // No account behind the address: deliver only while the invitation still stands.
           if (!job.data.inviteeId) return;
           const [open] = await db.$queryRaw<{ open: boolean }[]>`
-            SELECT filmary_party_invite_open(${job.data.inviteeId}::uuid) AS open`;
+            SELECT taleshelf_party_invite_open(${job.data.inviteeId}::uuid) AS open`;
           if (open?.open)
             await transport.sendMail({ from: env.SMTP_FROM, replyTo, to, subject, text, html });
           return;
@@ -162,20 +162,20 @@ const mailer = transport
         if (job.name === 'SUPPORT_REPLY') {
           if (!job.data.supportTicketId) return;
           const [recipient] = await db.$queryRaw<{ address: string | null }[]>`
-            SELECT filmary_support_reply_address(
+            SELECT taleshelf_support_reply_address(
               ${job.data.supportTicketId}::uuid, ${job.data.recipientId}::uuid
             ) AS address
           `;
           if (recipient?.address !== to) return;
         } else {
           const [recipient] = await db.$queryRaw<{ id: string | null }[]>`
-            SELECT filmary_mail_recipient(${to}, ${job.name}) AS id`;
+            SELECT taleshelf_mail_recipient(${to}, ${job.name}) AS id`;
           if (recipient?.id !== job.data.recipientId) return;
         }
         if (job.name === 'POST_REPLY' || job.name === 'COMMENT_REPLY' || job.name === 'MENTION') {
           if (!job.data.postId) return; // Old jobs have no thread to authorize at delivery.
           const [thread] = await db.$queryRaw<{ allowed: boolean }[]>`
-            SELECT filmary_community_notice_allowed(
+            SELECT taleshelf_community_notice_allowed(
               ${job.data.recipientId}::uuid, ${job.data.postId}::uuid, ${job.data.commentId ?? null}::uuid
             ) AS allowed`;
           if (!thread?.allowed) return;
@@ -213,9 +213,9 @@ await queue.upsertJobScheduler(
  * Taleshelf popularity and per-title figures (title rankings, Taleshelf/combined discovery sort):
  * hourly, plus once right after start so a deploy shows fresh values.
  */
-const popularityQueue = new Queue('filmary-popularity', { connection });
+const popularityQueue = new Queue('taleshelf-popularity', { connection });
 const popularity = new Worker(
-  'filmary-popularity',
+  'taleshelf-popularity',
   async () => {
     const result = await refreshPopularity(db, connection);
     const titles = await refreshMediaStats(db);
@@ -237,9 +237,9 @@ await popularityQueue.add('startup', {}, { removeOnComplete: true, removeOnFail:
  * Analytical Site-Stats and public User Rankings: populated initially on startup and refreshed
  * every night at 02:00 UTC so requests always read precomputed analytical tables.
  */
-const analyticsQueue = new Queue('filmary-analytics', { connection });
+const analyticsQueue = new Queue('taleshelf-analytics', { connection });
 const analytics = new Worker(
-  'filmary-analytics',
+  'taleshelf-analytics',
   async () => {
     const result = await refreshAnalytics(db);
     log.info(result, 'Taleshelf site-stats and user rankings refreshed');
@@ -282,7 +282,7 @@ const calendarContext = {
 /** "Season complete" notices for people waiting on a series (SECURITY DEFINER, worker-only). */
 async function seasonNotices() {
   const rows = await db.$queryRaw<{ created: number }[]>`
-    SELECT filmary_season_notices() AS "created"`;
+    SELECT taleshelf_season_notices() AS "created"`;
   return rows[0]?.created ?? 0;
 }
 /**
@@ -304,7 +304,7 @@ async function queueSupportReplies() {
   if (!mailQueue) return;
   const replies = await db.$queryRaw<
     { id: string; ticketId: string; recipientId: string; email: string; locale: string }[]
-  >`SELECT * FROM filmary_due_support_reply_mail()`;
+  >`SELECT * FROM taleshelf_due_support_reply_mail()`;
   const url = new URL('/support/tickets', env.APP_ORIGIN).href;
   for (const reply of replies) {
     const [subject, message] = supportReplyCopy[isLocale(reply.locale) ? reply.locale : 'de'];
@@ -326,7 +326,7 @@ async function queueSupportReplies() {
         removeOnFail: mailRetention,
       },
     );
-    await db.$executeRaw`SELECT filmary_ack_support_reply_mail(${reply.id}::uuid)`;
+    await db.$executeRaw`SELECT taleshelf_ack_support_reply_mail(${reply.id}::uuid)`;
   }
 }
 let replyDelivery: Promise<void> | undefined;
@@ -374,7 +374,7 @@ async function pruneSupport() {
   const removed = { tickets: 0, notes: 0, audit: 0 };
   for (let batch = 0; batch < 8; batch++) {
     const [result] = await db.$queryRaw<(typeof removed)[]>`
-      SELECT * FROM filmary_prune_support()`;
+      SELECT * FROM taleshelf_prune_support()`;
     if (!result) throw new Error('Support retention returned no result');
     removed.tickets += result.tickets;
     removed.notes += result.notes;
@@ -385,7 +385,7 @@ async function pruneSupport() {
     log.info(removed, 'Support retention completed');
   // Guests of watch circle links that ended over 30 days ago go with their votes.
   const [guests] = await db.$queryRaw<{ count: number }[]>`
-    SELECT filmary_prune_circle_guests() AS count`;
+    SELECT taleshelf_prune_circle_guests() AS count`;
   if (guests?.count) log.info({ guests: guests.count }, 'Circle link guests removed');
 }
 let supportMaintenance: Promise<void> | undefined;
@@ -403,7 +403,7 @@ supportMaintenanceTimer.unref();
 async function reopenCaughtUpSeries() {
   try {
     const [row] = await db.$queryRaw<{ count: number }[]>`
-      SELECT filmary_reopen_caught_up_series() AS count`;
+      SELECT taleshelf_reopen_caught_up_series() AS count`;
     if (row?.count) log.info({ series: row.count }, 'Reopened caught-up series with new episodes');
   } catch {
     log.warn('Reopening caught-up series unavailable');
@@ -415,11 +415,11 @@ reopenTimer.unref();
 async function dailyDigests() {
   const rows = await db.$queryRaw<
     { email: string; locale: string; episodes: number; series: number; mediaIds: string[] }[]
-  >`SELECT * FROM filmary_daily_digests()`;
+  >`SELECT * FROM taleshelf_daily_digests()`;
   if (!mailQueue) return { mails: 0 };
   for (const row of rows) {
     const [recipient] = await db.$queryRaw<{ id: string | null }[]>`
-      SELECT filmary_mail_recipient(${row.email}, 'DAILY_EPISODES') AS id`;
+      SELECT taleshelf_mail_recipient(${row.email}, 'DAILY_EPISODES') AS id`;
     if (!recipient?.id) continue;
     const locale = isLocale(row.locale) ? row.locale : 'de';
     const ids = [...new Set(row.mediaIds ?? [])];
@@ -458,14 +458,14 @@ async function dailyDigests() {
 /** "Starts in about an hour" notices for watch nights (SECURITY DEFINER, worker-only). */
 async function partyReminders() {
   const rows = await db.$queryRaw<{ created: number }[]>`
-    SELECT filmary_party_reminders() AS "created"`;
+    SELECT taleshelf_party_reminders() AS "created"`;
   // Link guests' addresses only serve the one night.
-  await db.$queryRaw`SELECT filmary_party_guest_mail_cleanup()`;
+  await db.$queryRaw`SELECT taleshelf_party_guest_mail_cleanup()`;
   return rows[0]?.created ?? 0;
 }
 async function streamingNotices() {
   const rows = await db.$queryRaw<{ created: number }[]>`
-    SELECT filmary_streaming_notices(${env.TMDB_REGION}) AS "created"`;
+    SELECT taleshelf_streaming_notices(${env.TMDB_REGION}) AS "created"`;
   return rows[0]?.created ?? 0;
 }
 async function calendarJob(job: Job) {

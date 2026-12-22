@@ -1,4 +1,4 @@
--- Filmary figures per title for the title rankings and the Filmary/combined discovery sort.
+-- Taleshelf figures per title for the title rankings and the Taleshelf/combined discovery sort.
 -- Like the member rankings, only public libraries count: profiles with visibility = PUBLIC and
 -- public library & stats sections, and only their PUBLIC entries and viewings of those titles.
 CREATE TABLE "MediaStats" (
@@ -106,9 +106,9 @@ FROM scored;
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'filmary_worker') THEN
-    GRANT SELECT ON "MediaStatsSignal" TO filmary_worker;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaStats" TO filmary_worker;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'taleshelf_worker') THEN
+    GRANT SELECT ON "MediaStatsSignal" TO taleshelf_worker;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON "MediaStats" TO taleshelf_worker;
   END IF;
 END
 $$;
