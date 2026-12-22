@@ -1,0 +1,499 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { z } from 'zod';
+import {
+  VIEWING_ROUTE_LIMITS,
+  viewingRoutes,
+  type ViewingRouteDetail,
+  type ViewingRouteInput,
+  type ViewingRouteItem,
+  type ViewingRouteList,
+  type ViewingRouteProposal,
+  type ViewingRouteProposalList,
+  type ViewingRouteStatus,
+  type ViewingRouteVerdict,
+  type viewingRouteCreateInput,
+  type viewingRouteUpdateInput,
+  type viewingRouteVoteInput,
+} from '@taleshelf/contracts';
+import type { Prisma } from '@taleshelf/database';
+import { CatalogService } from '../catalog/catalog.module.js';
+import { settingsOf } from '../notifications/notifications.module.js';
+import { DB, type PrismaClient } from '../platform.js';
+import { refSelect, toRef } from '../users/access.js';
+import { activeRestriction, assertCanPublish } from '../users/sanctions.js';
+import { routeTally } from './rules.js';
+import { editorialItems, fillSteps, stepsOf } from './steps.js';
+
+const PAGE = 12;
+const QUEUE_PAGE = 20;
+const OPEN: ViewingRouteStatus[] = ['PENDING', 'CHANGES_REQUESTED'];
+/** Statuses a route only reaches by having been published. */
+const SUCCESSOR: ViewingRouteStatus[] = ['APPROVED', 'SUPERSEDED', 'ARCHIVED'];
+const NOT_FOUND = 'Sichtungsroute nicht gefunden.';
+const OUTDATED =
+  'Die Route, die dieser Vorschlag ersetzt, hat sich inzwischen geändert. Bitte Änderungen anfordern, damit der Vorschlag auf der aktuellen Fassung aufbaut.';
+
+const include = {
+  author: { select: refSelect },
+  reviews: { include: { reviewer: { select: refSelect } }, orderBy: { createdAt: 'asc' } },
+} as const satisfies Prisma.ViewingRouteInclude;
+type Row = Prisma.ViewingRouteGetPayload<{ include: { author: (typeof include)['author'] } }>;
+type FullRow = Prisma.ViewingRouteGetPayload<{ include: typeof include }>;
+type Tx = Prisma.TransactionClient;
+export interface Viewer {
+  userId: string;
+  admin: boolean;
+  moderator: boolean;
+}
+const reviews = (viewer: Viewer | null) => !!viewer && (viewer.admin || viewer.moderator);
+const routeId = (value: string) => {
+  if (!z.uuid().safeParse(value).success) throw new NotFoundException(NOT_FOUND);
+  return value;
+};
+
+@Injectable()
+export class ViewingRoutesService {
+  constructor(
+    @Inject(DB) private readonly db: PrismaClient,
+    @Inject(CatalogService) private readonly catalog: CatalogService,
+  ) {}
+
+  /* ───────────── Reading ───────────── */
+
+  private async items(rows: Row[], userId: string | null, language: string) {
+    const steps = await fillSteps(
+      this.db,
+      rows.map((row) => stepsOf(row.steps)),
+      userId,
+      language,
+    );
+    return rows.map((row, index): ViewingRouteItem => ({
+      id: row.id,
+      official: false,
+      title: row.title,
+      description: row.description,
+      sourceUrl: row.sourceUrl,
+      version: row.version,
+      publishedAt: row.publishedAt?.toISOString() ?? null,
+      author: row.author ? toRef(row.author) : null,
+      steps: steps[index]!,
+    }));
+  }
+  /** Published routes: the editorial ones first, then those of members, newest first. */
+  async list(
+    page: number,
+    q: string,
+    userId: string | null,
+    language: string,
+  ): Promise<ViewingRouteList> {
+    const needle = q.toLocaleLowerCase();
+    const [editorial, rows] = await Promise.all([
+      page === 1
+        ? editorialItems(
+            this.db,
+            this.catalog,
+            viewingRoutes.filter((route) => route.title.toLocaleLowerCase().includes(needle)),
+            userId,
+            language,
+          )
+        : [],
+      this.db.viewingRoute.findMany({
+        where: {
+          status: 'APPROVED',
+          ...(q
+            ? {
+                OR: [
+                  { title: { contains: q, mode: 'insensitive' } },
+                  { description: { contains: q, mode: 'insensitive' } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * PAGE,
+        take: PAGE + 1,
+        include: { author: include.author },
+      }),
+    ]);
+    return {
+      items: [...editorial, ...(await this.items(rows.slice(0, PAGE), userId, language))],
+      nextPage: rows.length > PAGE ? page + 1 : null,
+    };
+  }
+  /** Own proposals of a member, or the review queue (oldest first). */
+  async proposals(page: number, authorId?: string): Promise<ViewingRouteProposalList> {
+    const rows = await this.db.viewingRoute.findMany({
+      where: authorId ? { authorId } : { status: 'PENDING' },
+      orderBy: authorId
+        ? [{ createdAt: 'desc' }, { id: 'asc' }]
+        : [{ submittedAt: 'asc' }, { id: 'asc' }],
+      skip: (page - 1) * QUEUE_PAGE,
+      take: QUEUE_PAGE + 1,
+      include,
+    });
+    return {
+      items: rows.slice(0, QUEUE_PAGE).map((row): ViewingRouteProposal => ({
+        id: row.id,
+        title: row.title,
+        status: row.status as ViewingRouteStatus,
+        steps: stepsOf(row.steps).length,
+        author: row.author ? toRef(row.author) : null,
+        change: row.replacesId !== null,
+        approvals: routeTally(row, row.reviews).approvals,
+        decisionReason: row.decisionReason,
+        submittedAt: row.submittedAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      nextPage: rows.length > QUEUE_PAGE ? page + 1 : null,
+    };
+  }
+  /** Published routes are public; proposals and what moderation took down are not. */
+  async detail(id: string, viewer: Viewer | null, language: string): Promise<ViewingRouteDetail> {
+    const editorial = viewingRoutes.find((route) => route.id === id);
+    if (editorial) {
+      const [route] = await editorialItems(
+        this.db,
+        this.catalog,
+        [editorial],
+        viewer?.userId ?? null,
+        language,
+      );
+      return {
+        route: route!,
+        status: 'APPROVED',
+        revision: 1,
+        decisionReason: '',
+        replaces: null,
+        outdated: false,
+        replacedBy: null,
+        reviews: [],
+        approvals: { admins: 0, moderators: 0 },
+        mine: false,
+        canEdit: false,
+        canReview: false,
+        canArchive: false,
+        canPropose: false,
+      };
+    }
+    const row: FullRow | null = await this.db.viewingRoute.findUnique({
+      where: { id: routeId(id) },
+      include,
+    });
+    const mine = !!row && !!viewer && row.authorId === viewer.userId;
+    const inside = mine || reviews(viewer);
+    if (!row || (!inside && row.status !== 'APPROVED' && row.status !== 'SUPERSEDED'))
+      throw new NotFoundException(NOT_FOUND);
+    const [previous, successor] = await Promise.all([
+      row.replacesId
+        ? this.db.viewingRoute.findUnique({
+            where: { id: row.replacesId },
+            include: { author: include.author },
+          })
+        : null,
+      row.status === 'SUPERSEDED' ? this.current(this.db, row.id) : null,
+    ]);
+    // An archived predecessor stays internal.
+    const shown = previous && (inside || previous.status !== 'ARCHIVED') ? [row, previous] : [row];
+    const [route, replaces] = await this.items(shown, viewer?.userId ?? null, language);
+    const status = row.status as ViewingRouteStatus;
+    const open = OPEN.includes(status);
+    return {
+      route: route!,
+      status,
+      revision: row.revision,
+      decisionReason: inside ? row.decisionReason : '',
+      replaces: replaces ?? null,
+      outdated: open && !!previous && previous.status !== 'APPROVED',
+      replacedBy: successor && { id: successor.id, title: successor.title },
+      reviews: inside
+        ? row.reviews.map((review) => ({
+            reviewer: toRef(review.reviewer),
+            role: review.admin ? 'ADMIN' : 'MODERATOR',
+            verdict: review.verdict as ViewingRouteVerdict,
+            comment: review.comment,
+            createdAt: review.createdAt.toISOString(),
+            current: review.revision === row.revision,
+          }))
+        : [],
+      approvals: inside ? routeTally(row, row.reviews).approvals : { admins: 0, moderators: 0 },
+      mine,
+      canEdit: mine && open,
+      canReview: status === 'PENDING' && reviews(viewer) && (!mine || !!viewer?.admin),
+      canArchive: status === 'APPROVED' && reviews(viewer),
+      canPropose: status === 'APPROVED' && !!viewer,
+    };
+  }
+  /** The approved route at the end of a chain of versions, if there still is one. */
+  private async current(db: Tx, id: string) {
+    let next: string | null = id;
+    for (let hop = 0; next && hop < 100; hop++) {
+      const row: { id: string; title: string; status: string } | null =
+        await db.viewingRoute.findFirst({
+          where: { replacesId: next, status: { in: SUCCESSOR } },
+          select: { id: true, title: true, status: true },
+        });
+      if (row?.status === 'APPROVED') return row;
+      next = row?.status === 'SUPERSEDED' ? row.id : null;
+    }
+    return null;
+  }
+
+  /* ───────────── Proposing ───────────── */
+
+  /** Every step names a title, season and episode the catalog knows. */
+  private async check(input: ViewingRouteInput) {
+    const ids = [...new Set(input.steps.map((step) => step.mediaId))];
+    const media = new Map(
+      (
+        await this.db.media.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, title: true, type: true },
+        })
+      ).map((row) => [row.id, row]),
+    );
+    const seasons = new Map<string, { mediaId: string; season: number; title: string }>();
+    for (const step of input.steps) {
+      const title = media.get(step.mediaId);
+      if (!title || (title.type === 'MOVIE') !== (step.kind === 'movie'))
+        throw new BadRequestException(
+          'Ein Schritt passt nicht zum Katalog. Bitte den Titel neu auswählen.',
+        );
+      if (step.kind !== 'movie')
+        seasons.set(step.mediaId + ':' + step.season, {
+          mediaId: step.mediaId,
+          season: step.season,
+          title: title.title,
+        });
+    }
+    // One after the other: a long route must not burst through the TMDB budget.
+    const known = new Map<string, Set<number>>();
+    for (const [key, { mediaId, season, title }] of seasons) {
+      await this.catalog.ensureSeason(mediaId, season);
+      const episodes = await this.db.episode.findMany({
+        where: { season: { mediaId, number: season } },
+        select: { number: true },
+      });
+      if (!episodes.length)
+        throw new BadRequestException(
+          'Für „' + title + '“, Staffel ' + season + ' gibt es keine Folgen im Katalog.',
+        );
+      known.set(key, new Set(episodes.map(({ number }) => number)));
+    }
+    for (const step of input.steps)
+      if (
+        step.kind === 'episode' &&
+        !known.get(step.mediaId + ':' + step.season)!.has(step.episode)
+      )
+        throw new BadRequestException(
+          '„' +
+            media.get(step.mediaId)!.title +
+            '“: Folge ' +
+            step.episode +
+            ' gibt es in Staffel ' +
+            step.season +
+            ' nicht.',
+        );
+  }
+  async create(userId: string, input: z.infer<typeof viewingRouteCreateInput>) {
+    await assertCanPublish(this.db, userId);
+    await this.check(input);
+    const { replacesId, steps, ...fields } = input;
+    return this.db.$transaction(async (tx) => {
+      // Serializes the submissions of one member, so the limits hold.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      const [open, recent, replaced] = await Promise.all([
+        tx.viewingRoute.count({ where: { authorId: userId, status: { in: OPEN } } }),
+        tx.viewingRoute.count({
+          where: { authorId: userId, createdAt: { gt: new Date(Date.now() - 86_400_000) } },
+        }),
+        replacesId ? tx.viewingRoute.findUnique({ where: { id: replacesId } }) : null,
+      ]);
+      if (open >= VIEWING_ROUTE_LIMITS.open)
+        throw new HttpException(
+          'Du hast schon ' + VIEWING_ROUTE_LIMITS.open + ' offene Routenvorschläge.',
+          429,
+        );
+      if (recent >= VIEWING_ROUTE_LIMITS.perDay)
+        throw new HttpException(
+          'Maximal ' + VIEWING_ROUTE_LIMITS.perDay + ' Routenvorschläge pro Tag.',
+          429,
+        );
+      if (replacesId && replaced?.status !== 'APPROVED')
+        throw new ConflictException('Diese Route gibt es so nicht mehr. Bitte neu laden.');
+      const { id } = await tx.viewingRoute.create({
+        data: {
+          ...fields,
+          steps,
+          authorId: userId,
+          replacesId,
+          version: (replaced?.version ?? 0) + 1,
+        },
+        select: { id: true },
+      });
+      return { id };
+    });
+  }
+  /** Saving is a new revision: earlier approvals no longer count. */
+  async update(userId: string, id: string, input: z.infer<typeof viewingRouteUpdateInput>) {
+    await assertCanPublish(this.db, userId);
+    await this.check(input);
+    const { revision, steps, ...fields } = input;
+    await this.db.$transaction(async (tx) => {
+      const row = await this.lock(tx, id);
+      if (!row || row.authorId !== userId) throw new NotFoundException(NOT_FOUND);
+      if (!OPEN.includes(row.status as ViewingRouteStatus))
+        throw new ConflictException('Dieser Vorschlag ist schon abgeschlossen.');
+      if (row.revision !== revision)
+        throw new ConflictException('Der Vorschlag wurde inzwischen geändert. Bitte neu laden.');
+      // Follows the route it builds on; without a published version left it stands on its own.
+      let base = row.replacesId
+        ? await tx.viewingRoute.findUnique({ where: { id: row.replacesId } })
+        : null;
+      if (base && base.status !== 'APPROVED') {
+        const next = await this.current(tx, base.id);
+        base = next && (await tx.viewingRoute.findUnique({ where: { id: next.id } }));
+      }
+      await tx.viewingRoute.update({
+        where: { id },
+        data: {
+          ...fields,
+          steps,
+          replacesId: base?.id ?? null,
+          version: (base?.version ?? 0) + 1,
+          status: 'PENDING',
+          revision: { increment: 1 },
+          decisionReason: '',
+          ...(row.status === 'CHANGES_REQUESTED' ? { submittedAt: new Date() } : {}),
+        },
+      });
+    });
+    return { id };
+  }
+  async withdraw(userId: string, id: string) {
+    const result = await this.db.viewingRoute.updateMany({
+      where: { id: routeId(id), authorId: userId, status: { in: OPEN } },
+      data: { status: 'WITHDRAWN' },
+    });
+    if (!result.count) throw new NotFoundException('Offener Vorschlag nicht gefunden.');
+  }
+
+  /* ───────────── Moderation ───────────── */
+
+  private async lock(tx: Tx, id: string) {
+    await tx.$queryRaw`SELECT id FROM "ViewingRoute" WHERE id = ${routeId(id)}::uuid FOR UPDATE`;
+    return tx.viewingRoute.findUnique({ where: { id } });
+  }
+  private async notice(
+    tx: Tx,
+    route: { id: string; authorId: string | null },
+    actorId: string,
+    event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'ARCHIVED',
+  ) {
+    if (!route.authorId || route.authorId === actorId) return;
+    const recipient = await tx.user.findUnique({
+      where: { id: route.authorId },
+      select: { notificationSettings: true },
+    });
+    if (!recipient || !settingsOf(recipient.notificationSettings).ROUTE_PROPOSAL.app) return;
+    await tx.notification.create({
+      data: {
+        userId: route.authorId,
+        actorId,
+        type: 'ROUTE_PROPOSAL',
+        routeId: route.id,
+        proposalEvent: event,
+      },
+    });
+  }
+  async vote(viewer: Viewer, id: string, input: z.infer<typeof viewingRouteVoteInput>) {
+    await this.db.$transaction(async (tx) => {
+      const row = await this.lock(tx, id);
+      if (!row) throw new NotFoundException(NOT_FOUND);
+      if (row.status !== 'PENDING')
+        throw new ConflictException('Der Vorschlag ist gerade nicht in Prüfung.');
+      if (row.authorId === viewer.userId && !viewer.admin)
+        throw new ForbiddenException('Eigene Vorschläge prüfen andere.');
+      if (row.revision !== input.revision)
+        throw new ConflictException('Der Vorschlag wurde inzwischen geändert. Bitte neu laden.');
+      const review = { verdict: input.verdict, comment: input.comment, admin: viewer.admin };
+      const key = { routeId: id, reviewerId: viewer.userId, revision: row.revision };
+      await tx.viewingRouteReview.upsert({
+        where: { routeId_reviewerId_revision: key },
+        create: { ...key, ...review },
+        update: { ...review, createdAt: new Date() },
+      });
+      const tally = routeTally(
+        row,
+        await tx.viewingRouteReview.findMany({ where: { routeId: id } }),
+      );
+      if (input.verdict === 'REQUEST_CHANGES') {
+        await tx.viewingRoute.update({
+          where: { id },
+          data: { status: 'CHANGES_REQUESTED', decisionReason: input.comment },
+        });
+        await this.notice(tx, row, viewer.userId, 'CHANGES_REQUESTED');
+      } else if (input.verdict === 'REJECT' && tally.rejected) {
+        await tx.viewingRoute.update({
+          where: { id },
+          data: { status: 'REJECTED', decisionReason: input.comment },
+        });
+        await this.notice(tx, row, viewer.userId, 'REJECTED');
+      } else if (input.verdict === 'APPROVE') {
+        if (row.replacesId && (await this.lock(tx, row.replacesId))?.status !== 'APPROVED')
+          throw new ConflictException(OUTDATED);
+        if (tally.approved) await this.publish(tx, row, viewer.userId);
+      }
+      await tx.auditEvent.create({
+        data: {
+          userId: viewer.userId,
+          action: 'routes.review-' + input.verdict.toLowerCase() + ':' + id,
+        },
+      });
+    });
+  }
+  /** The caller holds the locks of the proposal and of the route it replaces. */
+  private async publish(
+    tx: Tx,
+    row: { id: string; authorId: string | null; replacesId: string | null },
+    actorId: string,
+  ) {
+    if (row.authorId && (await activeRestriction(tx, row.authorId, 'MUTE')))
+      throw new ConflictException(
+        'Das Konto, von dem der Vorschlag stammt, darf gerade nichts veröffentlichen.',
+      );
+    if (row.replacesId)
+      await tx.viewingRoute.update({
+        where: { id: row.replacesId },
+        data: { status: 'SUPERSEDED' },
+      });
+    await tx.viewingRoute.update({
+      where: { id: row.id },
+      data: { status: 'APPROVED', publishedAt: new Date(), decisionReason: '' },
+    });
+    await this.notice(tx, row, actorId, 'PUBLISHED');
+  }
+  async archive(viewer: Viewer, id: string, reason: string) {
+    await this.db.$transaction(async (tx) => {
+      const row = await this.lock(tx, id);
+      if (!row) throw new NotFoundException(NOT_FOUND);
+      if (row.status !== 'APPROVED')
+        throw new ConflictException('Diese Route ist nicht veröffentlicht.');
+      await tx.viewingRoute.update({
+        where: { id },
+        data: { status: 'ARCHIVED', decisionReason: reason },
+      });
+      await this.notice(tx, row, viewer.userId, 'ARCHIVED');
+      await tx.auditEvent.create({
+        data: { userId: viewer.userId, action: 'routes.archive:' + id },
+      });
+    });
+  }
+}

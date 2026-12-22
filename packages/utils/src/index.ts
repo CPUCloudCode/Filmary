@@ -113,9 +113,13 @@ export interface UserRankingSignalRow {
   ratingsCount: number;
   meanScore: number | null;
   reviewsCount: number;
+  /** Not part of the view: the caller adds it from `UserAuraSignal` (contracts formula). */
+  auraPoints?: number;
 }
 
 export interface ComputedUserRankingRow extends UserRankingSignalRow {
+  auraPoints: number;
+  auraRank: number | null;
   watchTimeRank: number | null;
   moviesRank: number | null;
   showsRank: number | null;
@@ -124,10 +128,11 @@ export interface ComputedUserRankingRow extends UserRankingSignalRow {
   reviewsRank: number | null;
 }
 
-/** Computes competition ranks across all six public ranking disciplines. */
+/** Computes competition ranks across all public ranking disciplines. */
 export function computeUserRankingRows(rows: UserRankingSignalRow[]): ComputedUserRankingRow[] {
   const active = rows.filter(
     (row) =>
+      (row.auraPoints ?? 0) > 0 ||
       row.watchMinutes > 0 ||
       row.moviesCount > 0 ||
       row.showsCount > 0 ||
@@ -154,8 +159,13 @@ export function computeUserRankingRows(rows: UserRankingSignalRow[]): ComputedUs
   const reviewsRanks = competitionRanks(
     active.map((row) => ({ id: row.userId, value: row.reviewsCount })),
   );
+  const auraRanks = competitionRanks(
+    active.map((row) => ({ id: row.userId, value: row.auraPoints ?? 0 })),
+  );
   return active.map((row) => ({
     ...row,
+    auraPoints: row.auraPoints ?? 0,
+    auraRank: auraRanks.get(row.userId) ?? null,
     watchTimeRank: watchTimeRanks.get(row.userId) ?? null,
     moviesRank: moviesRanks.get(row.userId) ?? null,
     showsRank: showsRanks.get(row.userId) ?? null,
@@ -355,6 +365,7 @@ export function buildAnalyticsRefresh(
       ratingsCount: Number(row.ratingsCount) || 0,
       meanScore: row.meanScore === null ? null : Number(row.meanScore),
       reviewsCount: Number(row.reviewsCount) || 0,
+      auraPoints: Number(row.auraPoints) || 0,
     })),
   );
   const updatedAt = new Date(now);

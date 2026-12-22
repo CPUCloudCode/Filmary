@@ -405,12 +405,6 @@
 }
 
 /* ───────────────────────── Footer ───────────────────────── */
-.footer-design {
-  margin: 18px 0 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
-}
 .footer-design a {
   color: var(--text);
 }
@@ -772,8 +766,9 @@
 }
 .footer-bottom {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 16px 48px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
   font-size: 12.5px;
@@ -789,11 +784,29 @@
   height: 12px;
   width: auto;
 }
+/* Logo above a narrow notice, so the credits on the right keep one line. */
 .footer-attribution {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 58ch;
+  margin: 0;
+  line-height: 1.55;
+}
+.footer-credits {
+  display: flex;
+  flex: none;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px;
+  margin: 0;
+  white-space: nowrap;
+}
+.footer-credits a {
+  color: var(--text-2);
+}
+.footer-credits a:hover {
+  color: var(--accent);
 }
 .about-tmdb-logo {
   margin: 4px 0 12px;
@@ -848,8 +861,12 @@
     text-align: center;
   }
   .footer-attribution {
-    flex-direction: column;
+    align-items: center;
+  }
+  .footer-credits {
+    flex-wrap: wrap;
     justify-content: center;
+    white-space: normal;
   }
 }
 

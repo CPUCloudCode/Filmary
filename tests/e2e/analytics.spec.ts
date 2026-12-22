@@ -41,7 +41,7 @@ test('site statistics and public rankings render the nightly snapshot and switch
   await page.locator('#site-leaders-title + a').click();
   await expect(page).toHaveURL(/\/rankings$/);
   await expect(page.getByRole('heading', { name: 'Rangliste', exact: true })).toBeVisible();
-  await expect(page.locator('.rank-tab')).toHaveCount(6);
+  await expect(page.locator('.rank-tab')).toHaveCount(7);
   const leaders = await request.get('/api/rankings?category=watchTime').then((r) => r.json());
   await expect(page.locator('.rank-podium .podium-spot')).toHaveCount(
     Math.min(3, leaders.items.length),

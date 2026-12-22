@@ -12,6 +12,8 @@ import {
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
+  auraBreakdown,
+  type AuraSignal,
   rankingCategories,
   rankingQueryInput,
   titleRankingCategories,
@@ -50,7 +52,13 @@ const RANKING_PAGE_SIZE = 50;
 
 const categoryRankField: Record<
   RankingCategory,
-  'watchTimeRank' | 'moviesRank' | 'showsRank' | 'episodesRank' | 'ratingsRank' | 'reviewsRank'
+  | 'watchTimeRank'
+  | 'moviesRank'
+  | 'showsRank'
+  | 'episodesRank'
+  | 'ratingsRank'
+  | 'reviewsRank'
+  | 'auraRank'
 > = {
   watchTime: 'watchTimeRank',
   movies: 'moviesRank',
@@ -58,7 +66,33 @@ const categoryRankField: Record<
   episodes: 'episodesRank',
   ratings: 'ratingsRank',
   reviews: 'reviewsRank',
+  aura: 'auraRank',
 };
+/** Sort key behind each rank, so ties keep a stable, meaningful order. */
+const categoryValueField: Record<RankingCategory, 'watchMinutes' | 'auraPoints'> = {
+  watchTime: 'watchMinutes',
+  movies: 'watchMinutes',
+  shows: 'watchMinutes',
+  episodes: 'watchMinutes',
+  ratings: 'watchMinutes',
+  reviews: 'watchMinutes',
+  aura: 'auraPoints',
+};
+
+/**
+ * Adds Aura points to the ranking rows: counts from `UserAuraSignal` for exactly these members,
+ * points from the shared contracts formula (the profile uses the same one).
+ */
+export async function withAuraPoints<T extends { userId: string }>(
+  db: Pick<PrismaClient, '$queryRaw'>,
+  rows: T[],
+): Promise<(T & { auraPoints: number })[]> {
+  if (!rows.length) return [];
+  const signals = await db.$queryRaw<(AuraSignal & { userId: string })[]>`
+    SELECT * FROM "UserAuraSignal" WHERE "userId" = ANY(${rows.map((row) => row.userId)}::uuid[])`;
+  const points = new Map(signals.map((row) => [row.userId, auraBreakdown(row).points]));
+  return rows.map((row) => ({ ...row, auraPoints: points.get(row.userId) ?? 0 }));
+}
 
 const titleRankField: Record<
   TitleRankingCategory,
@@ -93,6 +127,7 @@ function rankingItem(row: RankingRecord, rank: number): UserRankingItem {
     ratingsCount: row.ratingsCount,
     meanScore: row.meanScore,
     reviewsCount: row.reviewsCount,
+    auraPoints: row.auraPoints,
     verified: false,
   };
 }
@@ -141,7 +176,7 @@ export class AnalyticsService {
     const { snapshot, history, ranked, day, updatedAt } = buildAnalyticsRefresh(
       siteRows[0],
       dailyRows,
-      rankingRows,
+      await withAuraPoints(this.db, rankingRows),
       now,
     );
     const rankedIds = ranked.map((row) => row.userId);
@@ -421,7 +456,11 @@ export class AnalyticsService {
     const rankField = categoryRankField[category];
     const rows = await this.db.userRanking.findMany({
       where: { [rankField]: { not: null } },
-      orderBy: [{ [rankField]: 'asc' }, { watchMinutes: 'desc' }, { userId: 'asc' }],
+      orderBy: [
+        { [rankField]: 'asc' },
+        { [categoryValueField[category]]: 'desc' },
+        { userId: 'asc' },
+      ],
       take: 1000,
       include: { user: { select: refSelect } },
     });

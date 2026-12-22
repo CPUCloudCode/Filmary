@@ -218,6 +218,56 @@ model User {
   verificationRequests VerificationRequest[] @relation("verificationRequester")
   verificationDecisions VerificationRequest[] @relation("verificationDecider")
   verificationVotes VerificationVote[]
+  viewingRoutes ViewingRoute[] @relation("viewingRouteAuthor")
+  viewingRouteReviews ViewingRouteReview[] @relation("viewingRouteReviewer")
+}
+
+/// Viewing route proposed by a member. Moderation approves it like a book proposal; a new version
+/// is a proposal of its own that supersedes the published one on approval.
+model ViewingRoute {
+  id String @id @default(uuid()) @db.Uuid
+  /// Null once the account is gone; unpublished proposals are deleted with it (trigger).
+  authorId String? @db.Uuid
+  title String @db.VarChar(80)
+  description String @default("") @db.VarChar(500)
+  sourceUrl String? @db.VarChar(300)
+  /// Ordered `ViewingRouteStepInput[]` from the contracts.
+  steps Json
+  /// PENDING | CHANGES_REQUESTED | APPROVED | REJECTED | WITHDRAWN | SUPERSEDED | ARCHIVED
+  status String @default("PENDING") @db.VarChar(20)
+  /// Counts saved states in review; approvals only count for the current one.
+  revision Int @default(1)
+  /// Published version number, one higher than the replaced route's.
+  version Int @default(1)
+  replacesId String? @db.Uuid
+  decisionReason String @default("") @db.VarChar(1000)
+  submittedAt DateTime @default(now()) @db.Timestamptz(3)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  author User? @relation("viewingRouteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  replaces ViewingRoute? @relation("viewingRouteVersions", fields: [replacesId], references: [id], onDelete: SetNull)
+  successors ViewingRoute[] @relation("viewingRouteVersions")
+  reviews ViewingRouteReview[]
+  notifications Notification[]
+  @@index([status, publishedAt(sort: Desc), id])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([replacesId])
+}
+model ViewingRouteReview {
+  routeId String @db.Uuid
+  reviewerId String @db.Uuid
+  revision Int
+  /// APPROVE | REQUEST_CHANGES | REJECT
+  verdict String @db.VarChar(16)
+  comment String @default("") @db.VarChar(1000)
+  /// Reviewer was an admin at the time (one admin approval suffices).
+  admin Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  route ViewingRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  reviewer User @relation("viewingRouteReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  @@id([routeId, reviewerId, revision])
+  @@index([reviewerId])
 }
 
 /// Books are a separate catalog context: editions have their own language, ISBN and page count.
@@ -1697,6 +1747,8 @@ enum NotificationType {
   WATCH_TAG
   /// Shared list: an invitation, or someone accepted one (see listEvent).
   SHARED_LIST
+  /// A viewing route of the recipient was published, sent back, rejected or taken down.
+  ROUTE_PROPOSAL
 }
 /// In-app notification. Created by the API only when the recipient keeps that type switched on.
 model Notification {
@@ -1760,6 +1812,9 @@ model Notification {
   bookContributionId String? @db.Uuid
   bookContribution BookContribution? @relation(fields: [bookContributionId], references: [id], onDelete: Cascade)
   proposalEvent String? @db.VarChar(20)
+  /// ROUTE_PROPOSAL: the route; `proposalEvent` also knows ARCHIVED here.
+  routeId String? @db.Uuid
+  route ViewingRoute? @relation(fields: [routeId], references: [id], onDelete: Cascade)
   /// COMMUNITY_BAN: BANNED or LIFTED, the end of the ban (null = permanent); the reason is `message`.
   banEvent String? @db.VarChar(8)
   banUntil DateTime? @db.Timestamptz(3)
@@ -1823,6 +1878,7 @@ model ReviewComment {
   @@unique([id, reviewId])
   @@index([reviewId, parentId, createdAt, id])
   @@index([reviewId, createdAt, id])
+  @@index([authorId])
 }
 model ReviewCommentVote {
   commentId String @db.Uuid
@@ -2234,12 +2290,15 @@ model UserRanking {
   ratingsCount Int
   meanScore Float?
   reviewsCount Int
+  /// Aura points from `UserAuraSignal`, computed with the contracts formula.
+  auraPoints Int @default(0)
   watchTimeRank Int?
   moviesRank Int?
   showsRank Int?
   episodesRank Int?
   ratingsRank Int?
   reviewsRank Int?
+  auraRank Int?
   updatedAt DateTime @db.Timestamptz(3)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([watchTimeRank, watchMinutes(sort: Desc)])
@@ -2248,6 +2307,7 @@ model UserRanking {
   @@index([episodesRank, episodesCount(sort: Desc)])
   @@index([ratingsRank, ratingsCount(sort: Desc)])
   @@index([reviewsRank, reviewsCount(sort: Desc)])
+  @@index([auraRank, auraPoints(sort: Desc)])
 }
 
 /// Taleshelf figures per title from public libraries only (refreshed hourly with the popularity).

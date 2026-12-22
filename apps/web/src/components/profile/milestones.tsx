@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowBigUp,
+  BookMarked,
+  BookOpen,
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
@@ -41,6 +43,7 @@ import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
+import { AuraPanel } from './aura';
 
 /* ---------- data ---------- */
 
@@ -79,6 +82,8 @@ const categoryMeta: Record<
   },
   days: { icon: Hourglass, name: 'ms.catDays', desc: 'ms.descDays', about: 'ms.aboutDays' },
   streak: { icon: Flame, name: 'ms.catStreak', desc: 'ms.descStreak', about: 'ms.aboutStreak' },
+  books: { icon: BookMarked, name: 'ms.catBooks', desc: 'ms.descBooks', about: 'ms.aboutBooks' },
+  pages: { icon: BookOpen, name: 'ms.catPages', desc: 'ms.descPages', about: 'ms.aboutPages' },
   ratings: {
     icon: Star,
     name: 'ms.catRatings',
@@ -1025,6 +1030,7 @@ export function MilestonesTab({ profile }: { profile: PublicProfile }) {
           <p>{profile.isSelf ? t('ms.noneSelf') : t('ms.noneOther')}</p>
         </EmptyState>
       )}
+      <AuraPanel profile={profile} />
       {profile.isSelf && summary.earned > 0 && <FeaturedEditor summary={summary} base={base} />}
       <div className="ms-tracks">
         {summary.tracks.map((track) => (

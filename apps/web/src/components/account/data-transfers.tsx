@@ -484,13 +484,11 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
     setDecisions({});
     setOverview(false);
   }, [job?.id]);
-  // The preview edits the job's choices; otherwise the form starts from the profile again.
+  // The preview edits the job's choices; otherwise every source starts from the profile again.
   useEffect(() => {
-    setVisibility(
-      reviewing ? job.visibility : source === 'goodreads' ? 'PRIVATE' : defaultVisibility,
-    );
+    setVisibility(reviewing ? job.visibility : defaultVisibility);
     setMergePolicy(reviewing ? job.mergePolicy : 'KEEP');
-  }, [job?.id, reviewing, defaultVisibility, source]);
+  }, [job?.id, reviewing, defaultVisibility]);
   useEffect(() => {
     if (job?.id && requestedExport.current === job.id) {
       requestedExport.current = null;

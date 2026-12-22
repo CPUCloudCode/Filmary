@@ -1,0 +1,498 @@
+/* ───────────── Aura ───────────── */
+
+/* Aura is violet throughout: the levels go from a muted lilac to a deep, glowing violet. */
+.aura-l0 {
+  --aura-a: #c3bad6;
+  --aura-b: #8d83a6;
+}
+.aura-l1 {
+  --aura-a: #cdbdff;
+  --aura-b: #9b87e8;
+}
+.aura-l2 {
+  --aura-a: #bea8ff;
+  --aura-b: #8c70f0;
+}
+.aura-l3 {
+  --aura-a: #b095ff;
+  --aura-b: #7c5aec;
+}
+.aura-l4 {
+  --aura-a: #a37fff;
+  --aura-b: #6d45e6;
+}
+.aura-l5 {
+  --aura-a: #9a6bff;
+  --aura-b: #5e30dc;
+}
+.aura-l6 {
+  --aura-a: #c48bff;
+  --aura-c: #9a5cff;
+  --aura-b: #6a2fd8;
+}
+.aura-l7 {
+  --aura-a: #e3a8ff;
+  --aura-c: #a26bff;
+  --aura-b: #5a36e0;
+}
+.aura-mark {
+  flex: none;
+  display: block;
+}
+
+/* Header chip next to the follower counts. */
+.profile-aura {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 5px;
+  border: 1px solid color-mix(in srgb, var(--aura-b) 38%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--aura-a) 10%, transparent);
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.profile-aura strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.profile-aura:hover,
+.profile-aura[data-state='open'] {
+  border-color: color-mix(in srgb, var(--aura-b) 70%, var(--line));
+  background: color-mix(in srgb, var(--aura-a) 18%, transparent);
+}
+.profile-aura:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Popover card */
+.aura-card {
+  z-index: 95;
+  display: grid;
+  gap: 14px;
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      110% 60% at 0% 0%,
+      color-mix(in srgb, var(--aura-a) 16%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+  box-shadow: var(--shadow);
+  animation: ms-card-in 0.16s ease-out;
+}
+.aura-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.aura-card-head div {
+  display: grid;
+  gap: 2px;
+}
+.aura-card-head strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.aura-card-head span {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.aura-card-progress {
+  display: grid;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.aura-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.aura-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--aura-a), var(--aura-c, var(--aura-a)), var(--aura-b));
+}
+.aura-card-empty {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.aura-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.aura-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.aura-rank:hover {
+  color: var(--accent);
+}
+
+/* Rows of the breakdown */
+.aura-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aura-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.aura-rows li:first-child {
+  border-top: 0;
+}
+.aura-rows.is-compact li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 6px 0;
+  border-top: 0;
+  font-size: 13.5px;
+}
+.aura-rows li.is-empty {
+  color: var(--text-3);
+}
+.aura-rows li.is-empty .aura-row-label strong,
+.aura-rows li.is-empty .aura-row-points {
+  color: var(--text-3);
+  font-weight: 500;
+}
+.aura-row-label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.aura-row-label strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.aura-row-label span {
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.aura-row-times {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.aura-row-times em {
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-style: normal;
+}
+.aura-row-times em.is-capped {
+  color: var(--aura-b);
+}
+.aura-row-points {
+  min-width: 3.5ch;
+  color: var(--text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Panel on the milestones tab */
+.aura-panel {
+  display: grid;
+  gap: 0;
+  scroll-margin-top: 96px;
+  background:
+    radial-gradient(
+      70% 120% at 0% 0%,
+      color-mix(in srgb, var(--aura-a) 12%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.aura-panel-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+}
+.aura-panel-body {
+  display: grid;
+  gap: 20px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  animation: aura-open 0.18s ease-out;
+}
+.aura-panel-body[hidden] {
+  display: none;
+}
+@keyframes aura-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.aura-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.aura-toggle:hover {
+  border-color: color-mix(in srgb, var(--aura-b) 60%, var(--line-strong));
+  color: var(--text);
+}
+.aura-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.aura-toggle svg {
+  transition: transform 0.2s ease;
+}
+.aura-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.aura-ring {
+  position: relative;
+  flex: none;
+}
+.aura-ring svg {
+  display: block;
+}
+.aura-ring-halo {
+  fill: color-mix(in srgb, var(--aura-a) 9%, transparent);
+}
+.aura-ring-track {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 8;
+}
+.aura-ring-arc {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.5s ease;
+}
+.aura-ring-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0;
+}
+.aura-ring-value strong {
+  font-size: 30px;
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.aura-ring.is-small .aura-ring-value strong {
+  font-size: 20px;
+}
+.aura-ring.is-small .aura-ring-value small {
+  font-size: 10px;
+}
+.aura-ring-value small {
+  color: var(--text-3);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.aura-panel-text {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.aura-eyebrow {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.aura-panel-text h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.aura-lead {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.aura-panel-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 4px;
+}
+.aura-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+/* Level ladder: every level with its mark; reached ones in colour. */
+.aura-ladder {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aura-ladder li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text-3);
+  text-align: center;
+}
+.aura-ladder li:not(.is-reached) .aura-mark {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.aura-ladder li.is-reached {
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--aura-a) 7%, transparent);
+}
+.aura-ladder li.is-current {
+  border-color: color-mix(in srgb, var(--aura-b) 65%, var(--line));
+  background: color-mix(in srgb, var(--aura-a) 15%, transparent);
+  color: var(--text);
+}
+.aura-ladder span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aura-ladder small {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aura-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.aura-group {
+  padding: 14px 16px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.aura-group header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding-bottom: 8px;
+}
+.aura-group h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.aura-group-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.aura-group header p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+@media (max-width: 900px) {
+  .aura-ladder {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .aura-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .aura-panel-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+  }
+  .aura-toggle {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .aura-rows li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .aura-row-times {
+    grid-column: 1;
+    grid-row: 2;
+    justify-items: start;
+  }
+  .aura-row-points {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aura-ring-arc,
+  .aura-panel-body,
+  .aura-toggle svg,
+  .aura-card {
+    transition: none;
+    animation: none;
+  }
+}

@@ -70,6 +70,7 @@ import { FriendButton, LockedSection } from './privacy';
 import { ShareButton } from '../discovery/share';
 import { SortableGrid } from '../shared/forms/sortable-grid';
 import { MilestonePreview, MilestonesTab, ProfileBadges } from './milestones';
+import { ProfileAura } from './aura';
 import { ActivityDialog, ExpandButton, GenreDialog } from './profile-insights';
 import { Recognition } from '../support/support-public';
 import { CompareTab } from './compare';
@@ -454,6 +455,7 @@ export function ProfileFrame({
             )}
           </div>
           <p className="profile-counts">
+            <ProfileAura profile={profile} />
             {profile.access.social && (
               <>
                 <Link href={base + '/social?view=followers'}>

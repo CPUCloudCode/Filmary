@@ -14,6 +14,7 @@ import {
   LogOut,
   Moon,
   Search,
+  Route,
   ScrollText,
   Shield,
   ShieldCheck,
@@ -212,6 +213,11 @@ function UserMenu() {
             <UsersRound size={16} /> {t('circle.nav')}
           </Link>
         </MenuItem>
+        <MenuItem asChild>
+          <Link href="/routes">
+            <Route size={16} /> {t('route.title')}
+          </Link>
+        </MenuItem>
         <MenuSeparator />
         <MenuItem asChild>
           <Link href="/settings">
@@ -299,6 +305,7 @@ function Footer() {
         ...(yearOpen ? [{ href: '/year', key: 'year.nav' as const }] : []),
         { href: '/parties', key: 'party.nav' },
         { href: '/circles', key: 'circle.nav' },
+        { href: '/routes', key: 'route.title' },
         { href: '/for-you', key: 'fy.title' },
         { href: '/recommendations', key: 'reco.title' },
         { href: '/settings', key: 'nav.settings' },
@@ -423,16 +430,20 @@ function Footer() {
             </a>
             <span>{t('footer.note')}</span>
           </p>
-          <p>
-            <Link href="/changelog">v{APP_VERSION}</Link> · © {new Date().getFullYear()} Taleshelf
+          {/* Version, copyright and design credit side by side on one line. */}
+          <p className="footer-credits">
+            <Link href="/changelog">v{APP_VERSION}</Link>
+            <span aria-hidden="true">·</span>
+            <span>© {new Date().getFullYear()} Taleshelf</span>
+            <span aria-hidden="true">·</span>
+            <span className="footer-design">
+              {t('footer.designed')}{' '}
+              <a href="https://yoolink.de" target="_blank" rel="noreferrer">
+                Yoolink
+              </a>
+            </span>
           </p>
         </div>
-        <p className="footer-design">
-          {t('footer.designed')}{' '}
-          <a href="https://yoolink.de" target="_blank" rel="noreferrer">
-            Yoolink
-          </a>
-        </p>
       </div>
     </footer>
   );

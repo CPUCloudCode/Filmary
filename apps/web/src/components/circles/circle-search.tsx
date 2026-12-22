@@ -44,12 +44,15 @@ export function TitleSearch({
   taken,
   type = 'ALL',
   takenLabel,
+  autoFocus = true,
 }: {
   onPick: (media: MediaCard) => void;
   taken: string[];
   type?: 'ALL' | 'TV';
   /** Shown next to titles already in `taken`. */
   takenLabel?: string;
+  /** Off where the search is part of a longer form. */
+  autoFocus?: boolean;
 }) {
   const { t, typeLabel } = useI18n();
   const [query, setQuery] = useState('');
@@ -80,7 +83,7 @@ export function TitleSearch({
       <label className="entity-search-input">
         <Search size={16} aria-hidden="true" />
         <input
-          autoFocus
+          autoFocus={autoFocus}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
