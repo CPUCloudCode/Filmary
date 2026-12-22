@@ -9,11 +9,13 @@ export function ImportFileInput({
   disabled,
   onChange,
   hint,
+  csvOnly = false,
 }: {
   file: File | null;
   disabled: boolean;
   onChange: (file: File | null) => void;
   hint?: string;
+  csvOnly?: boolean;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
@@ -28,8 +30,8 @@ export function ImportFileInput({
       setError(t('transfer.oneFile'));
       return;
     }
-    if (!/\.(zip|csv|xlsx|json)$/i.test(selected.name)) {
-      setError(t('transfer.invalidFile'));
+    if (!(csvOnly ? /\.csv$/i : /\.(zip|csv|xlsx|json)$/i).test(selected.name)) {
+      setError(t(csvOnly ? 'transfer.goodreads.invalidFile' : 'transfer.invalidFile'));
       return;
     }
     if (selected.size > 10 * 1024 * 1024) {
@@ -69,7 +71,7 @@ export function ImportFileInput({
         className="transfer-file-native"
         hidden
         type="file"
-        accept=".zip,.csv,.xlsx,.json"
+        accept={csvOnly ? '.csv' : '.zip,.csv,.xlsx,.json'}
         aria-label={t('transfer.file')}
         aria-describedby={hint ? id + '-hint' : undefined}
         tabIndex={-1}
@@ -129,7 +131,9 @@ export function ImportFileInput({
               <Upload size={23} aria-hidden="true" />
             </span>
             <strong>{t(dragging ? 'transfer.dropActive' : 'transfer.dropTitle')}</strong>
-            <span className="muted small">{t('transfer.dropHint')}</span>
+            <span className="muted small">
+              {t(csvOnly ? 'transfer.goodreads.dropHint' : 'transfer.dropHint')}
+            </span>
           </>
         )}
         <Button variant="secondary" disabled={disabled} onClick={() => input.current?.click()}>

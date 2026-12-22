@@ -18,6 +18,7 @@ import {
 import { Button, Dialog, Select } from '@taleshelf/ui';
 import {
   archiveAreas,
+  canonicalIsbn,
   exportFormat,
   exportFormatSections,
   type ArchiveArea,
@@ -26,6 +27,7 @@ import {
 } from '@taleshelf/contracts';
 import type {
   DataTransfer,
+  BookImportPreviewRow,
   ImportPreviewRow,
   TransferExtra,
   TransferOptions,
@@ -164,18 +166,32 @@ const fileHints = {
   netflix: 'transfer.fileHintNetflix',
   spreadsheet: 'transfer.fileHintSpreadsheet',
   trakt: 'transfer.fileHintTrakt',
+  goodreads: 'transfer.fileHintGoodreads',
   filmary: 'transfer.fileHintTaleshelf',
 } as const satisfies Record<TransferOptions['source'], MessageKey>;
 type Source = TransferOptions['source'];
-const sourceOrder: Source[] = ['letterboxd', 'netflix', 'trakt', 'spreadsheet', 'filmary'];
+const sourceOrder: Source[] = [
+  'letterboxd',
+  'netflix',
+  'trakt',
+  'goodreads',
+  'spreadsheet',
+  'filmary',
+];
 const guideSteps: Record<Source, MessageKey[]> = {
   netflix: ['transfer.guide.netflix.1', 'transfer.guide.netflix.2', 'transfer.guide.netflix.3'],
   letterboxd: ['transfer.guide.letterboxd.1', 'transfer.guide.letterboxd.2'],
   trakt: ['transfer.guide.trakt.1', 'transfer.guide.trakt.2'],
+  goodreads: [
+    'transfer.guide.goodreads.1',
+    'transfer.guide.goodreads.2',
+    'transfer.guide.goodreads.3',
+  ],
   spreadsheet: ['transfer.guide.spreadsheet.1', 'transfer.guide.spreadsheet.2'],
   filmary: ['transfer.guide.filmary.1', 'transfer.guide.filmary.2'],
 };
 const NETFLIX_HISTORY = 'https://www.netflix.com/settings/viewed';
+const GOODREADS_EXPORT = 'https://www.goodreads.com/review/import';
 
 function useSourceName() {
   const { t } = useI18n();
@@ -184,7 +200,9 @@ function useSourceName() {
       ? t('transfer.spreadsheet')
       : source === 'filmary'
         ? t('transfer.filmaryArchive')
-        : { letterboxd: 'Letterboxd', netflix: 'Netflix', trakt: 'Trakt' }[source];
+        : { letterboxd: 'Letterboxd', netflix: 'Netflix', trakt: 'Trakt', goodreads: 'Goodreads' }[
+            source
+          ];
 }
 /**
  * Unmodified service logos where Taleshelf has them: Trakt from the brand folder, Netflix as the
@@ -212,7 +230,7 @@ function SourceMark({ source }: { source: Source }) {
       ) : source === 'filmary' ? (
         <AppIcon size={36} />
       ) : (
-        { letterboxd: 'Lb', netflix: 'N', trakt: 'Tr' }[source]
+        { letterboxd: 'Lb', netflix: 'N', trakt: 'Tr', goodreads: 'Gr' }[source]
       )}
     </span>
   );
@@ -276,12 +294,14 @@ function SourceGuide({ source }: { source: Source }) {
                 {after !== undefined && (
                   <>
                     <a
-                      href={NETFLIX_HISTORY}
+                      href={source === 'goodreads' ? GOODREADS_EXPORT : NETFLIX_HISTORY}
                       target="_blank"
                       rel="noreferrer"
                       className="text-link"
                     >
-                      netflix.com/settings/viewed
+                      {source === 'goodreads'
+                        ? 'goodreads.com/review/import'
+                        : 'netflix.com/settings/viewed'}
                     </a>
                     {after}
                   </>
@@ -329,11 +349,18 @@ function TransferSteps({ status }: { status: TransferState }) {
 type Visibility = TransferOptions['visibility'];
 type MergePolicy = TransferOptions['mergePolicy'];
 /** A preview decision, kept in the browser until "apply" sends them all at once. */
-type Decision = { skip: true } | { tmdbId: string; type?: 'MOVIE' | 'TV' };
+type Decision =
+  | { skip: true }
+  | { tmdbId: string; type?: 'MOVIE' | 'TV' }
+  | { bookCandidate: number }
+  | { bookIsbn: string }
+  | { bookId: string };
+type Preview = ImportPreviewRow | BookImportPreviewRow;
 
 /** Visibility of new entries and what wins for titles already in the library. */
 function TransferChoices({
   netflix,
+  goodreads,
   visibility,
   onVisibility,
   mergePolicy,
@@ -341,6 +368,7 @@ function TransferChoices({
   disabled,
 }: {
   netflix: boolean;
+  goodreads: boolean;
   visibility: Visibility;
   onVisibility: (value: Visibility) => void;
   mergePolicy: MergePolicy;
@@ -378,13 +406,17 @@ function TransferChoices({
         </label>
         <p className="small muted">
           {t(
-            netflix
+            goodreads
               ? keep
-                ? 'transfer.netflixKeepHint'
-                : 'transfer.netflixOverwriteHint'
-              : keep
-                ? 'transfer.mergeKeepHint'
-                : 'transfer.mergeOverwriteHint',
+                ? 'transfer.goodreads.keep'
+                : 'transfer.goodreads.overwrite'
+              : netflix
+                ? keep
+                  ? 'transfer.netflixKeepHint'
+                  : 'transfer.netflixOverwriteHint'
+                : keep
+                  ? 'transfer.mergeKeepHint'
+                  : 'transfer.mergeOverwriteHint',
           )}
         </p>
         {netflix ? (
@@ -393,7 +425,9 @@ function TransferChoices({
             <span>{t('transfer.netflixSafety')}</span>
           </p>
         ) : (
-          <p className="small muted">{t('transfer.mergeSafety')}</p>
+          <p className="small muted">
+            {t(goodreads ? 'transfer.goodreads.safety' : 'transfer.mergeSafety')}
+          </p>
         )}
       </div>
     </div>
@@ -433,12 +467,13 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
   const items = transfers.data?.items ?? [];
   const active = items.find((j) => running.includes(j.status) || j.status === 'PREVIEW');
   const job = items.find((j) => j.id === selected) ?? active ?? items[0];
+  const filterReview = reviewOnly && (job?.source !== 'goodreads' || job.status === 'PREVIEW');
   const rows = useQuery({
-    queryKey: ['transfer-rows', job?.id, page, reviewOnly, job?.status, job?.summary.processed],
+    queryKey: ['transfer-rows', job?.id, page, filterReview, job?.status, job?.summary.processed],
     enabled: !!job && job.kind === 'IMPORT' && !running.includes(job.status),
     queryFn: () =>
-      api<{ items: ImportPreviewRow[]; total: number }>(
-        `/me/transfers/${job!.id}/rows?page=${page}&filter=${reviewOnly ? 'review' : 'all'}`,
+      api<{ items: Preview[]; total: number }>(
+        `/me/transfers/${job!.id}/rows?page=${page}&filter=${filterReview ? 'review' : 'all'}`,
       ),
   });
   const reviewing = job?.kind === 'IMPORT' && job.status === 'PREVIEW';
@@ -451,9 +486,11 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
   }, [job?.id]);
   // The preview edits the job's choices; otherwise the form starts from the profile again.
   useEffect(() => {
-    setVisibility(reviewing ? job.visibility : defaultVisibility);
+    setVisibility(
+      reviewing ? job.visibility : source === 'goodreads' ? 'PRIVATE' : defaultVisibility,
+    );
     setMergePolicy(reviewing ? job.mergePolicy : 'KEEP');
-  }, [job?.id, reviewing, defaultVisibility]);
+  }, [job?.id, reviewing, defaultVisibility, source]);
   useEffect(() => {
     if (job?.id && requestedExport.current === job.id) {
       requestedExport.current = null;
@@ -495,7 +532,9 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
   async function upload() {
     if (!file) return;
     const columns: TransferOptions['columns'] = {};
-    for (const line of mapping.split('\n').filter((s) => s.trim())) {
+    for (const line of (source === 'spreadsheet' ? mapping : '')
+      .split('\n')
+      .filter((s) => s.trim())) {
       const [column, field] = line.split('=').map((s) => s.trim());
       if (!column || !fields.includes(field as (typeof fields)[number]))
         throw new Error(t('transfer.mappingError'));
@@ -576,6 +615,7 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
           {job.status === 'PREVIEW' ? (
             <TransferChoices
               netflix={job.source === 'netflix'}
+              goodreads={job.source === 'goodreads'}
               visibility={visibility}
               onVisibility={setVisibility}
               mergePolicy={mergePolicy}
@@ -672,6 +712,53 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
           {job.error}
         </p>
       )}
+      {job.source === 'goodreads' &&
+        ['COMPLETED', 'UNDONE', 'CANCELLED', 'FAILED'].includes(job.status) &&
+        !!job.summary.total && (
+          <Disclosure icon={ListChecks} title={t('transfer.goodreads.results')}>
+            <div className="transfer-preview">
+              {rows.data?.items.map(
+                (row) =>
+                  'kind' in row && (
+                    <GoodreadsPreviewRow
+                      key={row.id}
+                      row={row}
+                      disabled
+                      decision={undefined}
+                      onDecide={() => undefined}
+                      editable={false}
+                    />
+                  ),
+              )}
+            </div>
+            {rows.isError && (
+              <p className="form-error" role="alert">
+                {describe(rows.error)}
+              </p>
+            )}
+            {rows.data && rows.data.total > 50 && (
+              <div className="settings-actions">
+                <Button
+                  variant="secondary"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  {t('common.back')}
+                </Button>
+                <span>
+                  {page} / {Math.ceil(rows.data.total / 50)}
+                </span>
+                <Button
+                  variant="secondary"
+                  disabled={page * 50 >= rows.data.total}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  {t('common.next')}
+                </Button>
+              </div>
+            )}
+          </Disclosure>
+        )}
       {job.status === 'PREVIEW' && (
         <>
           <label className="transfer-checkbox">
@@ -691,15 +778,25 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
             </p>
           )}
           <div className="transfer-preview">
-            {rows.data?.items.map((row) => (
-              <PreviewRow
-                key={row.id}
-                row={row}
-                disabled={busy}
-                decision={decisions[row.id]}
-                onDecide={(value) => decide(row.id, value)}
-              />
-            ))}
+            {rows.data?.items.map((row) =>
+              'kind' in row ? (
+                <GoodreadsPreviewRow
+                  key={row.id}
+                  row={row}
+                  disabled={busy}
+                  decision={decisions[row.id]}
+                  onDecide={(value) => decide(row.id, value)}
+                />
+              ) : (
+                <PreviewRow
+                  key={row.id}
+                  row={row}
+                  disabled={busy}
+                  decision={decisions[row.id]}
+                  onDecide={(value) => decide(row.id, value)}
+                />
+              ),
+            )}
           </div>
           {pending.length > 0 && (
             <div className="transfer-decisions" role="region" aria-label={t('transfer.decisions')}>
@@ -812,7 +909,9 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
           (job.summary.applied > 0 ||
             Object.values(job.summary.extras ?? {}).some((area) => area.applied > 0)) && (
             <Disclosure className="transfer-undo" icon={Undo2} title={t('transfer.undo')}>
-              <p className="small muted">{t('transfer.undoHint')}</p>
+              <p className="small muted">
+                {t(job.source === 'goodreads' ? 'transfer.goodreads.undo' : 'transfer.undoHint')}
+              </p>
               <Button
                 variant="secondary"
                 disabled={busy || !!active}
@@ -864,6 +963,7 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
               onChange={(value) => {
                 setSource(value);
                 if (value === 'netflix') setMergePolicy('KEEP');
+                if (value === 'goodreads' && file && !/\.csv$/i.test(file.name)) setFile(null);
               }}
             />
             <SourceGuide source={source} />
@@ -916,6 +1016,7 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
             )}
             <ImportFileInput
               file={file}
+              csvOnly={source === 'goodreads'}
               disabled={busy || !!active}
               onChange={(chosen) => {
                 setFile(chosen);
@@ -926,11 +1027,13 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
                 else if (chosen && /^NetflixViewingHistory.*\.csv$/i.test(chosen.name)) {
                   setSource('netflix');
                   setMergePolicy('KEEP');
-                }
+                } else if (chosen && /^goodreads_library_export.*\.csv$/i.test(chosen.name))
+                  setSource('goodreads');
               }}
             />
             <TransferChoices
               netflix={isNetflix}
+              goodreads={source === 'goodreads'}
               visibility={visibility}
               onVisibility={setVisibility}
               mergePolicy={mergePolicy}
@@ -1072,7 +1175,22 @@ function ArchiveExtras({
 /** What a matched row brings: new viewings or episodes, and what the diary already has. */
 function useRowFacts() {
   const { t, tp } = useI18n();
-  return (row: ImportPreviewRow) => {
+  const score = useScore();
+  return (row: Preview) => {
+    if ('kind' in row) {
+      const { payload } = row;
+      return [
+        t(`books.status.${payload.status}`),
+        payload.rating ? score.show(payload.rating) : null,
+        payload.completedAt
+          ? t('transfer.goodreads.readDate', { date: payload.completedAt })
+          : null,
+        payload.totalPages ? t('transfer.goodreads.pages', { count: payload.totalPages }) : null,
+        payload.shelves.length ? payload.shelves.join(', ') : null,
+        payload.review ? t('transfer.goodreads.review') : null,
+        payload.notes ? t('transfer.goodreads.notes') : null,
+      ].filter((fact): fact is string => !!fact);
+    }
     const { payload } = row;
     if (!payload.skipLogged || row.status === 'REVIEW') return [];
     return [
@@ -1089,6 +1207,126 @@ function useRowFacts() {
         : null,
     ].filter((fact): fact is string => !!fact);
   };
+}
+
+function GoodreadsPreviewRow({
+  row,
+  disabled,
+  decision,
+  onDecide,
+  editable = true,
+}: {
+  row: BookImportPreviewRow;
+  disabled: boolean;
+  decision: Decision | undefined;
+  onDecide: (value: Decision | null) => void;
+  editable?: boolean;
+}) {
+  const { t } = useI18n();
+  const score = useScore();
+  const facts = useRowFacts()(row);
+  const [manual, setManual] = useState('');
+  const { payload } = row;
+  const skipping = !!decision && 'skip' in decision;
+  const chosen = decision && 'bookCandidate' in decision ? String(decision.bookCandidate) : '';
+  const state = decision ? (skipping ? 'willSkip' : 'willMatch') : row.status;
+  const matched = row.status === 'READY' || row.status === 'APPLIED';
+  return (
+    <article
+      className={'transfer-row is-' + row.status.toLowerCase() + (decision ? ' has-decision' : '')}
+    >
+      <div className="transfer-row-main">
+        <div className="transfer-row-head">
+          <strong>{payload.title}</strong>
+          <span className="chip">{t('transfer.goodreads.book')}</span>
+          <span
+            className={
+              'transfer-row-state is-' +
+              (skipping ? 'skipped' : decision ? 'decided' : row.status.toLowerCase())
+            }
+          >
+            {t(('transfer.row.' + state) as MessageKey)}
+          </span>
+        </div>
+        <p className="small muted">
+          {[payload.author, payload.year, ...payload.isbns].filter(Boolean).join(' · ')}
+        </p>
+        <p className="small muted">
+          {row.message || (matched ? t('transfer.matched') : null)}
+          {matched && payload.workId && row.candidates[0] && (
+            <>
+              {' · '}
+              <Link href={'/books/' + payload.workId} target="_blank">
+                {row.candidates[0].title}
+              </Link>
+            </>
+          )}
+        </p>
+        <p className="transfer-row-facts small">{facts.join(' · ')}</p>
+        {editable && row.existingEntry && (
+          <p className="transfer-existing small">
+            {t('transfer.existingEntry', {
+              existing: score.show(row.existingEntry.rating),
+              incoming: score.show(payload.rating),
+            })}
+          </p>
+        )}
+      </div>
+      {editable && (row.status === 'REVIEW' || row.status === 'READY') && (
+        <div className="transfer-resolve">
+          <label>
+            {t('transfer.goodreads.candidate')}
+            <Select
+              label={t('transfer.goodreads.candidate')}
+              value={chosen}
+              disabled={disabled}
+              onValueChange={(value) => {
+                setManual('');
+                onDecide(value ? { bookCandidate: Number(value) } : null);
+              }}
+            >
+              <option value="">{t('transfer.select')}</option>
+              {row.candidates.map((candidate, index) => (
+                <option key={index} value={String(index)}>
+                  {candidate.title} · {candidate.authors.join(', ')}
+                  {candidate.firstPublishedYear ? ` (${candidate.firstPublishedYear})` : ''}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label>
+            {t('transfer.goodreads.manual')}
+            <input
+              value={skipping ? '' : manual}
+              disabled={disabled}
+              placeholder="9780545010221"
+              onChange={(event) => {
+                const value = event.target.value;
+                setManual(value);
+                const isbn = canonicalIsbn(value);
+                onDecide(
+                  isbn
+                    ? { bookIsbn: isbn }
+                    : /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value.trim())
+                      ? { bookId: value.trim() }
+                      : null,
+                );
+              }}
+            />
+          </label>
+          <Button
+            size="sm"
+            variant={skipping ? 'primary' : 'secondary'}
+            aria-pressed={skipping}
+            disabled={disabled}
+            onClick={() => onDecide(skipping ? null : { skip: true })}
+          >
+            {t('transfer.skip')}
+          </Button>
+        </div>
+      )}
+    </article>
+  );
 }
 
 function PreviewRow({
@@ -1268,9 +1506,9 @@ function ImportOverview({
   const ready = useQuery({
     queryKey: ['transfer-rows', job.id, 'ready-all', job.summary.ready],
     queryFn: async () => {
-      const items: ImportPreviewRow[] = [];
+      const items: Preview[] = [];
       for (let page = 1; page <= 100; page++) {
-        const result = await api<{ items: ImportPreviewRow[]; total: number }>(
+        const result = await api<{ items: Preview[]; total: number }>(
           `/me/transfers/${job.id}/rows?page=${page}&filter=ready`,
         );
         items.push(...result.items);
@@ -1280,8 +1518,9 @@ function ImportOverview({
     },
   });
   const items = ready.data ?? [];
-  const autoCount = items.filter((row) => row.payload.autoPicked).length;
-  const shown = onlyAuto ? items.filter((row) => row.payload.autoPicked) : items;
+  const isAuto = (row: Preview) => !('kind' in row) && row.payload.autoPicked;
+  const autoCount = items.filter(isAuto).length;
+  const shown = onlyAuto ? items.filter(isAuto) : items;
   const included = items.length - excluded.size;
   const toggle = (id: string, on: boolean) =>
     setExcluded((previous) => {
@@ -1340,6 +1579,8 @@ function ImportOverview({
             <ul className="transfer-overview-list">
               {shown.map((row) => {
                 const match = row.candidates[0];
+                const year =
+                  match && ('firstPublishedYear' in match ? match.firstPublishedYear : match.year);
                 const facts = factsOf(row);
                 return (
                   <li key={row.id} className={excluded.has(row.id) ? 'is-excluded' : undefined}>
@@ -1353,14 +1594,20 @@ function ImportOverview({
                         <span className="transfer-overview-title">
                           <strong>{row.payload.title}</strong>
                           <span className="chip">
-                            {t(row.payload.type === 'TV' ? 'common.show' : 'common.movie')}
+                            {t(
+                              'kind' in row
+                                ? 'transfer.goodreads.book'
+                                : row.payload.type === 'TV'
+                                  ? 'common.show'
+                                  : 'common.movie',
+                            )}
                           </span>
-                          {row.payload.autoPicked && (
+                          {isAuto(row) && (
                             <span className="transfer-row-auto">{t('transfer.row.auto')}</span>
                           )}
                         </span>
                         <span className="small muted">
-                          {[match ? match.title + ' (' + (match.year ?? '?') + ')' : null, ...facts]
+                          {[match ? match.title + ' (' + (year ?? '?') + ')' : null, ...facts]
                             .filter(Boolean)
                             .join(' · ')}
                         </span>

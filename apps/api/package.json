@@ -22,6 +22,7 @@
     "@taleshelf/utils": "workspace:*",
     "bullmq": "6.7.16",
     "cookie-parser": "1.4.7",
+    "csv-parse": "7.0.3",
     "express": "5.3.0",
     "helmet": "8.3.0",
     "ioredis": "6.2.0",

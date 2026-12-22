@@ -2,7 +2,7 @@
 
 Seit 11. November 2026 enthält der vollständige JSON-Kontoexport auch private gespeicherte Bibliotheksansichten, die Blindwertungs-Einstellung und Theorie-Zeitkapseln mit referenzierten Titel-/Episodendaten. **Versiegelte Kapseltexte sind im eigenen Export enthalten**, auch vor dem Öffnen in der App. Die Archiv-Wiederherstellung (siehe unten) stellt die Film-/Serienbibliothek und – seit 6. Dezember 2026 – auch Bücher, Social, Planung und Einstellungen wieder her; Zeitkapseln, Kriterienwertungen und Bilder bleiben archiviert.
 
-Einstellungen → **Import & Export** (`/settings?section=data`). Dateien lassen sich per Drag-and-drop oder Dateiauswahl hinzufügen. Für Letterboxd wird die vollständige ZIP empfohlen, ohne Entpacken; einzelne exportierte CSV-Dateien sind ebenfalls möglich. Import und Export laufen im BullMQ-Worker. Die API nimmt Dateien und Entscheidungen entgegen; persönliche Bibliotheksdaten werden erst nach ausdrücklicher Bestätigung geschrieben.
+Einstellungen → **Import & Export** (`/settings?section=data`). Dateien lassen sich per Drag-and-drop oder Dateiauswahl hinzufügen. Für Letterboxd wird die vollständige ZIP empfohlen, ohne Entpacken; einzelne exportierte CSV-Dateien sind ebenfalls möglich. Film-/Serienimporte und Exporte laufen im BullMQ-Worker; Goodreads-Importe im API-Prozess mit den Buchdiensten. Die API nimmt Dateien und Entscheidungen entgegen; persönliche Bibliotheksdaten werden erst nach ausdrücklicher Bestätigung geschrieben.
 
 ## Unterstützte Daten
 
@@ -14,6 +14,7 @@ Einstellungen → **Import & Export** (`/settings?section=data`). Dateien lassen
 | Taleshelf-Bibliotheks-CSV     | `library.csv` aus dem Export mit Quelle „Eigene Tabelle“ und Bewertungsskala 100                                            |
 | Trakt-Export (ZIP / JSON)     | Verlauf mit Episoden, gesehene Titel, Bewertungen (Filme, Serien, Staffeln, Folgen), Watchlist, Favoriten, Listen           |
 | Trakt-Kontoverbindung         | Dieselben Daten direkt über OAuth abgerufen (Einstellungen → Verbindungen), danach Vorschau wie beim Datei-Import           |
+| Goodreads-CSV                 | Bücher mit Lesestatus, Bewertungen, Lesedaten, Seitenzahlen, privaten Notizen, Rezensionsentwürfen und eigenen Regalen      |
 | TMDB-Konto                    | Eigene TMDB-Listen und Folgenbewertungen auf Abruf als prüfbarer Import; laufend im TMDB-Abgleich (Verbindungen → TMDB)     |
 | Taleshelf-Archiv              | `taleshelf.json` (ZIP oder Datei): Bibliothek mit Sichtungen und Episoden, Listen, Bücher, Social, Planung, Einstellungen   |
 
@@ -26,6 +27,16 @@ Eigene Tabellen unterstützen Titel, Jahr, MOVIE/TV, TMDB-ID, IMDb-ID, Status, B
 Letterboxd-Dateien werden pro Film zusammengeführt. `Date` aus `watched.csv` ist der Zeitpunkt des Markierens, **kein Sichtungsdatum**. Nur `Watched Date` erzeugt eine datierte Sichtung. Gesehene Filme ohne Datum erhalten einen Nachtrag (`backfill`), der keine Sichtung am Importtag behauptet. Tagebuch und dieselbe Sichtung aus `reviews.csv` werden zusammengeführt; mehrere Sichtungen am selben Tag bleiben erhalten. Bewertungen werden auf Taleshelfs interne Skala 1–100 umgerechnet. Film-Likes werden Favoriten. Tags und zusätzliche Texte bleiben private Notizen. Rezensionen werden private Entwürfe; vorhandene Taleshelf-Rezensionen werden bewahrt. Neue Einträge und Listen verwenden die gewählte Sichtbarkeit (Privat, Freunde oder Öffentlich), standardmäßig Privat. Die Auswahl ist vor dem Upload und in der Vorschau bis zur Bestätigung änderbar. Profil- und Bereichsfreigaben begrenzen den Zugriff weiterhin. Bei neuen Letterboxd-Listen werden Beschreibung und Quellreihenfolge übernommen. Bestehende Listen gleichen Namens werden nur bei derselben Sichtbarkeit ergänzt; ihre Freigaben werden nicht geändert.
 
 Taleshelf hat eine Rezension pro Titel. Weitere Quellrezensionen landen in Notizen. Profil-, Kommentar-, Social- und Likes-auf-fremde-Inhalte-Daten werden nicht in fremde Taleshelf-Beziehungen umgedeutet. Gelöschte/verwaiste Letterboxd-Inhalte werden nicht wiederhergestellt; die Vorschau nennt nicht übernommene Dateien. Serien können Status und Bewertung übernehmen; ohne Episodendaten werden keine Episodensichtungen erfunden. `.xls`, Makrodateien und andere Anbieterformate sind keine eigenen Adapter; geeignete Daten können als CSV/XLSX mit Spaltenzuordnung importiert werden.
+
+## Goodreads
+
+Unter [My Books → Import/Export](https://www.goodreads.com/review/import) bei Goodreads anmelden, **Export Library** anklicken und nach Fertigstellung über den Export-Link `goodreads_library_export.csv` herunterladen. In Taleshelf unter Einstellungen → Import & Export → Goodreads die CSV unverändert hochladen (maximal 10 MB und 5.000 Bücher).
+
+- `to-read`, `currently-reading`, `read` werden Geplant, Lese ich und Gelesen; bekannte weitere exklusive Regale wie `did-not-finish` und `on-hold` werden Abgebrochen bzw. Pausiert. Eigene Regale werden als Buchlisten ergänzt. Bei einem unbekannten exklusiven Regal wird der Status Geplant mit Hinweis verwendet und dessen Name als Liste bewahrt.
+- ISBN-10 und -13 werden geprüft und kanonisiert, auch Goodread­s' tabellengeschützte Form `="978…"`. Die vorhandenen Buchquellen suchen über ISBN oder Titel und Autor, bei bekannten Originaljahren auch über das Jahr. Mehrdeutige Zuordnungen sind in der Vorschau wählbar oder über eine ISBN bzw. Taleshelf-Buch-ID korrigierbar.
+- 1–5 Sterne entsprechen 20–100 Punkten, 0 bedeutet unbewertet. `Date Read` bei abgeschlossenen Büchern wird als Abschlussdatum übernommen, `Date Added` als Hinzufügedatum für neue Einträge. `Read Count` minus eins (mindestens null) entspricht Wiederholungen. Seitenzahlen abgeschlossener Bücher gelten als gelesen. Fehlende Lesedaten werden nicht erfunden.
+- Importierte Rezensionen bleiben private Entwürfe. Private Notes werden private Notizen. Bestehende Rezensionen und Freigaben bleiben erhalten. Besitzangaben, Regalpositionen und fremde Bewertungen werden nicht übernommen.
+- Die Vorschau und Bestätigung, Konfliktwahl, Hintergrundverarbeitung, Wiederaufnahme und bedingte Rücknahme nutzen dieselben Übertragungen wie andere Quellen. Buchzuordnung und Schreibvorgänge laufen im API-Prozess mit der vorhandenen Buchquellen-Registry. Vor der Bestätigung werden lediglich Katalogdaten und Vorschau gespeichert. Neue Einträge und Listen starten standardmäßig privat. Bereits bestehende Buchlisten gleicher Sichtbarkeit werden ohne doppelte Bücher ergänzt.
 
 ## Trakt
 

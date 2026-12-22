@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TraktRunInfo, TraktSettings, TraktSyncSummary } from './sync.js';
+import type { BookSearchItem, readingStatus } from './books.js';
 
 export const exportSections = [
   'movies',
@@ -52,6 +53,7 @@ export const transferSources = [
   'netflix',
   'spreadsheet',
   'trakt',
+  'goodreads',
   'filmary',
 ] as const;
 export type TransferSource = (typeof transferSources)[number];
@@ -242,6 +244,42 @@ export interface ImportPreviewRow {
   candidates: ImportCandidate[];
   message: string | null;
   existingEntry?: { status: ImportPayload['status'] | null; rating: number | null } | null;
+}
+
+/** Goodreads rows refer to book works and editions, independent of TMDB media. */
+export interface BookImportPayload {
+  title: string;
+  author: string;
+  year: number | null;
+  sourceKey: string;
+  isbns: string[];
+  status: z.infer<typeof readingStatus>;
+  rating?: number;
+  totalPages: number | null;
+  rereadCount?: number;
+  completedAt: string | null;
+  addedAt: string | null;
+  notes: string;
+  review: string;
+  spoiler: boolean;
+  shelves: string[];
+  workId?: string;
+  editionId?: string | null;
+  choice?: { candidate: BookImportCandidate } | { isbn: string } | { workId: string };
+}
+export type BookImportCandidate = Pick<
+  BookSearchItem,
+  'bookId' | 'title' | 'subtitle' | 'authors' | 'firstPublishedYear' | 'seed' | 'preferredEdition'
+>;
+export interface BookImportPreviewRow {
+  kind: 'book';
+  id: string;
+  position: number;
+  payload: BookImportPayload;
+  status: string;
+  candidates: BookImportCandidate[];
+  message: string | null;
+  existingEntry: { status: string | null; rating: number | null } | null;
 }
 
 /**

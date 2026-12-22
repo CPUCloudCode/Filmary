@@ -63,6 +63,7 @@ export async function processTransfer(
 ) {
   let job = await db.dataTransfer.findUnique({ where: { id } });
   if (!job || job.expiresAt <= new Date()) return;
+  if (job.kind === 'IMPORT' && transferOptions.parse(job.options).source === 'goodreads') return;
   const matcher = instanceMatcher.forLanguage(
     job.kind === 'IMPORT' ? transferOptions.parse(job.options).language : undefined,
   );
@@ -353,15 +354,9 @@ export async function startTransfers(
     scanning = true;
     try {
       await db.dataTransfer.deleteMany({ where: { expiresAt: { lte: new Date() } } });
-      const pending = await db.dataTransfer.findMany({
-        where: {
-          status: { in: ['QUEUED', 'MATCHING', 'IMPORTING', 'UNDOING'] },
-          expiresAt: { gt: new Date() },
-        },
-        select: { id: true },
-        orderBy: { createdAt: 'asc' },
-        take: 100,
-      });
+      const pending = await db.$queryRaw<{ id: string }[]>`SELECT id FROM "DataTransfer"
+        WHERE status IN ('QUEUED','MATCHING','IMPORTING','UNDOING') AND "expiresAt">now()
+        AND options->>'source' IS DISTINCT FROM 'goodreads' ORDER BY "createdAt" LIMIT 100`;
       for (const transfer of pending)
         await queue.add('transfer', transfer, {
           jobId: transfer.id,

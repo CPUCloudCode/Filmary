@@ -5,6 +5,7 @@ import { transferTraktMessages } from './transfer-trakt';
 import { transferArchiveMessages } from './transfer-archive';
 import { transferSourceMessages } from './transfer-sources';
 import { transferReviewMessages } from './transfer-review';
+import { transferGoodreadsMessages } from './transfer-goodreads';
 const de = {
   ...transferExportMessages.de,
   ...transferUploadMessages.de,
@@ -13,9 +14,10 @@ const de = {
   ...transferArchiveMessages.de,
   ...transferSourceMessages.de,
   ...transferReviewMessages.de,
+  ...transferGoodreadsMessages.de,
   'transfer.title': 'Import & Export',
   'transfer.lead':
-    'Bring deine Film- und Seriengeschichte mit. Nichts wird übernommen, bevor du die Vorschau geprüft und bestätigt hast; jeder Import lässt sich 7 Tage lang zurücknehmen.',
+    'Bring deine Film-, Serien- und Buchgeschichte mit. Nichts wird übernommen, bevor du die Vorschau geprüft und bestätigt hast; jeder Import lässt sich 7 Tage lang zurücknehmen.',
   'transfer.source': 'Datenquelle',
   'transfer.spreadsheet': 'Eigene Tabelle',
   'transfer.file': 'Datei (bis 10 MB)',
@@ -72,9 +74,10 @@ const en: Messages = {
   ...transferArchiveMessages.en,
   ...transferSourceMessages.en,
   ...transferReviewMessages.en,
+  ...transferGoodreadsMessages.en,
   'transfer.title': 'Import & export',
   'transfer.lead':
-    'Bring your film and series history. Nothing is added before you have checked and confirmed the preview; every import can be undone for 7 days.',
+    'Bring your film, series and book history. Nothing is added before you have checked and confirmed the preview; every import can be undone for 7 days.',
   'transfer.source': 'Source',
   'transfer.spreadsheet': 'Your spreadsheet',
   'transfer.file': 'File (up to 10 MB)',
@@ -130,9 +133,10 @@ const fr: Messages = {
   ...transferArchiveMessages.fr,
   ...transferSourceMessages.fr,
   ...transferReviewMessages.fr,
+  ...transferGoodreadsMessages.fr,
   'transfer.title': 'Importation et exportation',
   'transfer.lead':
-    'Apporte ton historique de films et séries. Rien n’est ajouté avant que tu aies vérifié et confirmé l’aperçu ; chaque import peut être annulé pendant 7 jours.',
+    'Apporte ton historique de films, séries et livres. Rien n’est ajouté avant que tu aies vérifié et confirmé l’aperçu ; chaque import peut être annulé pendant 7 jours.',
   'transfer.source': 'Source',
   'transfer.spreadsheet': 'Votre tableau',
   'transfer.file': 'Fichier (10 Mo maximum)',
@@ -188,9 +192,10 @@ const es: Messages = {
   ...transferArchiveMessages.es,
   ...transferSourceMessages.es,
   ...transferReviewMessages.es,
+  ...transferGoodreadsMessages.es,
   'transfer.title': 'Importar y exportar',
   'transfer.lead':
-    'Trae tu historial de películas y series. No se añade nada antes de que revises y confirmes la vista previa; cada importación se puede deshacer durante 7 días.',
+    'Trae tu historial de películas, series y libros. No se añade nada antes de que revises y confirmes la vista previa; cada importación se puede deshacer durante 7 días.',
   'transfer.source': 'Origen',
   'transfer.spreadsheet': 'Tu tabla',
   'transfer.file': 'Archivo (hasta 10 MB)',
@@ -245,9 +250,10 @@ const it: Messages = {
   ...transferArchiveMessages.it,
   ...transferSourceMessages.it,
   ...transferReviewMessages.it,
+  ...transferGoodreadsMessages.it,
   'transfer.title': 'Importa ed esporta',
   'transfer.lead':
-    'Porta con te la tua storia di film e serie. Nulla viene aggiunto prima che tu abbia controllato e confermato l’anteprima; ogni importazione si può annullare per 7 giorni.',
+    'Porta con te la tua storia di film, serie e libri. Nulla viene aggiunto prima che tu abbia controllato e confermato l’anteprima; ogni importazione si può annullare per 7 giorni.',
   'transfer.source': 'Origine',
   'transfer.spreadsheet': 'La tua tabella',
   'transfer.file': 'File (fino a 10 MB)',
