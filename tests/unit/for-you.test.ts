@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   acclaim,
   buildProfile,
+  isColdStart,
   rank,
   themesOf,
   type Candidate,
@@ -180,5 +181,38 @@ describe('for you: ranking and reasons', () => {
   it('validates mute keys', () => {
     expect(forYouMuteInput.safeParse({ kind: 'GENRE', key: 'tmdb:TV:10765' }).success).toBe(true);
     expect(forYouMuteInput.safeParse({ kind: 'GENRE', key: 'drop table' }).success).toBe(false);
+  });
+});
+
+describe('for you: genres chosen in the first steps', () => {
+  const chosen = ['tmdb:MOVIE:878'];
+  it('carries a new account without any library', () => {
+    const empty = buildProfile([]);
+    const profile = buildProfile([], chosen);
+    expect(isColdStart(empty)).toBe(true);
+    expect(isColdStart(profile)).toBe(false);
+    expect(profile).toMatchObject({ liked: 0, genres: 1 });
+    const ranked = rank(
+      profile,
+      [
+        candidate({ id: 'romance', genres: ['tmdb:MOVIE:10749'], score: 90, votes: 20000 }),
+        candidate({ id: 'space', genres: ['tmdb:TV:10765'] }),
+        candidate({ id: 'scifi', genres: ['tmdb:MOVIE:878'] }),
+      ],
+      [],
+      options,
+    );
+    expect(ranked.map((item) => item.id)).toEqual(['scifi', 'space']);
+    expect(ranked[0]!.reasons[0]).toEqual({ kind: 'genres', genres: ['Science Fiction'] });
+  });
+  it('fades once the library says more', () => {
+    const profile = buildProfile(
+      Array.from({ length: 8 }, (_, index) =>
+        signal({ mediaId: 'drama' + index, favorite: true, genres: ['tmdb:MOVIE:18'] }),
+      ),
+      chosen,
+    );
+    expect(profile.themes.get('18')).toBe(1);
+    expect(profile.themes.get('878')).toBeLessThan(0.1);
   });
 });

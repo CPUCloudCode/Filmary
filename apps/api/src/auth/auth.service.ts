@@ -1,4 +1,5 @@
 import { initialProfileIdentity, verifiedEmail } from './profile-identity.js';
+import { firstStepsPath } from './first-steps.js';
 import { earlyAccessFor } from './early-access.js';
 import {
   accountSecurity,
@@ -43,6 +44,7 @@ import {
 import { safeReturnPath } from '@taleshelf/utils';
 import {
   NATIVE_APP,
+  ONBOARDING_COOKIE,
   appChallenge,
   appHandoffExchange,
   isAppPlatform,
@@ -741,6 +743,11 @@ export class AuthService {
       device: deviceLabel(req.get('user-agent')),
     };
     res.clearCookie(this.suspensionName, this.cookieOptions());
+    // A new account starts with the first steps and goes on to the wanted page from there.
+    const returnTo =
+      user.created && this.env.AUTH_COOKIE_NAMESPACE === 'web'
+        ? firstStepsPath(tx.returnTo, req.cookies?.[ONBOARDING_COOKIE])
+        : tx.returnTo;
     if (tx.app?.challenge && !verification) {
       // The system browser never gets a Taleshelf session; the app's WebView redeems the code.
       const code = randomBytes(32).toString('base64url');
@@ -749,7 +756,7 @@ export class AuthService {
         platform: tx.app.platform,
         session,
         ttl,
-        returnTo: tx.returnTo,
+        returnTo,
         ...(linking && tx.sessionHash ? { replaceSessionHash: tx.sessionHash } : {}),
       };
       await this.redis.set(
@@ -764,7 +771,7 @@ export class AuthService {
     await this.sessions.create(sessionHash(value), session, ttl);
     if (previous && tx.sessionHash) await this.sessions.remove(tx.sessionHash, previous);
     this.setSessionCookie(res, value, persistent, ttl);
-    res.redirect(tx.returnTo);
+    res.redirect(returnTo);
   }
   /**
    * Native shells start sign-in in the system browser (`?app=<platform>&app_challenge=<S256>`):
@@ -872,7 +879,7 @@ export class AuthService {
           data: contact,
           select: { id: true },
         });
-        if (existing) return existing;
+        if (existing) return { id: existing.id, created: false };
         // Name the writable columns so Prisma's array defaults never initialize privileged roles.
         const [created] = await tx.$queryRaw<{ id: string }[]>`
           INSERT INTO "User" (
@@ -890,7 +897,7 @@ export class AuthService {
             data: { userId: created.id, action: 'identity.provisioned' },
             select: { id: true },
           });
-        return created;
+        return created && { id: created.id, created: true };
       });
       if (user) return user;
     }

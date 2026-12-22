@@ -32,6 +32,7 @@ import type {
   ForYouPage,
   ForYouReason,
   ForYouSteering,
+  Interests,
 } from '@taleshelf/contracts';
 import { api } from '@taleshelf/ui/api';
 import { communityPercent } from '../../lib/format';
@@ -43,8 +44,16 @@ import { useSession } from '../shell/providers';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
 import { mediaHref } from '../../lib/links';
+import { onboardingHref } from '../../lib/onboarding';
 
 type TypeFilter = 'all' | 'MOVIE' | 'TV';
+
+/** Someone who only wants movies or only series starts with just those. */
+function preferredType(interests: Interests | undefined): TypeFilter {
+  const kinds = interests?.kinds ?? [];
+  if (kinds.includes('MOVIE') === kinds.includes('TV')) return 'all';
+  return kinds.includes('MOVIE') ? 'MOVIE' : 'TV';
+}
 
 function useForYou(type: TypeFilter, mode: ForYouMode, enabled = true) {
   const { session } = useSession();
@@ -391,7 +400,9 @@ function Steering() {
 export function ForYouPageView() {
   const { t, tp } = useI18n();
   const { session, loading } = useSession();
-  const [type, setType] = useState<TypeFilter>('all');
+  const [chosen, setType] = useState<TypeFilter | null>(null);
+  // Until something else is picked, the kinds from the first steps decide.
+  const type = chosen ?? preferredType(session.user?.interests);
   const [mode, setMode] = useState<ForYouMode>('match');
   const query = useForYou(type, mode);
   if (!session.user && !loading)
@@ -435,8 +446,15 @@ export function ForYouPageView() {
         <p className="caption fy-basis">
           {data.coldStart
             ? t('fy.coldStart')
-            : tp('fy.basis', data.basis.liked, { rated: String(data.basis.rated) })}{' '}
-          {mode === 'explore' && t('fy.exploreHint')}
+            : data.basis.liked
+              ? tp('fy.basis', data.basis.liked, { rated: String(data.basis.rated) })
+              : t('onb.basisGenres')}{' '}
+          {mode === 'explore' && t('fy.exploreHint')}{' '}
+          {data.basis.liked < 5 && (
+            <Link href={onboardingHref('interests', '/for-you')} className="text-link">
+              {t('onb.chooseGenres')}
+            </Link>
+          )}
         </p>
       )}
       {query.error ? (
@@ -467,7 +485,8 @@ export function ForYouPageView() {
 /** Home: a short row of personal suggestions with their main reason. */
 export function HomeForYou() {
   const { t } = useI18n();
-  const query = useForYou('all', 'match');
+  const { session } = useSession();
+  const query = useForYou(preferredType(session.user?.interests), 'match');
   const items = query.data?.items ?? [];
   if (!query.data || query.data.coldStart || items.length < 3) return null;
   return (

@@ -41,7 +41,13 @@ import {
   MenuTrigger,
   Select,
 } from '@taleshelf/ui';
-import { APP_VERSION, isLocale, locales, type Discovery } from '@taleshelf/contracts';
+import {
+  APP_VERSION,
+  ONBOARDING_PATH,
+  isLocale,
+  locales,
+  type Discovery,
+} from '@taleshelf/contracts';
 import { useSession } from './providers';
 import { Logo } from './brand';
 import { SocialLinks } from './social-links';
@@ -456,6 +462,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const { session, loading, error } = useSession();
   // Inside the Taleshelf app: no website footer (legal notices live in Settings → About Taleshelf).
   const shell = useAppShell();
+  // The first steps keep the page calm: logo, language, theme and account, nothing to wander off.
+  const focused = path === ONBOARDING_PATH;
   const [searchOpen, setSearchOpen] = useState(false);
   // The bar folds away while scrolling down and slides back (solid) on the way up; over a banner
   // it is see-through only at the very top (see .topnav in CSS).
@@ -555,7 +563,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link className="brand" href="/" aria-label={t('nav.homeAria')}>
             <Logo />
           </Link>
-          <nav aria-label={t('nav.main')} className="topnav-links">
+          <nav aria-label={t('nav.main')} className="topnav-links" hidden={focused}>
             {items.map((item) =>
               item.href === '/search' ? (
                 <SearchNavigation key={item.href} />
@@ -581,6 +589,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="search-trigger"
+              hidden={focused}
               onClick={() => setSearchOpen(true)}
               aria-label={t('nav.search')}
               aria-keyshortcuts="Control+K"
@@ -620,8 +629,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="main" className="main">
         {children}
       </main>
-      {!shell && <Footer />}
-      <nav className="tabbar" aria-label={t('nav.mobile')}>
+      {!shell && !focused && <Footer />}
+      <nav className="tabbar" aria-label={t('nav.mobile')} hidden={focused}>
         {/* Search stays in the top bar on phones; five tabs keep their labels readable. */}
         {items
           .filter((item) => item.href !== '/search' && !item.desktop)

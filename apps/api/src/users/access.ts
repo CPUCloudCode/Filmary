@@ -3,6 +3,7 @@ import {
   criteriaSettingsOf,
   privacySettings,
   publicPrivacy,
+  interestsOf,
   statsLayoutOf,
   favoritesLayoutOf,
   privacySections,
@@ -84,6 +85,8 @@ export function toProfile(
     strictSpoilers: boolean;
     statsLayout: unknown;
     favoritesLayout: unknown;
+    onboardedAt: Date | null;
+    interests: unknown;
   },
 ): Profile {
   return {
@@ -109,6 +112,8 @@ export function toProfile(
     timezone: user.timezone,
     avatarUrl: imageUrl(user.id, user.images, 'AVATAR'),
     bannerUrl: imageUrl(user.id, user.images, 'BANNER'),
+    onboarded: user.onboardedAt !== null,
+    interests: interestsOf(user.interests),
     createdAt: user.createdAt.toISOString(),
   };
 }

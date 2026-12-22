@@ -1,0 +1,420 @@
+/* First steps after signing up (/onboarding) and the card that brings them back. */
+.topnav-links[hidden],
+.search-trigger[hidden],
+.tabbar[hidden] {
+  display: none;
+}
+.onb {
+  max-width: 808px;
+}
+.onb-steps {
+  margin-bottom: 26px;
+}
+.onb-count {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.onb-steps ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-steps button {
+  width: 100%;
+  padding: 9px 0 0;
+  border: 0;
+  border-top: 3px solid var(--surface-3);
+  background: none;
+  color: var(--text-3);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.onb-steps button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.onb-steps button:not(:disabled):hover {
+  color: var(--text);
+}
+.onb-steps [data-state='past'] button {
+  border-color: var(--accent-line);
+}
+.onb-steps [aria-current='step'] {
+  border-color: var(--accent-strong);
+  color: var(--text);
+}
+.onb-head {
+  margin-bottom: 20px;
+}
+.onb-head h1 {
+  outline: none;
+}
+.onb-head p {
+  max-width: 62ch;
+  margin-top: 6px;
+  color: var(--text-2);
+}
+.onb-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+}
+.onb-panel legend {
+  margin-bottom: 6px;
+}
+.onb-panel .choice-card > svg {
+  flex: none;
+}
+.onb-panel h2 {
+  margin: 0;
+}
+.onb-panel p {
+  margin: 0;
+}
+
+/* Name */
+.onb-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.onb-identity-text {
+  display: grid;
+  min-width: 0;
+}
+.onb-identity-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.onb-identity-text strong {
+  font-size: 18px;
+}
+.onb-identity-text span {
+  color: var(--text-3);
+}
+.onb-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.onb-panel .field-hint[data-tone='ok'] {
+  color: var(--success);
+  font-weight: 600;
+}
+.onb-panel .field-hint > svg {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.onb-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.onb-suggestions .chip {
+  cursor: pointer;
+}
+.onb-suggestions .chip:hover {
+  color: var(--text);
+}
+.onb-suggestions .chip[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+/* Look: rating scales side by side, then a small sample of where the colour shows up */
+.onb-scores {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.onb-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.onb-sample-button {
+  padding: 8px 14px;
+  border-radius: var(--r);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: 650;
+}
+.onb-sample-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.onb-sample-bar {
+  flex: 1 1 140px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.onb-sample-bar span {
+  display: block;
+  width: 62%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-strong);
+}
+.onb-sample .onb-sample-chip {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+/* Interests */
+.onb-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.onb-kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 650;
+}
+.onb-kind[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+.onb-genres .chip {
+  height: 34px;
+  padding: 0 13px;
+  font-size: 13.5px;
+}
+.onb-genres .chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.onb-panel .onb-notice {
+  margin: 0;
+}
+.onb-titles-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.onb-titles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-title {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.onb-title:disabled {
+  opacity: 1;
+}
+.onb-title img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.onb-title-mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(10 11 14 / 0.72);
+  color: #fff;
+}
+.onb-title[aria-pressed='true'] {
+  outline: 3px solid var(--fav);
+  outline-offset: -3px;
+}
+.onb-title[aria-pressed='true'] img {
+  opacity: 0.82;
+}
+.onb-title[aria-pressed='true'] .onb-title-mark {
+  background: var(--fav);
+}
+.onb-title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Bring along and tips: one row per way, an icon in front */
+.onb-ways,
+.onb-tips {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-ways li,
+.onb-tips li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.onb-ways li:first-child,
+.onb-tips li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.onb-ways li:last-child,
+.onb-tips li:last-child {
+  padding-bottom: 0;
+}
+.onb-ways li > svg,
+.onb-tips li > svg {
+  margin-top: 1px;
+  color: var(--accent);
+}
+.onb-ways h2,
+.onb-tips h2 {
+  font-size: 16px;
+}
+.onb-ways p,
+.onb-tips p {
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.onb-ways .onb-way-names {
+  font-weight: 600;
+  color: var(--text);
+}
+.onb-tips a:hover {
+  text-decoration: underline;
+}
+
+.onb-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.onb-actions > div {
+  display: flex;
+  gap: 8px;
+}
+
+/* Reminder on the home page and in the settings */
+.onb-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.onb-card h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.onb-card p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.onb-card-actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .onb-steps {
+    margin-bottom: 20px;
+  }
+  .onb-steps button {
+    height: 24px;
+    padding: 0;
+    font-size: 0;
+  }
+  .onb-panel {
+    padding: 18px;
+  }
+  .onb-columns {
+    grid-template-columns: 1fr;
+  }
+  .onb-titles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .onb-kind {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .onb-ways li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .onb-ways li > .button {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 8px;
+  }
+  /* Long steps: going on stays within reach of the thumb. */
+  .onb-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0 -18px -18px;
+    padding: 12px 18px calc(12px + var(--inset-bottom, 0px));
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    background: var(--surface);
+  }
+  .onb-actions .button {
+    padding-inline: 11px;
+  }
+  .onb-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

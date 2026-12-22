@@ -1,5 +1,5 @@
-import { expect, test as base, type Page } from '@playwright/test';
-import { publicPrivacy } from '../../packages/contracts/src/index.js';
+import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
+import { ONBOARDING_COOKIE, publicPrivacy } from '../../packages/contracts/src/index.js';
 export * from '@playwright/test';
 
 /** Confirms a reviewed import through the final overview, keeping all `count` matched titles. */
@@ -27,8 +27,36 @@ export async function publishFixtureProfile(person: {
   expect(response.ok(), 'Fixture profile update returned HTTP ' + response.status()).toBe(true);
 }
 
+/**
+ * Most tests create an account to reach one certain page. They put the first steps off, exactly
+ * as the cookie does for anyone; onboarding.spec.ts removes it to test the steps themselves.
+ */
+async function postponeOnboarding(context: BrowserContext) {
+  await context.addCookies([
+    {
+      name: ONBOARDING_COOKIE,
+      value: 'later',
+      url: process.env.APP_ORIGIN ?? 'http://localhost:4180',
+    },
+  ]);
+  return context;
+}
+
 /** Explicit provider prerequisites; a missing provider is never an obscure fixture failure. */
 export const test = base.extend<{ providerAvailability: void }>({
+  browser: [
+    async ({ browser }, use) => {
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (options) => postponeOnboarding(await newContext(options));
+      await use(browser);
+      browser.newContext = newContext;
+    },
+    { scope: 'worker' },
+  ],
+  context: async ({ context }, use) => {
+    await postponeOnboarding(context);
+    await use(context);
+  },
   providerAvailability: [
     async ({ request }, use, info) => {
       // The whole suite shares one client address. Retry after the API's 60-second
