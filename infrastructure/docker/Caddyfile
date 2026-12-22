@@ -4,7 +4,7 @@
 }
 :8080 {
   encode zstd gzip
-  @api path /api/* /.well-known/oauth-authorization-server
+  @api path /api/* /alpha /alpha/enter /.well-known/oauth-authorization-server
   handle @api {
     reverse_proxy api:4000
   }

@@ -80,8 +80,8 @@ ports, Keycloak 8080/9000 and Mailpit must not be publicly reachable.
 Do not accidentally lock out other existing projects and access.
 
 As long as BETA_GATE=on, missing credentials and an invented
-Authorization: Bearer header must still trigger the Basic gate on all three
-hosts, in particular before registration and the app/support APIs. Only the narrowly
+Authorization: Bearer header must still end at the password gate on all three
+hosts (pages: redirect to /alpha, everything else: 401 ALPHA_LOCKED), in particular before registration and the app/support APIs. Only the narrowly
 limited Keycloak account API on the identity host may pass bearer credentials on to
 Keycloak's own token check. Path manipulation must not extend this
 exception. Prove this before publicly switching to off.

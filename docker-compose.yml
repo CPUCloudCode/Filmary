@@ -51,6 +51,8 @@ x-app-env: &app-env
   APP_MIN_SHELL_VERSION: ${APP_MIN_SHELL_VERSION:-}
   # Launch phase for new accounts (alpha while the password gate is on, then beta).
   BETA_GATE: ${BETA_GATE:-off}
+  # Password of that gate (scripts/beta-password.mjs); production refuses to start without it.
+  BETA_PASSWORD_HASH: ${BETA_PASSWORD_HASH:-}
   OPEN_BETA: ${OPEN_BETA:-off}
   # The year in review opens in December only; "true" keeps it open (browser tests only).
   YEAR_REVIEW_ALWAYS_OPEN: ${YEAR_REVIEW_ALWAYS_OPEN:-false}

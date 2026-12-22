@@ -56,4 +56,4 @@ Since migration `202612110001_developer_tokens` there are personal access tokens
 
 ## Operation
 
-The release first needs the additive Prisma migration, then API, web and the updated Caddy configuration. The closed beta password stays on registration, sign-in, consent and the documentation. The narrowly limited metadata, token and data interfaces have their own protocol and bearer checks. The worker needs no additional access rights. OAuth follows [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html).
+The release first needs the additive Prisma migration, then API, web and the updated Caddy configuration. The password of the closed alpha stays on registration, sign-in, consent and the documentation. The narrowly limited metadata, token and data interfaces have their own protocol and bearer checks. The worker needs no additional access rights. OAuth follows [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html).

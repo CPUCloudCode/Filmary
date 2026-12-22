@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { createHash, randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { APP_VERSION } from '@taleshelf/contracts';
+import { alphaGate } from './alpha/gate.js';
 import { AuthService } from './auth/auth.service.js';
 import { SessionWriteGuard } from './auth/session-write.guard.js';
 import { publicError } from './http-errors.js';
@@ -26,6 +27,8 @@ export async function startApi(module: Type<unknown>) {
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
   app.use(cookieParser());
+  // Ahead of the rate limiter: the gateway asks once per request, visitors bring their own limit.
+  if (env.AUTH_COOKIE_NAMESPACE === 'web') app.use(alphaGate(env, redis));
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('x-request-id', randomUUID());
     res.setHeader('cache-control', 'no-store');

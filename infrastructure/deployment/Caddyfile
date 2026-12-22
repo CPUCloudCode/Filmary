@@ -2,24 +2,17 @@
   email {$ACME_EMAIL}
   admin off
 }
-# Closed beta: one shared password in front of every public host (BETA_GATE=off opens them).
+# Closed alpha: one shared password in front of every public host (BETA_GATE=off opens them).
+# Before forwarding anything else, the gateway asks the API whether the device entered it
+# (apps/api/src/alpha/gate.ts). Pages are redirected to /alpha, other requests get a 401.
 # Keycloak's account API and Taleshelf's dedicated OAuth machine endpoints authenticate
 # their own requests. Browser login, client registration and consent stay behind the gate.
 # Guest invitations and calendar subscriptions carry their own 43-character capability token.
-# On the app host they, the anonymous session probe, avatars (the API applies profile
-# visibility), fonts, build assets and the static app-install files (manifest, service worker,
-# offline page, icons) stay reachable; nothing else opens. Matchers see the
+# On the app host they, the password page itself, the anonymous session probe, avatars (the API
+# applies profile visibility), fonts, build assets and the static app-install files (manifest,
+# service worker, offline page, icons) stay reachable; nothing else opens. Matchers see the
 # cleaned, decoded path, so dot segments cannot reach a locked route.
 (beta_gate) {
-  # Background page prefetches of a guest must not open a password dialog. The rewrite only
-  # ever narrows access: the target is an empty path of the web app.
-  @beta_prefetch {
-    expression `"{$BETA_GATE:on}" != "off"`
-    host {$APP_HOST}
-    header Next-Router-Prefetch *
-    not header Authorization "Basic *"
-  }
-  rewrite @beta_prefetch /_beta/prefetch-locked
   @beta_locked {
     expression `"{$BETA_GATE:on}" != "off"`
     not {
@@ -29,7 +22,7 @@
     }
     not {
       host {$APP_HOST}
-      path_regexp beta_capability ^/(?:invite/[A-Za-z0-9_-]{43}|api/invites/[A-Za-z0-9_-]{43}(?:/response|/ics)?|api/calendar/ical/[A-Za-z0-9_-]{43}\.ics|api/auth/session|api/users/[0-9a-f-]{36}/images/avatar|_beta/prefetch-locked|icon\.svg|manifest\.webmanifest|sw\.js|offline\.html|icons/[a-z0-9-]+\.png|fonts/[a-z0-9-]+\.woff2|_next/static/(?:[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*/)*[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*)$
+      path_regexp beta_capability ^/(?:invite/[A-Za-z0-9_-]{43}|api/invites/[A-Za-z0-9_-]{43}(?:/response|/ics)?|api/calendar/ical/[A-Za-z0-9_-]{43}\.ics|api/auth/session|api/users/[0-9a-f-]{36}/images/avatar|alpha|alpha/enter|icon\.svg|manifest\.webmanifest|sw\.js|offline\.html|icons/[a-z0-9-]+\.png|fonts/[a-z0-9-]+\.woff2|_next/static/(?:[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*/)*[A-Za-z0-9_~\[\]-][A-Za-z0-9_.~\[\]-]*)$
     }
     not {
       host {$APP_HOST}
@@ -48,26 +41,16 @@
       path_regexp beta_app_update ^/api/apps/desktop/update/(?:windows|darwin|linux)/(?:x86_64|aarch64)/\d{1,4}\.\d{1,4}\.\d{1,4}$
     }
   }
-  basic_auth @beta_locked bcrypt "Taleshelf Beta" {
-    {$BETA_USER:beta} {$BETA_PASSWORD_HASH}
+  forward_auth @beta_locked api:4000 {
+    uri /api/alpha/check
   }
-  # The gate's credentials are not meant for the apps behind it.
-  @beta_basic {
-    header Authorization "Basic *"
-    not {
-      host {$APP_HOST}
-      method POST
-      path /api/oauth/token /api/oauth/revoke
-    }
-  }
-  request_header @beta_basic -Authorization
   header @beta_locked X-Robots-Tag "noindex, nofollow"
 }
 {$APP_HOST} {
   import beta_gate
   encode zstd gzip
   header Strict-Transport-Security "max-age=31536000"
-  @api path /api/* /.well-known/oauth-authorization-server
+  @api path /api/* /alpha /alpha/enter /.well-known/oauth-authorization-server
   handle @api {
     request_body {
       max_size 11MB
