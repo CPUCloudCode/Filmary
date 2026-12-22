@@ -144,7 +144,7 @@ keytool -genkeypair -v -keystore taleshelf-release.jks -alias taleshelf -keyalg 
 base64 -w0 taleshelf-release.jks   # → GitHub secret ANDROID_KEYSTORE_BASE64
 ```
 
-Never commit the key and keep two offline backups: if the key of the direct APK is lost, users can no longer update it. For Google Play, Play App Signing takes over the app key. Register the same certificate in the Android Developer Console later (developer verification, also for APKs outside Play worldwide from 2027). Local release builds read `TALESHELF_KEYSTORE_FILE`, `TALESHELF_KEYSTORE_PASSWORD`, `TALESHELF_KEY_ALIAS` and `TALESHELF_KEY_PASSWORD` from the environment.
+Never commit the key and keep two offline backups: if the key of the direct APK is lost, users can no longer update it. For Google Play, supply **this key** when setting up Play App Signing, before the first upload (Play Console → app signing settings → use your own key). Otherwise Google generates its own, and people with the APK from the website would have to uninstall it before they can switch to the Play version. The Play build also needs the same or a higher `shellVersion`. Register the same certificate in the Android Developer Console later (developer verification, also for APKs outside Play worldwide from 2027). Local release builds read `TALESHELF_KEYSTORE_FILE`, `TALESHELF_KEYSTORE_PASSWORD`, `TALESHELF_KEY_ALIAS` and `TALESHELF_KEY_PASSWORD` from the environment.
 
 The download page reads `APP_RELEASES_REPO` (default `CPUCloudCode/Taleshelf`). Store badges only appear with `APP_STORE_URL`, `PLAY_STORE_URL`, `MS_STORE_URL` or `FLATHUB_URL`. Before going live, replace the text-based store buttons with the official localized badges (brand guidelines of Apple, Google and Microsoft).
 
