@@ -146,8 +146,8 @@ textarea:focus-visible {
   outline-offset: 0;
   border-color: transparent;
 }
-input:disabled,
-select:disabled {
+/* In :where(), so inputs hidden under a drawn choice stay invisible while they are locked. */
+:where(input:disabled, select:disabled) {
   opacity: 0.55;
 }
 input[aria-invalid='true'] {

@@ -574,8 +574,7 @@ export const fr: Messages = {
   'editor.newEntry': 'Brouillon · non enregistré',
 
   'lib.title': 'Bibliothèque',
-  'lib.count': '{count} titre · visible par vous seul|{count} titres · visibles par vous seul',
-  'lib.private': 'Visible par vous seul',
+  'lib.count': '{count} titre|{count} titres',
   'lib.view': 'Affichage',
   'lib.listView': 'Vue liste',
   'lib.gridView': 'Vue grille',

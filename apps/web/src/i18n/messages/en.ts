@@ -571,8 +571,7 @@ export const en: Messages = {
   'editor.newEntry': 'Draft · not saved yet',
 
   'lib.title': 'Library',
-  'lib.count': '{count} title · only visible to you|{count} titles · only visible to you',
-  'lib.private': 'Only visible to you',
+  'lib.count': '{count} title|{count} titles',
   'lib.view': 'View',
   'lib.listView': 'List view',
   'lib.gridView': 'Grid view',

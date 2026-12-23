@@ -14,6 +14,8 @@ import type {
   BookEntryInput,
   BookIndexItem,
   BookLibraryFacets,
+  BookShelfBulkInput,
+  BookShelfBulkResult,
   bookLibraryQuery,
   readingStatus,
 } from '@taleshelf/contracts';
@@ -22,13 +24,17 @@ import { DB, type PrismaClient } from '../platform.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { canView, entryAudience, privacyOf, restrictVisibility } from '../users/access.js';
 import { bookConflict, bookId, referenceEdition } from './catalog.js';
+import { BookListsService } from './lists.js';
 import { entryCard, entryInclude } from './serialization.js';
 import { assertCriteriaFit } from '../library/criteria-settings.js';
 import { extrasOwnerSelect, sharedExtras } from '../library/shared-extras.js';
 
 @Injectable()
 export class BookLibraryService {
-  constructor(@Inject(DB) private readonly db: PrismaClient) {}
+  constructor(
+    @Inject(DB) private readonly db: PrismaClient,
+    @Inject(BookListsService) private readonly lists: BookListsService,
+  ) {}
   async own(userId: string, id: string) {
     const row = await this.db.bookEntry.findUnique({
       where: { userId_workId: { userId, workId: bookId(id) } },
@@ -398,6 +404,55 @@ export class BookLibraryService {
     }
     return result;
   }
+  /**
+   * One action for many own entries, with the same rules as the single updates. Books without
+   * an own entry are skipped. A restricted account cannot publish, only make entries private.
+   */
+  async bulkEdit(userId: string, input: BookShelfBulkInput): Promise<BookShelfBulkResult> {
+    const { action } = input;
+    const entries = await this.db.bookEntry.findMany({
+      where: { userId, workId: { in: input.bookIds } },
+      select: { workId: true, revision: true },
+    });
+    const own = new Map(entries.map((entry) => [entry.workId, entry.revision]));
+    const bookIds = input.bookIds.filter((id) => own.has(id));
+    let updated = 0;
+    if (bookIds.length)
+      switch (action.kind) {
+        case 'status':
+          updated = (
+            await this.bulk(userId, {
+              bookIds,
+              status: action.status,
+              date: action.date,
+              dated: false,
+              language: 'de',
+            })
+          ).updated;
+          break;
+        case 'visibility':
+          if (action.visibility !== 'PRIVATE') await assertCanPublish(this.db, userId);
+          updated = (
+            await this.db.bookEntry.updateMany({
+              where: {
+                userId,
+                workId: { in: bookIds },
+                visibility: { not: action.visibility },
+              },
+              data: { visibility: action.visibility, revision: { increment: 1 } },
+            })
+          ).count;
+          break;
+        case 'list':
+          updated = await this.lists.addMany(userId, action.listId, bookIds);
+          break;
+        case 'remove':
+          for (const id of bookIds)
+            if (await this.removeEntry(userId, id, own.get(id)!)) updated += 1;
+          break;
+      }
+    return { updated, skipped: input.bookIds.length - updated };
+  }
   /** Stores the own order of favourite books; only the owner's favourites are touched. */
   async orderFavorites(userId: string, workIds: string[]) {
     // Raw update so sorting does not touch updatedAt ("recently changed" stays meaningful).
@@ -409,11 +464,10 @@ export class BookLibraryService {
         AND entry."workId" = ordered."workId"
         AND entry."favorite" = true`;
   }
-  async remove(userId: string, id: string, revision: number) {
-    const changed = await this.db.$transaction(async (tx) => {
-      const removed = await tx.bookEntry.deleteMany({
-        where: { userId, workId: bookId(id), revision },
-      });
+  /** Removes an entry in the given revision and takes its review back to private. */
+  private removeEntry(userId: string, id: string, revision: number) {
+    return this.db.$transaction(async (tx) => {
+      const removed = await tx.bookEntry.deleteMany({ where: { userId, workId: id, revision } });
       if (removed.count)
         await tx.bookReview.updateMany({
           where: { authorId: userId, workId: id },
@@ -421,7 +475,10 @@ export class BookLibraryService {
         });
       return removed.count;
     });
-    if (!changed) throw new ConflictException('Eintrag fehlt oder wurde inzwischen geändert.');
+  }
+  async remove(userId: string, id: string, revision: number) {
+    if (!(await this.removeEntry(userId, bookId(id), revision)))
+      throw new ConflictException('Eintrag fehlt oder wurde inzwischen geändert.');
   }
   async export(userId: string) {
     const [entries, reviews, contributions, reports, covers] = await this.db.$transaction([

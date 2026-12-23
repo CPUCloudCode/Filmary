@@ -40,7 +40,7 @@ import { NewTagDialog } from './editor/tags';
 const addDays = (day: string, days: number) =>
   new Date(Date.parse(day + 'T00:00:00Z') + days * 86_400_000).toISOString().slice(0, 10);
 
-function BulkMenu({
+export function BulkMenu({
   icon: Icon,
   label,
   disabled,

@@ -140,8 +140,10 @@ List entries and follows are compared with the state of the last sync
 (`hardcoverSnapshot`, `followSnapshot`), so that additions and removals on both sides
 are applied. Hardcover's automatic list "Owned" is skipped.
 
-**Privacy:** Imported entries, lists and reviews start private in Taleshelf;
-imported reviews are drafts. Only published reviews with public profile, library, entry and review permission go to Hardcover. New entries are transferred with the Taleshelf visibility (public/friends/private → Public/Followers/Private). Private notes never leave Taleshelf. Follows are only mirrored between people
+**Privacy:** New books take over the visibility they have on Hardcover (public, followers →
+friends, private); profile and library settings still cap it. If Hardcover does not answer or
+the account is restricted, they start private. Existing entries keep their visibility. Imported
+lists and reviews start private in Taleshelf; imported reviews are drafts. Only published reviews with public profile, library, entry and review permission go to Hardcover. New entries are transferred with the Taleshelf visibility (public/friends/private → Public/Followers/Private). Private notes never leave Taleshelf. Follows are only mirrored between people
 who have both connected Hardcover and have not switched off follows; blocks prevent them. Taleshelf does not import the status,
 reviews or libraries of other Hardcover users (Hardcover
 API terms). The account export contains lists, goals and the connection without tokens.
@@ -289,7 +291,7 @@ favorites.
 
 **Further changes:** New reading entries are public by default (limited by profile
 and library permission; notes stay private; restricted accounts store new entries
-privately; Hardcover imports stay private). Sources are shown grouped per
+privately; Hardcover imports keep the visibility set there). Sources are shown grouped per
 provider. In the list of editions, your own edition carries the reading status ("You're reading this
 edition") instead of "Read this edition". DNB titles lose MARC non-sorting control characters.
 
@@ -408,6 +410,15 @@ language}` answers with `{created, updated, unchanged}`. Existing entries change
 ("Read" sets known total pages, an end date only with `dated` and only if none
 exists; "Reread" from "Read" counts up), new ones start private or with the
 default permission and with the default edition (see below).
+
+**Bulk editing in the library:** "Select" in your own book library (list and grid) works as for
+films: single books, whole groups, a range by Shift-click, action bar at the bottom.
+`POST /books/library/bulk-edit {bookIds (1–200), action}` applies exactly one action to your own
+entries: `{kind:"status",status,date}`, `{kind:"visibility",visibility}`, `{kind:"list",listId}` or
+`{kind:"remove"}`. It answers with `{updated, skipped}`; books without an own entry are skipped,
+never added. A status change follows the rules above without an end date, removing sets the
+review to private, and books already on the list keep their place and note. Restricted accounts can
+only make entries private. Private entries carry a lock in your own list.
 
 **Series:** On the series page, the entire series can be marked as a favorite
 (`FavoriteKind.BOOK_SERIES`, `externalId` = `s<Hardcover series ID>`, snapshot with name,

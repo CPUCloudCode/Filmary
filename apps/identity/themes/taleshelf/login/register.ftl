@@ -68,7 +68,7 @@
           </script>
           <button class="rl-btn rl-btn-primary rl-btn-block rl-btn-lg g-recaptcha" data-sitekey="${recaptchaSiteKey}" data-callback="onSubmitRecaptcha" data-action="${recaptchaAction}" type="submit">${msg("rlRegisterButton")}</button>
         <#else>
-          <input class="rl-btn rl-btn-primary rl-btn-block rl-btn-lg" type="submit" value="${msg("rlRegisterButton")}"/>
+          <button class="rl-btn rl-btn-primary rl-btn-block rl-btn-lg" type="submit">${msg("rlRegisterButton")}</button>
         </#if>
       </div>
     </form>

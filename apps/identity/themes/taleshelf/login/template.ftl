@@ -98,6 +98,34 @@
       link.setAttribute("role", "link");
       link.setAttribute("aria-disabled", "true");
     });
+
+    // Sending a form can take seconds (hashing, e-mail): show it at once and send it only once.
+    const release = (form) => {
+      form.removeAttribute("aria-busy");
+      form.querySelectorAll(".is-loading").forEach((button) => button.classList.remove("is-loading"));
+    };
+    window.addEventListener("submit", (event) => {
+      if (event.defaultPrevented) return;
+      const form = event.target;
+      if (form.getAttribute("aria-busy") === "true") { event.preventDefault(); return; }
+      const button = event.submitter ?? form.querySelector("[type=submit]");
+      form.setAttribute("aria-busy", "true");
+      button?.classList.add("is-loading");
+      // Never lock the page for good if the request was stopped.
+      setTimeout(release, 20000, form);
+    });
+    // Coming back with the browser's back button restores the page as it was left.
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted) return;
+      document.querySelectorAll("form[aria-busy=true]").forEach((form) => {
+        release(form);
+        form.querySelectorAll("[type=submit]:disabled").forEach((button) => { button.disabled = false; });
+      });
+      document.querySelectorAll("a[data-once-link][aria-disabled=true]").forEach((link) => {
+        link.removeAttribute("aria-disabled");
+        link.classList.remove(...(link.dataset.disabledClass ?? "").trim().split(/\s+/).filter(Boolean));
+      });
+    });
   </script>
   <#if authenticationSession??>
     <script type="module">

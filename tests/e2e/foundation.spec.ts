@@ -617,7 +617,7 @@ for (const { optionalFirstName, verification } of [
       if (optionalFirstName) await page.locator('#firstName').fill(optionalFirstName);
       await page.locator('#email').fill(registrationEmail);
       await page.screenshot({ path: 'test-results/registration-form.png', fullPage: true });
-      await page.locator('input[type="submit"]').click();
+      await page.locator('#kc-register-form [type="submit"]').click();
       const registered = await request.get(
         identityOrigin +
           '/admin/realms/taleshelf/users?exact=true&email=' +

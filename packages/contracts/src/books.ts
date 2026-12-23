@@ -866,6 +866,31 @@ export interface BookBulkResult {
   /** Already in this status (or unknown books). */
   unchanged: number;
 }
+/** Bulk editing of the own shelf; books without an own entry are skipped, never added. */
+export const BOOK_SHELF_BULK_MAX = 200;
+export const bookShelfBulkInput = z
+  .object({
+    bookIds: z
+      .array(z.uuid())
+      .min(1)
+      .max(BOOK_SHELF_BULK_MAX)
+      .refine((list) => new Set(list).size === list.length, 'Doppelte Bücher.'),
+    action: z.discriminatedUnion('kind', [
+      /** `date` is the reader's today: the start date when reading begins. */
+      z.object({ kind: z.literal('status'), status: readingStatus, date: z.iso.date() }).strict(),
+      z.object({ kind: z.literal('visibility'), visibility: audience }).strict(),
+      z.object({ kind: z.literal('list'), listId: z.uuid() }).strict(),
+      z.object({ kind: z.literal('remove') }).strict(),
+    ]),
+  })
+  .strict();
+export type BookShelfBulkInput = z.infer<typeof bookShelfBulkInput>;
+export type BookShelfBulkAction = BookShelfBulkInput['action'];
+export interface BookShelfBulkResult {
+  updated: number;
+  /** Selected books left as they are: already so, no own entry, list full. */
+  skipped: number;
+}
 export const bookFavoriteInput = z.object({ favorite: z.boolean() }).strict();
 /** The own entries in brief, for status marks and quick actions on covers. */
 export interface BookIndexItem {

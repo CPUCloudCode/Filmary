@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Fingerprint,
   KeyRound,
-  Link2,
   LifeBuoy,
   Loader2,
   Mail,
@@ -154,6 +153,12 @@ function LoginSection({ data }: { data: AccountSecurity }) {
 }
 
 const providerNames = { google: 'Google', hardcover: 'Hardcover', trakt: 'Trakt' };
+/** The services' own marks, unmodified. */
+const providerLogos = {
+  google: '/brand/google.svg',
+  hardcover: '/brand/hardcover.svg',
+  trakt: '/brand/trakt-mark.svg',
+};
 
 function LoginProviders({ methods }: { methods: LoginProviderStatus[] }) {
   const { t, error } = useI18n();
@@ -214,7 +219,7 @@ function LoginProviders({ methods }: { methods: LoginProviderStatus[] }) {
         {methods.map((method) => (
           <MethodRow
             key={method.provider}
-            icon={Link2}
+            logo={providerLogos[method.provider]}
             title={providerNames[method.provider]}
             badge={
               method.connected ? (
@@ -364,12 +369,14 @@ function TwoFactorSection({ data }: { data: AccountSecurity }) {
 
 function MethodRow({
   icon: Icon,
+  logo,
   title,
   badge,
   detail,
   action,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  logo?: string;
   title: string;
   badge?: ReactNode;
   detail: string;
@@ -378,7 +385,7 @@ function MethodRow({
   return (
     <li>
       <span className="session-icon" aria-hidden="true">
-        <Icon size={18} />
+        {logo ? <img src={logo} alt="" width={20} height={20} /> : Icon && <Icon size={18} />}
       </span>
       <div className="session-main">
         <strong>

@@ -1,10 +1,12 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { editionLanguageCodes } from '@taleshelf/contracts';
+import { BOOK_SHELF_BULK_MAX, editionLanguageCodes } from '@taleshelf/contracts';
 import type {
   BookBulkInput,
   BookBulkResult,
+  BookShelfBulkAction,
+  BookShelfBulkResult,
   BookIndexItem,
   BookContributionInput,
   BookContributionItem,
@@ -114,6 +116,19 @@ export function useBookActions() {
       /** One status for several known books; new entries start with the default edition. */
       bulk: (input: Omit<BookBulkInput, 'dated'> & { dated?: boolean }) =>
         send<BookBulkResult>('/library/bulk', 'POST', input),
+      /** One action for own entries, in parts the API accepts; also reports a partial run. */
+      bulkEdit: async (bookIds: string[], action: BookShelfBulkAction) => {
+        const total: BookShelfBulkResult = { updated: 0, skipped: 0 };
+        for (let start = 0; start < bookIds.length; start += BOOK_SHELF_BULK_MAX) {
+          const part = await send<BookShelfBulkResult>('/library/bulk-edit', 'POST', {
+            bookIds: bookIds.slice(start, start + BOOK_SHELF_BULK_MAX),
+            action,
+          });
+          total.updated += part.updated;
+          total.skipped += part.skipped;
+        }
+        return total;
+      },
       orderFavorites: (workIds: string[]) =>
         send<void>('/library/favorites/order', 'PUT', { workIds }),
       removeEntry: (bookId: string, revision: number) =>

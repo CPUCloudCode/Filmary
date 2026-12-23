@@ -17,7 +17,15 @@ const DEFAULT_LIFETIME = 7 * 86400;
 const MAX_PAGES = 400;
 const MAX_LISTS = 100;
 
-export class TraktAuthError extends Error {}
+export class TraktAuthError extends Error {
+  /** `detail` is for the log only: HTTP status and Trakt's OAuth error code. */
+  constructor(
+    message: string,
+    readonly detail?: string,
+  ) {
+    super(message);
+  }
+}
 export class TraktCommentConflict extends Error {}
 export class TraktCommentPermission extends Error {}
 /** HTTP 420: the Trakt account reached a limit of its plan (e.g. watchlist size without VIP). */
@@ -46,6 +54,22 @@ const credentials = (client: TraktClientConfig) => ({
   ...(client.secret ? { client_secret: client.secret } : {}),
 });
 
+/**
+ * Trakt's short code and reason, e.g. `invalid_grant (session not found)`. Only plain words get
+ * into the log: anything that could carry a code or token is left out.
+ */
+async function oauthError(response: Response) {
+  const body = (await response.json().catch(() => null)) as Json | null;
+  const code = body?.error;
+  const reason = body?.error_description;
+  return (
+    (typeof code === 'string' && /^[a-z_]{1,40}$/.test(code) ? code : 'unknown') +
+    (typeof reason === 'string' && /^(?:[a-z_]{1,20}[ .,]*){1,12}$/i.test(reason)
+      ? ' (' + reason + ')'
+      : '')
+  );
+}
+
 /** Code exchange (with `code_verifier`) or refresh. Refresh tokens are single-use. */
 export async function traktToken(
   client: TraktClientConfig,
@@ -59,7 +83,10 @@ export async function traktToken(
     signal: AbortSignal.timeout(15000),
   });
   if (response.status === 400 || response.status === 401)
-    throw new TraktAuthError('Trakt hat die Anmeldung abgelehnt.');
+    throw new TraktAuthError(
+      'Trakt hat die Anmeldung abgelehnt.',
+      'HTTP ' + response.status + ' ' + (await oauthError(response)),
+    );
   if (!response.ok)
     throw new Error('Trakt-Anmeldung fehlgeschlagen (HTTP ' + response.status + ')');
   const data = (await response.json()) as Json;

@@ -28,6 +28,7 @@ import {
   bookDraftInput,
   bookEntryInput,
   bookBulkInput,
+  bookShelfBulkInput,
   bookFavoriteInput,
   bookImportInput,
   bookFavoriteOrder,
@@ -320,6 +321,18 @@ export class BooksController {
   })
   async bulk(@Req() req: Request, @Body() body: unknown) {
     return this.library.bulk((await this.auth.require(req)).userId, parse(bookBulkInput, body));
+  }
+  @Post('library/bulk-edit')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'One action (status, visibility, list, remove) for up to 200 own entries; others are skipped',
+  })
+  async bulkEdit(@Req() req: Request, @Body() body: unknown) {
+    return this.library.bulkEdit(
+      (await this.auth.require(req)).userId,
+      parse(bookShelfBulkInput, body),
+    );
   }
   @Put('library/favorites/order')
   @HttpCode(204)

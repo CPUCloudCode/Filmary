@@ -46,8 +46,7 @@ const de = {
   'books.gateReviews': 'Eigene Rezensionen',
   'books.gatePrivate': 'Standardmäßig privat',
   'books.libraryGateTitle': 'Deine Lesebibliothek',
-  'books.libraryIntro':
-    'Alle Bücher mit Status, Seitenfortschritt und deiner Bewertung. Neue Einträge sind zunächst privat.',
+  'books.libraryIntro': 'Alle Bücher mit Status, Seitenfortschritt und deiner Bewertung.',
   'books.export': 'Buchdaten exportieren',
   'books.addBook': 'Buch hinzufügen',
   'books.findBooks': 'Bücher finden',
@@ -280,7 +279,7 @@ const de = {
   'hardcover.mode.TWO_WAY': 'In beide Richtungen',
   'hardcover.modeHint.OFF': 'Die Verbindung bleibt bestehen, es wird aber nichts abgeglichen.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Taleshelf. In Taleshelf bleibt alles privat, bis du es freigibst.',
+    'Hardcover → Taleshelf. Neue Bücher übernehmen ihre Sichtbarkeit von Hardcover, Listen und Rezensionen bleiben privat, bis du sie freigibst.',
   'hardcover.modeHint.TWO_WAY':
     'Einseitige Änderungen folgen der gewählten Richtung. Bei unterschiedlichen Ständen gilt deine Konfliktregel.',
   'hardcover.schedule': 'Zeitpunkt',
@@ -870,8 +869,7 @@ const en: Record<Keys, string> = {
   'books.gateReviews': 'Your own reviews',
   'books.gatePrivate': 'Private by default',
   'books.libraryGateTitle': 'Your reading library',
-  'books.libraryIntro':
-    'All books with status, page progress and your rating. New entries start out private.',
+  'books.libraryIntro': 'All books with status, page progress and your rating.',
   'books.export': 'Export book data',
   'books.addBook': 'Add book',
   'books.findBooks': 'Find books',
@@ -1098,7 +1096,7 @@ const en: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'Both ways',
   'hardcover.modeHint.OFF': 'The connection stays, but nothing is synced.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Taleshelf. Everything stays private in Taleshelf until you share it.',
+    'Hardcover → Taleshelf. New books keep the visibility they have on Hardcover; lists and reviews stay private until you share them.',
   'hardcover.modeHint.TWO_WAY':
     'One-sided changes follow the selected direction. Your conflict rule handles differences.',
   'hardcover.schedule': 'When',
@@ -1676,8 +1674,7 @@ const fr: Record<Keys, string> = {
   'books.gateReviews': 'Tes critiques',
   'books.gatePrivate': 'Privé par défaut',
   'books.libraryGateTitle': 'Ta bibliothèque de lecture',
-  'books.libraryIntro':
-    'Tous tes livres avec statut, progression et note. Les nouvelles entrées sont privées.',
+  'books.libraryIntro': 'Tous tes livres avec statut, progression et note.',
   'books.export': 'Exporter les données livres',
   'books.addBook': 'Ajouter un livre',
   'books.findBooks': 'Trouver des livres',
@@ -1906,7 +1903,7 @@ const fr: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'Dans les deux sens',
   'hardcover.modeHint.OFF': 'La connexion reste, mais rien n’est synchronisé.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Taleshelf. Tout reste privé dans Taleshelf jusqu’au partage.',
+    'Hardcover → Taleshelf. Les nouveaux livres gardent leur visibilité Hardcover ; les listes et critiques restent privées jusqu’au partage.',
   'hardcover.modeHint.TWO_WAY':
     'Les modifications d’un seul côté suivent le sens choisi. Votre règle s’applique en cas de conflit.',
   'hardcover.schedule': 'Quand',
@@ -2490,8 +2487,7 @@ const es: Record<Keys, string> = {
   'books.gateReviews': 'Tus reseñas',
   'books.gatePrivate': 'Privado por defecto',
   'books.libraryGateTitle': 'Tu biblioteca de lectura',
-  'books.libraryIntro':
-    'Todos tus libros con estado, progreso y puntuación. Las entradas nuevas son privadas.',
+  'books.libraryIntro': 'Todos tus libros con estado, progreso y puntuación.',
   'books.export': 'Exportar datos de libros',
   'books.addBook': 'Añadir libro',
   'books.findBooks': 'Buscar libros',
@@ -2718,7 +2714,7 @@ const es: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'En ambos sentidos',
   'hardcover.modeHint.OFF': 'La conexión se mantiene, pero no se sincroniza nada.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Taleshelf. Todo queda privado en Taleshelf hasta que lo compartas.',
+    'Hardcover → Taleshelf. Los libros nuevos conservan su visibilidad de Hardcover; las listas y reseñas quedan privadas hasta que las compartas.',
   'hardcover.modeHint.TWO_WAY':
     'Los cambios en un solo lado siguen la dirección seleccionada. Tu regla se aplica en caso de conflicto.',
   'hardcover.schedule': 'Cuándo',
@@ -3296,7 +3292,7 @@ const it: Record<Keys, string> = {
   'books.gateReviews': 'Le tue recensioni',
   'books.gatePrivate': 'Privato di default',
   'books.libraryGateTitle': 'La tua libreria',
-  'books.libraryIntro': 'Tutti i libri con stato, avanzamento e voto. Le nuove voci sono private.',
+  'books.libraryIntro': 'Tutti i libri con stato, avanzamento e voto.',
   'books.export': 'Esporta dati dei libri',
   'books.addBook': 'Aggiungi libro',
   'books.findBooks': 'Trova libri',
@@ -3523,7 +3519,7 @@ const it: Record<Keys, string> = {
   'hardcover.mode.TWO_WAY': 'In entrambe le direzioni',
   'hardcover.modeHint.OFF': 'La connessione resta, ma nulla viene sincronizzato.',
   'hardcover.modeHint.IMPORT':
-    'Hardcover → Taleshelf. Tutto resta privato su Taleshelf finché non lo condividi.',
+    'Hardcover → Taleshelf. I nuovi libri mantengono la visibilità di Hardcover; liste e recensioni restano private finché non le condividi.',
   'hardcover.modeHint.TWO_WAY':
     'Le modifiche da un solo lato seguono la direzione scelta. In caso di conflitto si applica la tua regola.',
   'hardcover.schedule': 'Quando',

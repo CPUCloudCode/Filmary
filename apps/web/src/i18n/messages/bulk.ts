@@ -21,6 +21,12 @@ const de = {
     'Status, Bewertung, Notizen und Planung dieser Titel werden gelöscht. Dein Tagebuch und deine Rezensionen bleiben erhalten.',
   'bulk.result': '{count} Titel geändert|{count} Titel geändert',
   'bulk.skipped': '{count} übersprungen|{count} übersprungen',
+  'bulk.booksResult': '{count} Buch geändert|{count} Bücher geändert',
+  'bulk.booksUnchanged': '{count} unverändert|{count} unverändert',
+  'bulk.booksRemoveTitle':
+    '{count} Buch aus der Bibliothek entfernen?|{count} Bücher aus der Bibliothek entfernen?',
+  'bulk.booksRemoveText':
+    'Status, Fortschritt, Bewertung und Notizen dieser Bücher werden gelöscht. Deine Rezensionen bleiben erhalten, werden aber privat.',
   'bulk.hint': 'Tipp: Mit Umschalt-Klick wählst du einen ganzen Bereich aus.',
 };
 type Messages = Record<keyof typeof de, string>;
@@ -46,6 +52,12 @@ const en: Messages = {
     'Status, rating, notes and plans of these titles are deleted. Your diary and your reviews stay.',
   'bulk.result': '{count} title changed|{count} titles changed',
   'bulk.skipped': '{count} skipped|{count} skipped',
+  'bulk.booksResult': '{count} book changed|{count} books changed',
+  'bulk.booksUnchanged': '{count} unchanged|{count} unchanged',
+  'bulk.booksRemoveTitle':
+    'Remove {count} book from your library?|Remove {count} books from your library?',
+  'bulk.booksRemoveText':
+    'Status, progress, rating and notes of these books are deleted. Your reviews stay, but become private.',
   'bulk.hint': 'Tip: shift-click selects a whole range.',
 };
 const fr: Messages = {
@@ -70,6 +82,12 @@ const fr: Messages = {
     'Le statut, la note, les notes personnelles et la planification de ces titres sont supprimés. Ton journal et tes critiques sont conservés.',
   'bulk.result': '{count} titre modifié|{count} titres modifiés',
   'bulk.skipped': '{count} ignoré|{count} ignorés',
+  'bulk.booksResult': '{count} livre modifié|{count} livres modifiés',
+  'bulk.booksUnchanged': '{count} inchangé|{count} inchangés',
+  'bulk.booksRemoveTitle':
+    'Retirer {count} livre de ta bibliothèque ?|Retirer {count} livres de ta bibliothèque ?',
+  'bulk.booksRemoveText':
+    'Le statut, la progression, la note et les notes personnelles de ces livres sont supprimés. Tes critiques sont conservées, mais deviennent privées.',
   'bulk.hint': 'Astuce : Maj + clic sélectionne toute une plage.',
 };
 const es: Messages = {
@@ -94,6 +112,12 @@ const es: Messages = {
     'Se borran el estado, la valoración, las notas y la planificación de estos títulos. Tu diario y tus reseñas se conservan.',
   'bulk.result': '{count} título cambiado|{count} títulos cambiados',
   'bulk.skipped': '{count} omitido|{count} omitidos',
+  'bulk.booksResult': '{count} libro cambiado|{count} libros cambiados',
+  'bulk.booksUnchanged': '{count} sin cambios|{count} sin cambios',
+  'bulk.booksRemoveTitle':
+    '¿Quitar {count} libro de tu biblioteca?|¿Quitar {count} libros de tu biblioteca?',
+  'bulk.booksRemoveText':
+    'Se borran el estado, el progreso, la valoración y las notas de estos libros. Tus reseñas se conservan, pero pasan a ser privadas.',
   'bulk.hint': 'Consejo: Mayús + clic selecciona un rango completo.',
 };
 const it: Messages = {
@@ -118,6 +142,12 @@ const it: Messages = {
     'Stato, voto, note e pianificazione di questi titoli vengono eliminati. Il tuo diario e le tue recensioni restano.',
   'bulk.result': '{count} titolo modificato|{count} titoli modificati',
   'bulk.skipped': '{count} saltato|{count} saltati',
+  'bulk.booksResult': '{count} libro modificato|{count} libri modificati',
+  'bulk.booksUnchanged': '{count} invariato|{count} invariati',
+  'bulk.booksRemoveTitle':
+    'Rimuovere {count} libro dalla libreria?|Rimuovere {count} libri dalla libreria?',
+  'bulk.booksRemoveText':
+    'Stato, progressi, voto e note di questi libri vengono eliminati. Le tue recensioni restano, ma diventano private.',
   'bulk.hint': 'Suggerimento: Maiusc + clic seleziona un intervallo.',
 };
 export const bulkMessages = { de, en, fr, es, it };
