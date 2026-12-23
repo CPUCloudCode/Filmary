@@ -164,6 +164,8 @@ export interface ImportPayload {
   status: 'PLANNING' | 'WATCHING' | 'COMPLETED' | 'ON_HOLD' | 'DROPPED' | 'REWATCHING';
   rating?: number;
   favorite: boolean;
+  /** Place among the favourites of the same type, from 1 (Taleshelf archive). */
+  favoritePosition?: number;
   notes: string;
   /** Fields actually supplied by the source, rather than inferred parser defaults. */
   providedFields?: ('status' | 'favorite')[];

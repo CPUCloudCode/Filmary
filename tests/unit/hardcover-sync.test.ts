@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HardcoverService } from '../../apps/api/src/books/hardcover.js';
+import { HardcoverService, privacyFrom } from '../../apps/api/src/books/hardcover.js';
+import {
+  HardcoverAuthError,
+  HardcoverRateLimit,
+} from '../../apps/api/src/books/hardcover-client.js';
 import { hardcoverDecision, hardcoverDirection } from '../../apps/api/src/books/hardcover-state.js';
 import { hardcoverSettingsInput } from '../../packages/contracts/src/books.js';
 import { digest } from '../../apps/api/src/tmdb/plan.js';
@@ -134,5 +138,70 @@ describe('Hardcover review removal', () => {
     await imported.run();
     expect(imported.client.query).not.toHaveBeenCalled();
     expect(imported.db.bookReview.findUnique).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Hardcover visibility of new books', () => {
+  const row = { userId: '11111111-1111-4111-8111-111111111111', hardcoverUserId: 7 };
+  function ask(query: ReturnType<typeof vi.fn>, mute: object | null = null) {
+    const db = { userSanction: { findMany: vi.fn(async () => (mute ? [mute] : [])) } };
+    const service = new HardcoverService(
+      db as never,
+      {} as never,
+      {} as never,
+      { warn: vi.fn() } as never,
+      {} as never,
+    );
+    return service['importedVisibility'](row as never, { query } as never, [1, 2, 3, 4]);
+  }
+
+  it('maps the three settings and keeps anything else private', () => {
+    expect([1, 2, 3, 0, 9, null, undefined].map((value) => privacyFrom(value))).toEqual([
+      'PUBLIC',
+      'FOLLOWERS',
+      'PRIVATE',
+      'PRIVATE',
+      'PRIVATE',
+      'PRIVATE',
+      'PRIVATE',
+    ]);
+  });
+
+  it('asks once for a whole page', async () => {
+    const query = vi.fn(async () => ({
+      user_books: [
+        { id: 1, privacy_setting_id: 1 },
+        { id: 2, privacy_setting_id: 2 },
+        { id: 3, privacy_setting_id: null },
+      ],
+    }));
+    const result = await ask(query);
+    expect(query).toHaveBeenCalledOnce();
+    expect([...result]).toEqual([
+      [1, 'PUBLIC'],
+      [2, 'FOLLOWERS'],
+      [3, 'PRIVATE'],
+    ]);
+  });
+
+  it('publishes nothing when the answer fails or the account is restricted', async () => {
+    const failed = vi.fn(async () => {
+      throw new Error('HARDCOVER_200:field not found');
+    });
+    expect((await ask(failed)).size).toBe(0);
+    const query = vi.fn();
+    expect((await ask(query, { kind: 'MUTE', reason: 'Spam', endsAt: null })).size).toBe(0);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('leaves expired connections and rate limits to the sync', async () => {
+    for (const error of [new HardcoverAuthError('unauthorized'), new HardcoverRateLimit('429')])
+      await expect(
+        ask(
+          vi.fn(async () => {
+            throw error;
+          }),
+        ),
+      ).rejects.toBe(error);
   });
 });

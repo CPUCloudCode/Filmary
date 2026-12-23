@@ -162,6 +162,78 @@ test('the books tab works like the film library: statuses, goals, lists and priv
     await expect(visitor.page.locator('main')).not.toContainText('Sommer ' + stamp);
     await expect(visitor.page.locator('.goal-card')).toHaveCount(0);
 
+    // Bulk editing: CSRF, validation, and books without an own entry are skipped, never added.
+    const edit = (bookIds: string[], action: unknown, headers = reader.headers) =>
+      page.request.post('/api/books/library/bulk-edit', { headers, data: { bookIds, action } });
+    expect((await edit(books, { kind: 'remove' }, {} as typeof reader.headers)).status()).toBe(403);
+    expect((await edit(books, { kind: 'nope' })).status()).toBe(400);
+    const foreign = await visitor.page.request.post('/api/books/library/bulk-edit', {
+      headers: visitor.headers,
+      data: { bookIds: books, action: { kind: 'visibility', visibility: 'PRIVATE' } },
+    });
+    expect(await foreign.json()).toEqual({ updated: 0, skipped: 2 });
+
+    // One private and one public book become public together; the visitor then sees both.
+    await page.goto('/books/library');
+    await page.getByRole('button', { name: 'Listenansicht' }).click();
+    await expect(page.locator('.lib-table [aria-label="Nur ich"]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Auswählen', exact: true }).click();
+    const boxes = page.locator('.lib-table .col-select input');
+    await expect(boxes).toHaveCount(2);
+    await boxes.nth(0).click();
+    await boxes.nth(1).click({ modifiers: ['Shift'] });
+    const bar = page.locator('.bulk-bar');
+    await expect(bar.locator('.bulk-count')).toHaveText('2 ausgewählt');
+    await page.screenshot({ path: 'test-results/book-bulk-bar.png' });
+    await bar.getByRole('button', { name: 'Sichtbarkeit' }).click();
+    await page.getByRole('menuitem', { name: 'Öffentlich' }).click();
+    await expect(page.getByText('1 Buch geändert · 1 unverändert')).toBeVisible();
+    await expect(bar.locator('.bulk-count')).toHaveText('0 ausgewählt');
+    await expect(page.locator('.lib-table [aria-label="Nur ich"]')).toHaveCount(0);
+    const seen = () =>
+      visitor.page.request
+        .get('/api/books/users/' + reader.username + '/library/facets')
+        .then((response) => response.json());
+    expect(await seen()).toMatchObject({ total: 2, favorites: 1 });
+    expect(
+      await visitor.page.request
+        .get('/api/users/' + reader.username + '/book-stats')
+        .then((response) => response.json()),
+    ).toMatchObject({ completed: 1 });
+
+    // The list keeps the book it already has and gets the other one; the status keeps the rest.
+    await page.locator('.lib-group-select').first().click();
+    await page.locator('.lib-group-select').nth(1).click();
+    await bar.getByRole('button', { name: 'Zur Liste' }).click();
+    await page.getByRole('menuitem', { name: 'Sommer ' + stamp }).click();
+    await expect(page.getByText('1 Buch geändert · 1 unverändert').first()).toBeVisible();
+    await expect(bar.locator('.bulk-count')).toHaveText('0 ausgewählt');
+    const filled = await page.request
+      .get('/api/books/lists/' + list.id)
+      .then((response) => response.json());
+    expect(filled.items.map((item: { book: { id: string } }) => item.book.id)).toEqual(books);
+    expect(
+      await (await edit(books, { kind: 'status', status: 'COMPLETED', date: today })).json(),
+    ).toEqual({ updated: 1, skipped: 1 });
+
+    // Another order has no status groups: the whole shelf is selected at once. Removing asks first.
+    await page.goto('/books/library?sort=title');
+    await page.getByRole('button', { name: 'Rasteransicht' }).click();
+    await page.getByRole('button', { name: 'Auswählen', exact: true }).click();
+    await page.locator('.lib-group-select').click();
+    await expect(bar.locator('.bulk-count')).toHaveText('2 ausgewählt');
+    await page.keyboard.press('Escape');
+    await expect(bar).toHaveCount(0);
+    await page.getByRole('button', { name: 'Auswählen', exact: true }).click();
+    // While selecting, the cover selects instead of opening the book.
+    await page.locator('.book-lib-grid .lib-tile-cover a').first().click();
+    await expect(bar.locator('.bulk-count')).toHaveText('1 ausgewählt');
+    await bar.getByRole('button', { name: 'Entfernen' }).click();
+    const question = page.getByRole('dialog');
+    await expect(question).toContainText('1 Buch aus der Bibliothek entfernen?');
+    await question.getByRole('button', { name: 'Entfernen' }).click();
+    await expect.poll(async () => (await seen()).total).toBe(1);
+
     // Hardcover: the settings offer the connection; connecting starts OAuth with PKCE.
     await page.goto('/settings?section=connections');
     await expect(page.getByRole('heading', { name: 'Hardcover' })).toBeVisible();

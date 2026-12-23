@@ -46,7 +46,8 @@ import { useScore } from '../../lib/score';
 import { TagNav } from './editor/tags';
 import { CompanionNav } from './editor/companions';
 import { BulkBar } from './library-bulk';
-import { type Selection, EntryTable, EntryGrid, SelectCheck } from './entry-views';
+import { EntryTable, EntryGrid, SelectCheck } from './entry-views';
+import { useBulkSelection } from './use-bulk-selection';
 import { FilterControls } from './library-filters';
 import { type View, ListDialog, CustomListView } from './custom-list';
 import { ListInvites } from './shared-lists';
@@ -231,43 +232,10 @@ export function Library({ owner }: { owner?: PublicProfile }) {
     () => groups.flatMap((group) => group.items.map((entry) => entry.mediaId)),
     [groups],
   );
-  const [selecting, setSelecting] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [anchor, setAnchor] = useState<string | null>(null);
-  const filterKey = params.toString();
-  useEffect(() => setSelected([]), [filterKey]);
-  function stopSelecting() {
-    setSelecting(false);
-    setSelected([]);
-  }
-  // Escape leaves the selection mode, like the close button of the bulk bar.
-  useEffect(() => {
-    if (!selecting) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('[role="dialog"]')) stopSelecting();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selecting]);
-  function selectMany(ids: string[], on: boolean) {
-    setSelected((current) =>
-      on ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id)),
-    );
-  }
-  const selection: Selection | undefined = selecting
-    ? {
-        has: (id) => selected.includes(id),
-        toggle: (id, range) => {
-          const on = !selected.includes(id);
-          const from = anchor ? ordered.indexOf(anchor) : -1;
-          const to = ordered.indexOf(id);
-          if (range && from >= 0 && to >= 0)
-            selectMany(ordered.slice(Math.min(from, to), Math.max(from, to) + 1), on);
-          else selectMany([id], on);
-          setAnchor(id);
-        },
-      }
-    : undefined;
+  const { selecting, selected, selection, selectMany, clear, stop, toggleMode } = useBulkSelection(
+    ordered,
+    params.toString(),
+  );
   if (!enabled)
     return (
       <div className="container page">
@@ -313,10 +281,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
       variant={selecting ? 'primary' : 'secondary'}
       size="sm"
       aria-pressed={selecting}
-      onClick={() => {
-        setSelecting(!selecting);
-        setSelected([]);
-      }}
+      onClick={toggleMode}
     >
       <CheckSquare size={15} /> {t(selecting ? 'bulk.done' : 'bulk.select')}
     </Button>
@@ -355,7 +320,7 @@ export function Library({ owner }: { owner?: PublicProfile }) {
       ) : (
         <PageHeader
           title={t('lib.title')}
-          description={facets.data ? tp('lib.count', facets.data.total) : t('lib.private')}
+          description={facets.data ? tp('lib.count', facets.data.total) : '\u00a0'}
           actions={
             <div className="library-toolbar-actions">
               {selectToggle}
@@ -703,8 +668,8 @@ export function Library({ owner }: { owner?: PublicProfile }) {
           selected={selected}
           tags={(facets.data?.tags ?? []).map((item) => item.name)}
           lists={lists.data?.items ?? []}
-          onClear={() => setSelected([])}
-          onClose={stopSelecting}
+          onClear={clear}
+          onClose={stop}
         />
       )}
       {selecting && <p className="caption bulk-hint">{t('bulk.hint')}</p>}

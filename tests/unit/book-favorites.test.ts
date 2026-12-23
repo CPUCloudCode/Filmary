@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bookBulkInput,
+  bookShelfBulkInput,
   bookEntryInput,
   defaultFavoritesLayout,
   favoriteExternalId,
@@ -72,6 +73,20 @@ describe('pure favourites and bulk status', () => {
     expect(
       bookBulkInput.safeParse({ bookIds: [], status: 'PLANNING', date: '2026-12-12' }).success,
     ).toBe(false);
+  });
+  it('limits bulk editing to one known action for distinct books', () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const valid = (action: unknown, bookIds = [id]) =>
+      bookShelfBulkInput.safeParse({ bookIds, action }).success;
+    expect(valid({ kind: 'visibility', visibility: 'PUBLIC' })).toBe(true);
+    expect(valid({ kind: 'status', status: 'READING', date: '2026-12-12' })).toBe(true);
+    expect(valid({ kind: 'list', listId: id })).toBe(true);
+    expect(valid({ kind: 'remove' })).toBe(true);
+    expect(valid({ kind: 'visibility', visibility: 'EVERYONE' })).toBe(false);
+    expect(valid({ kind: 'status', status: 'READING' })).toBe(false);
+    expect(valid({ kind: 'remove', visibility: 'PUBLIC' })).toBe(false);
+    expect(valid({ kind: 'remove' }, [id, id])).toBe(false);
+    expect(valid({ kind: 'remove' }, [])).toBe(false);
   });
   it('accepts Hardcover series as favourites', () => {
     expect(favoriteKind.parse('BOOK_SERIES')).toBe('BOOK_SERIES');

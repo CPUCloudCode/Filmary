@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   Inject,
   Injectable,
@@ -17,6 +18,7 @@ import {
   type HardcoverConnectionInfo,
   type HardcoverSettings,
   type HardcoverSyncSummary,
+  type Visibility,
 } from '@taleshelf/contracts';
 import {
   HARDCOVER_BOOK_FIELDS,
@@ -46,6 +48,7 @@ import {
 } from './hardcover-client.js';
 import { BookIngestService } from './ingest.js';
 import { acquireLease } from '../sync/redis-lease.js';
+import { assertCanPublish } from '../users/sanctions.js';
 import { bookReviewVisibility } from './visibility.js';
 import { digest, reviewFingerprint } from '../tmdb/plan.js';
 import {
@@ -88,6 +91,9 @@ const statusTo: Record<Status, number> = {
   DROPPED: 5,
 };
 const privacyTo = { PUBLIC: 1, FOLLOWERS: 2, PRIVATE: 3 } as const;
+/** Anything unknown stays private. */
+export const privacyFrom = (value: number | null | undefined): Visibility =>
+  value === 1 ? 'PUBLIC' : value === 2 ? 'FOLLOWERS' : 'PRIVATE';
 /** Hardcover rates 0.5–5 stars; Taleshelf 1–100 (one star = 20 points, rounded to half stars). */
 export const ratingFrom = (value: number | null | undefined) =>
   value && value > 0 ? Math.max(1, Math.min(100, Math.round(value * 20))) : null;
@@ -716,6 +722,39 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     return data.user_books[0] ?? null;
   }
 
+  /**
+   * The visibility a person gave these books on Hardcover, for their new entries here (profile
+   * and library settings still cap it). Books missing from the answer stay private, so a failed
+   * request never publishes anything and does not stop the sync.
+   */
+  private async importedVisibility(row: Connection, client: HardcoverUserClient, ids: number[]) {
+    try {
+      await assertCanPublish(this.db, row.userId);
+      const data = await client.query(
+        'query Privacy($user: Int!, $ids: [Int!]!) { user_books(where: {id: {_in: $ids}, user_id: {_eq: $user}}, limit: 100) { id privacy_setting_id } }',
+        { user: row.hardcoverUserId, ids },
+        z.object({
+          user_books: z.array(
+            z.object({ id: z.number(), privacy_setting_id: z.number().nullable().optional() }),
+          ),
+        }),
+      );
+      return new Map(
+        data.user_books.map((item) => [item.id, privacyFrom(item.privacy_setting_id)]),
+      );
+    } catch (error) {
+      if (
+        error instanceof SyncInterrupted ||
+        error instanceof HardcoverAuthError ||
+        error instanceof HardcoverRateLimit
+      )
+        throw error;
+      if (!(error instanceof ForbiddenException))
+        this.log.warn({ error: String(error) }, 'Hardcover visibility unavailable');
+      return new Map<number, Visibility>();
+    }
+  }
+
   private async pullLibrary(
     row: Connection,
     client: HardcoverUserClient,
@@ -731,12 +770,22 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
         { user: row.hardcoverUserId, after },
         remoteBooks,
       );
+      // Asked once per page, and only when the page brings a new book.
+      let visibilities: Promise<Map<number, Visibility>> | undefined;
+      const visibilityOf = async (id: number) => {
+        visibilities ??= this.importedVisibility(
+          row,
+          client,
+          data.user_books.map((item) => item.id),
+        );
+        return (await visibilities).get(id) ?? 'PRIVATE';
+      };
       for (const item of data.user_books) {
         if (item.id <= after) throw new Error('Hardcover library pagination changed');
         after = item.id;
         await client.assertActive();
         try {
-          await this.syncBook(row, client, item, summary);
+          await this.syncBook(row, client, item, summary, visibilityOf);
         } catch (error) {
           if (
             error instanceof SyncInterrupted ||
@@ -807,6 +856,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
     client: HardcoverUserClient,
     item: UserBook,
     summary: HardcoverSyncSummary,
+    visibilityOf: (id: number) => Promise<Visibility> = async () => 'PRIVATE',
   ) {
     if (!statusFrom[item.status_id]) return;
     const settings = settingsOf(row);
@@ -934,7 +984,7 @@ export class HardcoverService implements OnModuleInit, OnModuleDestroy {
           workId,
           ...data,
           hardcoverUserBookId: item.id,
-          visibility: 'PRIVATE',
+          visibility: await visibilityOf(item.id),
         },
       });
       summary.imported++;

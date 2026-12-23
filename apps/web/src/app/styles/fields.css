@@ -348,6 +348,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg-raised);
+  transition: opacity 0.15s;
 }
 .visibility-switch label {
   position: relative;
@@ -408,7 +409,7 @@
   color: var(--text-3);
 }
 .visibility-switch label.is-on:has(input:disabled):hover {
-  color: var(--accent);
+  color: color-mix(in srgb, var(--tone) 88%, var(--text));
 }
 .privacy-row {
   display: grid;

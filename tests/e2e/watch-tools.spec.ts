@@ -322,6 +322,12 @@ test(
       if (await dark.isVisible()) await dark.click();
       await a.page.screenshot({ path: 'test-results/watch-tonight-dark.png', fullPage: true });
       await a.page.setViewportSize({ width: 390, height: 844 });
+      // The text above the filters is as tall as its content, without a gap below it.
+      const intro = await a.page
+        .locator('.watch-tonight > .watch-tool-heading > div')
+        .first()
+        .boundingBox();
+      expect(intro!.height).toBeLessThan(160);
       await a.page.screenshot({ path: 'test-results/watch-tonight-mobile.png', fullPage: true });
       expect(await a.page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
         false,

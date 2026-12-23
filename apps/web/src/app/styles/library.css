@@ -263,6 +263,10 @@
   text-overflow: ellipsis;
   white-space: pre;
 }
+.lib-lock {
+  margin-right: 6px;
+  flex: none;
+}
 .lib-heart {
   color: var(--fav);
   margin-right: 6px;

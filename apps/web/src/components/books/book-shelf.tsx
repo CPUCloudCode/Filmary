@@ -5,6 +5,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
+  CheckSquare,
   Download,
   Heart,
   LayoutGrid,
@@ -47,6 +48,9 @@ import { useBookEditor } from './book-editor-context';
 import { ProfileShell } from '../profile/profile';
 import { bookHref } from '../../lib/links';
 import { SharedExtrasButton } from '../library/shared-extras';
+import { SelectCheck, type Selection } from '../library/entry-views';
+import { useBulkSelection } from '../library/use-bulk-selection';
+import { BookBulkBar } from './book-shelf-bulk';
 
 type Page<T> = { items: T[]; nextPage: number | null };
 type View = 'list' | 'grid';
@@ -103,10 +107,12 @@ function ProgressText({ entry }: { entry: BookLibraryEntry }) {
 function ShelfTable({
   entries,
   readOnly,
+  selection,
   onEdit,
 }: {
   entries: BookLibraryEntry[];
   readOnly: boolean;
+  selection?: Selection;
   onEdit: (entry: BookLibraryEntry) => void;
 }) {
   const { t, f } = useI18n();
@@ -116,6 +122,11 @@ function ShelfTable({
     <table className="lib-table">
       <thead>
         <tr>
+          {selection && (
+            <th scope="col" className="col-select">
+              <span className="sr-only">{t('bulk.select')}</span>
+            </th>
+          )}
           <th scope="col" className="col-title" colSpan={2}>
             {t('lib.colTitle')}
           </th>
@@ -135,7 +146,19 @@ function ShelfTable({
       </thead>
       <tbody>
         {entries.map((entry) => (
-          <tr key={entry.book.id}>
+          <tr
+            key={entry.book.id}
+            className={selection?.has(entry.book.id) ? 'is-selected' : undefined}
+          >
+            {selection && (
+              <td className="col-select">
+                <SelectCheck
+                  checked={selection.has(entry.book.id)}
+                  label={t('bulk.selectItem', { title: shownTitle(entry) })}
+                  onChange={(_, range) => selection.toggle(entry.book.id, range)}
+                />
+              </td>
+            )}
             <td className="col-cover">
               <Link
                 href={bookHref(entry.book)}
@@ -158,6 +181,9 @@ function ShelfTable({
                     className="lib-heart"
                     aria-label={t('common.favorite')}
                   />
+                )}
+                {!readOnly && entry.visibility === 'PRIVATE' && (
+                  <Lock size={12} className="lib-lock" aria-label={t('privacy.private')} />
                 )}
                 {entry.status && (
                   <span
@@ -203,10 +229,12 @@ function ShelfTable({
 function ShelfGrid({
   entries,
   readOnly,
+  selection,
   onEdit,
 }: {
   entries: BookLibraryEntry[];
   readOnly: boolean;
+  selection?: Selection;
   onEdit: (entry: BookLibraryEntry) => void;
 }) {
   const { t } = useI18n();
@@ -215,9 +243,30 @@ function ShelfGrid({
   return (
     <ul className="lib-grid book-lib-grid">
       {entries.map((entry) => (
-        <li key={entry.book.id} className="lib-tile">
+        <li
+          key={entry.book.id}
+          className={'lib-tile' + (selection?.has(entry.book.id) ? ' is-selected' : '')}
+        >
           <div className="lib-tile-cover">
-            <Link href={bookHref(entry.book)} aria-label={shownTitle(entry)}>
+            {selection && (
+              <SelectCheck
+                className="lib-tile-select"
+                checked={selection.has(entry.book.id)}
+                label={t('bulk.selectItem', { title: shownTitle(entry) })}
+                onChange={(_, range) => selection.toggle(entry.book.id, range)}
+              />
+            )}
+            <Link
+              href={bookHref(entry.book)}
+              aria-label={shownTitle(entry)}
+              tabIndex={selection ? -1 : undefined}
+              onClick={(event) => {
+                // While selecting, the cover selects instead of opening the book.
+                if (!selection) return;
+                event.preventDefault();
+                selection.toggle(entry.book.id, event.shiftKey);
+              }}
+            >
               <BookCover src={cover(entry)} title={shownTitle(entry)} />
             </Link>
             {entry.status && (
@@ -880,6 +929,30 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
       { status: null, heartOnly: true, items: items.filter((entry) => entry.status === null) },
     ].filter((group) => group.items.length > 0);
   }, [items, status, sort]);
+  const ordered = useMemo(
+    () => groups.flatMap((group) => group.items.map((entry) => entry.book.id)),
+    [groups],
+  );
+  const { selecting, selected, selection, selectMany, clear, stop, toggleMode } = useBulkSelection(
+    ordered,
+    params.toString(),
+  );
+  // Without own headings (another order) the whole shelf is one selectable group.
+  const groupSelect = (group: (typeof groups)[number], name: string) =>
+    selection && (
+      <SelectCheck
+        className="lib-group-select"
+        label={t('bulk.selectAll', { group: name })}
+        checked={group.items.every((entry) => selection.has(entry.book.id))}
+        mixed={group.items.some((entry) => selection.has(entry.book.id))}
+        onChange={(on) =>
+          selectMany(
+            group.items.map((entry) => entry.book.id),
+            on,
+          )
+        }
+      />
+    );
   if (!enabled)
     return (
       <div className="container page">
@@ -970,6 +1043,16 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
           </Button>
         </>
       )}
+      {!readOnly && libraryAllowed && !listId && (
+        <Button
+          variant={selecting ? 'primary' : 'secondary'}
+          size="sm"
+          aria-pressed={selecting}
+          onClick={toggleMode}
+        >
+          <CheckSquare size={15} /> {t(selecting ? 'bulk.done' : 'bulk.select')}
+        </Button>
+      )}
       {viewSwitch}
     </div>
   );
@@ -980,7 +1063,6 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
         <div className="library-toolbar">
           <p className="muted small">
             {facets.data ? tp('books.shelf.count', facets.data.total) : ''}
-            {!readOnly && ' · ' + t('lib.private')}
           </p>
           {toolbarActions}
         </div>
@@ -1173,6 +1255,7 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
                     >
                       {group.heartOnly && (
                         <h2 id="book-group-heart" className="lib-group-title">
+                          {groupSelect(group, t('bq.noStatus'))}
                           <Heart size={13} fill="currentColor" aria-hidden="true" />
                           {t('bq.noStatus')}
                           <span className="count">{group.items.length}</span>
@@ -1180,6 +1263,7 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
                       )}
                       {group.status && (
                         <h2 id={'book-group-' + group.status} className="lib-group-title">
+                          {groupSelect(group, label(group.status))}
                           <span
                             className={'status-dot tone-' + readingTone[group.status]}
                             aria-hidden="true"
@@ -1190,10 +1274,27 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
                           </span>
                         </h2>
                       )}
+                      {selecting && !group.status && !group.heartOnly && (
+                        <h2 id="book-group-all" className="lib-group-title">
+                          {groupSelect(group, t('common.all'))}
+                          {t('common.all')}
+                          <span className="count">{group.items.length}</span>
+                        </h2>
+                      )}
                       {view === 'list' ? (
-                        <ShelfTable entries={group.items} readOnly={readOnly} onEdit={setEditing} />
+                        <ShelfTable
+                          entries={group.items}
+                          readOnly={readOnly}
+                          selection={selection}
+                          onEdit={setEditing}
+                        />
                       ) : (
-                        <ShelfGrid entries={group.items} readOnly={readOnly} onEdit={setEditing} />
+                        <ShelfGrid
+                          entries={group.items}
+                          readOnly={readOnly}
+                          selection={selection}
+                          onEdit={setEditing}
+                        />
                       )}
                     </section>
                   ))}
@@ -1214,6 +1315,15 @@ export function BookShelf({ owner }: { owner?: PublicProfile }) {
           )}
         </div>
       </div>
+      {selecting && (
+        <BookBulkBar
+          selected={selected}
+          lists={lists.data?.items ?? []}
+          onClear={clear}
+          onClose={stop}
+        />
+      )}
+      {selecting && <p className="caption bulk-hint">{t('bulk.hint')}</p>}
       <Dialog open={filtersOpen} onOpenChange={setFiltersOpen} title={t('lib.filters')} size="sm">
         <div className="dialog-filters">
           {filterControls('sheet')}

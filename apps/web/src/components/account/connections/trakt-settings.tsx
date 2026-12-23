@@ -41,6 +41,7 @@ const results: Record<string, MessageKey> = {
   expired: 'traktc.result.expired',
   failed: 'traktc.result.failed',
   taken: 'traktc.result.taken',
+  not_invited: 'traktc.result.notInvited',
 };
 const fieldKeys: Record<string, MessageKey> = {
   rating: 'traktsync.ratings',

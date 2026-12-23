@@ -1,5 +1,5 @@
 import { strFromU8 } from 'fflate';
-import type { ImportPayload, ImportWatch } from '@taleshelf/contracts';
+import { favoritesLayoutOf, type ImportPayload, type ImportWatch } from '@taleshelf/contracts';
 import { TitleCollector, instant, type TitleRef } from './collect.js';
 
 type Row = Record<string, unknown>;
@@ -15,6 +15,28 @@ const rating = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100
     ? value
     : undefined;
+
+/**
+ * Places of the favourites in one group, from 1, as the profile showed them: own order first,
+ * then never sorted ones by rating. A group nobody sorted stays unsorted, unless the profile
+ * numbers its favourites; then the visible order is what counts.
+ */
+function favoritePlaces(entries: Row[], ranked: boolean, tie: (a: Row, b: Row) => number) {
+  const favorites = entries.filter((entry) => entry.favorite === true);
+  const place = (entry: Row) =>
+    typeof entry.favoritePosition === 'number' ? entry.favoritePosition : null;
+  if (!ranked && !favorites.some((entry) => place(entry) !== null)) return new Map<Row, number>();
+  return new Map(
+    favorites
+      .sort(
+        (a, b) =>
+          (place(a) ?? Infinity) - (place(b) ?? Infinity) ||
+          (rating(b.rating) ?? 0) - (rating(a.rating) ?? 0) ||
+          tie(a, b),
+      )
+      .map((entry, index) => [entry, index + 1]),
+  );
+}
 
 /**
  * Restores the film/TV library from a Taleshelf archive (`taleshelf.json`, or `filmary.json` from before the rename): entries, exact viewing
@@ -68,6 +90,18 @@ export function parseTaleshelfArchive(data: Uint8Array) {
     const ref = refOf(mediaId);
     return ref ? collector.get(ref, fallback) : null;
   };
+  const ranked = favoritesLayoutOf(
+    (snapshot.profile as Row | null | undefined)?.favoritesLayout,
+  ).ranked;
+  const places = new Map(
+    ['MOVIE', 'TV'].flatMap((type) => [
+      ...favoritePlaces(
+        all('UserMediaEntry').filter((entry) => media.get(entry.mediaId)?.type === type),
+        ranked,
+        (a, b) => String(a.id ?? '').localeCompare(String(b.id ?? '')),
+      ),
+    ]),
+  );
   let inputRows = 0;
   for (const entry of all('UserMediaEntry')) {
     inputRows++;
@@ -86,6 +120,8 @@ export function parseTaleshelfArchive(data: Uint8Array) {
     }
     title.rating = rating(entry.rating);
     title.favorite = entry.favorite === true;
+    const place = places.get(entry);
+    if (place) title.favoritePosition = place;
     title.providedFields!.push('favorite');
     title.notes = typeof entry.notes === 'string' ? entry.notes.slice(0, 10000) : '';
   }
@@ -228,7 +264,18 @@ function archiveExtras(
   };
   const profile = snapshot.profile;
   if (profile && typeof profile === 'object')
-    add('settings', 'SETTINGS', { label: 'settings', ...pick(profile as Row, settingsFields) });
+    add('settings', 'SETTINGS', {
+      label: 'settings',
+      ...pick(profile as Row, settingsFields),
+      ...((profile as Row).favoritesLayout
+        ? { favoritesLayout: favoritesLayoutOf((profile as Row).favoritesLayout) }
+        : {}),
+    });
+  const bookPlaces = favoritePlaces(
+    all('BookEntry'),
+    favoritesLayoutOf((profile as Row | null | undefined)?.favoritesLayout).ranked,
+    (a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')),
+  );
 
   const works = new Map(all('BookWork').map((row) => [row.id, row]));
   const editions = all('BookEdition');
@@ -264,6 +311,7 @@ function archiveExtras(
         'startedAt',
         'completedAt',
       ]),
+      ...(bookPlaces.has(entry) ? { favoritePosition: bookPlaces.get(entry) } : {}),
     });
   const listItems = all('BookListItem');
   for (const list of all('BookList'))
@@ -290,7 +338,10 @@ function archiveExtras(
     add('social', 'FOLLOW', { label: '@' + row.username, username: row.username });
   for (const row of handles('blocking'))
     add('social', 'BLOCK', { label: '@' + row.username, username: row.username });
-  for (const row of all('FavoriteEntity'))
+  // Never sorted ones are listed newest first: restore them from the oldest on.
+  for (const row of all('FavoriteEntity').sort((a, b) =>
+    String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')),
+  ))
     if (typeof row.externalId === 'string' && typeof row.name === 'string')
       add('social', 'FAVORITE', {
         label: row.name.slice(0, 200),

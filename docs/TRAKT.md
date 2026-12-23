@@ -120,7 +120,10 @@ not trigger a write to Trakt. Trakt may refuse to delete older reviews with repl
 
 Every Trakt app starts in the status **Development**:
 
-- Only the person who owns the app and up to 16 invited people can sign in.
+- Only the person who owns the app and up to 16 invited people can sign in (Trakt developer page of
+  the app › Members). What counts is the Trakt account signed in to in the browser. For everyone else,
+  Trakt shows its consent page but then refuses the token with `invalid_grant (this user is not allowed
+to sign in to this client)`. Taleshelf says so in the settings and logs the reason.
 - Every redirect URI is allowed, including `localhost`. That is enough for local testing.
 
 Operation with all users needs **production access**:

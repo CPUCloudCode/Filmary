@@ -574,8 +574,7 @@ export const de = {
   'editor.newEntry': 'Entwurf · noch nicht gespeichert',
 
   'lib.title': 'Bibliothek',
-  'lib.count': '{count} Titel · nur für dich sichtbar|{count} Titel · nur für dich sichtbar',
-  'lib.private': 'Nur für dich sichtbar',
+  'lib.count': '{count} Titel|{count} Titel',
   'lib.view': 'Ansicht',
   'lib.listView': 'Listenansicht',
   'lib.gridView': 'Rasteransicht',

@@ -574,8 +574,7 @@ export const it: Messages = {
   'editor.newEntry': 'Bozza · non ancora salvata',
 
   'lib.title': 'Libreria',
-  'lib.count': '{count} titolo · visibile solo a te|{count} titoli · visibili solo a te',
-  'lib.private': 'Visibile solo a te',
+  'lib.count': '{count} titolo|{count} titoli',
   'lib.view': 'Visualizzazione',
   'lib.listView': 'Vista elenco',
   'lib.gridView': 'Vista griglia',

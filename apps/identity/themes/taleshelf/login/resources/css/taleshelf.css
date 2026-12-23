@@ -130,11 +130,16 @@ p {
 /* ── Shell ── */
 .rl-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
 }
+/* Always one screen tall, also next to a long form such as the registration. */
 .rl-brand {
-  position: relative;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -175,7 +180,7 @@ p {
   flex: 1;
   display: grid;
   place-items: center;
-  min-height: 380px;
+  min-height: 0;
 }
 .rl-brand-copy {
   max-width: 520px;
@@ -218,7 +223,8 @@ p {
 /* ── Scene ── */
 .rl-scene {
   position: relative;
-  width: min(520px, 100%);
+  /* Leaves room for logo, copy and paddings on low screens. */
+  width: min(520px, 100%, (100vh - 430px) * 1.15);
   aspect-ratio: 1.15;
 }
 .rl-wall {
@@ -1094,6 +1100,36 @@ p {
   }
 }
 
+/* Sent and waiting: the spinner is a background so that it works for inputs as well. */
+.rl-btn.is-loading,
+.rl-btn.is-disabled,
+.rl-card input[type='submit'].is-loading,
+.rl-card button[type='submit'].is-loading:not(.rl-link-button) {
+  --spinner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9' opacity='.28'/%3E%3Cpath d='M21 12a9 9 0 0 0-9-9'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='.8s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
+  background-image: var(--spinner);
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 18px;
+  opacity: 0.85;
+  cursor: progress;
+}
+.rl-btn.is-loading > svg {
+  display: none;
+}
+.rl-btn.rl-btn-secondary.is-disabled,
+.rl-card input[type='submit'].rl-btn-secondary.is-loading,
+.rl-card button[type='submit'].rl-btn-secondary.is-loading:not(.rl-link-button) {
+  --spinner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8d9b' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9' opacity='.28'/%3E%3Cpath d='M21 12a9 9 0 0 0-9-9'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='.8s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
+  background-image: var(--spinner);
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 18px;
+}
+.rl-link-button.is-loading {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 /* ── Footer ── */
 .rl-foot {
   display: flex;
@@ -1173,6 +1209,22 @@ p {
   .rl-card input[type='email'],
   .rl-card input[type='password'] {
     font-size: 16px;
+  }
+}
+/* The smaller picture has no room for all three cards without covering each other. */
+@media (max-height: 780px) {
+  .rl-card-week {
+    display: none;
+  }
+}
+/* Too low for the picture: the text alone, centred. */
+@media (max-height: 680px) {
+  .rl-stage {
+    display: none;
+  }
+  .rl-brand {
+    gap: 32px;
+    justify-content: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

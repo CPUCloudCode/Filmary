@@ -200,6 +200,32 @@ export class BookListsService {
     ]);
     return this.detail(id, userId);
   }
+  /** Appends several books in the given order; books already on the list keep place and note. */
+  async addMany(userId: string, id: string, workIds: string[]) {
+    await this.own(userId, id);
+    return this.db.$transaction(async (tx) => {
+      // The row lock serialises additions, so the limit and the positions hold.
+      await tx.bookList.update({ where: { id }, data: { updatedAt: new Date() } });
+      const present = await tx.bookListItem.findMany({
+        where: { listId: id },
+        select: { workId: true, position: true },
+      });
+      const known = new Set(present.map((item) => item.workId));
+      const next = Math.max(-1, ...present.map((item) => item.position)) + 1;
+      const added = workIds
+        .filter((workId) => !known.has(workId))
+        .slice(0, Math.max(0, BOOK_LIST_LIMITS.items - present.length));
+      await tx.bookListItem.createMany({
+        data: added.map((workId, index) => ({
+          listId: id,
+          workId,
+          note: '',
+          position: next + index,
+        })),
+      });
+      return added.length;
+    });
+  }
   async pull(userId: string, id: string, workId: string) {
     await this.own(userId, id);
     await this.db.$transaction([

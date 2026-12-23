@@ -132,7 +132,10 @@ export class TraktService {
       return back('expired');
     if (typeof query.code !== 'string' || !this.configured) return back('failed');
     const lease = await acquireLease(this.redis, 'trakt:sync:' + userId);
-    if (!lease) return back('failed');
+    if (!lease) {
+      this.log.warn('Trakt connection failed: another Trakt task is running for this account');
+      return back('failed');
+    }
     let tokens: TraktTokens | null = null;
     try {
       tokens = await traktToken(
@@ -170,8 +173,19 @@ export class TraktService {
       tokens = null;
       return back('connected');
     } catch (error) {
-      this.log.warn({ error: String(error) }, 'Trakt connection failed');
-      return back('failed');
+      this.log.warn(
+        {
+          error: String(error),
+          ...(error instanceof TraktAuthError && error.detail ? { detail: error.detail } : {}),
+        },
+        'Trakt connection failed',
+      );
+      // A Trakt app in development status only admits its owner and invited members.
+      return back(
+        error instanceof TraktAuthError && error.detail?.includes('not allowed to sign in')
+          ? 'not_invited'
+          : 'failed',
+      );
     } finally {
       if (tokens) await traktRevoke(this.client, tokens.accessToken, this.fetcher);
       await lease.release();

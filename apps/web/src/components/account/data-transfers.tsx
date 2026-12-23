@@ -457,7 +457,9 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [overview, setOverview] = useState(false);
   const requestedExport = useRef<string | null>(null);
+  const startedImport = useRef<string | null>(null);
   const jobHeading = useRef<HTMLHeadingElement>(null);
+  const jobPanel = useRef<HTMLDivElement>(null);
   const transfers = useQuery({
     queryKey: ['data-transfers', session.user?.id],
     queryFn: () => api<{ items: DataTransfer[] }>('/me/transfers'),
@@ -495,6 +497,30 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
       jobHeading.current?.focus();
     }
   }, [job?.id]);
+  // A running import stands above the form, a finished one below it: follow it to its new place.
+  // Only for changes seen here, so that opening the page or an older entry never scrolls.
+  const importPhase =
+    job?.kind !== 'IMPORT'
+      ? null
+      : running.includes(job.status)
+        ? 'running'
+        : job.status === 'PREVIEW'
+          ? 'preview'
+          : 'done';
+  const seenPhase = useRef<{ id: string; phase: string } | null>(null);
+  useEffect(() => {
+    const before = seenPhase.current;
+    seenPhase.current = job && importPhase ? { id: job.id, phase: importPhase } : null;
+    if (!job || !importPhase) return;
+    const started = startedImport.current === job.id;
+    if (started) startedImport.current = null;
+    if (!started && (before?.id !== job.id || before.phase === importPhase)) return;
+    jobHeading.current?.focus({ preventScroll: true });
+    jobPanel.current?.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  }, [job?.id, importPhase]);
   useEffect(() => {
     if (job?.status === 'COMPLETED' || job?.status === 'UNDONE')
       void client.invalidateQueries({
@@ -554,6 +580,7 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
       { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' } },
       session.csrfToken,
     );
+    startedImport.current = created.id;
     setSelected(created.id);
   }
   const state = (status: TransferState) => t(('transfer.state.' + status) as MessageKey);
@@ -592,7 +619,7 @@ export function DataTransfersSection({ profileVisibility }: { profileVisibility:
       setOverview(false);
     });
   const jobView = job ? (
-    <div className="transfer-job">
+    <div ref={jobPanel} className="transfer-job">
       <div className="transfer-job-heading">
         <h3 ref={jobHeading} tabIndex={-1}>
           {title(job.filename)}

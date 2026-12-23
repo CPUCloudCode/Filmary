@@ -709,6 +709,10 @@
     flex-direction: column;
     gap: 16px;
   }
+  /* In a column, the basis would become a height of 300px. */
+  .watch-tonight > .watch-tool-heading > div:first-child {
+    flex: none;
+  }
   .watch-budget {
     width: 100%;
   }

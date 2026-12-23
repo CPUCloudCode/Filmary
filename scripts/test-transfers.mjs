@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createDatabase } from '../packages/database/dist/index.js';
 import { processTransfer } from '../apps/worker/dist/transfers/worker.js';
-import { unzipSync, strFromU8 } from '../apps/worker/node_modules/fflate/esm/index.mjs';
+import { parseTaleshelfArchive } from '../apps/worker/dist/transfers/archive.js';
+import { unzipSync, strFromU8, strToU8 } from '../apps/worker/node_modules/fflate/esm/index.mjs';
 
 const db = createDatabase(process.env.DATABASE_URL);
 const marker = randomUUID();
@@ -932,6 +933,171 @@ try {
   assert.equal(await db.streamingSubscription.count({ where: { userId: owner.id } }), 0);
   assert.equal(await db.savedLibraryView.count({ where: { userId: owner.id } }), 0);
   assert.equal(await db.forYouMute.count({ where: { userId: owner.id } }), 0);
+  // Order of favourites: out of one account and into another through a real archive.
+  const [sorter, target] = await Promise.all(
+    ['sorter', 'target'].map((role) =>
+      db.user.create({
+        data: {
+          issuer: 'https://transfer-test.invalid',
+          subject: marker + '-' + role,
+          username: 't_' + randomUUID().replaceAll('-', '').slice(0, 20),
+          displayName: 'Transfer fixture ' + role,
+          favoritesLayout: role === 'sorter' ? { blocks: [], ranked: true } : {},
+        },
+      }),
+    ),
+  );
+  users.push(sorter, target);
+  const favoriteIds = [];
+  for (const name of ['third', 'first', 'second', 'own'])
+    favoriteIds.push(
+      (
+        await db.media.create({
+          data: {
+            type: 'MOVIE',
+            title: 'Favourite fixture ' + name,
+            originalTitle: 'Favourite fixture ' + name,
+            language: 'de-DE',
+            region: 'DE',
+          },
+        })
+      ).id,
+    );
+  mediaIds.push(...favoriteIds);
+  const [third, first, second, own] = favoriteIds;
+  const secondWork = await db.bookWork.create({
+    data: { title: 'Restore fixture book 2', authors: [], subjects: [] },
+  });
+  bookIds.push(secondWork.id);
+  await db.userMediaEntry.createMany({
+    data: [
+      { mediaId: third, favoritePosition: 3 },
+      { mediaId: first, favoritePosition: 1 },
+      { mediaId: second, favoritePosition: 2 },
+    ].map((entry) => ({ ...entry, userId: sorter.id, status: 'COMPLETED', favorite: true })),
+  });
+  await db.bookEntry.createMany({
+    data: [
+      { workId: restoreWork.id, favoritePosition: 2 },
+      { workId: secondWork.id, favoritePosition: 1 },
+    ].map((entry) => ({ ...entry, userId: sorter.id, status: 'COMPLETED', favorite: true })),
+  });
+  const sortedExport = await makeJob(sorter.id, 'EXPORT', 'QUEUED', { format: 'archive' });
+  await processTransfer(db, matcher, sortedExport.id);
+  const archived = strFromU8(
+    unzipSync(
+      (await db.dataTransfer.findUniqueOrThrow({ where: { id: sortedExport.id } })).download,
+    )['taleshelf.json'],
+  );
+  const parsedArchive = parseTaleshelfArchive(strToU8(archived));
+  async function importSorted(mergePolicy) {
+    const transfer = await makeJob(target.id, 'IMPORT', 'IMPORTING', { mergePolicy });
+    await db.importRow.createMany({
+      data: parsedArchive.rows.map((payload, position) => ({
+        transferId: transfer.id,
+        position,
+        payload,
+        status: 'READY',
+        mediaId: favoriteIds[['third', 'first', 'second'].indexOf(payload.title.split(' ').at(-1))],
+      })),
+    });
+    await db.importExtra.createMany({
+      data: parsedArchive.extras.map((extra, position) => ({
+        transferId: transfer.id,
+        position,
+        ...extra,
+      })),
+    });
+    await processTransfer(db, matcher, transfer.id);
+    return transfer;
+  }
+  const undoSorted = async (transfer) => {
+    await db.dataTransfer.update({ where: { id: transfer.id }, data: { status: 'UNDOING' } });
+    await processTransfer(db, matcher, transfer.id);
+  };
+  const films = async () =>
+    (
+      await db.userMediaEntry.findMany({
+        where: { userId: target.id, favorite: true },
+        orderBy: { favoritePosition: { sort: 'asc', nulls: 'last' } },
+      })
+    ).map((entry) => [entry.mediaId, entry.favoritePosition]);
+  const books = async () =>
+    (
+      await db.bookEntry.findMany({
+        where: { userId: target.id, favorite: true },
+        orderBy: { favoritePosition: { sort: 'asc', nulls: 'last' } },
+      })
+    ).map((entry) => [entry.workId, entry.favoritePosition]);
+  const sortedFilms = [
+    [first, 1],
+    [second, 2],
+    [third, 3],
+  ];
+  const sortedBooks = [
+    [secondWork.id, 1],
+    [restoreWork.id, 2],
+  ];
+  const freshImport = await importSorted('KEEP');
+  assert.deepEqual(await films(), sortedFilms, 'Films keep their order');
+  assert.deepEqual(await books(), sortedBooks, 'Books keep their order');
+  assert.equal(
+    (await db.user.findUniqueOrThrow({ where: { id: target.id } })).favoritesLayout.ranked,
+    true,
+  );
+  await undoSorted(freshImport);
+  assert.deepEqual(await films(), []);
+  assert.deepEqual(await books(), []);
+  assert.deepEqual(
+    (await db.user.findUniqueOrThrow({ where: { id: target.id } })).favoritesLayout,
+    {},
+  );
+  // Imported before the order was read: importing again fills it in and undo takes it back.
+  await db.userMediaEntry.createMany({
+    data: [first, second, third].map((mediaId) => ({
+      mediaId,
+      userId: target.id,
+      status: 'COMPLETED',
+      favorite: true,
+    })),
+  });
+  await db.bookEntry.createMany({
+    data: [restoreWork.id, secondWork.id].map((workId) => ({
+      workId,
+      userId: target.id,
+      status: 'COMPLETED',
+      favorite: true,
+    })),
+  });
+  const refill = await importSorted('KEEP');
+  assert.deepEqual(await films(), sortedFilms, 'A second import adds the missing order');
+  assert.deepEqual(await books(), sortedBooks);
+  await undoSorted(refill);
+  assert.deepEqual(
+    (await films()).map(([, position]) => position),
+    [null, null, null],
+  );
+  assert.deepEqual(
+    (await books()).map(([, position]) => position),
+    [null, null],
+  );
+  // An order that exists here wins when merging; the restored favourites follow it.
+  await db.userMediaEntry.create({
+    data: {
+      mediaId: own,
+      userId: target.id,
+      status: 'COMPLETED',
+      favorite: true,
+      favoritePosition: 1,
+    },
+  });
+  await importSorted('KEEP');
+  assert.deepEqual(await films(), [
+    [own, 1],
+    [first, 2],
+    [second, 3],
+    [third, 4],
+  ]);
   const permissions =
     await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker','"User"','SELECT') personal,
     has_table_privilege('taleshelf_worker','"WatchEvent"','INSERT') watches,
@@ -945,7 +1111,7 @@ try {
   await db.dataTransfer.update({ where: { id: expired.id }, data: { expiresAt: new Date(0) } });
   await assert.rejects(db.$queryRaw`SELECT taleshelf_transfer_export(${expired.id}::uuid)`);
   console.log(
-    'Transfer integration checks passed: preview isolation, merging, idempotency, same-day rewatches, episode imports with ratings, inexact viewing dates, archive extras (apply and undo), conditional undo, complete, spreadsheet and Trakt export, expiry and restricted worker permissions.',
+    'Transfer integration checks passed: preview isolation, merging, idempotency, same-day rewatches, episode imports with ratings, inexact viewing dates, archive extras (apply and undo), order of favourites, conditional undo, complete, spreadsheet and Trakt export, expiry and restricted worker permissions.',
   );
 } finally {
   await db.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });

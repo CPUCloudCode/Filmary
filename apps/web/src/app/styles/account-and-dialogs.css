@@ -963,6 +963,7 @@
   max-width: 72ch;
 }
 .transfer-job {
+  scroll-margin-top: calc(var(--nav-h) + 12px);
   border-top: 1px solid var(--line);
   margin-top: 1.5rem;
   padding-top: 1.5rem;
