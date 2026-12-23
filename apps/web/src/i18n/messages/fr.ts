@@ -725,7 +725,9 @@ export const fr: Messages = {
   'settings.visibilityHint':
     'Tu peux masquer des titres dans la fenêtre de modification. Notes et journal restent toujours privés.',
   'settings.saved': 'Votre profil a été enregistré.',
-  'settings.save': 'Enregistrer les modifications',
+  'settings.unsaved': 'Non enregistré',
+  'settings.leaveUnsaved':
+    'Abandonner les modifications ? Tu as modifié quelque chose ici sans l’enregistrer.',
   'settings.saving': 'Enregistrement …',
   'settings.appearance': 'Apparence',
   'settings.appearanceText': 'Enregistré dans ce navigateur.',

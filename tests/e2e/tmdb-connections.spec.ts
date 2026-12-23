@@ -197,6 +197,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await user.page.goto('/settings?section=connections');
     // Connected cards start collapsed; the choice is remembered on this device.
     const toggle = section.getByRole('button', { name: 'TMDB ausklappen', exact: true });
+    const saveBar = user.page.locator('.save-bar');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeHidden();
     await user.page.screenshot({ path: 'test-results/connections-collapsed.png', fullPage: true });
@@ -209,15 +210,15 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
     await expect(section.getByRole('switch', { name: 'Bewertungen', exact: true })).toBeChecked();
     await section.getByRole('switch', { name: 'Bewertungen', exact: true }).click();
     await expect(section.getByRole('button', { name: 'Vorschau erstellen' })).toBeDisabled();
-    await expect(section.getByRole('button', { name: 'Speichern', exact: true })).toBeEnabled();
+    await expect(saveBar.getByRole('button', { name: 'Speichern', exact: true })).toBeEnabled();
     await section.getByRole('switch', { name: 'Bewertungen', exact: true }).click();
     await section
       .getByRole('switch', { name: 'TMDB-Abzeichen auf meinem Profil anzeigen', exact: true })
       .click();
     await section.getByRole('button', { name: 'Richtung für Bewertungen', exact: true }).click();
     await user.page.getByRole('menuitemradio', { name: 'Taleshelf → TMDB', exact: true }).click();
-    await section.getByRole('button', { name: 'Speichern', exact: true }).click();
-    await expect(section.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
+    await saveBar.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(saveBar).toHaveCount(0);
     expect(settings.ratingsDirection).toBe('EXPORT');
     expect(settings.showBadge).toBe(true);
     await expect(section.locator('.service-badge.is-tmdb')).toBeVisible();
@@ -233,7 +234,7 @@ test('TMDB settings, CSRF protection, failed callback and design attribution', a
         exact: true,
       }),
     ).toBeVisible();
-    await section.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await saveBar.getByRole('button', { name: 'Speichern', exact: true }).click();
     // Episode ratings and own lists are data kinds of their own; lists need the v4 approval.
     await section.getByRole('switch', { name: 'Folgenbewertungen', exact: true }).click();
     await expect(

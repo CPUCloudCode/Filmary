@@ -17,6 +17,7 @@ import { VisibilityPicker } from '../shared/forms/fields';
 import { Avatar } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';
 import { ErrorState } from '../shared/feedback/states';
+import { useSettingsSave } from '../account/settings-save';
 
 export function PrivacySettings({ user }: { user: Profile }) {
   const { t, error } = useI18n();
@@ -27,24 +28,40 @@ export function PrivacySettings({ user }: { user: Profile }) {
   const [criteriaVisibility, setCriteriaVisibility] = useState(user.criteriaVisibility);
   const [notesVisibility, setNotesVisibility] = useState(user.notesVisibility);
   const [busy, setBusy] = useState(false);
+  const discard = () => {
+    setPrivacy(user.privacy);
+    setVisibility(user.visibility);
+    setCriteriaVisibility(user.criteriaVisibility);
+    setNotesVisibility(user.notesVisibility);
+  };
+  async function save() {
+    setBusy(true);
+    try {
+      await actions.preferences({ privacy, visibility, criteriaVisibility, notesVisibility });
+      toast(t('privacy.saved'));
+    } catch (failure) {
+      toast(error(failure), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  useSettingsSave({
+    label: t('privacy.title'),
+    dirty:
+      privacySections.some((section) => privacy[section] !== user.privacy[section]) ||
+      visibility !== user.visibility ||
+      criteriaVisibility !== user.criteriaVisibility ||
+      notesVisibility !== user.notesVisibility,
+    save,
+    discard,
+  });
   return (
     <section className="panel settings-section" aria-labelledby="privacy-title">
       <div className="settings-intro">
         <h2 id="privacy-title">{t('privacy.title')}</h2>
         <p>{t('privacy.description')}</p>
       </div>
-      <form
-        className="settings-fields"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setBusy(true);
-          void actions
-            .preferences({ privacy, visibility, criteriaVisibility, notesVisibility })
-            .then(() => toast(t('privacy.saved')))
-            .catch((failure: unknown) => toast(error(failure), 'error'))
-            .finally(() => setBusy(false));
-        }}
-      >
+      <div className="settings-fields">
         <div className="privacy-row profile-privacy-row">
           <span className="field-label">{t('settings.visibility')}</span>
           <VisibilityPicker
@@ -87,12 +104,7 @@ export function PrivacySettings({ user }: { user: Profile }) {
             disabled={busy}
           />
         </div>
-        <div>
-          <Button type="submit" disabled={busy}>
-            {busy ? t('common.saving') : t('settings.save')}
-          </Button>
-        </div>
-      </form>
+      </div>
     </section>
   );
 }

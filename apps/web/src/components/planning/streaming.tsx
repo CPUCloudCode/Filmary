@@ -42,6 +42,7 @@ import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { CalendarField } from '../shared/forms/fields';
 import { useToast } from '../shared/feedback/toast';
+import { useSettingsSave } from '../account/settings-save';
 import { Avatar } from '../shared/media/media';
 
 /** Own subscriptions; only loaded when signed in. */
@@ -611,6 +612,13 @@ export function StreamingSettingsSection() {
       setBusy(false);
     }
   }
+  useSettingsSave({
+    label: t('streaming.title'),
+    dirty,
+    blocked: busy,
+    save,
+    discard: () => setDraft(null),
+  });
   const country = f.region(effectiveRegion) ?? effectiveRegion;
   return (
     <section className="panel settings-section is-stacked" aria-labelledby="streaming-title">
@@ -752,12 +760,6 @@ export function StreamingSettingsSection() {
             })}
           </ul>
         )}
-        <div className="settings-actions">
-          <Button onClick={() => void save()} disabled={!dirty || busy}>
-            {t('streaming.save')}
-          </Button>
-          {dirty && <span className="field-hint">{t('streaming.unsaved')}</span>}
-        </div>
         <h3>{t('streaming.add')}</h3>
         {catalog.isPending ? (
           <div className="skeleton skeleton-block" />

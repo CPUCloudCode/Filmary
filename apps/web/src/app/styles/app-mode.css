@@ -52,6 +52,52 @@ html[data-shell]
     padding-right: var(--inset-right);
   }
 }
+/* Pull to refresh (components/shell/pull-to-refresh): slides out from under the top bar. */
+html[data-pull],
+html[data-pull] body {
+  overscroll-behavior-y: none;
+}
+.pull-indicator {
+  --pull: 0px;
+  --pull-progress: 0;
+  position: fixed;
+  top: calc(var(--nav-h) + var(--inset-top) - 48px);
+  left: 50%;
+  z-index: 39;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  color: var(--accent);
+  opacity: var(--pull-progress);
+  transform: translateY(var(--pull));
+  pointer-events: none;
+}
+.pull-indicator[data-settling=''] {
+  transition:
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease;
+}
+.pull-indicator[data-refreshing] {
+  opacity: 1;
+}
+.pull-indicator .spin {
+  color: inherit;
+}
+/* The arrow turns with the finger and points up once letting go refreshes. */
+.pull-indicator > :not(.spin) {
+  rotate: calc(var(--pull-progress) * 180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pull-indicator[data-settling=''] {
+    transition: none;
+  }
+}
 /* The installed web app (PWA) has no website footer either; Settings → About Taleshelf has it. */
 @media (display-mode: standalone) {
   .footer {

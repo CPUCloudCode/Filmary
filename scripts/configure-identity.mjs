@@ -58,6 +58,9 @@ if (process.argv.includes('--google'))
     alias: 'google',
     providerId: 'google',
     displayName: 'Google',
+    // Google has already confirmed the address, so no second e-mail for it. An address changed
+    // during registration and one that belongs to an existing account are still checked.
+    trustEmail: true,
     config: {
       clientId: required('GOOGLE_OIDC_CLIENT_ID'),
       clientSecret: required('GOOGLE_OIDC_CLIENT_SECRET'),
@@ -229,9 +232,10 @@ const sessionSettings = {
   ssoSessionIdleTimeoutRememberMe: realm.ssoSessionIdleTimeoutRememberMe,
   ssoSessionMaxLifespanRememberMe: realm.ssoSessionMaxLifespanRememberMe,
 };
-// Display name, login theme and mail sender name follow realm.json, so a realm imported under an
-// earlier product name shows the current one. The realm and client ids are not renamed here:
-// rename-identity-to-taleshelf.mjs does that once for installations from before the rename.
+// Display name, login theme, e-mail theme and mail sender name follow realm.json, so a realm
+// imported under an earlier product name shows the current one. The realm and client ids are not
+// renamed here: rename-identity-to-taleshelf.mjs does that once for installations from before the
+// rename.
 const sender =
   smtp ??
   (currentRealm.smtpServer?.fromDisplayName &&
@@ -241,6 +245,7 @@ const sender =
 await request('', 'PUT', {
   displayName: realm.displayName,
   loginTheme: realm.loginTheme,
+  emailTheme: realm.emailTheme,
   registrationEmailAsUsername: realm.registrationEmailAsUsername,
   loginWithEmailAllowed: realm.loginWithEmailAllowed,
   editUsernameAllowed: realm.editUsernameAllowed,
@@ -262,11 +267,12 @@ for (const desired of providers) {
   const existing = existingProviders.find((item) => item.alias === desired.alias);
   const provider = {
     ...existing,
+    // Hardcover does not document that it verifies addresses, Trakt has none.
+    trustEmail: false,
     ...desired,
     enabled: true,
     linkOnly: false,
     hideOnLogin: false,
-    trustEmail: false,
     storeToken: false,
     addReadTokenRoleOnCreate: false,
     firstBrokerLoginFlowAlias: 'first broker login',
@@ -410,6 +416,7 @@ const [savedRealm, savedProfile] = await Promise.all([request(''), request('/use
 const firstName = savedProfile.attributes.find((attribute) => attribute.name === 'firstName');
 const lastName = savedProfile.attributes.find((attribute) => attribute.name === 'lastName');
 if (
+  savedRealm.emailTheme !== realm.emailTheme ||
   savedRealm.registrationEmailAsUsername !== false ||
   savedRealm.loginWithEmailAllowed !== true ||
   savedRealm.verifyEmail !== true ||
@@ -429,7 +436,7 @@ for (const provider of providers) {
   const saved = await request(providersPath + '/' + provider.alias);
   if (
     !saved.enabled ||
-    saved.trustEmail ||
+    saved.trustEmail !== (provider.trustEmail ?? false) ||
     saved.storeToken ||
     saved.config?.clientId !== provider.config.clientId
   )

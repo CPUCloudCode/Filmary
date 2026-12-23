@@ -98,6 +98,10 @@ class AuthController {
   ) {
     return this.auth.exchangeAppHandoff(req, res, body);
   }
+  /** Profile picture for the sign-in page, bound to the last sign-in on this device. */
+  @Get('device-avatar') deviceAvatar(@Req() req: Request, @Res() res: Response) {
+    return this.auth.deviceAvatar(req, res);
+  }
   @Get('session') session(@Req() req: Request) {
     return this.auth.publicSession(req);
   }

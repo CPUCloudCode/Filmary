@@ -168,8 +168,9 @@ test('Trakt sync: directions, interval, preview and run in the card', async ({
     await expect(card.getByRole('radio', { name: /^Automatisch/ })).toBeChecked();
     await card.getByRole('button', { name: 'Abstand', exact: true }).click();
     await user.page.getByRole('menuitemradio', { name: 'Alle 12 Stunden', exact: true }).click();
-    await card.getByRole('button', { name: 'Speichern', exact: true }).click();
-    await expect(card.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
+    const saveBar = user.page.locator('.save-bar');
+    await saveBar.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(saveBar).toHaveCount(0);
     expect(puts.at(-1)).toMatchObject({
       ratingsDirection: 'TWO_WAY',
       syncFavorites: false,

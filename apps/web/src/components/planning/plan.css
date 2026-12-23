@@ -184,6 +184,7 @@
 /* Bulk editing in the own library */
 .library-toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -359,6 +360,15 @@
   from {
     opacity: 0;
     transform: translate(-50%, 16px);
+  }
+}
+/* Phones: above the tab bar, and enough room below the last entry. */
+@media (max-width: 860px) {
+  .bulk-bar {
+    bottom: calc(62px + var(--inset-bottom) + 10px);
+  }
+  .bulk-hint {
+    margin-bottom: 150px;
   }
 }
 @media (max-width: 760px) {

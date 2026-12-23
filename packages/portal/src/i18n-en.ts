@@ -165,8 +165,8 @@ export const en: Record<string, string> = {
     'Thanks! The moderators will review your report. Track it under “My requests”.',
   Darstellung: 'Appearance',
   'Das hat nicht geklappt.': 'That did not work.',
-  'Das Konto muss sich bereits bei Taleshelf angemeldet haben.':
-    'The account must have signed in to Taleshelf before.',
+  'Der Name hinter dem @ im Profil. Das Konto muss schon einmal angemeldet gewesen sein.':
+    'The name after the @ on the profile. The account must have signed in at least once.',
   'Das Team antwortet persönlich. Meist innerhalb weniger Tage.':
     'The team replies personally, usually within a few days.',
   'Das Team ergänzt hier die häufigsten Fragen.': 'The team adds the most common questions here.',
@@ -841,8 +841,7 @@ export const en: Record<string, string> = {
   'Eintrag nicht gefunden.': 'Entry not found.',
   'Eine Frage gibt es nicht mehr.': 'A question no longer exists.',
   'Ein Eintrag existiert nicht mehr.': 'An entry no longer exists.',
-  'Das Konto muss sich zuerst bei Taleshelf anmelden.':
-    'The account must sign in to Taleshelf first.',
+  'Es gibt kein Konto mit diesem Benutzernamen.': 'There is no account with this username.',
   'Diese Staff-Berechtigung fehlt.': 'This staff permission is missing.',
   'Kein Zugriff auf diese Vorgänge.': 'No access to these items.',
   'Diese Person hat keinen Zugriff auf dieses Ticket.': 'This person has no access to this ticket.',
@@ -922,6 +921,9 @@ export const en: Record<string, string> = {
   'Neue Kategorie': 'New category',
   'Noch keine Kategorien.': 'No categories yet.',
   'Offene Löschanträge': 'Open deletion requests',
+  Verifizierungen: 'Verifications',
+  'offene Verifizierungen': 'open verifications',
+  '{count} ohne E-Mail-Code': '{count} without e-mail code',
   Schließen: 'Close',
   'Sehen alle, die über den Antrag entscheiden.': 'Visible to everyone who decides on the request.',
   'stimmt zu': 'approves',

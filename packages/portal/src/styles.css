@@ -478,9 +478,26 @@ a.sp-version-chip:hover {
 }
 
 /* ───────────── Forms ───────────── */
+.sp-form,
 .sp-form fieldset {
   display: grid;
   gap: 18px;
+}
+.sp-form > .sp-btn {
+  justify-self: start;
+}
+.sp-form > .sp-loading.is-compact {
+  min-height: 0;
+}
+.sp-form .sp-team-row {
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+}
+@media (max-width: 680px) {
+  .sp-form > .sp-btn {
+    justify-self: stretch;
+  }
 }
 .sp-card.sp-form {
   padding: 22px;
@@ -1102,6 +1119,28 @@ a.sp-version-chip:hover {
 }
 .menu.sp-user-menu {
   width: 290px;
+}
+/* Appearance and language sit side by side: one row each instead of five. */
+.sp-menu-segments {
+  display: flex;
+  gap: 4px;
+  padding: 0 5px 3px;
+}
+.sp-menu-segments .menu-radio {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 7px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.sp-menu-segments .menu-check {
+  display: none;
+}
+.sp-menu-segments .menu-radio[data-state='checked'],
+.sp-menu-segments .menu-radio[data-state='checked'] svg {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .menu-label.sp-user-head {
   display: flex;
@@ -2252,6 +2291,8 @@ a.sp-person-link:hover {
   gap: 12px;
 }
 .sp-stat {
+  /* Tiles of one row share a height; their lines stay together at the top. */
+  align-content: start;
   display: grid;
   gap: 2px;
   padding: 16px 18px;

@@ -255,11 +255,7 @@ test('profile: own accent and media type colour from the colour picker', async (
     });
     await typePicker.locator('.cp-hex input').press('Enter');
     await expect(typePicker).toHaveCount(0);
-    await me.page
-      .locator('.settings-section')
-      .filter({ has: me.page.locator('#stats-layout-title') })
-      .getByRole('button', { name: 'Speichern' })
-      .click();
+    await me.page.locator('.save-bar').getByRole('button', { name: 'Speichern' }).click();
     await expect
       .poll(() =>
         api.get('/api/auth/session').then(async (r) => (await r.json()).user.statsLayout.colors),

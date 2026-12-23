@@ -611,12 +611,15 @@ fieldset {
   color: var(--text-3);
 }
 .sp-crumbs strong {
+  overflow: hidden;
   color: var(--text);
   font-weight: 650;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sp-staff-actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   margin-left: auto;
@@ -644,10 +647,15 @@ fieldset {
     inset: 0 auto 0 0;
     width: min(290px, 86vw);
     translate: -100% 0;
-    transition: translate 0.22s ease;
+    /* Closed: neither its shadow on the page edge nor its links in the tab order. */
+    visibility: hidden;
+    transition:
+      translate 0.22s ease,
+      visibility 0.22s;
     box-shadow: var(--shadow);
   }
   .sp-staff.is-nav-open .sp-sidebar {
+    visibility: visible;
     translate: 0 0;
   }
   .sp-sidebar-overlay {
@@ -663,6 +671,13 @@ fieldset {
   }
   .sp-staff-main {
     padding: 22px var(--gutter) 56px;
+  }
+}
+
+/* Phones: the page name alone, so it keeps clear of the team pictures. */
+@media (max-width: 600px) {
+  .sp-crumbs > span:not(:only-child) {
+    display: none;
   }
 }
 
@@ -747,6 +762,10 @@ html,
 .menu {
   z-index: 70;
   min-width: 220px;
+  /* Never taller than the room next to the trigger: long menus scroll on small screens. */
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 5px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-lg);

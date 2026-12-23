@@ -23,14 +23,7 @@ import {
 import * as oidc from 'openid-client';
 import { createRemoteJWKSet, jwtVerify, customFetch } from 'jose';
 import { Redis } from 'ioredis';
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-  randomUUID,
-  timingSafeEqual,
-} from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import {
   ENV,
@@ -59,6 +52,8 @@ import {
 import { SUPPORT_REDIS_PREFIX } from '@taleshelf/config';
 import { imageSelect, toProfile } from '../users/access.js';
 import { deviceLabel } from './device.js';
+import { KNOWN_DEVICE_SECONDS, knownDeviceUser, rememberDevice } from './known-device.js';
+import { decrypt, encrypt } from './sealed.js';
 import {
   type AuthSession,
   type SessionGrant,
@@ -185,18 +180,7 @@ class RedisSessionStore implements SessionStore {
     );
   }
 }
-export function encrypt(value: string, hexKey: string): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', Buffer.from(hexKey, 'hex'), iv);
-  const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64url');
-}
-export function decrypt(value: string, hexKey: string): string {
-  const data = Buffer.from(value, 'base64url');
-  const cipher = createDecipheriv('aes-256-gcm', Buffer.from(hexKey, 'hex'), data.subarray(0, 12));
-  cipher.setAuthTag(data.subarray(12, 28));
-  return Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]).toString('utf8');
-}
+export { decrypt, encrypt };
 export function enforceCsrf(req: Request, session: AuthSession, origin: string) {
   if (req.get('origin') !== origin || req.get('x-csrf-token') !== session.csrf)
     throw new ForbiddenException('Ungültiger CSRF-Schutz.');
@@ -213,6 +197,8 @@ export class AuthService {
   readonly cookieName: string;
   readonly transactionName: string;
   readonly suspensionName: string;
+  /** Sealed note of the last sign-in on this device (known-device.ts). */
+  readonly deviceName: string;
   private readonly sessions: RedisSessionStore;
   private readonly supportSessions?: RedisSessionStore;
   constructor(
@@ -226,6 +212,7 @@ export class AuthService {
     this.cookieName = this.secure ? '__Host-' + name : name + '_session';
     this.transactionName = this.secure ? '__Host-' + name + '_tx' : name + '_tx';
     this.suspensionName = this.secure ? '__Host-' + name + '_suspension' : name + '_suspension';
+    this.deviceName = this.secure ? '__Host-' + name + '_device' : name + '_device';
     this.sessions = new RedisSessionStore(redis);
     if (env.AUTH_COOKIE_NAMESPACE === 'web')
       this.supportSessions = new RedisSessionStore(redis, SUPPORT_REDIS_PREFIX);
@@ -277,6 +264,28 @@ export class AuthService {
       ...this.cookieOptions(),
       ...(persistent ? { maxAge: ttl * 1000 } : {}),
     });
+  }
+  /** Picture for the sign-in page: only for the name that last signed in on this device. */
+  async deviceAvatar(req: Request, res: Response) {
+    const userId = knownDeviceUser(
+      req.cookies?.[this.deviceName],
+      req.query.name,
+      this.env.SESSION_ENCRYPTION_KEY,
+    );
+    const image =
+      userId &&
+      (await this.db.userImage.findUnique({
+        where: { userId_kind: { userId, kind: 'AVATAR' } },
+        select: { mime: true, data: true },
+      }));
+    if (!image) throw new NotFoundException();
+    res.setHeader('content-type', image.mime);
+    res.setHeader('cache-control', 'private, no-store');
+    res.setHeader('content-security-policy', "default-src 'none'; sandbox");
+    res.setHeader('content-disposition', 'inline');
+    // Shown by the sign-in page on its own (same-site) origin.
+    res.setHeader('cross-origin-resource-policy', 'same-site');
+    res.end(Buffer.from(image.data));
   }
   private keys(configuration: oidc.Configuration) {
     const jwksUri = configuration.serverMetadata().jwks_uri;
@@ -743,6 +752,12 @@ export class AuthService {
       device: deviceLabel(req.get('user-agent')),
     };
     res.clearCookie(this.suspensionName, this.cookieOptions());
+    if (this.env.AUTH_COOKIE_NAMESPACE === 'web')
+      res.cookie(
+        this.deviceName,
+        rememberDevice(user.id, [claims.preferred_username, claims.email], key),
+        { ...this.cookieOptions(), maxAge: KNOWN_DEVICE_SECONDS * 1000 },
+      );
     // A new account starts with the first steps and goes on to the wanted page from there.
     const returnTo =
       user.created && this.env.AUTH_COOKIE_NAMESPACE === 'web'

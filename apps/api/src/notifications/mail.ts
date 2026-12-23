@@ -1,4 +1,5 @@
 import type { Locale, NotificationType } from '@taleshelf/contracts';
+import { renderMailLayout } from '@taleshelf/utils';
 
 /** Rendered e-mail; the worker only delivers it and never reads personal data itself. */
 export interface MailJob {
@@ -201,12 +202,6 @@ const copy: Record<Locale, Copy> = {
   },
 };
 
-const escapeHtml = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char,
-  );
 /** Display names are user input: no line breaks or control characters, bounded length. */
 // eslint-disable-next-line no-control-regex
 const unsafeText = /[\u0000-\u001f\u007f\u2028\u2029]+/g;
@@ -270,15 +265,15 @@ export function renderMail(input: {
       text.footer,
       text.settings + ': ' + settings,
     ].join('\n'),
-    html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
-<tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
-<tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
-<tr><td style="padding-top:22px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta[input.type])}</a></td></tr>
-<tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(text.footer)} <a href="${escapeHtml(settings)}" style="color:#5a46e0">${escapeHtml(text.settings)}</a></td></tr>
-</table></td></tr></table></body></html>`,
+    html: renderMailLayout({
+      locale: input.locale,
+      origin: input.origin,
+      title: subject,
+      body: [{ text: body }],
+      cta: { label: text.cta[input.type], url: link },
+      footer: text.footer,
+      footerLink: { label: text.settings, url: settings },
+    }),
   };
 }
 
@@ -379,15 +374,14 @@ export function renderPartyInviteMail(input: {
     to: input.to,
     subject,
     text: [body, '', text.cta + ': ' + input.link, '', '—', footer].join('\n'),
-    html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
-<tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
-<tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
-<tr><td style="padding-top:22px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta)}</a></td></tr>
-<tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(footer)}</td></tr>
-</table></td></tr></table></body></html>`,
+    html: renderMailLayout({
+      locale: input.locale,
+      origin: new URL(input.link).origin,
+      title: subject,
+      body: [{ text: body }],
+      cta: { label: text.cta, url: input.link },
+      footer,
+    }),
   };
 }
 
@@ -574,9 +568,6 @@ export function renderPartyGuestMail(input: {
   const body = fill(text.body[input.kind]).trim();
   const confirm = input.kind === 'CONFIRM';
   const footer = confirm ? text.confirmFooter : text.footer;
-  const stopLine = confirm
-    ? ''
-    : ` <a href="${escapeHtml(input.stop)}" style="color:#5a46e0">${escapeHtml(text.stop)}</a>`;
   return {
     to: input.to,
     subject,
@@ -589,20 +580,22 @@ export function renderPartyGuestMail(input: {
       footer,
       ...(confirm ? [] : [text.stop + ': ' + input.stop]),
     ].join('\n'),
-    html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
-<tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
-<tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(body)}</td></tr>
-<tr><td style="padding-top:22px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta[input.kind])}</a></td></tr>
-<tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(footer)}${stopLine}</td></tr>
-</table></td></tr></table></body></html>`,
+    html: renderMailLayout({
+      locale: input.locale,
+      origin: new URL(input.link).origin,
+      title: subject,
+      body: [{ text: body }],
+      cta: { label: text.cta[input.kind], url: input.link },
+      footer,
+      ...(confirm ? {} : { footerLink: { label: text.stop, url: input.stop } }),
+    }),
   };
 }
 
 type VerificationCopy = {
   subject: string;
+  title: string;
+  cta: string;
   intro: string;
   code: string;
   expires: string;
@@ -611,6 +604,8 @@ type VerificationCopy = {
 const verificationCopy: Record<Locale, VerificationCopy> = {
   de: {
     subject: 'Dein Taleshelf-Bestätigungscode: {code}',
+    title: 'Bestätigt eure E-Mail-Adresse',
+    cta: 'Code eingeben',
     intro:
       'Das Taleshelf-Konto @{handle} möchte als offizielles Konto von {domain} verifiziert werden und hat diese Adresse als Nachweis angegeben.',
     code: 'Gib diesen Code auf Taleshelf ein, um zu bestätigen, dass die Adresse zu euch gehört:',
@@ -620,6 +615,8 @@ const verificationCopy: Record<Locale, VerificationCopy> = {
   },
   en: {
     subject: 'Your Taleshelf confirmation code: {code}',
+    title: 'Confirm your e-mail address',
+    cta: 'Enter the code',
     intro:
       'The Taleshelf account @{handle} asked to be verified as the official account of {domain} and gave this address as proof.',
     code: 'Enter this code on Taleshelf to confirm that the address belongs to you:',
@@ -629,6 +626,8 @@ const verificationCopy: Record<Locale, VerificationCopy> = {
   },
   fr: {
     subject: 'Ton code de confirmation Taleshelf : {code}',
+    title: 'Confirmez votre adresse e-mail',
+    cta: 'Saisir le code',
     intro:
       'Le compte Taleshelf @{handle} demande à être vérifié comme compte officiel de {domain} et a indiqué cette adresse comme preuve.',
     code: 'Saisis ce code sur Taleshelf pour confirmer que l’adresse vous appartient :',
@@ -638,6 +637,8 @@ const verificationCopy: Record<Locale, VerificationCopy> = {
   },
   es: {
     subject: 'Tu código de confirmación de Taleshelf: {code}',
+    title: 'Confirmad vuestra dirección de correo',
+    cta: 'Introducir el código',
     intro:
       'La cuenta de Taleshelf @{handle} ha pedido ser verificada como cuenta oficial de {domain} y ha indicado esta dirección como prueba.',
     code: 'Introduce este código en Taleshelf para confirmar que la dirección es vuestra:',
@@ -646,6 +647,8 @@ const verificationCopy: Record<Locale, VerificationCopy> = {
   },
   it: {
     subject: 'Il tuo codice di conferma Taleshelf: {code}',
+    title: 'Confermate il vostro indirizzo e-mail',
+    cta: 'Inserisci il codice',
     intro:
       'L’account Taleshelf @{handle} ha chiesto di essere verificato come account ufficiale di {domain} e ha indicato questo indirizzo come prova.',
     code: 'Inserisci questo codice su Taleshelf per confermare che l’indirizzo è vostro:',
@@ -685,15 +688,15 @@ export function renderVerificationCodeMail(input: {
     text: [intro, '', text.code, '', input.code, '', expires, link, '', '—', text.ignore].join(
       '\n',
     ),
-    html: `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
-<tr><td style="padding-top:18px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(intro)}</td></tr>
-<tr><td style="padding-top:14px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(text.code)}</td></tr>
-<tr><td style="padding-top:14px"><span style="display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em;background:#f1f2f6;border-radius:10px;padding:10px 16px">${escapeHtml(input.code)}</span></td></tr>
-<tr><td style="padding-top:12px;font-size:13.5px;color:#6b6e7b">${escapeHtml(expires)}</td></tr>
-<tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(text.ignore)}</td></tr>
-</table></td></tr></table></body></html>`,
+    html: renderMailLayout({
+      locale: input.locale,
+      origin: input.origin,
+      title: text.title,
+      preview: expires,
+      body: [{ text: intro }, { text: text.code }, { code: input.code }],
+      cta: { label: text.cta, url: link },
+      notes: [expires],
+      footer: text.ignore,
+    }),
   };
 }

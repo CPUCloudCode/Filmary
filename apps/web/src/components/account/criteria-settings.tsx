@@ -17,6 +17,7 @@ import { useI18n } from '../../i18n';
 import { useActions } from '../../lib/hooks';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
+import { useSettingsSave } from './settings-save';
 import { useConfirm } from '../shared/feedback/confirm';
 import { useCriterionLabel } from '../library/editor/criteria-fields';
 
@@ -103,6 +104,15 @@ export function CriteriaSettingsSection() {
       setBusy(false);
     }
   }
+  useSettingsSave({
+    label: t('criteria.settings.title'),
+    dirty,
+    blocked: kinds.some((set) => draft[set].custom.some((item) => !item.name.trim()))
+      ? t('criteria.settings.nameMissing')
+      : busy,
+    save,
+    discard: () => setDraft(stored),
+  });
 
   return (
     <section
@@ -234,23 +244,6 @@ export function CriteriaSettingsSection() {
               count: CUSTOM_CRITERIA_MAX - current.custom.length,
             })}
       </p>
-      <div className="settings-actions">
-        <Button
-          onClick={() => void save()}
-          disabled={
-            busy ||
-            !dirty ||
-            kinds.some((set) => draft[set].custom.some((item) => !item.name.trim()))
-          }
-        >
-          {t('criteria.settings.save')}
-        </Button>
-        {dirty && (
-          <Button variant="ghost" onClick={() => setDraft(stored)} disabled={busy}>
-            {t('criteria.settings.discard')}
-          </Button>
-        )}
-      </div>
       <CriteriaShareSwitch />
     </section>
   );

@@ -724,7 +724,9 @@ export const de = {
   'settings.visibilityHint':
     'Einzelne Titel kannst du im Bearbeiten-Dialog verbergen. Notizen und Tagebuch sind immer nur für dich.',
   'settings.saved': 'Dein Profil wurde gespeichert.',
-  'settings.save': 'Änderungen speichern',
+  'settings.unsaved': 'Nicht gespeichert',
+  'settings.leaveUnsaved':
+    'Änderungen verwerfen? Du hast hier etwas geändert und noch nicht gespeichert.',
   'settings.saving': 'Wird gespeichert …',
   'settings.appearance': 'Darstellung',
   'settings.appearanceText': 'Wird in diesem Browser gespeichert.',

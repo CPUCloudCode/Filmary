@@ -5,7 +5,7 @@
  *   node scripts/brand-assets.mjs
  *
  * Writes the favicons (web, support, staff, login theme), the PWA icons, the login theme's logo
- * macros, the 1024 px source the native icon tools read (apps/desktop, apps/mobile) and the media
+ * macros, the banner of the e-mails, the 1024 px source the native icon tools read (apps/desktop, apps/mobile) and the media
  * kit under apps/web/public/brand/taleshelf (SVG, PNG and one ZIP). PNGs come from sharp, the ZIP
  * from fflate; both are already dependencies of the workspace.
  */
@@ -160,6 +160,48 @@ put('apps/web/public/icons/maskable-512.png', await png(maskable, 512));
 put('apps/web/public/icons/apple-touch-icon.png', await png(plain(100, 100, squareIcon()), 180));
 // Source for `tauri icon` (desktop) and the mobile asset script.
 put('apps/desktop/src-tauri/icons/source.svg', rounded + '\n');
+
+/* ───────────── Banner of the e-mails ───────────── */
+/**
+ * Head of every e-mail (packages/utils/src/mail.ts and the login server's e-mail theme): the logo
+ * on the night background and a shelf of spines that runs past the right edge. It is a picture
+ * because mail programs strip SVG and recolour text in dark mode. Lies under /icons/, which stays
+ * reachable while the site is behind the access password. 560 units wide, rendered at 2x.
+ */
+{
+  const [width, height, floor] = [560, 128, 99];
+  // x, width, height, colour; muted tones of the covers on the sign-in page, one leaning book.
+  const spines = [
+    [366, 17, 52, '#2f8a63'],
+    [386, 12, 43, c.inkOnDark],
+    [401, 21, 60, '#2b7fab'],
+    [425, 14, 48, '#a9527f'],
+    [477, 19, 56, '#b8892a'],
+    [499, 13, 45, '#3a3d4a'],
+    [515, 22, 63, c.violet],
+    [540, 15, 50, '#c0602f'],
+  ];
+  const spine = ([x, w, h, fill]) =>
+    `<rect x="${x}" y="${floor - h}" width="${w}" height="${h}" rx="2" fill="${fill}"/>` +
+    `<rect x="${x}" y="${floor - h + 8}" width="${w}" height="1.6" fill="${c.night}" opacity=".45"/>`;
+  const lean =
+    `<g transform="rotate(-15 452 ${floor})"><rect x="452" y="${floor - 54}" width="15" height="54" rx="2" fill="${c.violetOnDark}"/>` +
+    `<rect x="452" y="${floor - 46}" width="15" height="1.6" fill="${c.night}" opacity=".45"/></g>`;
+  const w = word(c.inkOnDark, 20, 0, 0);
+  const banner =
+    `<rect width="${width}" height="${height}" fill="${c.night}"/>` +
+    `<g transform="translate(29 40) scale(.72)">${mark({ ink: c.inkOnDark, lean: c.violetOnDark })}</g>` +
+    `<g transform="translate(82 76)">${w.svg}</g>` +
+    spines.map(spine).join('') +
+    lean +
+    `<rect x="348" y="${floor}" width="230" height="3.4" rx="1.7" fill="${c.inkOnDark}"/>`;
+  put(
+    'apps/web/public/icons/mail-banner.png',
+    await sharp(await png(plain(width, height, banner), width * 2, height * 2, width))
+      .png({ palette: true, compressionLevel: 9 })
+      .toBuffer(),
+  );
+}
 
 /* ───────────── Login theme macros ───────────── */
 {

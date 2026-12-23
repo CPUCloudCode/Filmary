@@ -89,6 +89,21 @@
     </#outputformat>
   </script>
   <script type="module">
+    // Profile picture instead of the initial, if this account signed in on this device before.
+    // The app decides that; it gets a hash of the name, and the initial stays if it has none.
+    const avatar = document.querySelector(".rl-user-avatar[data-name]");
+    const name = avatar?.dataset.name.trim().toLowerCase();
+    if (name && globalThis.crypto?.subtle) {
+      const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(name));
+      const image = new Image();
+      image.alt = "";
+      image.referrerPolicy = "no-referrer";
+      image.onload = () => avatar.replaceChildren(image);
+      image.src = avatar.dataset.src + "?name=" +
+        Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+  </script>
+  <script type="module">
     document.addEventListener("click", (event) => {
       const link = event.target.closest("a[data-once-link]");
       if (!link) return;
@@ -185,7 +200,7 @@
           <h1 class="rl-title" id="kc-page-title"><#nested "header"></h1>
           <#nested "show-username">
           <div id="kc-username" class="rl-user">
-            <span class="rl-user-avatar" aria-hidden="true">${(auth.attemptedUsername!'?')?substring(0,1)?upper_case}</span>
+            <span class="rl-user-avatar" aria-hidden="true" data-name="${auth.attemptedUsername!''}" data-src="${properties.appUrl}/api/auth/device-avatar">${(auth.attemptedUsername!'?')?substring(0,1)?upper_case}</span>
             <label id="kc-attempted-username">${auth.attemptedUsername}</label>
             <a id="reset-login" href="${url.loginRestartFlowUrl}">${msg("rlChangeUser")}</a>
           </div>

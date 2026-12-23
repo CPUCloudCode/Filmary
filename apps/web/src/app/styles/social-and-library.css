@@ -66,6 +66,18 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.airing-behind-count {
+  display: none;
+}
+/* Touch: "+1" is always there, so the badge beside it shows the number alone. */
+@media (hover: none) {
+  .airing-tile:has(.tile-plus) .airing-behind-text {
+    display: none;
+  }
+  .airing-tile:has(.tile-plus) .airing-behind-count {
+    display: inline;
+  }
+}
 .airing-card {
   position: absolute;
   top: 0;

@@ -187,7 +187,7 @@ test(
       await page.goto('/settings?section=appearance');
       const section = page.locator('section', { has: page.locator('#stats-layout-title') });
       await section.getByRole('switch', { name: /Bücher in der Statistik/ }).click();
-      await section.getByRole('button', { name: 'Speichern', exact: true }).click();
+      await page.locator('.save-bar').getByRole('button', { name: 'Speichern' }).click();
       await expect
         .poll(async () =>
           page.request

@@ -20,6 +20,7 @@ import { api } from '@taleshelf/ui/api';
 import { useSession } from '../../shell/providers';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useToast } from '../../shared/feedback/toast';
+import { useSettingsSave } from '../settings-save';
 import { useConfirm } from '../../shared/feedback/confirm';
 import { ProgressBar } from '../../shared/feedback/progress-bar';
 import { Avatar } from '../../shared/media/media';
@@ -287,6 +288,15 @@ export function TraktSettingsSection() {
       !!info?.syncing ||
       info?.run?.status === 'PREVIEW',
   );
+  const dirty =
+    !!draft && !!info?.settings && JSON.stringify(draft) !== JSON.stringify(info.settings);
+  useSettingsSave({
+    label: 'Trakt',
+    dirty,
+    blocked: !!busy || !!info?.syncing,
+    save: () => action('save'),
+    discard: () => info?.settings && setDraft(traktSettingsInput.parse(info.settings)),
+  });
   if (query.error)
     return (
       <section className="panel settings-section">
@@ -294,7 +304,6 @@ export function TraktSettingsSection() {
       </section>
     );
   if (!info) return <div className="skeleton skeleton-block" />;
-  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(info.settings);
   const set = <K extends keyof TraktSettings>(key: K, value: TraktSettings[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
   const off = draft?.mode === 'OFF';

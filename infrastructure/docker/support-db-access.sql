@@ -34,4 +34,7 @@ GRANT UPDATE ("postCount", "updatedAt") ON "Community" TO taleshelf_support;
 GRANT INSERT, SELECT ("id") ON "CommunityModLog" TO taleshelf_support;
 GRANT UPDATE ("hiddenAt", "updatedAt") ON "Review", "ReviewComment", "PersonRating" TO taleshelf_support;
 GRANT UPDATE ("status", "resolvedAt") ON "CommunityReport", "ReviewReport" TO taleshelf_support;
+-- The staff overview only counts open requests; names, reasons and addresses stay out of reach.
+GRANT SELECT ("id", "status", "method", "emailVerifiedAt")
+  ON "VerificationRequest" TO taleshelf_support;
 COMMIT;

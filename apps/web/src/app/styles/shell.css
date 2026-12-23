@@ -115,6 +115,15 @@
 .app:has(> .topnav[data-hidden]):not(:has(> .topnav :is(:focus-visible, [aria-expanded='true']))) {
   --nav-offset: 0px;
 }
+/* Folded away on a phone with a notch: the page must not run under clock and battery. */
+.app:has(> .topnav[data-hidden])::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 39;
+  height: var(--inset-top);
+  background: var(--bg);
+}
 .topnav-inner {
   height: 100%;
   display: flex;
@@ -598,11 +607,6 @@
     flex-wrap: wrap;
     justify-content: space-between;
   }
-  .tmdb-card .hc-actions > span {
-    order: 3;
-    flex-basis: 100%;
-    margin-left: 0;
-  }
 }
 .main {
   min-height: calc(100vh - var(--nav-h) - 160px);
@@ -953,6 +957,10 @@
 .menu {
   z-index: 70;
   min-width: 220px;
+  /* Never taller than the room next to the trigger: long menus scroll on small screens. */
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--r);

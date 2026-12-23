@@ -11,6 +11,10 @@ The `taleshelf` login theme replaces Keycloak's page layout (`template.ftl`) and
 - Links to the app use `TALESHELF_APP_ORIGIN` (`appUrl` in `theme.properties`).
 - Realm i18n (de, en, fr, es, it) is enabled in `realm.json`; the app passes `ui_locales` so the login opens in the user's language.
 
+## E-mails
+
+The `taleshelf` e-mail theme (`themes/taleshelf/email`) puts every mail of the login server into the same frame as the app's own mails: banner, headline, one button, quiet footer, light and dark. The frame exists twice, here in `html/template.ftl` and for the API and the worker in `packages/utils/src/mail.ts`; `tests/unit/mail-layout.test.ts` fails when they drift apart. Confirmation, password reset, changed address, account linking and requested actions have their own texts in five languages, each also as plain text; Keycloak's rarer mails keep their base text inside the frame. The banner is `apps/web/public/icons/mail-banner.png`, drawn by `scripts/brand-assets.mjs` and loaded from `TALESHELF_APP_ORIGIN`; it is the same address for everyone, so it does not track who opens a mail. `scripts/configure-identity.mjs` switches an existing realm to the theme.
+
 ## Sign-in security
 
 External sign-in and account linking for Google, Hardcover and Trakt are configured through the
@@ -26,6 +30,10 @@ The independent support origin uses its own confidential `taleshelf-support` cli
 The login form offers "Remember me". Without it, Keycloak and app sessions end after 8 hours at the latest and the app cookie ends with the browser session; with it, sessions last 30 days of inactivity and 90 days at most. The API derives its session lifetime from the refresh token expiry and revalidates every five minutes, so role changes and disabled or deleted accounts take effect without a new login. `scripts/configure-identity.mjs` applies these lifetimes to an existing realm as well.
 
 Sign-ins through Google, Hardcover and Trakt never pass that form, so Keycloak would always end them after 8 hours. A small own authenticator (`providers/`, id `taleshelf-remember-login`) is the last step of the post-broker flow "Taleshelf broker sign-in" and marks them as "Remember me", after a configured second factor. It is compiled in the image build against the Keycloak version in use. Keycloak calls this extension point internal: check `tests/e2e/external-sign-in.spec.ts` when updating Keycloak.
+
+## Profile picture on the sign-in page
+
+Steps that name the account (second factor, confirming the password) show its Taleshelf picture instead of the initial. The page asks `GET /api/auth/device-avatar?name=<SHA-256 of the name>`; the API only answers with a picture if its sealed cookie `taleshelf_device` (`__Host-` in production, HttpOnly, 180 days) says that this very name last signed in on this browser. Names and handles can differ, so the public profile is never looked up by name, and other devices learn nothing about an account.
 
 ## Registration fields
 

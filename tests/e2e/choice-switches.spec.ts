@@ -47,7 +47,7 @@ test('choices side by side keep their look while they are locked for saving', as
       await held;
       await route.continue();
     });
-    await page.getByRole('button', { name: 'Änderungen speichern', exact: true }).click();
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
     const input = chosen.locator('input');
     await expect(input).toBeDisabled();
     await chosen.hover();

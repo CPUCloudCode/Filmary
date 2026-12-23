@@ -185,6 +185,26 @@ test('the books tab works like the film library: statuses, goals, lists and priv
     const bar = page.locator('.bulk-bar');
     await expect(bar.locator('.bulk-count')).toHaveText('2 ausgewählt');
     await page.screenshot({ path: 'test-results/book-bulk-bar.png' });
+    // Phone: every button is on screen, and the bar floats above the tab bar.
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 393, height: 852 });
+    const tabs = (await page.locator('.tabbar').boundingBox())!;
+    await expect
+      .poll(async () => {
+        const area = (await bar.boundingBox())!;
+        return area.y + area.height <= tabs.y;
+      })
+      .toBe(true);
+    for (const button of [
+      ...(await page.locator('.library-toolbar-actions :is(a, button)').all()),
+      ...(await bar.locator('button').all()),
+    ]) {
+      const area = (await button.boundingBox())!;
+      expect(area.x).toBeGreaterThanOrEqual(0);
+      expect(area.x + area.width).toBeLessThanOrEqual(393);
+    }
+    await page.screenshot({ path: 'test-results/phone-book-bulk.png' });
+    await page.setViewportSize(desktop);
     await bar.getByRole('button', { name: 'Sichtbarkeit' }).click();
     await page.getByRole('menuitem', { name: 'Öffentlich' }).click();
     await expect(page.getByText('1 Buch geändert · 1 unverändert')).toBeVisible();

@@ -205,7 +205,10 @@ function Airing() {
                   />
                   {behind > 0 && (
                     <span className="airing-behind" aria-hidden="true">
-                      {t('home.behindShort', { count: behind })}
+                      <span className="airing-behind-text">
+                        {t('home.behindShort', { count: behind })}
+                      </span>
+                      <span className="airing-behind-count">{behind}</span>
                     </span>
                   )}
                   <span className="poster-tile-info">
@@ -438,7 +441,7 @@ function YearTeaser() {
 function Personal() {
   const { t } = useI18n();
   return (
-    <>
+    <div className="home-personal">
       <OnboardingCard />
       <YearStoryPromo />
       <WatchTonight />
@@ -470,7 +473,7 @@ function Personal() {
         list="trending"
         href="/shows?list=trending"
       />
-    </>
+    </div>
   );
 }
 /** Tilted wall of trending posters behind the welcome copy; purely decorative. */

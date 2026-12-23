@@ -19,6 +19,7 @@ import { SortableGrid } from '../shared/forms/sortable-grid';
 import { ColorPicker, CustomColorSwatch } from '../shared/forms/color-picker';
 import { typeColorValue } from '../../lib/community-accent';
 import { useToast } from '../shared/feedback/toast';
+import { useSettingsSave } from '../account/settings-save';
 
 const typeIcon = { TV: Tv, MOVIE: Film, BOOK: BookOpen };
 const typeLabel: Record<StatsType, MessageKey> = {
@@ -315,6 +316,15 @@ export function StatsLayoutSettings({ current }: { current: StatsLayout }) {
   const [draft, setDraft] = useState(current);
   const [busy, setBusy] = useState(false);
   useEffect(() => setDraft(current), [current]);
+  useSettingsSave({
+    label: t('pstats.settingsTitle'),
+    dirty: !sameLayout(draft, current),
+    save: () => {
+      setBusy(true);
+      return save(draft).finally(() => setBusy(false));
+    },
+    discard: () => setDraft(current),
+  });
   return (
     <section className="panel settings-section is-stacked" aria-labelledby="stats-layout-title">
       <div className="settings-intro">
@@ -330,15 +340,6 @@ export function StatsLayoutSettings({ current }: { current: StatsLayout }) {
           disabled={busy || sameLayout(draft, defaultStatsLayout)}
         >
           <RotateCcw size={14} /> {t('pstats.reset')}
-        </Button>
-        <Button
-          disabled={busy || sameLayout(draft, current)}
-          onClick={() => {
-            setBusy(true);
-            void save(draft).finally(() => setBusy(false));
-          }}
-        >
-          {t('common.save')}
         </Button>
       </div>
     </section>

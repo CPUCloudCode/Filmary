@@ -1,3 +1,5 @@
+import { renderMailLayout } from '@taleshelf/utils';
+
 /** The daily episode reminder as an e-mail (text and HTML), in the recipient's language. */
 export type DigestMail = { to: string; subject: string; text: string; html: string };
 type Locale = 'de' | 'en' | 'fr' | 'es' | 'it';
@@ -71,13 +73,6 @@ const copy: Record<
   },
 };
 
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
 /** Titles come from TMDB; keep them on one line and short in mail headers and bodies. */
 const plain = (value: string) =>
   value
@@ -116,16 +111,15 @@ export function renderDigestMail(input: {
       text.footer,
       text.settings + ': ' + settings,
     ].join('\n'),
-    html: `<!doctype html><html lang="${locale}"><body style="margin:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#15161b">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.03em">Taleshelf</td></tr>
-<tr><td style="padding-top:18px;font-size:17px;font-weight:700">${escapeHtml(subject)}</td></tr>
-<tr><td style="padding-top:8px;font-size:15px;line-height:1.55;color:#3d3f4a">${escapeHtml(intro)}<ul style="margin:8px 0 0;padding-left:20px">${lines
-      .map((line) => '<li>' + escapeHtml(line) + '</li>')
-      .join('')}</ul></td></tr>
-<tr><td style="padding-top:22px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#6e5bf0;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px">${escapeHtml(text.cta)}</a></td></tr>
-<tr><td style="padding-top:26px;font-size:12.5px;line-height:1.5;color:#6b6e7b">${escapeHtml(text.footer)} <a href="${escapeHtml(settings)}" style="color:#5a46e0">${escapeHtml(text.settings)}</a></td></tr>
-</table></td></tr></table></body></html>`,
+    html: renderMailLayout({
+      locale,
+      origin: input.origin,
+      title: subject,
+      preview: shown.join(', '),
+      body: [{ text: intro }, { list: lines }],
+      cta: { label: text.cta, url: link },
+      footer: text.footer,
+      footerLink: { label: text.settings, url: settings },
+    }),
   };
 }

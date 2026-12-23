@@ -628,6 +628,8 @@ export interface IdeaPage extends SupportPage<Idea> {
 export interface StaffOverview {
   tickets: { open: number; unassigned: number; assigned: number; watching: number } | null;
   reports: { open: number; unassigned: number } | null;
+  /** Open verification requests; `waiting` ones still lack the applicant's e-mail code. */
+  verifications: { open: number; waiting: number } | null;
   ideas: { review: number; total: number; candidates: number } | null;
   roadmap: { published: number; drafts: number } | null;
   faqs: { published: number; drafts: number } | null;

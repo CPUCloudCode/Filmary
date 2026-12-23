@@ -503,6 +503,23 @@
     display: inline-flex;
     height: 40px;
   }
+  /* Search and filters share the first row; without filters the search takes all of it. */
+  .library-side > .input-icon {
+    grid-area: 1 / 1;
+  }
+  .library-side > .mobile-filter-button {
+    grid-area: 1 / 2;
+  }
+  .library-side:not(:has(> .mobile-filter-button)) > .input-icon {
+    grid-column: 1 / -1;
+  }
+  .library-side .custom-lists-nav {
+    align-items: center;
+  }
+  .library-side .custom-lists-nav :is(.side-label, .side-note) {
+    flex: none;
+    padding: 0;
+  }
   .lib-table .col-type {
     display: none;
   }
@@ -529,6 +546,10 @@
     width: 36px;
   }
   .lib-meta-extra {
+    display: none;
+  }
+  /* The checkbox needs room: while selecting, the title gets it from bar, score and pencil. */
+  .lib-table:has(.col-select) :is(.col-score, .col-actions, .lib-progress .progress) {
     display: none;
   }
   .lib-grid {

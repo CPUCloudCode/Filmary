@@ -1,5 +1,5 @@
 import { test, expect, publishFixtureProfile } from './fixtures';
-import { localOnly, member, removeSubjects } from './book-accounts';
+import { localOnly, member, origin, removeSubjects } from './book-accounts';
 
 test.beforeAll(localOnly);
 test.afterAll(async ({ request }) => removeSubjects(request));
@@ -41,7 +41,10 @@ test('a creator asks for verification, two moderators approve and the profile sh
       );
     const submit = form.getByRole('button', { name: 'Antrag senden' });
     await expect(submit).toBeDisabled();
+    const missing = form.locator('.verify-missing');
+    await expect(missing).toHaveText('Noch offen: Bestätigung, dass der Code im Kanal steht');
     await form.getByText('Der Code steht im markierten Kanal').click();
+    await expect(missing).toBeEmpty();
     await submit.click();
     await expect(creator.page.locator('.verify-status')).toContainText('Dein Antrag wird geprüft');
     await expect(creator.page.locator('.verify-status .verify-code code')).toHaveText(code);
@@ -150,6 +153,13 @@ test('an organisation confirms its official address by mail code before moderato
     await publishFixtureProfile(studio);
     await studio.page.goto('/verification');
     const form = studio.page.locator('.verify-form');
+    // The grey button says what it is waiting for.
+    await form.getByLabel('Begründung').fill('Official Taleshelf Account.');
+    await expect(form.locator('.verify-missing')).toContainText(
+      /Öffentlicher Name, Offizielle Kanäle, .*Begründung \(noch 13 Zeichen\)/,
+    );
+    await form.locator('.verify-missing').scrollIntoViewIfNeeded();
+    await form.screenshot({ path: 'test-results/verification-missing.png' });
     await form.getByText('Organisation', { exact: true }).click();
     await form.getByLabel('Öffentlicher Name').fill('E2E Studio');
     await form.getByLabel('Link 1').fill('https://www.instagram.com/e2e-studio');
@@ -176,6 +186,25 @@ test('an organisation confirms its official address by mail code before moderato
     await expect(status).toContainText('Code gesendet an ' + address);
     await expect(status).toContainText('1 von 5 Codes gesendet');
     await expect(status).toContainText('Startet, sobald deine Adresse bestätigt ist');
+    await expect(status.getByRole('button', { name: 'Antrag zurückziehen' })).toHaveClass(
+      /button-danger/,
+    );
+    await status.screenshot({ path: 'test-results/verification-status.png' });
+
+    // The staff panel counts the open request and leads to it.
+    const support = process.env.SUPPORT_ORIGIN ?? 'http://localhost:4185';
+    await reviewer.page.goto(support + '/api/auth/login?returnTo=/staff');
+    await expect(reviewer.page).toHaveURL(support + '/staff');
+    const overview = await reviewer.page.request
+      .get(support + '/api/staff/overview')
+      .then((r) => r.json());
+    expect(overview.verifications.open).toBeGreaterThanOrEqual(1);
+    expect(overview.verifications.waiting).toBeGreaterThanOrEqual(1);
+    const tile = reviewer.page.locator('.sp-stat', { hasText: 'Verifizierungen' });
+    await expect(tile.locator('.sp-stat-value')).toHaveText(String(overview.verifications.open));
+    await reviewer.page.screenshot({ path: 'test-results/staff-verifications.png' });
+    await tile.click();
+    await expect(reviewer.page).toHaveURL(origin + '/moderation/verification');
     // The next code has to wait.
     const early = await studio.page.request.post('/api/me/verification/email/send', {
       headers: studio.headers,
