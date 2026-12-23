@@ -61,6 +61,9 @@ if (process.argv.includes('--google'))
     config: {
       clientId: required('GOOGLE_OIDC_CLIENT_ID'),
       clientSecret: required('GOOGLE_OIDC_CLIENT_SECRET'),
+      // Without an own value, Keycloak passes on the prompt=create of our registration link,
+      // which Google refuses with "invalid_request".
+      prompt: 'select_account',
     },
   });
 if (process.argv.includes('--hardcover'))
