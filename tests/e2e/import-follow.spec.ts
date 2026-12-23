@@ -5,6 +5,14 @@ test.use({ actionTimeout: 10000 });
 test.beforeAll(localOnly);
 test.afterAll(async ({ request }) => removeSubjects(request));
 
+const removeMember = async (me: Awaited<ReturnType<typeof member>>) => {
+  await me.page.request.post('/api/me/account/delete', {
+    headers: me.headers,
+    data: { confirm: me.username },
+  });
+  await me.page.context().close();
+};
+
 /** The start of the element is on screen, below the top bar. */
 const inView = (target: Locator) =>
   expect
@@ -18,11 +26,10 @@ const inView = (target: Locator) =>
     )
     .toBe(true);
 
-test('the page follows an import; sign-in methods show their marks', async ({
+test('the library counts titles; sign-in methods show their marks', async ({
   browser,
   request,
 }) => {
-  test.setTimeout(120000);
   const me = await member(browser, request);
   try {
     const page = me.page;
@@ -44,7 +51,18 @@ test('the page follows an import; sign-in methods show their marks', async ({
         ),
     ).toBe(true);
     await methods.screenshot({ path: 'test-results/sign-in-methods.png' });
+  } finally {
+    await removeMember(me);
+  }
+});
 
+// The API takes archives only with a configured TMDB key.
+test('the page follows an import @tmdb', async ({ browser, request }) => {
+  test.setTimeout(120000);
+  const me = await member(browser, request);
+  try {
+    const page = me.page;
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/settings?section=data');
     const section = page.locator('.transfer-section').first();
     await section.locator('input[type=file]').setInputFiles({
@@ -80,11 +98,7 @@ test('the page follows an import; sign-in methods show their marks', async ({
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   } finally {
-    await me.page.request.post('/api/me/account/delete', {
-      headers: me.headers,
-      data: { confirm: me.username },
-    });
-    await me.page.context().close();
+    await removeMember(me);
   }
 });
 
