@@ -25,6 +25,8 @@ The independent support origin uses its own confidential `taleshelf-support` cli
 
 The login form offers "Remember me". Without it, Keycloak and app sessions end after 8 hours at the latest and the app cookie ends with the browser session; with it, sessions last 30 days of inactivity and 90 days at most. The API derives its session lifetime from the refresh token expiry and revalidates every five minutes, so role changes and disabled or deleted accounts take effect without a new login. `scripts/configure-identity.mjs` applies these lifetimes to an existing realm as well.
 
+Sign-ins through Google, Hardcover and Trakt never pass that form, so Keycloak would always end them after 8 hours. A small own authenticator (`providers/`, id `taleshelf-remember-login`) is the last step of the post-broker flow "Taleshelf broker sign-in" and marks them as "Remember me", after a configured second factor. It is compiled in the image build against the Keycloak version in use. Keycloak calls this extension point internal: check `tests/e2e/external-sign-in.spec.ts` when updating Keycloak.
+
 ## Registration fields
 
 Registration asks for a username and verified email address. First name is optional; surname is hidden from end-user registration and account forms. Login accepts username or email. Existing identities, passwords and application profiles are preserved.

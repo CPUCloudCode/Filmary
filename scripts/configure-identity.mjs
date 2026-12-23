@@ -156,7 +156,7 @@ for (const provider of providers) {
 }
 // The browser flow does not continue after an external login. Reuse its configured second
 // factors through a conditional post-broker flow, so adding a provider cannot bypass MFA.
-async function configureBrokerMfa() {
+async function configureBrokerFlow() {
   const alias = 'Taleshelf broker sign-in';
   const conditional = 'Taleshelf broker configured MFA';
   const path = (name) => '/authentication/flows/' + encodeURIComponent(name) + '/executions';
@@ -198,9 +198,19 @@ async function configureBrokerMfa() {
     if (!execution) throw new Error('Broker MFA execution not found: ' + provider);
     await setRequirement(conditional, execution, requirement);
   }
+  // Keycloak's "Remember me" only exists on its own form: external sign-ins last as long as one
+  // with the tick. Own step from apps/identity/providers, part of the identity image.
+  const remember = 'taleshelf-remember-login';
+  const rememberStep = async () =>
+    (await request(path(alias))).find((item) => item.providerId === remember);
+  if (!(await rememberStep()))
+    await request(path(alias) + '/execution', 'POST', { provider: remember }).catch(() => {
+      throw new Error('Start the identity image of this version first (missing ' + remember + ').');
+    });
+  await setRequirement(alias, await rememberStep(), 'REQUIRED');
   return alias;
 }
-const brokerMfa = providers.length ? await configureBrokerMfa() : null;
+const brokerFlow = providers.length ? await configureBrokerFlow() : null;
 const [existing, currentRealm] = await Promise.all([request('/users/profile'), request('')]);
 const managed = new Set(profile.attributes.map((attribute) => attribute.name));
 const updated = {
@@ -260,7 +270,7 @@ for (const desired of providers) {
     storeToken: false,
     addReadTokenRoleOnCreate: false,
     firstBrokerLoginFlowAlias: 'first broker login',
-    postBrokerLoginFlowAlias: existing?.postBrokerLoginFlowAlias || brokerMfa,
+    postBrokerLoginFlowAlias: existing?.postBrokerLoginFlowAlias || brokerFlow,
     config: {
       ...existing?.config,
       ...desired.config,

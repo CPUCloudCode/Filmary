@@ -62,6 +62,11 @@ client ID.
    The flags can be used individually. Only selected providers are created or updated. The sign-in
    screen shows the providers that are actually enabled in Keycloak.
 
+   The script also sets up the shared flow after an external sign-in: a configured second factor is
+   asked for, then the sign-in counts as "Remember me" (30 days of inactivity, 90 days at most).
+   This needs the identity image of the same version. After an update that changes the flow, run the
+   command again with the providers in use.
+
 5. For each provider, first test registration, e-mail verification, signing in again, linking an
    existing account and removing an additional sign-in method.
 
