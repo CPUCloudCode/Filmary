@@ -12,7 +12,8 @@ services:
     pids_limit: 128
     healthcheck:
       test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/health]
-    ports: !override ['80:80', '443:443']
+    # Explicit address: hardened hosts let Docker publish on 127.0.0.1 only by default.
+    ports: !override ['0.0.0.0:80:80', '0.0.0.0:443:443']
     environment:
       APP_HOST: ${APP_HOST:?Set public app hostname}
       IDENTITY_HOST: ${IDENTITY_HOST:?Set public identity hostname}
