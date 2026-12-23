@@ -13,9 +13,13 @@ on:
         required: true
         type: string
       apps:
-        description: Build the apps (Windows, macOS, Linux, Android, iOS)
+        description: Build the apps (Windows, macOS, Linux, Android)
         type: boolean
         default: true
+      ios:
+        description: Also build the unsigned iOS preview (nobody can install it yet)
+        type: boolean
+        default: false
 
 concurrency:
   group: taleshelf-release
@@ -91,6 +95,8 @@ jobs:
     if: inputs.apps
     needs: verify
     uses: ./.github/workflows/apps-release.yml
+    with:
+      ios: ${{ inputs.ios }}
     permissions:
       actions: read
       contents: write

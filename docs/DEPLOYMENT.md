@@ -48,7 +48,7 @@ One run of the workflow **Publish Taleshelf release** does everything. It needs 
 1. Write the release notes as `docs/releases/<version>.md` (first line `# <version> · <title>`) and merge them to `main` with the change. A pre-release such as `0.24.0-beta.1` uses the notes of `0.24.0`.
 2. Wait until "Taleshelf checks" is green for this commit on `main`.
 3. **Actions → Publish Taleshelf release → Run workflow**: branch `main`, enter the version without `v`. Turn off "Build the apps" if only the server is needed. Or on the command line: `gh workflow run release.yml -f version=0.24.0`.
-4. The workflow checks version, notes and CI run, pushes the ten images to GHCR, builds the apps for Windows, macOS, Linux, Android and iOS and creates a **draft release** `v<version>` with notes, downloads and `SHA256SUMS.txt`.
+4. The workflow checks version, notes and CI run, pushes the ten images to GHCR, builds the apps for Windows, macOS, Linux and Android (iOS only with the option `ios`) and creates a **draft release** `v<version>` with notes, downloads and `SHA256SUMS.txt`.
 5. Check the draft (try an installer) and publish it. Only this creates the Git tag on exactly the built commit and makes the apps visible on the download page.
 6. Update the server: [Update and rollback](#update-and-rollback).
 
