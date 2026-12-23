@@ -77,7 +77,7 @@ Icons, adaptive icons and splash (light/dark, Android 12 splash API) are generat
 
 ## iOS: unsigned build
 
-`pnpm --dir apps/mobile native:ios <output.ipa>` runs on macOS with Xcode only. It generates the iOS project, adds the URL scheme for the sign-in return and the allowed app domain, and builds without a signature. The release workflow does this on a macOS runner.
+`pnpm --dir apps/mobile native:ios <output.ipa>` runs on macOS with Xcode only. It generates the iOS project, adds the URL scheme for the sign-in return and the allowed app domain, and builds without a signature. The release workflow does this on a macOS runner when its option `ios` is switched on. It is off by default until the Apple account exists, so releases do not wait for a preview nobody can install.
 
 **An unsigned IPA cannot be installed directly on an iPhone.** It proves that the build works. For tests on your own device it has to be signed with your own Apple ID, for example with Xcode or a sideloading tool; with a free Apple ID such an installation expires after seven days. Regular installation needs the Apple Developer Program: first TestFlight, then the App Store. The project is then committed, and `release.yml` gets a signed build with an App Store Connect API key.
 
@@ -119,7 +119,7 @@ The files appear on the download page and in the updater only after the draft ha
 | `Taleshelf_<v>_universal.app.tar.gz` (+ `.sig`)             | updater package                | not built                                          |
 | `Taleshelf_<v>_amd64.AppImage`, `_amd64.deb`, `.x86_64.rpm` | AppImage plus `.sig`           | installs, no self-update                           |
 | `Taleshelf-<v>.apk`                                         | signed, offered on `/download` | instead `-preview.apk`, only in the GitHub release |
-| `Taleshelf-<v>-ios-unsigned.ipa`                            | see [iOS](#ios-unsigned-build) | same                                               |
+| `Taleshelf-<v>-ios-unsigned.ipa`                            | only with the option `ios`     | same, see [iOS](#ios-unsigned-build)               |
 | `SHA256SUMS.txt`                                            | always                         | always                                             |
 
 Build provenance is attested for all files. The AAB (Play only, workflow artifact), MSIX (store only), keys and secrets never go into a release. GitHub allows files up to 2 GiB; downloads from the public repository cost nothing.

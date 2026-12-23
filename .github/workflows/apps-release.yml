@@ -9,7 +9,16 @@ name: Publish Taleshelf apps
 # tests; which ones, and what is missing, is written to the run summary and the release notes.
 on:
   workflow_dispatch:
+    inputs:
+      ios:
+        description: Also build the unsigned iOS preview (nobody can install it yet)
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      ios:
+        type: boolean
+        default: false
     outputs:
       shell_version:
         description: Version of the shells from apps/native.app.json
@@ -220,6 +229,9 @@ jobs:
           if-no-files-found: ignore
 
   ios:
+    # Off by default: without an Apple account nobody can install the result, and a missing Mac
+    # runner cancelled whole releases. `continue-on-error` does not cover a cancelled job.
+    if: inputs.ios
     needs: verify
     runs-on: macos-latest
     timeout-minutes: 45
@@ -248,6 +260,8 @@ jobs:
 
   collect:
     needs: [verify, desktop, android, ios]
+    # Never waits for a successful iOS build, but every other platform has to be there.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.desktop.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -308,7 +322,8 @@ jobs:
 
   draft:
     # Only for a manual shell release; release.yml creates its own.
-    if: github.workflow == 'Publish Taleshelf apps'
+    # The explicit result is needed because a skipped iOS job would skip this one as well.
+    if: ${{ !cancelled() && needs.collect.result == 'success' && github.workflow == 'Publish Taleshelf apps' }}
     needs: [verify, collect]
     runs-on: ubuntu-latest
     timeout-minutes: 10
