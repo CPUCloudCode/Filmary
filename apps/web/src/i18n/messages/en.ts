@@ -718,7 +718,9 @@ export const en: Messages = {
   'settings.visibilityHint':
     'You can hide single titles in the edit dialog. Notes and diary are always just for you.',
   'settings.saved': 'Your profile has been saved.',
-  'settings.save': 'Save changes',
+  'settings.unsaved': 'Not saved',
+  'settings.leaveUnsaved':
+    'Discard your changes? You changed something here and have not saved it yet.',
   'settings.saving': 'Saving …',
   'settings.appearance': 'Appearance',
   'settings.appearanceText': 'Stored in this browser.',

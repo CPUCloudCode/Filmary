@@ -71,6 +71,7 @@ import { useToast } from '../shared/feedback/toast';
 import { RestrictionNotice } from '../account/restriction-notice';
 import { useAppShell } from '../../lib/native/shell-context';
 import { NativeShell } from './native-shell';
+import { PullToRefresh } from './pull-to-refresh';
 
 /**
  * `desktop`: shown in the top bar only; the phone tab bar keeps five readable tabs.
@@ -649,6 +650,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
       <FloatingTips />
       <NativeShell />
+      <PullToRefresh />
     </div>
   );
 }

@@ -22,9 +22,8 @@ const de = {
   'criteria.settings.add': 'Hinzufügen',
   'criteria.settings.addHint':
     'Noch {count} eigene Kriterien möglich. Umbenennen behält die Werte.',
+  'criteria.settings.nameMissing': 'Ein Kriterium braucht noch einen Namen.',
   'criteria.settings.taken': 'Ein Kriterium mit diesem Namen gibt es schon.',
-  'criteria.settings.save': 'Kriterien speichern',
-  'criteria.settings.discard': 'Verwerfen',
   'criteria.settings.saved': 'Kriterien gespeichert',
   'criteria.settings.removeConfirm':
     'Eigenes Kriterium löschen? {names} und alle Werte dazu werden bei jedem Titel entfernt.|{count} eigene Kriterien löschen? {names} und alle Werte dazu werden bei jedem Titel entfernt.',
@@ -69,9 +68,8 @@ const en: Messages = {
   'criteria.settings.addLabel': 'New own criterion',
   'criteria.settings.add': 'Add',
   'criteria.settings.addHint': '{count} more own criteria possible. Renaming keeps the values.',
+  'criteria.settings.nameMissing': 'A criterion still needs a name.',
   'criteria.settings.taken': 'There already is a criterion with this name.',
-  'criteria.settings.save': 'Save criteria',
-  'criteria.settings.discard': 'Discard',
   'criteria.settings.saved': 'Criteria saved',
   'criteria.settings.removeConfirm':
     'Delete your own criterion? {names} and all its values are removed from every title.|Delete {count} own criteria? {names} and all their values are removed from every title.',
@@ -114,9 +112,8 @@ const fr: Messages = {
   'criteria.settings.add': 'Ajouter',
   'criteria.settings.addHint':
     'Encore {count} critères personnels possibles. Renommer conserve les valeurs.',
+  'criteria.settings.nameMissing': 'Un critère n’a pas encore de nom.',
   'criteria.settings.taken': 'Un critère porte déjà ce nom.',
-  'criteria.settings.save': 'Enregistrer les critères',
-  'criteria.settings.discard': 'Annuler',
   'criteria.settings.saved': 'Critères enregistrés',
   'criteria.settings.removeConfirm':
     'Supprimer ton critère ? {names} et toutes ses valeurs disparaissent de chaque titre.|Supprimer {count} critères ? {names} et toutes leurs valeurs disparaissent de chaque titre.',
@@ -161,9 +158,8 @@ const es: Messages = {
   'criteria.settings.add': 'Añadir',
   'criteria.settings.addHint':
     'Aún puedes añadir {count} criterios propios. Renombrar conserva los valores.',
+  'criteria.settings.nameMissing': 'A un criterio le falta el nombre.',
   'criteria.settings.taken': 'Ya existe un criterio con ese nombre.',
-  'criteria.settings.save': 'Guardar criterios',
-  'criteria.settings.discard': 'Descartar',
   'criteria.settings.saved': 'Criterios guardados',
   'criteria.settings.removeConfirm':
     '¿Eliminar tu criterio? {names} y todos sus valores se quitan de cada título.|¿Eliminar {count} criterios propios? {names} y todos sus valores se quitan de cada título.',
@@ -207,9 +203,8 @@ const it: Messages = {
   'criteria.settings.add': 'Aggiungi',
   'criteria.settings.addHint':
     'Puoi aggiungere ancora {count} criteri personali. Rinominare mantiene i valori.',
+  'criteria.settings.nameMissing': 'A un criterio manca ancora il nome.',
   'criteria.settings.taken': 'Esiste già un criterio con questo nome.',
-  'criteria.settings.save': 'Salva criteri',
-  'criteria.settings.discard': 'Annulla',
   'criteria.settings.saved': 'Criteri salvati',
   'criteria.settings.removeConfirm':
     'Eliminare il tuo criterio? {names} e tutti i suoi valori vengono rimossi da ogni titolo.|Eliminare {count} criteri personali? {names} e tutti i loro valori vengono rimossi da ogni titolo.',

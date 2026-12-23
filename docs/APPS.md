@@ -29,6 +29,7 @@ Both shells append `TaleshelfApp/<version> (<android|ios|windows|macos|linux>; <
 - No website footer. TMDB logo and notice (required by the TMDB terms), data sources, legal information and version are under **Settings → About Taleshelf** (`?section=about`). The installed PWA hides the footer through `display-mode: standalone` as well.
 - Safe areas through `--inset-*` (Capacitor also provides `--safe-area-inset-*` for older Android WebViews) and `viewport-fit=cover`.
 - No text selection, tap highlight or rubber-band scrolling on the app chrome. On phones, language and theme are only in the settings.
+- Pull to refresh (`components/shell/pull-to-refresh.tsx`): pulling down at the top of a page fetches its data again; page, filters and sign-in stay. It also works in the installed PWA on touch devices, browsers keep their own gesture. It stays off while a dialog is open, a text field has the focus or a form on the page holds input, because fresh data could reset it. It is part of the web app, so installed apps get it without an app update.
 - Android back button: closes dialogs and menus first, then navigates back; on the main tabs the app is minimized.
 - External websites open in the system browser. In the app, `/download` redirects to "About Taleshelf".
 - No service worker: the shells bring their own offline page, and the Android WebView sends a service worker's fetches without the app user agent, so pages would come back as the website. A worker registered earlier is unregistered in the app and the page reloads once.

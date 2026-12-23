@@ -4,6 +4,7 @@ import { TicketBoardView } from './board';
 import { useT } from './i18n';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BadgeCheck,
   ArrowRight,
   BookOpen,
   CircleCheck,
@@ -296,6 +297,17 @@ export function StaffDashboard() {
                 value={o!.reports.open}
                 hint={t('{count} nicht zugewiesen', { count: o!.reports.unassigned })}
                 href="/staff/reports"
+              />
+            )}
+            {o!.verifications && (
+              <Stat
+                icon={BadgeCheck}
+                label={t('Verifizierungen')}
+                value={o!.verifications.open}
+                hint={t('{count} ohne E-Mail-Code', {
+                  count: o!.verifications.waiting,
+                })}
+                href="/moderation/verification"
               />
             )}
             {o!.ideas && (

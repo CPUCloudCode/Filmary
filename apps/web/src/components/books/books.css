@@ -1808,9 +1808,6 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-.hc-actions > span {
-  margin-left: auto;
-}
 @media (max-width: 760px) {
   .hc-features,
   .hc-options,

@@ -706,8 +706,21 @@
   padding-top: 40px;
 }
 @media (max-width: 1000px) {
+  /* One column: the feed can go on without end, so everything else comes before it. */
+  .home-personal {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-personal > * {
+    min-width: 0;
+  }
   .home-layout {
-    grid-template-columns: 1fr;
+    display: contents;
+  }
+  .home-main {
+    order: 1;
+    min-width: 0;
+    margin-top: 36px;
   }
   .home-aside {
     position: static;

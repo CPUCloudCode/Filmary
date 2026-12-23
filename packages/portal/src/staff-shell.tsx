@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowUpRight,
+  BadgeCheck,
   Ban,
   BookOpen,
   ClipboardList,
@@ -76,6 +77,16 @@ const groups: { label: string; items: NavItem[] }[] = [
         allowed: (p) => p.includes('reports') || p.includes('community'),
         count: (o) => o.reports?.open,
         countLabel: 'offene Meldungen',
+      },
+      {
+        // Decided in the moderation area of Taleshelf itself.
+        href: '/moderation/verification',
+        match: '/verification',
+        label: 'Verifizierungen',
+        icon: BadgeCheck,
+        allowed: (p) => p.includes('reports'),
+        count: (o) => o.verifications?.open,
+        countLabel: 'offene Verifizierungen',
       },
       {
         href: '/staff/sanctions',

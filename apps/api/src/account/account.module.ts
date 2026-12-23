@@ -169,12 +169,13 @@ class AccountController {
   ) {
     const { userId } = await this.auth.require(req);
     const result = await this.account.delete(userId, body);
-    res.clearCookie(this.auth.cookieName, {
-      httpOnly: true,
-      secure: this.auth.secure,
-      sameSite: 'lax',
-      path: '/',
-    });
+    for (const name of [this.auth.cookieName, this.auth.deviceName])
+      res.clearCookie(name, {
+        httpOnly: true,
+        secure: this.auth.secure,
+        sameSite: 'lax',
+        path: '/',
+      });
     return result;
   }
 }

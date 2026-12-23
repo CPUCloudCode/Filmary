@@ -1,6 +1,8 @@
 /** Native apps: app mode, "About Taleshelf" in settings, the download page and the app return. */
 const de = {
   'app.loginFailed': 'Die Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+  'app.refreshing': 'Wird aktualisiert …',
+  'app.refreshFailed': 'Aktualisieren hat nicht geklappt. Bitte prüfe deine Internetverbindung.',
   'app.updateReady': 'Version {version} der App ist bereit.',
   'app.updateRestart': 'Neu starten',
   'app.updateLater': 'Später',
@@ -94,6 +96,8 @@ const de = {
 type Messages = Record<keyof typeof de, string>;
 const en: Messages = {
   'app.loginFailed': 'Signing in could not be completed. Please try again.',
+  'app.refreshing': 'Refreshing …',
+  'app.refreshFailed': 'Refreshing did not work. Please check your internet connection.',
   'app.updateReady': 'Version {version} of the app is ready.',
   'app.updateRestart': 'Restart',
   'app.updateLater': 'Later',
@@ -185,6 +189,8 @@ const en: Messages = {
 };
 const fr: Messages = {
   'app.loginFailed': 'La connexion n’a pas pu aboutir. Réessaie.',
+  'app.refreshing': 'Actualisation …',
+  'app.refreshFailed': 'L’actualisation n’a pas fonctionné. Vérifie ta connexion Internet.',
   'app.updateReady': 'La version {version} de l’app est prête.',
   'app.updateRestart': 'Redémarrer',
   'app.updateLater': 'Plus tard',
@@ -278,6 +284,8 @@ const fr: Messages = {
 };
 const es: Messages = {
   'app.loginFailed': 'No se pudo completar el inicio de sesión. Inténtalo de nuevo.',
+  'app.refreshing': 'Actualizando …',
+  'app.refreshFailed': 'No se pudo actualizar. Comprueba tu conexión a Internet.',
   'app.updateReady': 'La versión {version} de la app está lista.',
   'app.updateRestart': 'Reiniciar',
   'app.updateLater': 'Más tarde',
@@ -370,6 +378,8 @@ const es: Messages = {
 };
 const it: Messages = {
   'app.loginFailed': 'Non è stato possibile completare l’accesso. Riprova.',
+  'app.refreshing': 'Aggiornamento …',
+  'app.refreshFailed': 'Aggiornamento non riuscito. Controlla la connessione a Internet.',
   'app.updateReady': 'La versione {version} dell’app è pronta.',
   'app.updateRestart': 'Riavvia',
   'app.updateLater': 'Più tardi',

@@ -594,7 +594,7 @@ function StatusCard({ data }: { data: MyVerification }) {
         <p className="field-hint">{t('verify.removeCodeHint')}</p>
       )}
       <div className="button-row end">
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => void withdraw()}>
+        <Button variant="danger" size="sm" disabled={busy} onClick={() => void withdraw()}>
           {t(approved ? 'verify.giveBack' : 'verify.withdraw')}
         </Button>
       </div>
@@ -673,11 +673,15 @@ function RequestForm({ data }: { data: MyVerification }) {
           filled.map((url) => ({ url })),
         ) >= 0
       : !!links[proofIndex]?.trim() && placed;
-  const ready =
-    publicName.trim().length >= 2 &&
-    reasonLength >= VERIFICATION_REASON_MIN &&
-    filled.length > 0 &&
-    proofReady;
+  // Named next to the button, in the order of the form: a grey button alone explains nothing.
+  const missing = [
+    publicName.trim().length < 2 && t('verify.fieldName'),
+    !filled.length && t('verify.fieldLinks'),
+    !proofReady && (usedMethod === 'EMAIL' ? t('verify.fieldEmail') : t('verify.missingCode')),
+    reasonLength < VERIFICATION_REASON_MIN &&
+      t('verify.missingReason', { count: VERIFICATION_REASON_MIN - reasonLength }),
+  ].filter((item) => item !== false);
+  const ready = !missing.length;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -879,6 +883,9 @@ function RequestForm({ data }: { data: MyVerification }) {
 
       {problem && <p className="form-error">{problem}</p>}
       <div className="button-row end">
+        <p className="field-hint verify-missing" aria-live="polite">
+          {missing.length > 0 && t('verify.missing', { items: missing.join(', ') })}
+        </p>
         <Button type="submit" disabled={!ready || busy}>
           {busy ? <Loader2 size={15} className="spin" /> : <VerifiedMark size={15} />}
           {t('verify.submit')}

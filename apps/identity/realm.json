@@ -3,6 +3,7 @@
   "enabled": true,
   "displayName": "Taleshelf",
   "loginTheme": "taleshelf",
+  "emailTheme": "taleshelf",
   "internationalizationEnabled": true,
   "supportedLocales": ["de", "en", "fr", "es", "it"],
   "defaultLocale": "en",

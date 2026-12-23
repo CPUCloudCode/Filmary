@@ -17,7 +17,6 @@ import {
 } from '@taleshelf/contracts';
 import {
   Bell,
-  Check,
   Eye,
   Lock,
   Palette,
@@ -47,6 +46,7 @@ import { ImageUpload } from '../shared/forms/image-upload';
 import { BioEditor } from './bio-editor';
 import { NotificationSettingsSection } from '../shell/notifications';
 import { TimeZoneSection } from './timezone-settings';
+import { useConfirm } from '../shared/feedback/confirm';
 import { useToast } from '../shared/feedback/toast';
 import { PrivacySettings, FriendsSettings, QuickAddSettings } from '../profile/privacy';
 import { DataTransfersSection } from './data-transfers';
@@ -67,6 +67,12 @@ import { DeleteAccountSection, SessionsSection } from './account';
 import { SecuritySections } from './security';
 import { DeveloperSettings } from '../developer/developer-settings';
 import { AboutSection } from './about-app';
+import {
+  SettingsSaveBar,
+  SettingsSaveContext,
+  useSettingsSave,
+  useUnsavedSettings,
+} from './settings-save';
 
 type Section =
   | 'profile'
@@ -102,6 +108,20 @@ export function SettingsPage() {
   const raw = params.get('section');
   const section: Section = sections.some((item) => item.id === raw) ? (raw as Section) : 'profile';
   const layout = useRef<HTMLDivElement>(null);
+  const confirm = useConfirm();
+  const { unsaved, register } = useUnsavedSettings();
+  async function open(next: Section) {
+    if (
+      next !== section &&
+      unsaved.length &&
+      !(await confirm({ message: t('settings.leaveUnsaved'), action: t('form.discard') }))
+    )
+      return;
+    router.replace(path + (next === 'profile' ? '' : '?section=' + next), { scroll: false });
+    // A new section starts at its top, not at the old section's scroll position.
+    if ((layout.current?.getBoundingClientRect().top ?? 0) < 0)
+      window.scrollTo({ top: 0, behavior: 'instant' });
+  }
   if (loading)
     return (
       <div className="container page">
@@ -145,105 +165,111 @@ export function SettingsPage() {
               key={item.id}
               type="button"
               aria-current={section === item.id ? 'page' : undefined}
-              onClick={() => {
-                router.replace(path + (item.id === 'profile' ? '' : '?section=' + item.id), {
-                  scroll: false,
-                });
-                // A new section starts at its top, not at the old section's scroll position.
-                if ((layout.current?.getBoundingClientRect().top ?? 0) < 0)
-                  window.scrollTo({ top: 0, behavior: 'instant' });
-              }}
+              onClick={() => void open(item.id)}
             >
               <item.icon size={16} aria-hidden="true" /> {t(item.key)}
             </button>
           ))}
         </nav>
-        <div className="settings">
-          {section === 'profile' && (
-            <>
-              <section className="panel settings-section" aria-labelledby="images-title">
-                <div className="settings-intro">
-                  <h2 id="images-title">{t('settings.images')}</h2>
-                  <p>{t('settings.imagesText')}</p>
-                </div>
-                <div className="settings-fields">
-                  <ImageUpload kind="avatar" current={user.avatarUrl} label={t('upload.avatar')} />
-                  <ImageUpload kind="banner" current={user.bannerUrl} label={t('upload.banner')} />
-                </div>
-              </section>
-              <ProfileForm user={user} csrfToken={session.csrfToken} />
-              <VerificationSettingsSection context="profile" />
-              {user.onboarded && <OnboardingSection />}
-            </>
-          )}
-          {section === 'appearance' && (
-            <>
-              <AccentSection current={user.accent} />
-              <StatsLayoutSettings current={user.statsLayout} />
-              <FavoritesLayoutSettings current={user.favoritesLayout} />
-              <Appearance />
-              <LanguageSection />
-              <TimeZoneSection current={user.timezone} />
-            </>
-          )}
-          {section === 'privacy' && (
-            <>
-              <PrivacySettings user={user} />
-              <FriendsSettings user={user} />
-            </>
-          )}
-          {section === 'notifications' && <NotificationSettingsSection />}
-          {section === 'lists' && (
-            <>
-              <ScoreSection current={user.scoreFormat} />
-              <CriteriaSettingsSection />
-              <BlindRatingsSettings />
-              <EpisodeShieldSettings />
-              <QuickAddSettings user={user} />
-              <ListsSection />
-            </>
-          )}
-          {section === 'streaming' && (
-            <>
-              <StreamingSettingsSection />
-              <SubscriptionValuePanel />
-            </>
-          )}
-          {section === 'account' && (
-            <>
-              <SecuritySections />
-              <VerificationSettingsSection context="account" />
-              <SessionsSection />
-              <BlockedSection />
-              <DeleteAccountSection />
-            </>
-          )}
-          {section === 'connections' && (
-            <>
-              <section className="panel settings-section">
-                <div className="settings-intro">
-                  <h2>{t('security.providers')}</h2>
-                  <p>{t('security.connectionsLoginText')}</p>
-                </div>
-                <Button asChild variant="secondary">
-                  <a href="/settings?section=account">{t('security.providers')}</a>
-                </Button>
-              </section>
-              <TmdbSettingsSection />
-              <HardcoverSettingsSection />
-              <TraktSettingsSection />
-            </>
-          )}
-          {section === 'developer' && <DeveloperSettings key={user.id} />}
-          {section === 'about' && <AboutSection />}
-          {section === 'data' && (
-            <>
-              <StatsSection />
-              <DataTransfersSection profileVisibility={user.visibility} />
-              <DataResetSection />
-            </>
-          )}
-        </div>
+        <SettingsSaveContext.Provider value={register}>
+          <div className="settings-column">
+            <div className="settings">
+              {section === 'profile' && (
+                <>
+                  <section className="panel settings-section" aria-labelledby="images-title">
+                    <div className="settings-intro">
+                      <h2 id="images-title">{t('settings.images')}</h2>
+                      <p>{t('settings.imagesText')}</p>
+                    </div>
+                    <div className="settings-fields">
+                      <ImageUpload
+                        kind="avatar"
+                        current={user.avatarUrl}
+                        label={t('upload.avatar')}
+                      />
+                      <ImageUpload
+                        kind="banner"
+                        current={user.bannerUrl}
+                        label={t('upload.banner')}
+                      />
+                    </div>
+                  </section>
+                  <ProfileForm user={user} csrfToken={session.csrfToken} />
+                  <VerificationSettingsSection context="profile" />
+                  {user.onboarded && <OnboardingSection />}
+                </>
+              )}
+              {section === 'appearance' && (
+                <>
+                  <AccentSection current={user.accent} />
+                  <StatsLayoutSettings current={user.statsLayout} />
+                  <FavoritesLayoutSettings current={user.favoritesLayout} />
+                  <Appearance />
+                  <LanguageSection />
+                  <TimeZoneSection current={user.timezone} />
+                </>
+              )}
+              {section === 'privacy' && (
+                <>
+                  <PrivacySettings user={user} />
+                  <FriendsSettings user={user} />
+                </>
+              )}
+              {section === 'notifications' && <NotificationSettingsSection />}
+              {section === 'lists' && (
+                <>
+                  <ScoreSection current={user.scoreFormat} />
+                  <CriteriaSettingsSection />
+                  <BlindRatingsSettings />
+                  <EpisodeShieldSettings />
+                  <QuickAddSettings user={user} />
+                  <ListsSection />
+                </>
+              )}
+              {section === 'streaming' && (
+                <>
+                  <StreamingSettingsSection />
+                  <SubscriptionValuePanel />
+                </>
+              )}
+              {section === 'account' && (
+                <>
+                  <SecuritySections />
+                  <VerificationSettingsSection context="account" />
+                  <SessionsSection />
+                  <BlockedSection />
+                  <DeleteAccountSection />
+                </>
+              )}
+              {section === 'connections' && (
+                <>
+                  <section className="panel settings-section">
+                    <div className="settings-intro">
+                      <h2>{t('security.providers')}</h2>
+                      <p>{t('security.connectionsLoginText')}</p>
+                    </div>
+                    <Button asChild variant="secondary">
+                      <a href="/settings?section=account">{t('security.providers')}</a>
+                    </Button>
+                  </section>
+                  <TmdbSettingsSection />
+                  <HardcoverSettingsSection />
+                  <TraktSettingsSection />
+                </>
+              )}
+              {section === 'developer' && <DeveloperSettings key={user.id} />}
+              {section === 'about' && <AboutSection />}
+              {section === 'data' && (
+                <>
+                  <StatsSection />
+                  <DataTransfersSection profileVisibility={user.visibility} />
+                  <DataResetSection />
+                </>
+              )}
+            </div>
+            <SettingsSaveBar unsaved={unsaved} />
+          </div>
+        </SettingsSaveContext.Provider>
       </div>
     </div>
   );
@@ -251,8 +277,7 @@ export function SettingsPage() {
 function ProfileForm({ user, csrfToken }: { user: Profile; csrfToken: string | null }) {
   const { t, error: describe } = useI18n();
   const queryClient = useQueryClient();
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const toast = useToast();
   const form = useForm<ProfileInput>({
     resolver: zodResolver(profileInput),
     defaultValues: {
@@ -270,24 +295,34 @@ function ProfileForm({ user, csrfToken }: { user: Profile; csrfToken: string | n
   const bio = form.watch('bio');
   const visibility = form.watch('visibility');
   async function submit(value: ProfileInput) {
-    setError('');
-    setMessage('');
     try {
       await api('/me', { method: 'PATCH', body: JSON.stringify(value) }, csrfToken);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['session'] }),
         queryClient.invalidateQueries({ queryKey: ['user'] }),
       ]);
-      setMessage(t('settings.saved'));
+      form.reset(value);
+      toast(t('settings.saved'));
     } catch (failure) {
-      setError(describe(failure));
+      toast(describe(failure), 'error');
     }
   }
-  const errors = form.formState.errors;
+  const { errors, isDirty, isSubmitting } = form.formState;
+  const save = form.handleSubmit(submit, (invalid) => {
+    // The form focuses its first wrong field by itself; only the bio editor has none to focus.
+    if (invalid.bio && !invalid.displayName && !invalid.username)
+      document.getElementById('bio-hint')?.scrollIntoView({ block: 'center' });
+  });
+  useSettingsSave({
+    label: t('settings.profile'),
+    dirty: isDirty,
+    save,
+    discard: () => form.reset(),
+  });
   return (
     <form
       className="panel settings-section"
-      onSubmit={form.handleSubmit(submit)}
+      onSubmit={save}
       aria-labelledby="profile-title"
       noValidate
     >
@@ -372,22 +407,8 @@ function ProfileForm({ user, csrfToken }: { user: Profile; csrfToken: string | n
           </div>
           <p className="field-hint">{t('settings.visibilityHint')}</p>
         </fieldset>
-        {message && (
-          <p className="form-success" role="status">
-            <Check size={16} />
-            {message}
-          </p>
-        )}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? t('settings.saving') : t('settings.save')}
-          </Button>
-        </div>
+        {/* Keeps "Enter saves" in the text fields; the visible button is in the save bar. */}
+        <button type="submit" hidden disabled={!isDirty || isSubmitting} />
       </div>
     </form>
   );

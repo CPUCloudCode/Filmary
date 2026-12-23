@@ -219,8 +219,8 @@ test('real OIDC login, private provisioning, CSRF, roles, profile, export and lo
   ).toBe(403);
   expect((await page.request.get('/api/me/audit')).status()).toBe(403);
   await page.getByLabel('Anzeigename', { exact: true }).fill('Filmfreund E2E');
-  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-  await expect(page.getByRole('status')).toHaveText('Dein Profil wurde gespeichert.', {
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Dein Profil wurde gespeichert.', {
     timeout: 15000,
   });
   const transferHeaders = { Origin: appOrigin, 'x-csrf-token': session.csrfToken };
@@ -652,6 +652,8 @@ for (const { optionalFirstName, verification } of [
         .exec(message.HTML)?.[1]
         ?.replaceAll('&amp;', '&');
       expect(link).toBeTruthy();
+      expect(message.HTML).toContain('E-Mail-Adresse bestätigen</a>');
+      expect(message.HTML).toContain(appOrigin + '/icons/mail-banner.png');
       const verificationContext =
         verification === 'new-browser'
           ? await browser.newContext({ locale: 'de-DE', baseURL: appOrigin })

@@ -115,6 +115,8 @@ export class StaffController {
       watching,
       reportsOpen,
       reportsUnassigned,
+      verificationsOpen,
+      verificationsWaiting,
       review,
       ideas,
       candidates,
@@ -129,6 +131,12 @@ export class StaffController {
       tickets({ watchers: { some: { userId: actor.userId } } }),
       reports ? tickets({ kind: 'REPORT' }) : 0,
       reports ? tickets({ kind: 'REPORT', assigneeId: null }) : 0,
+      can('reports') ? db.verificationRequest.count({ where: { status: 'PENDING' } }) : 0,
+      can('reports')
+        ? db.verificationRequest.count({
+            where: { status: 'PENDING', method: 'EMAIL', emailVerifiedAt: null },
+          })
+        : 0,
       can('ideas') ? db.improvementIdea.count({ where: { hiddenAt: null, status: 'REVIEW' } }) : 0,
       can('ideas') ? db.improvementIdea.count({ where: { hiddenAt: null } }) : 0,
       can('ideas')
@@ -165,6 +173,9 @@ export class StaffController {
         ? { open: supportOpen, unassigned: supportUnassigned, assigned: assignedCount, watching }
         : null,
       reports: reports ? { open: reportsOpen, unassigned: reportsUnassigned } : null,
+      verifications: can('reports')
+        ? { open: verificationsOpen, waiting: verificationsWaiting }
+        : null,
       ideas: can('ideas') ? { review, total: ideas, candidates } : null,
       roadmap: can('roadmap') ? split(roadmap) : null,
       faqs: can('content') ? split(faqs) : null,
@@ -214,7 +225,7 @@ export class StaffController {
       where: { username: parse(staffHandleInput, username) },
       select: { ...personSelect, staffRoles: true, staffRealmRoles: true, staffOwnership: true },
     });
-    if (!target) throw new NotFoundException('Das Konto muss sich zuerst bei Taleshelf anmelden.');
+    if (!target) throw new NotFoundException('Es gibt kein Konto mit diesem Benutzernamen.');
     return this.member(target);
   }
   @Put('team') async setMember(@Req() req: Request, @Body() body: unknown) {

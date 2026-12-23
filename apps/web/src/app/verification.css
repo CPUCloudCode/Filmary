@@ -376,6 +376,11 @@
   font-weight: 650;
   letter-spacing: 0.04em;
 }
+/* What is still missing, next to the button it keeps grey. */
+.verify-missing {
+  flex: 1 1 220px;
+  color: var(--text-2);
+}
 .verify-count {
   justify-self: end;
   font-variant-numeric: tabular-nums;

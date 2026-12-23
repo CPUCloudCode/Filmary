@@ -18,6 +18,7 @@ import { api } from '@taleshelf/ui/api';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useSession } from '../../shell/providers';
 import { useToast } from '../../shared/feedback/toast';
+import { useSettingsSave } from '../settings-save';
 import { ProgressBar } from '../../shared/feedback/progress-bar';
 import { useConfirm } from '../../shared/feedback/confirm';
 import { TmdbBadge } from '../../shared/media/service-badge';
@@ -393,7 +394,15 @@ export function TmdbSettingsSection() {
       !!info?.syncing ||
       info?.run?.status === 'PREVIEW',
   );
-  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(info?.settings);
+  const dirty =
+    !!draft && !!info?.settings && JSON.stringify(draft) !== JSON.stringify(info.settings);
+  useSettingsSave({
+    label: 'TMDB',
+    dirty,
+    blocked: busy || !!info?.syncing,
+    save: () => action('save'),
+    discard: () => info?.settings && setDraft(tmdbSettingsInput.parse(info.settings)),
+  });
   const set = <K extends keyof TmdbSettings>(key: K, value: TmdbSettings[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
   async function saveBadge(value: boolean) {

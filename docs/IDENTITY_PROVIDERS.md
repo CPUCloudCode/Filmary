@@ -2,9 +2,15 @@
 
 Keycloak still manages all sign-in identities. Every external sign-in leads to a Keycloak account and
 thus to the existing unique `(issuer, subject)` mapping in Taleshelf. The provider has to identify
-itself unambiguously on first login. Keycloak asks for an e-mail address, verifies it and, if the
-e-mail or username already exists, explicitly asks for confirmation or a new sign-in to the existing
-account. An existing library is never taken over automatically based on the e-mail address.
+itself unambiguously on first login. If the e-mail or username already exists, Keycloak explicitly
+asks for confirmation or a new sign-in to the existing account. An existing library is never taken
+over automatically based on the e-mail address.
+
+Every account needs a verified e-mail address. Google has already confirmed its addresses, so
+Taleshelf accepts them without a second e-mail (`trustEmail`). Keycloak still sends one if Google
+marks the address as unconfirmed or if it was typed in during registration. Addresses from Hardcover
+are always confirmed by e-mail, as Hardcover does not document that it verifies them. Trakt provides
+none, so people enter theirs and confirm it.
 
 People who already have a Taleshelf account sign in there first and add further providers under
 **Settings → Account → Linked sign-in methods**. Keycloak confirms the external identity through

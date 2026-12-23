@@ -22,6 +22,7 @@ import { useBookActions } from '../../../lib/books';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { Avatar } from '../../shared/media/media';
 import { useToast } from '../../shared/feedback/toast';
+import { useSettingsSave } from '../settings-save';
 import { useConfirm } from '../../shared/feedback/confirm';
 import {
   ConnectionActions,
@@ -103,6 +104,15 @@ export function HardcoverSettingsSection() {
     !!info?.connected,
     !!result || returned.justConnected || !!info?.syncing,
   );
+  const dirty =
+    !!draft && !!info?.settings && JSON.stringify(draft) !== JSON.stringify(info.settings);
+  useSettingsSave({
+    label: 'Hardcover',
+    dirty,
+    blocked: busy,
+    save,
+    discard: () => info?.settings && setDraft(hardcoverSettingsInput.parse(info.settings)),
+  });
   if (query.error)
     return (
       <section className="panel settings-section">
@@ -112,8 +122,6 @@ export function HardcoverSettingsSection() {
   if (!info) return <div className="skeleton skeleton-block" />;
   const set = <K extends keyof HardcoverSettings>(key: K, value: HardcoverSettings[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
-  const dirty =
-    !!draft && !!info.settings && JSON.stringify(draft) !== JSON.stringify(info.settings);
   async function save() {
     if (!draft) return;
     setBusy(true);
@@ -450,7 +458,6 @@ export function HardcoverSettingsSection() {
                   onDisconnect={() => void disconnect()}
                   dirty={dirty}
                   disabled={busy}
-                  busy={busy && <Loader2 size={15} className="spin" />}
                 />
               </form>
             )}

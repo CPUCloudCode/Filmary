@@ -401,32 +401,26 @@ export function ExtrasCounts({ extras, name }: { extras?: SyncExtrasSummary; nam
   );
 }
 
-/** Save row of a connection form: disconnect (always red), unsaved note, save. */
+/** Last row of a connection form: disconnect (always red). Saving is up to the save bar. */
 export function ConnectionActions({
   disconnectLabel,
   onDisconnect,
   dirty,
   disabled,
-  busy,
 }: {
   disconnectLabel: string;
   onDisconnect(): void;
   dirty: boolean;
   disabled: boolean;
-  busy?: ReactNode;
 }) {
-  const { t } = useI18n();
   return (
     <div className="hc-actions">
       <Button variant="danger" disabled={disabled} onClick={onDisconnect}>
         <Unlink size={15} aria-hidden="true" />
         {disconnectLabel}
       </Button>
-      <span className="muted small">{dirty ? t('hardcover.unsaved') : ''}</span>
-      <Button type="submit" disabled={disabled || !dirty}>
-        {busy}
-        {t('common.save')}
-      </Button>
+      {/* Keeps "Enter saves" in the text fields. */}
+      <button type="submit" hidden disabled={disabled || !dirty} />
     </div>
   );
 }

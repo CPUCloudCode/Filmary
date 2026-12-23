@@ -1,3 +1,4 @@
+export * from './mail.js';
 export function safeReturnPath(value: unknown): string {
   if (
     typeof value !== 'string' ||

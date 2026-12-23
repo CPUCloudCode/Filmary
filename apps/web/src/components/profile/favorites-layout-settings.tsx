@@ -13,6 +13,7 @@ import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { SortableGrid } from '../shared/forms/sortable-grid';
 import { useToast } from '../shared/feedback/toast';
+import { useSettingsSave } from '../account/settings-save';
 
 /** Block names as the overview titles them. */
 const blockTitle: Record<FavoriteBlock, MessageKey> = {
@@ -58,6 +59,12 @@ export function FavoritesLayoutSettings({ current }: { current: FavoritesLayout 
       setBusy(false);
     }
   }
+  useSettingsSave({
+    label: t('favlayout.title'),
+    dirty: !same(draft, current),
+    save,
+    discard: () => setDraft(current),
+  });
   return (
     <section className="panel settings-section is-stacked" aria-labelledby="fav-layout-title">
       <div className="settings-intro">
@@ -100,9 +107,6 @@ export function FavoritesLayoutSettings({ current }: { current: FavoritesLayout 
           disabled={busy || same(draft.blocks, defaultFavoritesLayout.blocks)}
         >
           <RotateCcw size={14} /> {t('favlayout.reset')}
-        </Button>
-        <Button disabled={busy || same(draft, current)} onClick={() => void save()}>
-          {t('common.save')}
         </Button>
       </div>
     </section>

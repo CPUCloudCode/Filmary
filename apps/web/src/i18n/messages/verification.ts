@@ -105,6 +105,9 @@ const de = {
   'verify.codePlacedHint': 'Ohne sichtbaren Code können wir den Antrag nicht bestätigen.',
   'verify.reasonPlaceholder':
     'Wer bist du, wofür bist du bekannt und warum ist eine Verifizierung sinnvoll?',
+  'verify.missing': 'Noch offen: {items}',
+  'verify.missingCode': 'Bestätigung, dass der Code im Kanal steht',
+  'verify.missingReason': 'Begründung (noch {count} Zeichen)',
   'verify.reasonMin': 'Noch mindestens {count} Zeichen',
   'verify.showLinks': 'Bestätigte Kanäle im Profil zeigen',
   'verify.showLinksHint':
@@ -330,6 +333,9 @@ const en: Messages = {
   'verify.codePlacedHint': 'Without a visible code we cannot confirm the request.',
   'verify.reasonPlaceholder':
     'Who are you, what are you known for and why would verification help?',
+  'verify.missing': 'Still missing: {items}',
+  'verify.missingCode': 'Confirmation that the code is on the channel',
+  'verify.missingReason': 'Reason ({count} more characters)',
   'verify.reasonMin': 'At least {count} more characters',
   'verify.showLinks': 'Show confirmed channels on my profile',
   'verify.showLinksHint':
@@ -554,6 +560,9 @@ const fr: Messages = {
   'verify.codePlacedHint': 'Sans code visible, nous ne pouvons pas confirmer la demande.',
   'verify.reasonPlaceholder':
     'Qui es-tu, pour quoi es-tu connu·e et pourquoi une vérification serait-elle utile ?',
+  'verify.missing': 'Il manque encore : {items}',
+  'verify.missingCode': 'Confirmation que le code figure sur la chaîne',
+  'verify.missingReason': 'Motivation (encore {count} caractères)',
   'verify.reasonMin': 'Encore au moins {count} caractères',
   'verify.showLinks': 'Afficher les chaînes confirmées sur mon profil',
   'verify.showLinksHint':
@@ -777,6 +786,9 @@ const es: Messages = {
   'verify.codePlacedHint': 'Sin un código visible no podemos confirmar la solicitud.',
   'verify.reasonPlaceholder':
     '¿Quién eres, por qué te conocen y por qué sería útil la verificación?',
+  'verify.missing': 'Aún falta: {items}',
+  'verify.missingCode': 'Confirmación de que el código está en el canal',
+  'verify.missingReason': 'Motivo ({count} caracteres más)',
   'verify.reasonMin': 'Faltan al menos {count} caracteres',
   'verify.showLinks': 'Mostrar los canales confirmados en mi perfil',
   'verify.showLinksHint':
@@ -999,6 +1011,9 @@ const it: Messages = {
   'verify.codePlacedHint': 'Senza un codice visibile non possiamo confermare la richiesta.',
   'verify.reasonPlaceholder':
     'Chi sei, per cosa sei conosciuto/a e perché la verifica sarebbe utile?',
+  'verify.missing': 'Manca ancora: {items}',
+  'verify.missingCode': 'Conferma che il codice è sul canale',
+  'verify.missingReason': 'Motivazione (ancora {count} caratteri)',
   'verify.reasonMin': 'Ancora almeno {count} caratteri',
   'verify.showLinks': 'Mostra i canali confermati sul mio profilo',
   'verify.showLinksHint':

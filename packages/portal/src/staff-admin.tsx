@@ -91,7 +91,9 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
       >
         <Field
           label={t('Taleshelf-Benutzername')}
-          hint={t('Das Konto muss sich bereits bei Taleshelf angemeldet haben.')}
+          hint={t(
+            'Der Name hinter dem @ im Profil. Das Konto muss schon einmal angemeldet gewesen sein.',
+          )}
         >
           <input
             value={handle}
@@ -101,6 +103,9 @@ function MemberLookup({ onSelect }: { onSelect: (member: StaffMember) => void })
             }}
             required
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             maxLength={25}
             pattern="@?[A-Za-z][A-Za-z0-9_]{2,23}"
           />

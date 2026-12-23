@@ -721,7 +721,9 @@ export const es: Messages = {
   'settings.visibilityHint':
     'Puedes ocultar títulos sueltos en el diálogo de edición. Las notas y el diario son siempre solo para ti.',
   'settings.saved': 'Tu perfil se ha guardado.',
-  'settings.save': 'Guardar cambios',
+  'settings.unsaved': 'Sin guardar',
+  'settings.leaveUnsaved':
+    '¿Descartar los cambios? Has cambiado algo aquí y aún no lo has guardado.',
   'settings.saving': 'Guardando …',
   'settings.appearance': 'Apariencia',
   'settings.appearanceText': 'Se guarda en este navegador.',

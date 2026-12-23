@@ -719,7 +719,9 @@ export const it: Messages = {
   'settings.visibilityHint':
     'Puoi nascondere singoli titoli nella finestra di modifica. Note e diario restano sempre solo tuoi.',
   'settings.saved': 'Il tuo profilo è stato salvato.',
-  'settings.save': 'Salva modifiche',
+  'settings.unsaved': 'Non salvato',
+  'settings.leaveUnsaved':
+    'Scartare le modifiche? Hai cambiato qualcosa qui e non l’hai ancora salvato.',
   'settings.saving': 'Salvataggio …',
   'settings.appearance': 'Aspetto',
   'settings.appearanceText': 'Salvato in questo browser.',

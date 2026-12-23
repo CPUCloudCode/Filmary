@@ -184,6 +184,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         <MenuSeparator />
         <MenuLabel>{t('Darstellung')}</MenuLabel>
         <MenuRadioGroup
+          className="sp-menu-segments"
           value={theme.preference}
           onValueChange={(value) => theme.set(value as ThemePreference)}
         >
@@ -198,7 +199,11 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         </MenuRadioGroup>
         <MenuSeparator />
         <MenuLabel>{t('Sprache')}</MenuLabel>
-        <MenuRadioGroup value={locale} onValueChange={(value) => setLocale(value as PortalLocale)}>
+        <MenuRadioGroup
+          className="sp-menu-segments"
+          value={locale}
+          onValueChange={(value) => setLocale(value as PortalLocale)}
+        >
           {portalLocales.map((value) => (
             <MenuRadioItem key={value} value={value}>
               <Globe size={15} /> {portalLocaleLabels[value]}
