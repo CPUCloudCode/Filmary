@@ -1,3 +1,4 @@
+import { SHARE_IMAGE, siteTexts, tmdbLanguages } from '@taleshelf/contracts';
 import { requestLocale } from '../i18n.js';
 
 type Locale = ReturnType<typeof requestLocale>;
@@ -53,11 +54,46 @@ const escape = (value: string) =>
   value.replace(/[&<>"']/g, (char) => '&#' + String(char.charCodeAt(0)) + ';');
 
 /**
+ * Link preview for messengers and social networks, which end up here for every locked address.
+ * It says what Taleshelf is and nothing about the page behind the link. No og:url: some services
+ * would load that address instead, which leads straight back here.
+ */
+function sharePreview(locale: Locale, origin: string) {
+  const { title, description } = siteTexts[locale];
+  const image = origin + SHARE_IMAGE.path;
+  const properties = {
+    'og:type': 'website',
+    'og:site_name': 'Taleshelf',
+    'og:locale': tmdbLanguages[locale].replace('-', '_'),
+    'og:title': title,
+    'og:description': description,
+    'og:image': image,
+    'og:image:type': SHARE_IMAGE.type,
+    'og:image:width': String(SHARE_IMAGE.width),
+    'og:image:height': String(SHARE_IMAGE.height),
+    'og:image:alt': SHARE_IMAGE.alt,
+  };
+  const names = {
+    description,
+    'twitter:card': 'summary_large_image',
+    'twitter:title': title,
+    'twitter:description': description,
+    'twitter:image': image,
+  };
+  const tags = (attribute: string, values: Record<string, string>) =>
+    Object.entries(values).map(
+      ([key, value]) => `<meta ${attribute}="${key}" content="${escape(value)}" />`,
+    );
+  return [...tags('property', properties), ...tags('name', names)].join('\n    ');
+}
+
+/**
  * Self-contained page: works without the web app and without JavaScript. The only script tells a
  * native shell that something is on screen (splash screen, hidden desktop window).
  */
 export function alphaPage(options: {
   locale: Locale;
+  origin: string;
   next: string;
   nonce: string;
   error?: AlphaError;
@@ -71,7 +107,9 @@ export function alphaPage(options: {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <title>${escape(t.title)} · Taleshelf</title>
+    ${sharePreview(options.locale, options.origin)}
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <style nonce="${options.nonce}">
       @font-face { font-family: Figtree; src: url(/fonts/figtree-latin.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
       :root { color-scheme: dark light; --bg: #0e0f12; --field: #17181d; --line: #3a3d47; --text: #eceef3; --muted: #a3a7b3; --accent: #6e5bf0; --error: #ff8f8f; }

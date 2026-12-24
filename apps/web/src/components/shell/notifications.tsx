@@ -21,6 +21,7 @@ import {
   Tv,
   GitPullRequestArrow,
   Layers,
+  ListOrdered,
   ListPlus,
   CalendarClock,
   DoorOpen,
@@ -51,6 +52,7 @@ import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from './providers';
+import { useLiveNotices } from './live-notices';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { ProviderLogo } from '../planning/streaming';
 import { useToast } from '../shared/feedback/toast';
@@ -138,6 +140,7 @@ const typeIcon: Record<NotificationType, typeof Bell> = {
   SHARED_LIST: ListPlus,
   VERIFICATION: BadgeCheck,
   ROUTE_PROPOSAL: Route,
+  LIST_PROPOSAL: ListOrdered,
 };
 
 /* ---------- one notification ---------- */
@@ -281,28 +284,30 @@ function NotificationRow({
               ? t(('notif.list.' + item.list.event) as MessageKey)
               : item.route
                 ? t(('notif.route.' + item.route.event) as MessageKey)
-                : item.proposal
-                  ? t(('notif.proposal.' + item.proposal.event) as MessageKey)
-                  : item.party
-                    ? t(
-                        ('notif.party.' +
-                          (item.party.event === 'RESPONSE'
-                            ? 'RESPONSE_' + (item.party.response ?? 'YES')
-                            : item.party.event)) as MessageKey,
-                      )
-                    : item.shared
-                      ? t(('notif.shared.' + item.shared.kind) as MessageKey)
-                      : item.type === 'ACTIVITY_REACTION'
-                        ? item.reactions && item.reactions > 1
-                          ? tp('notif.reactedMany', item.reactions - 1, {
-                              title: item.media?.title ?? '',
-                            })
-                          : t('notif.reacted', { title: item.media?.title ?? '' })
-                        : item.community
-                          ? t(('notif.' + item.type) as MessageKey, {
-                              community: 'c/' + item.community.slug,
-                            })
-                          : t(('notif.' + item.type) as MessageKey)}
+                : item.publishedList
+                  ? t(('notif.publishedList.' + item.publishedList.event) as MessageKey)
+                  : item.proposal
+                    ? t(('notif.proposal.' + item.proposal.event) as MessageKey)
+                    : item.party
+                      ? t(
+                          ('notif.party.' +
+                            (item.party.event === 'RESPONSE'
+                              ? 'RESPONSE_' + (item.party.response ?? 'YES')
+                              : item.party.event)) as MessageKey,
+                        )
+                      : item.shared
+                        ? t(('notif.shared.' + item.shared.kind) as MessageKey)
+                        : item.type === 'ACTIVITY_REACTION'
+                          ? item.reactions && item.reactions > 1
+                            ? tp('notif.reactedMany', item.reactions - 1, {
+                                title: item.media?.title ?? '',
+                              })
+                            : t('notif.reacted', { title: item.media?.title ?? '' })
+                          : item.community
+                            ? t(('notif.' + item.type) as MessageKey, {
+                                community: 'c/' + item.community.slug,
+                              })
+                            : t(('notif.' + item.type) as MessageKey)}
         </p>
         {item.party && item.media && (
           <Link
@@ -369,6 +374,19 @@ function NotificationRow({
             onClick={onNavigate}
           >
             {item.list.name}
+          </Link>
+        )}
+        {item.publishedList && (
+          <Link
+            href={
+              item.publishedList.event === 'PUBLISHED' && item.publishedList.listId
+                ? '/lists/' + item.publishedList.listId
+                : '/lists/proposals/' + item.publishedList.proposalId
+            }
+            className="notif-target"
+            onClick={onNavigate}
+          >
+            {item.publishedList.title}
           </Link>
         )}
         {item.route && (
@@ -614,6 +632,7 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
 export function NotificationBell() {
   const { t, tp } = useI18n();
   const count = useNotificationCount();
+  useLiveNotices();
   const [open, setOpen] = useState(false);
   const feed = useNotificationFeed(open);
   const friendRequests = useFriendRequests(open && (count.data?.requests ?? 0) > 0);
@@ -653,7 +672,7 @@ export function NotificationBell() {
         >
           <Bell size={18} />
           {badge > 0 && (
-            <span className="notif-badge" aria-hidden="true">
+            <span key={badge} className="notif-badge" aria-hidden="true">
               {badge > 99 ? '99+' : badge}
             </span>
           )}

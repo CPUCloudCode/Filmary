@@ -111,6 +111,7 @@ export const ticketCategoryLabels: Record<string, string> = {
   IDEA: 'Idee',
   IDEA_COMMENT: 'Ideenkommentar',
   BOOK_PROPOSAL: 'Buchvorschlag',
+  LIST_PROPOSAL: 'Listenvorschlag',
 };
 export const openTicketStatuses: readonly TicketStatus[] = [
   'OPEN',
@@ -129,8 +130,13 @@ export const reportKinds = [
   'IDEA_COMMENT',
 ] as const;
 export type ReportKind = (typeof reportKinds)[number];
-/** What a ticket points to: reported content, or a book proposal waiting for review. */
-export type TicketTargetKind = ReportKind | 'BOOK_PROPOSAL';
+/** Proposals reviewed in Taleshelf; their tickets mirror the review. */
+export const proposalTargetKinds = ['BOOK_PROPOSAL', 'LIST_PROPOSAL'] as const;
+export type ProposalTargetKind = (typeof proposalTargetKinds)[number];
+export const isProposalTarget = (kind: string | null): kind is ProposalTargetKind =>
+  (proposalTargetKinds as readonly string[]).includes(kind ?? '');
+/** What a ticket points to: reported content, or a proposal waiting for review. */
+export type TicketTargetKind = ReportKind | ProposalTargetKind;
 
 /** Report reasons offered everywhere something can be reported. */
 export const reportReasons = [

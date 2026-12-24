@@ -955,9 +955,32 @@ export async function persistEpisodeTranslations(
     }
   });
 }
-type CardSource = Prisma.MediaGetPayload<{
-  include: { genres: { include: { genre: true } } };
-}> & {
+/** Only what a card shows, for long lists of titles. */
+export const cardSelect = (language: string) =>
+  ({
+    id: true,
+    type: true,
+    title: true,
+    overview: true,
+    posterPath: true,
+    backdropPath: true,
+    releaseDate: true,
+    communityRating: true,
+    voteCount: true,
+    runtimeMinutes: true,
+    episodeCount: true,
+    seasonCount: true,
+    productionStatus: true,
+    genres: { select: { genre: { select: { id: true, name: true } } } },
+    translations: {
+      where: { language },
+      select: { title: true, overview: true, posterPath: true, backdropPath: true },
+    },
+  }) as const satisfies Prisma.MediaSelect;
+type CardSource = Omit<
+  Prisma.MediaGetPayload<{ select: ReturnType<typeof cardSelect> }>,
+  'translations'
+> & {
   translations?: {
     title: string;
     overview: string;

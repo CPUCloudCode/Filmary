@@ -27,14 +27,13 @@ interface Drag {
   active: boolean;
 }
 
-const KEY_DELAY = 700;
 const SCROLL_EDGE = 72;
 
 /**
  * Reorderable grid: drag with the mouse anywhere on a tile, on touch via the grip,
  * or with the keyboard (focus the grip, arrow keys / Home / End). Neighbours glide
- * into place (FLIP); the new order is handed to `onCommit` after a drop or a short
- * pause after keyboard moves. With `onRemove`, every tile also gets a remove button.
+ * into place (FLIP); the new order is handed to `onCommit` after a drop or a keyboard
+ * move. Callers keep it as a draft and save it with their own button. With `onRemove`, every tile also gets a remove button.
  */
 export function SortableGrid<T>({
   items,
@@ -72,34 +71,29 @@ export function SortableGrid<T>({
   const commitRef = useRef(onCommit);
   commitRef.current = onCommit;
   const dragRef = useRef<Drag | null>(null);
-  const timer = useRef<number | undefined>(undefined);
   const grid = useRef<HTMLUListElement>(null);
   const nodes = useRef(new Map<string, HTMLLIElement>());
   const rects = useRef(new Map<string, DOMRect>());
   const focusKey = useRef<string | null>(null);
   const frame = useRef<number | undefined>(undefined);
 
-  // Server data wins whenever nothing local is in flight.
+  // The caller's order wins, except in the middle of a drag.
   useEffect(() => {
-    if (!dragRef.current?.active && timer.current === undefined) setOrder(items);
+    if (!dragRef.current?.active) setOrder(items);
   }, [items]);
 
   const getKeyRef = useRef(getKey);
   getKeyRef.current = getKey;
   // Stable across renders: callers usually pass inline callbacks.
   const commit = useCallback(() => {
-    window.clearTimeout(timer.current);
-    timer.current = undefined;
     const keysOf = (list: T[]) => list.map(getKeyRef.current).join('|');
     if (keysOf(orderRef.current) !== keysOf(itemsRef.current)) commitRef.current(orderRef.current);
   }, []);
-  // Leaving the arrange mode right after a keyboard move must not lose it.
   useEffect(
     () => () => {
-      if (timer.current !== undefined) commit();
       if (frame.current !== undefined) cancelAnimationFrame(frame.current);
     },
-    [commit],
+    [],
   );
 
   /** Remember positions so the next layout can animate from them (FLIP). */
@@ -239,8 +233,6 @@ export function SortableGrid<T>({
     if (!current.active) {
       if (Math.hypot(current.x - current.startX, current.y - current.startY) < 5) return;
       current.active = true;
-      window.clearTimeout(timer.current);
-      timer.current = undefined;
       frame.current = requestAnimationFrame(autoScroll);
     }
     setDrag({ ...current });
@@ -299,8 +291,7 @@ export function SortableGrid<T>({
     focusKey.current = key;
     move(from, to);
     setLive(movedLabel(getLabel(list[from]!), to + 1, list.length));
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(commit, KEY_DELAY);
+    commit();
   };
 
   const dragged = drag?.active ? order.find((item) => getKey(item) === drag.key) : undefined;

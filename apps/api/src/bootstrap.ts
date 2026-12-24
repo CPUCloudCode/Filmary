@@ -143,6 +143,8 @@ export async function startApi(module: Type<unknown>) {
   app.use('/api/reviews', express.json({ limit: '96kb' }));
   // Book change sets may contain descriptions (20,000 characters) in up to five translations.
   app.use('/api/books', express.json({ limit: '640kb' }));
+  // A list proposal names up to 500 titles.
+  app.use('/api/public-lists', express.json({ limit: '96kb' }));
   app.use(express.json({ limit: '32kb' }));
   app.use(express.urlencoded({ extended: false, limit: '24kb' }));
   // Nest's Express adapter wraps parser SyntaxErrors with their raw message. Map

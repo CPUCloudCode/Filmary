@@ -14,7 +14,7 @@ GRANT UPDATE ("displayName", "bio", "email", "locale", "staffRealmRoles", "updat
   ON "User" TO taleshelf_support;
 GRANT SELECT, DELETE ON "UserImage" TO taleshelf_support;
 GRANT SELECT, INSERT ON "AuditEvent", "StaffAudit", "SupportEvent" TO taleshelf_support;
-GRANT SELECT ON "StaffOwner", "BookContribution", "BookWork", "BookAuthor", "Community",
+GRANT SELECT ON "StaffOwner", "BookContribution", "PublicListProposal", "BookWork", "BookAuthor", "Community",
   "Block", "Friendship" TO taleshelf_support;
 GRANT SELECT, INSERT, UPDATE ON "SupportTicket", "UserSanction" TO taleshelf_support;
 GRANT USAGE ON SEQUENCE "SupportTicket_number_seq" TO taleshelf_support;

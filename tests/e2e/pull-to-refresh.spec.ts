@@ -60,7 +60,9 @@ test('pulling down in the phone app loads the page data again', async ({ browser
     });
     await page.goto('/');
     await expect(page.getByText('Keine laufende Serie mit bekanntem Termin')).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    // Not 'networkidle': the live connection for notices stays open.
+    await page.waitForLoadState('load');
+    await expect.poll(() => loads).toBe(1);
     await page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
     const indicator = page.locator('.pull-indicator');
     const quiet = async (before: number) => {

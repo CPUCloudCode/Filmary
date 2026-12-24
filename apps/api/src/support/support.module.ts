@@ -29,6 +29,7 @@ import {
   ideaVoteInput,
   IDEA_CANDIDATE_SCORE,
   openTicketStatuses,
+  isProposalTarget,
   publicFaqQuery,
   supportMessageInput,
   supportPageInput,
@@ -153,7 +154,7 @@ export class SupportController {
           updatedAt: new Date(),
           version: { increment: 1 },
           ...(!staff &&
-          row.targetKind !== 'BOOK_PROPOSAL' &&
+          !isProposalTarget(row.targetKind) &&
           ['WAITING', 'RESOLVED'].includes(row.status)
             ? { status: 'OPEN' }
             : {}),

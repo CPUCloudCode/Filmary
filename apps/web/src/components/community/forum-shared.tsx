@@ -312,9 +312,17 @@ function useDebounced(value: string, delay = 250) {
 export function EntitySearch({
   onPick,
   onClose,
+  titlesOnly = false,
+  taken,
+  takenLabel,
 }: {
   onPick: (item: ForumReference) => void;
   onClose?: () => void;
+  /** Films, series and books without people; part of a longer form, so it does not take focus. */
+  titlesOnly?: boolean;
+  /** Links (`referenceHref`) that are chosen already, marked with `takenLabel`. */
+  taken?: Set<string>;
+  takenLabel?: string;
 }) {
   const { t, locale } = useI18n();
   const subOf = useReferenceSub();
@@ -328,7 +336,7 @@ export function EntitySearch({
   });
   const people = useQuery({
     queryKey: ['forum-search', 'people', q],
-    enabled: q.length >= 2,
+    enabled: q.length >= 2 && !titlesOnly,
     staleTime: 60_000,
     queryFn: () => api<PeopleResult>('/people?' + new URLSearchParams({ q })),
   });
@@ -343,7 +351,7 @@ export function EntitySearch({
       ),
   });
   const options: ForumReference[] = [
-    ...(titles.data?.items ?? []).slice(0, 6).map((item): ForumReference => ({
+    ...(titles.data?.items ?? []).slice(0, titlesOnly ? 12 : 6).map((item): ForumReference => ({
       kind: 'media',
       media: {
         id: item.id,
@@ -356,7 +364,7 @@ export function EntitySearch({
     })),
     ...(books.data?.items ?? [])
       .filter((item) => !!item.bookId)
-      .slice(0, 4)
+      .slice(0, titlesOnly ? 8 : 4)
       .map((item): ForumReference => ({
         kind: 'book',
         book: {
@@ -387,17 +395,18 @@ export function EntitySearch({
     } else if (event.key === 'Escape') onClose?.();
   };
   const loading = q.length >= 2 && (titles.isFetching || people.isFetching || books.isFetching);
+  const label = t(titlesOnly ? 'plist.searchTitles' : 'forum.searchEntities');
   return (
     <div className="entity-search">
       <label className="entity-search-input">
         <Search size={16} aria-hidden="true" />
         <input
-          autoFocus
+          autoFocus={!titlesOnly}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={t('forum.searchEntities')}
-          aria-label={t('forum.searchEntities')}
+          placeholder={label}
+          aria-label={label}
           role="combobox"
           aria-expanded={options.length > 0}
           aria-controls="entity-results"
@@ -440,7 +449,10 @@ export function EntitySearch({
                   </span>
                   <span>
                     <strong>{referenceLabel(item)}</strong>
-                    <small>{subOf(item)}</small>
+                    <small>
+                      {subOf(item)}
+                      {taken?.has(referenceHref(item)) && ' · ' + takenLabel}
+                    </small>
                   </span>
                 </button>
               </li>

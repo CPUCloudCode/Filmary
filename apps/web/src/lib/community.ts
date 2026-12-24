@@ -6,6 +6,7 @@ export const officialSlugs = [
   'news',
   'theories',
   'feedback',
+  'public_lists',
 ] as const;
 export type OfficialSlug = (typeof officialSlugs)[number];
 export const isOfficialSlug = (slug: string): slug is OfficialSlug =>

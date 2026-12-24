@@ -181,7 +181,7 @@ export function SubmitPage() {
   };
   return (
     <div className="container page narrow">
-      <FormBack href={exitHref} label={exitLabel} dirty={dirty} />
+      <FormBack href={exitHref} label={exitLabel} />
       <header className="forum-hero is-compact">
         <div>
           <h1>{t('forum.newPost')}</h1>

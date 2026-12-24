@@ -11,10 +11,11 @@ import {
   Put,
   Query,
   Req,
+  Res,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { ApiBody, ApiCookieAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import { ApiBody, ApiCookieAuth, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import { mailRetention } from '@taleshelf/config';
@@ -55,6 +56,9 @@ import {
   type PrismaClient,
 } from '../platform.js';
 import { friendshipKey, refSelect, toRef } from '../users/access.js';
+import { requestLanguage } from '../i18n.js';
+import { textFor, threadTitle, wordingSelect } from '../public-lists/wording.js';
+import { LiveNotices } from './live.js';
 import { maskEmail, renderMail, type GuestMailKind, type MailJob, type MailType } from './mail.js';
 
 export const MAIL_QUEUE = 'notification-mail';
@@ -558,6 +562,7 @@ class NotificationsController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
+    @Inject(LiveNotices) private readonly live: LiveNotices,
   ) {}
 
   @Get()
@@ -567,6 +572,7 @@ class NotificationsController {
     const parsed = listQuery.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Ungültige Seite.');
     const userId = session.userId;
+    const language = requestLanguage(req);
     if (!parsed.data.before)
       await this.db.notification.deleteMany({
         where: {
@@ -584,13 +590,20 @@ class NotificationsController {
       take: PAGE + 1,
       include: {
         actor: { select: refSelect },
-        post: { select: { title: true, community: { select: { slug: true } } } },
+        post: {
+          select: {
+            title: true,
+            community: { select: { slug: true } },
+            publicList: { select: wordingSelect },
+          },
+        },
         media: { select: { id: true, title: true, posterPath: true, type: true } },
         community: { select: { slug: true, name: true } },
         sharedUser: { select: { username: true, displayName: true } },
         circle: { select: { id: true, name: true } },
         list: { select: { id: true, name: true } },
         route: { select: { id: true, title: true } },
+        listProposal: { select: { id: true, listId: true, ...wordingSelect } },
         watchEvent: {
           select: {
             id: true,
@@ -691,11 +704,20 @@ class NotificationsController {
                   event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
                 }
               : null,
+          publishedList:
+            row.type === 'LIST_PROPOSAL' && row.listProposal
+              ? {
+                  proposalId: row.listProposal.id,
+                  listId: row.listProposal.listId,
+                  title: textFor(row.listProposal, language).title,
+                  event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
+                }
+              : null,
           target:
             row.postId && row.post
               ? {
                   postId: row.postId,
-                  title: withheld.has(row.postId) ? '' : row.post.title,
+                  title: withheld.has(row.postId) ? '' : threadTitle(row.post, language),
                   community: row.post.community.slug,
                   commentId: row.commentId,
                   withheld: withheld.has(row.postId),
@@ -835,6 +857,18 @@ class NotificationsController {
     return { unread, requests };
   }
 
+  /**
+   * Server-sent events for an open tab: `notice` with `new` or `change` whenever the own
+   * notifications or friend requests changed. Without free capacity the answer is 204, which
+   * ends the browser's attempts; the tab then relies on its regular refresh.
+   */
+  @Get('stream')
+  @ApiProduces('text/event-stream')
+  async stream(@Req() req: Request, @Res() res: Response) {
+    const { userId } = await this.auth.require(req);
+    if (!this.live.open(userId, res)) res.status(204).end();
+  }
+
   /** Marks the given notifications, or all of them, as read. */
   @Post('read')
   @HttpCode(204)
@@ -945,7 +979,7 @@ class NotificationsController {
 @Module({
   imports: [AuthModule, SpoilersModule],
   controllers: [NotificationsController],
-  providers: [NotificationsService],
+  providers: [NotificationsService, LiveNotices],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}

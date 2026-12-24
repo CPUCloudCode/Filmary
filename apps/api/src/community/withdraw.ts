@@ -5,11 +5,12 @@ type Tx = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 /**
  * Withdraws own community posts. A post others have replied to stays as a tombstone (title kept
  * for context; text, links and author removed) so the discussion under it survives; a post
- * without replies from others disappears completely. Channel post counts follow.
+ * without replies from others disappears completely. Channel post counts follow. Discussions of
+ * published lists stay: they go with their list.
  */
 export async function withdrawPosts(tx: Tx, userId: string, ids?: string[]) {
   const posts = await tx.communityPost.findMany({
-    where: { authorId: userId, ...(ids ? { id: { in: ids } } : {}) },
+    where: { authorId: userId, publicList: null, ...(ids ? { id: { in: ids } } : {}) },
     select: {
       id: true,
       communityId: true,

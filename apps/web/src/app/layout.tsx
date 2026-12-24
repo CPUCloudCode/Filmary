@@ -19,6 +19,7 @@ import './about.css';
 import './brand.css';
 import './watch-tools.css';
 import './routes.css';
+import './lists.css';
 import './streaming.css';
 import './roadmap.css';
 import '../components/calendar/calendar.css';
@@ -42,14 +43,26 @@ import './media-sources.css';
 import './verification.css';
 import '@taleshelf/portal/styles.css';
 import { PortalLinksProvider } from '@taleshelf/portal';
-import { parseAppShell } from '@taleshelf/contracts';
+import { parseAppShell, SHARE_IMAGE, tmdbLanguages } from '@taleshelf/contracts';
 import { AppShellProvider } from '../lib/native/shell-context';
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = createTranslator(await getLocale());
+  const locale = await getLocale();
+  const { t } = createTranslator(locale);
+  const { path, ...image } = SHARE_IMAGE;
   return {
+    metadataBase: new URL(process.env.APP_ORIGIN ?? 'http://localhost:4180'),
     title: { default: t('meta.default'), template: '%s · Taleshelf' },
     description: t('meta.description'),
     applicationName: 'Taleshelf',
+    // Link previews in messengers and social networks. Next.js fills in the title and description
+    // of the page itself, so they are not repeated here.
+    openGraph: {
+      type: 'website',
+      siteName: 'Taleshelf',
+      locale: tmdbLanguages[locale].replace('-', '_'),
+      images: [{ url: path, ...image }],
+    },
+    twitter: { card: 'summary_large_image' },
     appleWebApp: { capable: true, title: 'Taleshelf', statusBarStyle: 'black-translucent' },
     // Setting `icons` replaces the automatic link to app/icon.svg, so list the favicon here too.
     icons: {

@@ -35,6 +35,7 @@ import { withdrawPosts } from './withdraw.js';
 import { hotScore, PINNED_MAX, windowStart } from './ranking.js';
 import { assertCanPublish } from '../users/sanctions.js';
 import { CommunityService } from './community.service.js';
+import { threadBody, wordingContains } from '../public-lists/wording.js';
 
 const PAGE = 20;
 const HOT_POOL = 500;
@@ -106,6 +107,7 @@ export class PostsController {
             OR: [
               { title: { contains: q, mode: 'insensitive' as const } },
               { body: { contains: q, mode: 'insensitive' as const } },
+              { publicList: wordingContains(q) },
             ],
           }
         : {}),
@@ -285,8 +287,8 @@ export class PostsController {
     const visible = item!.state === 'VISIBLE';
     return {
       ...item!,
-      body: visible && !item!.withheld.length ? row.body : '',
-      canEdit: visible && !!viewerId && !ban && row.authorId === viewerId,
+      body: visible && !item!.withheld.length ? threadBody(full!, language) : '',
+      canEdit: visible && !!viewerId && !ban && row.authorId === viewerId && !full!.publicList,
       canModerate,
       canReply: visible && !!viewerId && !ban && (!row.lockedAt || canModerate),
     };
@@ -299,6 +301,7 @@ export class PostsController {
     const row = await this.forum.postRow(id, session);
     if (row.authorId !== session.userId || row.deletedAt || row.removedAt)
       throw new ForbiddenException('Nur eigene Beiträge lassen sich bearbeiten.');
+    await this.forum.assertOwnPost(id);
     await this.forum.assertNotBanned(row.communityId, session.userId);
     const parsed = postUpdateInput.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Ungültige Änderung.');
@@ -337,6 +340,7 @@ export class PostsController {
     const row = await this.forum.postRow(id, session);
     if (row.authorId !== session.userId) throw new ForbiddenException('Nicht dein Beitrag.');
     if (row.deletedAt) return;
+    await this.forum.assertOwnPost(id);
     await this.db.$transaction((tx) => withdrawPosts(tx, session.userId, [id]));
   }
 

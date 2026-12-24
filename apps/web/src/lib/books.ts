@@ -66,6 +66,7 @@ const bookKeys = [
   'book-lists',
   'book-list',
   'book-membership',
+  'published-list',
   'book-goals',
   'hardcover',
   'media-sources',

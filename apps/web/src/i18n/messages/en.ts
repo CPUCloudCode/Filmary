@@ -1,3 +1,4 @@
+import { siteTexts } from '@taleshelf/contracts';
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
 import { yearBookMessages } from './year-books';
@@ -67,6 +68,7 @@ import { favoritesMessages } from './favorites';
 import { milestoneMessages } from './milestones';
 import { auraMessages } from './aura';
 import { viewingRouteMessages } from './viewing-routes';
+import { publishedListMessages } from './published-lists';
 import { onboardingMessages } from './onboarding';
 import { notificationMessages } from './notifications';
 import { communityMessages } from './community';
@@ -184,6 +186,7 @@ export const en: Messages = {
   ...milestoneMessages.en,
   ...auraMessages.en,
   ...viewingRouteMessages.en,
+  ...publishedListMessages.en,
   ...onboardingMessages.en,
   ...notificationMessages.en,
   ...communityMessages.en,
@@ -199,9 +202,8 @@ export const en: Messages = {
   ...privacyPolicyMessages.en,
   ...searchMessages.en,
   'editor.pendingWatch': 'Viewing on {date} will be added when you save.',
-  'meta.default': 'Taleshelf – Track films, series and books',
-  'meta.description':
-    'Discover, collect and rate films, series and books and track them episode by episode or page by page. With real data, without the clutter.',
+  'meta.default': siteTexts.en.title,
+  'meta.description': siteTexts.en.description,
   'meta.movies': 'Films',
   'auth.continueTitle': 'Continue signing in',
   'auth.continueText':

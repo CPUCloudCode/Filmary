@@ -1,5 +1,7 @@
 import { z } from 'zod';
 export * from './viewing-routes.js';
+export * from './public-lists.js';
+export * from './site.js';
 export * from './books.js';
 export * from './refs.js';
 export * from './book-sources.js';
@@ -442,6 +444,23 @@ export const libraryBulkInput = z
   })
   .strict();
 export type LibraryBulkInput = z.infer<typeof libraryBulkInput>;
+/** Titles per request when a whole list goes into the library; longer lists take several. */
+export const LIBRARY_BULK_ADD_MAX = 25;
+/**
+ * Adds titles to the library that may not be in it yet. PLANNING only applies to titles without
+ * a status, so nothing already watched or started is reset; COMPLETED marks all of them as seen.
+ */
+export const libraryBulkAddInput = z
+  .object({
+    mediaIds: z
+      .array(z.uuid())
+      .min(1)
+      .max(LIBRARY_BULK_ADD_MAX)
+      .refine((list) => new Set(list).size === list.length, 'Doppelte Titel.'),
+    status: z.enum(['PLANNING', 'COMPLETED']),
+  })
+  .strict();
+export type LibraryBulkAddInput = z.infer<typeof libraryBulkAddInput>;
 export type LibraryBulkAction = LibraryBulkInput['action'];
 export interface LibraryBulkResult {
   /** Entries changed (or removed). */
@@ -663,6 +682,7 @@ export const notificationTypes = [
   'SHARED_LIST',
   'VERIFICATION',
   'ROUTE_PROPOSAL',
+  'LIST_PROPOSAL',
 ] as const;
 /** Types delivered in the app only (no e-mail). */
 export const appOnlyNotificationTypes: readonly NotificationType[] = [
@@ -680,6 +700,7 @@ export const appOnlyNotificationTypes: readonly NotificationType[] = [
   'SHARED_LIST',
   'VERIFICATION',
   'ROUTE_PROPOSAL',
+  'LIST_PROPOSAL',
 ];
 export type NotificationType = (typeof notificationTypes)[number];
 const notificationChannels = z.object({ app: z.boolean(), email: z.boolean() }).strict();
@@ -706,6 +727,7 @@ export const notificationSettings = z
     SHARED_LIST: notificationChannels,
     VERIFICATION: notificationChannels,
     ROUTE_PROPOSAL: notificationChannels,
+    LIST_PROPOSAL: notificationChannels,
   })
   .strict();
 export const notificationChannelSettings = notificationChannels;
@@ -734,6 +756,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   SHARED_LIST: { app: true, email: false },
   VERIFICATION: { app: true, email: false },
   ROUTE_PROPOSAL: { app: true, email: false },
+  LIST_PROPOSAL: { app: true, email: false },
 };
 /** Sharing a title, a community or a profile with friends inside Taleshelf. */
 export const shareKinds = ['media', 'community', 'user'] as const;
@@ -849,6 +872,14 @@ export interface NotificationItem {
   /** ROUTE_PROPOSAL: a viewing route of the recipient was decided on, or taken down later. */
   route: {
     id: string;
+    title: string;
+    event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'ARCHIVED';
+  } | null;
+  /** LIST_PROPOSAL: a list proposal was decided on, or the published list taken down later. */
+  publishedList: {
+    proposalId: string;
+    /** Set once the list is published. */
+    listId: string | null;
     title: string;
     event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'ARCHIVED';
   } | null;
@@ -2154,6 +2185,8 @@ export interface ForumPost {
   locked: boolean;
   state: ForumState;
   references: ForumReference[];
+  /** Discussion of a published list: its page. */
+  listId: string | null;
   /** Bookmarked by the viewer. */
   saved: boolean;
   poll: ForumPoll | null;

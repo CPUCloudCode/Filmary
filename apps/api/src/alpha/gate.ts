@@ -34,6 +34,25 @@ export function attemptAddress(ip: string | undefined) {
 }
 
 /**
+ * Whether a locked request is for a page, which leads to the password page, or for data. Browsers
+ * say so themselves. The services that build link previews (WhatsApp, Signal, Telegram, Slack …)
+ * send neither Sec-Fetch-Mode nor a useful Accept, so any other plain read of a page address counts
+ * too; they find the preview on the password page. Files such as /robots.txt stay locked.
+ */
+function wantsPage(req: Request, path: string, repeatable: boolean) {
+  if (req.get('rsc')) return false;
+  const mode = req.get('sec-fetch-mode');
+  if (mode) return mode === 'navigate';
+  const accept = req.get('accept') ?? '';
+  if (accept.includes('text/html')) return true;
+  return (
+    repeatable &&
+    (!accept || accept.trim() === '*/*') &&
+    !/^\/(?:api|_next|\.well-known)(?:\/|$)|^\/[^/]+\.[a-z]+$/i.test(path)
+  );
+}
+
+/**
  * Password gate of the closed alpha. The gateway (infrastructure/deployment/Caddyfile) asks
  * `/api/alpha/check` before it forwards any locked request to web, API, support or Keycloak; an
  * answer other than 2xx goes to the visitor instead of the page. Hiding something in the browser
@@ -78,14 +97,11 @@ export function alphaGate(
   // Asked by the gateway only; X-Forwarded-* describe the visitor's request (Caddy sets them).
   router.get('/api/alpha/check', (req, res) => {
     if (unlocked(req)) return res.status(204).end();
-    const mode = req.get('sec-fetch-mode');
-    const page =
-      !req.get('rsc') &&
-      (mode ? mode === 'navigate' : (req.get('accept') ?? '').includes('text/html'));
+    const uri = req.get('x-forwarded-uri') ?? '/';
+    const repeatable = ['GET', 'HEAD'].includes(req.get('x-forwarded-method') ?? 'GET');
     // Pages always get a redirect: the native shells show their offline page for an error status.
-    if (page) {
-      const repeatable = ['GET', 'HEAD'].includes(req.get('x-forwarded-method') ?? 'GET');
-      const requested = `${secure ? 'https' : 'http'}://${req.get('x-forwarded-host') ?? ''}${req.get('x-forwarded-uri') ?? '/'}`;
+    if (wantsPage(req, uri.split('?')[0]!, repeatable)) {
+      const requested = `${secure ? 'https' : 'http'}://${req.get('x-forwarded-host') ?? ''}${uri}`;
       return res.redirect(303, gateUrl(alphaReturnUrl(repeatable ? requested : '/', origins)));
     }
     return res
@@ -108,6 +124,7 @@ export function alphaGate(
     return res.type('html').send(
       alphaPage({
         locale: requestLocale(req),
+        origin: env.APP_ORIGIN,
         next,
         nonce,
         error: error === 'wrong' || error === 'wait' ? error : undefined,

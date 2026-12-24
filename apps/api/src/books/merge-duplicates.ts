@@ -114,6 +114,14 @@ export class BookDuplicateMerge {
       await tx.bookEntry.updateMany({ where: { workId: sourceId }, data: { workId: targetId } });
       await tx.bookReview.updateMany({ where: { workId: sourceId }, data: { workId: targetId } });
       await tx.bookListItem.updateMany({ where: { workId: sourceId }, data: { workId: targetId } });
+      await tx.$executeRaw`UPDATE "PublicListItem" i SET "workId" = ${targetId}::uuid
+        WHERE "workId" = ${sourceId}::uuid AND NOT EXISTS (
+          SELECT 1 FROM "PublicListItem" other
+          WHERE other."listId" = i."listId" AND other."workId" = ${targetId}::uuid)`;
+      // Open proposals name their titles in JSON; doubles drop out when they are published.
+      await tx.$executeRaw`UPDATE "PublicListProposal"
+        SET items = replace(items::text, ${sourceId}::text, ${targetId}::text)::jsonb
+        WHERE items @> jsonb_build_array(jsonb_build_object('kind', 'book', 'id', ${sourceId}::text))`;
       await tx.bookSource.updateMany({ where: { workId: sourceId }, data: { workId: targetId } });
       await tx.bookContribution.updateMany({
         where: { workId: sourceId },

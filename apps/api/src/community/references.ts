@@ -1,7 +1,7 @@
 import { bookTranslations, type ForumReference } from '@taleshelf/contracts';
 import { displayCover } from '../books/serialization.js';
 
-const mediaSelect = (language: string) =>
+export const mediaSelect = (language: string) =>
   ({
     id: true,
     type: true,
@@ -10,7 +10,7 @@ const mediaSelect = (language: string) =>
     releaseDate: true,
     translations: { where: { language }, select: { title: true, posterPath: true } },
   }) as const;
-const bookSelect = {
+export const bookSelect = {
   id: true,
   title: true,
   authors: true,

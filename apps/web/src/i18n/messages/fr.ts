@@ -1,3 +1,4 @@
+import { siteTexts } from '@taleshelf/contracts';
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
 import { yearBookMessages } from './year-books';
@@ -67,6 +68,7 @@ import { favoritesMessages } from './favorites';
 import { milestoneMessages } from './milestones';
 import { auraMessages } from './aura';
 import { viewingRouteMessages } from './viewing-routes';
+import { publishedListMessages } from './published-lists';
 import { onboardingMessages } from './onboarding';
 import { notificationMessages } from './notifications';
 import { communityMessages } from './community';
@@ -185,6 +187,7 @@ export const fr: Messages = {
   ...milestoneMessages.fr,
   ...auraMessages.fr,
   ...viewingRouteMessages.fr,
+  ...publishedListMessages.fr,
   ...onboardingMessages.fr,
   ...notificationMessages.fr,
   ...communityMessages.fr,
@@ -200,9 +203,8 @@ export const fr: Messages = {
   ...privacyPolicyMessages.fr,
   ...searchMessages.fr,
   'editor.pendingWatch': 'Le visionnage du {date} sera ajouté à l’enregistrement.',
-  'meta.default': 'Taleshelf – Suivez vos films, séries et livres',
-  'meta.description':
-    'Découvrez, collectionnez et notez films, séries et livres, et suivez-les épisode par épisode ou page par page. Avec de vraies données, sans superflu.',
+  'meta.default': siteTexts.fr.title,
+  'meta.description': siteTexts.fr.description,
   'meta.movies': 'Films',
   'auth.continueTitle': 'Poursuivre la connexion',
   'auth.continueText':

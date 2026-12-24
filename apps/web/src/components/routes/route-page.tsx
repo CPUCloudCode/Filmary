@@ -8,6 +8,7 @@ import { api } from '@taleshelf/ui/api';
 import {
   VIEWING_ROUTE_RULE,
   type ViewingRouteDetail,
+  type ViewingRouteReview,
   type ViewingRouteVerdict,
 } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -31,18 +32,23 @@ function useRouteActions(id: string) {
   };
 }
 
-/** Decision of one moderator on the current revision. */
-function ReviewForm({ detail }: { detail: ViewingRouteDetail }) {
+/** Decision of one moderator on the current revision of a route or list. */
+export function ReviewForm({
+  outdated,
+  send,
+}: {
+  /** The published version changed in the meantime, so approving is not possible. */
+  outdated: boolean;
+  send: (input: { verdict: ViewingRouteVerdict; comment: string }) => Promise<unknown>;
+}) {
   const { t } = useI18n();
-  const send = useRouteActions(detail.route.id);
   const { busy, run } = useRun();
   const [comment, setComment] = useState('');
   const missing = comment.trim().length < 5;
   const vote = (verdict: ViewingRouteVerdict) =>
-    void run(
-      () => send('/reviews', 'POST', { verdict, comment, revision: detail.revision }),
-      t(('routes.voted.' + verdict) as MessageKey),
-    ).then((ok) => ok && setComment(''));
+    void run(() => send({ verdict, comment }), t(('routes.voted.' + verdict) as MessageKey)).then(
+      (ok) => ok && setComment(''),
+    );
   return (
     <section className="panel route-review" aria-labelledby="route-review-title">
       <h2 id="route-review-title">{t('routes.review')}</h2>
@@ -58,7 +64,7 @@ function ReviewForm({ detail }: { detail: ViewingRouteDetail }) {
         <span className="field-hint">{t('routes.commentHint')}</span>
       </label>
       <div className="button-row">
-        <Button disabled={busy || detail.outdated} onClick={() => vote('APPROVE')}>
+        <Button disabled={busy || outdated} onClick={() => vote('APPROVE')}>
           <Check size={16} aria-hidden="true" /> {t('routes.approve')}
         </Button>
         <Button
@@ -72,6 +78,35 @@ function ReviewForm({ detail }: { detail: ViewingRouteDetail }) {
           {t('routes.reject')}
         </Button>
       </div>
+    </section>
+  );
+}
+
+/** Decisions so far; those on an earlier revision are dimmed. */
+export function ReviewHistory({ reviews }: { reviews: ViewingRouteReview[] }) {
+  const { t, f } = useI18n();
+  if (!reviews.length) return null;
+  return (
+    <section className="route-reviews" aria-labelledby="route-reviews-title">
+      <h2 id="route-reviews-title">{t('routes.reviews')}</h2>
+      <ul>
+        {reviews.map((review) => (
+          <li
+            key={review.reviewer.username + review.createdAt}
+            className={review.current ? '' : 'is-old'}
+          >
+            <p>
+              <UserLink user={review.reviewer} />
+              <span className={'route-verdict is-' + review.verdict.toLowerCase()}>
+                {t(('routes.verdict.' + review.verdict) as MessageKey)}
+              </span>
+              <time dateTime={review.createdAt}>{f.relative(review.createdAt)}</time>
+              {!review.current && <span className="route-tag">{t('routes.oldReview')}</span>}
+            </p>
+            {review.comment && <p className="route-review-text">{review.comment}</p>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -286,30 +321,14 @@ export function RoutePage({ id }: { id: string }) {
       <StatusPanel detail={detail} />
       <Changes detail={detail} />
       <RouteSteps route={route} added={added} />
-      {detail.canReview && <ReviewForm key={detail.revision} detail={detail} />}
-      {detail.reviews.length > 0 && (
-        <section className="route-reviews" aria-labelledby="route-reviews-title">
-          <h2 id="route-reviews-title">{t('routes.reviews')}</h2>
-          <ul>
-            {detail.reviews.map((review) => (
-              <li
-                key={review.reviewer.username + review.createdAt}
-                className={review.current ? '' : 'is-old'}
-              >
-                <p>
-                  <UserLink user={review.reviewer} />
-                  <span className={'route-verdict is-' + review.verdict.toLowerCase()}>
-                    {t(('routes.verdict.' + review.verdict) as MessageKey)}
-                  </span>
-                  <time dateTime={review.createdAt}>{f.relative(review.createdAt)}</time>
-                  {!review.current && <span className="route-tag">{t('routes.oldReview')}</span>}
-                </p>
-                {review.comment && <p className="route-review-text">{review.comment}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {detail.canReview && (
+        <ReviewForm
+          key={detail.revision}
+          outdated={detail.outdated}
+          send={(input) => send('/reviews', 'POST', { ...input, revision: detail.revision })}
+        />
       )}
+      <ReviewHistory reviews={detail.reviews} />
     </div>
   );
 }

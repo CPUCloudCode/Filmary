@@ -34,6 +34,12 @@ import { SpoilerService } from '../spoilers/spoilers.module.js';
 import { compareMarks, inheritedMarks, type CommentMarkRow } from '../spoilers/rules.js';
 import { referenceInclude, toReference, type ReferenceRow } from './references.js';
 import { communityReadScope, isStaff } from './channel-access.js';
+import {
+  threadBody,
+  threadTitle,
+  wordingSelect,
+  type WordingRow,
+} from '../public-lists/wording.js';
 export { isStaff } from './channel-access.js';
 
 const uuid = z.uuid();
@@ -61,6 +67,7 @@ type PostRow = {
     image: { version: string } | null;
   };
   references: ReferenceRow[];
+  publicList: ({ id: string; status: string } & WordingRow) | null;
 };
 
 @Injectable()
@@ -461,8 +468,9 @@ export class CommunityService {
             : null,
         },
         author: state === 'VISIBLE' && row.author ? toRef(row.author) : null,
-        title: open ? row.title : '',
-        excerpt: state === 'VISIBLE' && !row.spoiler && open ? excerpt(row.body) : '',
+        title: open ? threadTitle(row, language) : '',
+        excerpt:
+          state === 'VISIBLE' && !row.spoiler && open ? excerpt(threadBody(row, language)) : '',
         flair: row.flair,
         spoiler: row.spoiler,
         score: row.score,
@@ -479,6 +487,7 @@ export class CommunityService {
                 .map((item) => toReference(item, language))
                 .filter((item): item is ForumReference => !!item)
             : [],
+        listId: row.publicList?.status === 'PUBLISHED' ? row.publicList.id : null,
         saved: saved.has(row.id),
         poll: state === 'VISIBLE' && open ? (polls.get(row.id) ?? null) : null,
         withheld,
@@ -585,16 +594,32 @@ export class CommunityService {
           },
         },
         references: referenceInclude(language),
+        publicList: { select: { id: true, status: true, ...wordingSelect } },
       },
     });
   }
 
   async postRow(id: string, session: AuthSession | null, moderation = false) {
     if (!uuid.safeParse(id).success) throw new NotFoundException('Beitrag nicht gefunden.');
-    const row = await this.db.communityPost.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('Beitrag nicht gefunden.');
+    const found = await this.db.communityPost.findUnique({
+      where: { id },
+      include: { publicList: { select: { status: true } } },
+    });
+    if (!found) throw new NotFoundException('Beitrag nicht gefunden.');
+    const { publicList, ...row } = found;
     await this.assertReadable(row.communityId, session, moderation);
+    // The discussion of a list goes with it, instead of staying as a tombstone.
+    if (publicList && publicList.status !== 'PUBLISHED' && !(session && isStaff(session)))
+      throw new NotFoundException('Beitrag nicht gefunden.');
     return row;
+  }
+
+  /** The post of a published list follows the list; it is not edited or withdrawn by itself. */
+  async assertOwnPost(id: string) {
+    if (await this.db.publicList.count({ where: { postId: id } }))
+      throw new ForbiddenException(
+        'Dieser Beitrag gehört zu einer Liste. Ändere die Liste selbst.',
+      );
   }
 
   async commentRow(id: string, session: AuthSession | null, moderation = false) {

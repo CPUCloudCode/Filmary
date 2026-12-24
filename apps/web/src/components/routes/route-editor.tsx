@@ -340,7 +340,7 @@ function EditorForm({
 
   return (
     <form className="container page narrow route-editor" onSubmit={submit}>
-      <FormBack href={back} label={t('common.back')} dirty={dirty} />
+      <FormBack href={back} label={t('common.back')} />
       <h1>
         {detail
           ? t('routes.editTitle')

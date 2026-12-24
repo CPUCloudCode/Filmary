@@ -352,6 +352,31 @@ for (const gate of ['on', 'off']) {
     ]) {
       locked(await get(port, app, path), path);
     }
+    // Messengers building a link preview ask without saying what they want. They end up on the
+    // password page, which describes Taleshelf; data and other methods stay locked.
+    const messenger = { Accept: '*/*', 'User-Agent': 'WhatsApp/2.23.20.0' };
+    const shared = await get(port, app, '/movies/550', undefined, messenger);
+    assert.equal(shared.status, 303);
+    const preview = new URL(shared.location);
+    assert.equal(preview.pathname, '/alpha');
+    const { status, body } = await get(
+      port,
+      app,
+      preview.pathname + preview.search,
+      undefined,
+      messenger,
+    );
+    assert.equal(status, 200);
+    const picture = /property="og:image" content="([^"]+)"/.exec(body)?.[1];
+    assert.equal(picture, 'https://' + app + '/icons/share-preview.png');
+    assert.equal(
+      (await get(port, app, new URL(picture).pathname, undefined, messenger)).status,
+      200,
+      'preview picture',
+    );
+    for (const path of ['/api/me', '/robots.txt'])
+      locked(await get(port, app, path, undefined, messenger), path + ' for a messenger');
+    locked(await get(port, app, '/private', undefined, messenger, 'POST', 'x'), 'messenger POST');
     // Background prefetches of a guest get the plain answer, never the password page.
     locked(
       await get(port, app, '/private', undefined, {

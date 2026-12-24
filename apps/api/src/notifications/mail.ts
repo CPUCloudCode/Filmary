@@ -33,6 +33,7 @@ export type MailType = Exclude<
   | 'SHARED_LIST'
   | 'VERIFICATION'
   | 'ROUTE_PROPOSAL'
+  | 'LIST_PROPOSAL'
 >;
 type Copy = {
   subject: Record<MailType, string>;

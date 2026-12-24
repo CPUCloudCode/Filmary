@@ -622,7 +622,7 @@ export function CreateChannelPage() {
   };
   return (
     <div className="container page narrow">
-      <FormBack href="/community/channels" label={t('form.backChannels')} dirty={dirty} />
+      <FormBack href="/community/channels" label={t('form.backChannels')} />
       <header className="forum-hero is-compact">
         <div>
           <h1>{t('forum.newChannel')}</h1>
