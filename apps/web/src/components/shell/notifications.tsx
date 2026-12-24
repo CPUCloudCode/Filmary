@@ -51,6 +51,7 @@ import { api } from '@taleshelf/ui/api';
 import { useActions } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from './providers';
+import { useLiveNotices } from './live-notices';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { ProviderLogo } from '../planning/streaming';
 import { useToast } from '../shared/feedback/toast';
@@ -614,6 +615,7 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
 export function NotificationBell() {
   const { t, tp } = useI18n();
   const count = useNotificationCount();
+  useLiveNotices();
   const [open, setOpen] = useState(false);
   const feed = useNotificationFeed(open);
   const friendRequests = useFriendRequests(open && (count.data?.requests ?? 0) > 0);
@@ -653,7 +655,7 @@ export function NotificationBell() {
         >
           <Bell size={18} />
           {badge > 0 && (
-            <span className="notif-badge" aria-hidden="true">
+            <span key={badge} className="notif-badge" aria-hidden="true">
               {badge > 99 ? '99+' : badge}
             </span>
           )}

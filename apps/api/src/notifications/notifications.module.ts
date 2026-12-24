@@ -11,10 +11,11 @@ import {
   Put,
   Query,
   Req,
+  Res,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { ApiBody, ApiCookieAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import { ApiBody, ApiCookieAuth, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import { mailRetention } from '@taleshelf/config';
@@ -55,6 +56,7 @@ import {
   type PrismaClient,
 } from '../platform.js';
 import { friendshipKey, refSelect, toRef } from '../users/access.js';
+import { LiveNotices } from './live.js';
 import { maskEmail, renderMail, type GuestMailKind, type MailJob, type MailType } from './mail.js';
 
 export const MAIL_QUEUE = 'notification-mail';
@@ -558,6 +560,7 @@ class NotificationsController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
+    @Inject(LiveNotices) private readonly live: LiveNotices,
   ) {}
 
   @Get()
@@ -835,6 +838,18 @@ class NotificationsController {
     return { unread, requests };
   }
 
+  /**
+   * Server-sent events for an open tab: `notice` with `new` or `change` whenever the own
+   * notifications or friend requests changed. Without free capacity the answer is 204, which
+   * ends the browser's attempts; the tab then relies on its regular refresh.
+   */
+  @Get('stream')
+  @ApiProduces('text/event-stream')
+  async stream(@Req() req: Request, @Res() res: Response) {
+    const { userId } = await this.auth.require(req);
+    if (!this.live.open(userId, res)) res.status(204).end();
+  }
+
   /** Marks the given notifications, or all of them, as read. */
   @Post('read')
   @HttpCode(204)
@@ -945,7 +960,7 @@ class NotificationsController {
 @Module({
   imports: [AuthModule, SpoilersModule],
   controllers: [NotificationsController],
-  providers: [NotificationsService],
+  providers: [NotificationsService, LiveNotices],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}

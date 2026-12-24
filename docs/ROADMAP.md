@@ -357,6 +357,8 @@ As of November 14, 2026 implemented (migration `202611140001_comeback_ical`, ver
 - _Account:_ Notification `ROUTE_PROPOSAL` (app only, can be switched off) for approval, return, rejection and removal. Published routes bring 25 Aura points (at most 100 routes; a new version of your own does not count twice). The account export contains your own routes, suggestions and reviews. When the account is deleted, published routes stay without a name, everything else is deleted. Checked by `tests/database/viewing-routes.sql`, `tests/unit/viewing-routes.test.ts` and `tests/e2e/viewing-routes.spec.ts`.
 - _Still open:_ Texts of community routes are not translated; title pages do not refer to matching routes yet.
 
+**Live notifications (December 24, 2026, migration `202612300001_live_notices`):** The bell updates without a reload. How it works: [Architecture](ARCHITECTURE.md#live-notices).
+
 Further planning: offline reading of your own library (deliberately not implemented: personal data would have to lie unencrypted in the browser storage, and the service worker intentionally stores no API responses; to be reassessed with encrypted device storage in the native apps). Implemented since (December 17, 2026): continuous sync of your own lists and episode ratings with Trakt and TMDB (see phase 5 and [Trakt](TRAKT.md)) and shared lists beyond the suggestions of the Watch Circles (above). Parts that are not implemented must not be presented as finished.
 
 ### Your own streaming subscriptions

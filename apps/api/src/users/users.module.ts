@@ -391,6 +391,9 @@ class UsersController {
     }
     // Withdrawing an own request or ending a friendship.
     await this.db.friendship.deleteMany({ where: { pairKey } });
+    // A withdrawn request no longer counts on the bell of the person who was asked.
+    if (!row.acceptedAt)
+      await this.notifications.settle(owner.id, session.userId, 'FRIEND_REQUEST');
   }
   @Delete(':username/follow') @HttpCode(204) async unfollow(
     @Req() req: Request,

@@ -14,3 +14,4 @@ export function createDatabase(connectionString: string): PrismaClient {
   });
 }
 export { refreshMediaStats } from './media-stats.js';
+export { listenToChannel } from './listen.js';
