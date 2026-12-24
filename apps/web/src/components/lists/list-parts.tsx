@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { BadgeCheck, ChevronRight, MessageSquare } from 'lucide-react';
+import { BadgeCheck, Bookmark, ChevronRight, MessageSquare } from 'lucide-react';
 import type {
+  PublishedListHomeReason,
   PublishedListProgress,
   PublishedListProposalSummary,
   PublishedListSummary,
@@ -85,7 +86,14 @@ export function ListProgressBar({
   );
 }
 
-export function PublishedListCard({ list }: { list: PublishedListSummary }) {
+export function PublishedListCard({
+  list,
+  reason,
+}: {
+  list: PublishedListSummary;
+  /** Why it is suggested, on the home page. */
+  reason?: PublishedListHomeReason;
+}) {
   const { t, tp, f } = useI18n();
   const counts = useCountsText();
   const { progress } = list;
@@ -97,6 +105,7 @@ export function PublishedListCard({ list }: { list: PublishedListSummary }) {
         ))}
       </span>
       <span className="plist-card-body">
+        {reason && <span className="plist-reason">{t(`plist.reason.${reason}`)}</span>}
         <strong lang={list.textLanguage}>{list.title}</strong>
         <span className="plist-meta">
           {list.kind === 'OFFICIAL' ? (
@@ -126,6 +135,11 @@ export function PublishedListCard({ list }: { list: PublishedListSummary }) {
             <MessageSquare size={13} aria-hidden="true" /> {f.number(list.commentCount)}
             <span className="sr-only"> {t('forum.commentsTitle')}</span>
           </span>
+          {list.saved && reason !== 'SAVED' && (
+            <span className="plist-saved">
+              <Bookmark size={13} fill="currentColor" aria-hidden="true" /> {t('plist.saved')}
+            </span>
+          )}
         </span>
       </span>
     </Link>

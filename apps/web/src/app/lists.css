@@ -168,6 +168,44 @@
   background: var(--success);
 }
 
+/* Home page: one row, swiped sideways on phones */
+.plist-home > :nth-child(n + 4) {
+  display: none;
+}
+.plist-reason {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.plist-saved {
+  margin-left: auto;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .plist-home {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: min(78%, 300px);
+    gap: 12px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .plist-home::-webkit-scrollbar {
+    display: none;
+  }
+  .plist-home > li {
+    scroll-snap-align: start;
+  }
+  .plist-home > :nth-child(n + 4) {
+    display: block;
+  }
+}
+
 /* Detail page */
 .plist-page {
   display: grid;

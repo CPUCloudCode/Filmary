@@ -36,6 +36,8 @@ export const PUBLISHED_LIST_LIMITS = {
   perDay: 10,
   /** Direct updates of own published lists within 24 hours, per member. */
   updatesPerDay: 30,
+  /** Saved lists, per member. */
+  saved: 500,
 } as const;
 export const publishedListProposalStatuses = [
   'PENDING',
@@ -233,6 +235,13 @@ export interface PublishedListSummary {
   changedAt: string;
   /** Null when signed out. */
   progress: PublishedListProgress | null;
+  /** Saved by the reader; only they see it. */
+  saved: boolean;
+}
+/** Why a list is on the home page: saved, under way, matching the own taste, or just popular. */
+export type PublishedListHomeReason = 'SAVED' | 'STARTED' | 'TASTE' | 'POPULAR';
+export interface PublishedListHome {
+  items: (PublishedListSummary & { reason: PublishedListHomeReason })[];
 }
 export interface PublishedListPage {
   items: PublishedListSummary[];

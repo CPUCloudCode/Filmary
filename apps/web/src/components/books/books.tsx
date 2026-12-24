@@ -57,6 +57,7 @@ import {
 } from '../library/editor/list-editor';
 import { useKnownCriteria } from '../library/editor/criteria-fields';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';
+import { Section, SkeletonGrid } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';
 import { SourceMark } from './shared/book-source-mark';
 import { BookQuickActions } from './book-actions';
@@ -576,6 +577,37 @@ export function BookDiscoveryPreview({ q, limit = 6 }: { q: string; limit?: numb
         />
       ))}
     </div>
+  );
+}
+/** Trending books as a row on the home page; without Hardcover or on a failure it stays away. */
+export function HomeBooks() {
+  const { t, locale } = useI18n();
+  const { data, error } = useQuery({
+    queryKey: ['book-trending', 'month', locale],
+    staleTime: 3600000,
+    queryFn: () =>
+      api<BookTrending>(
+        '/books/trending?' + new URLSearchParams({ period: 'month', language: locale }),
+      ),
+  });
+  if (error || (data && (!data.enabled || !data.items.length))) return null;
+  return (
+    <Section title={t('home.trendingBooks')} href="/books">
+      {data ? (
+        <div className="media-grid media-grid-row">
+          {data.items.slice(0, 6).map((item, index) => (
+            <BookCardView
+              key={item.seed?.refs[0]?.externalId ?? index}
+              book={cardOf(item)}
+              series={item.series}
+              href={openBookHref(item.bookId, item.seed)}
+            />
+          ))}
+        </div>
+      ) : (
+        <SkeletonGrid count={6} variant="row" />
+      )}
+    </Section>
   );
 }
 /** What Hardcover readers finished most; a click opens the book page. */

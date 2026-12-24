@@ -12,11 +12,13 @@ import { z } from 'zod';
 import {
   PUBLISHED_LIST_COMMUNITY,
   PUBLISHED_LIST_LIMITS,
+  interestsOf,
   publishedListEntryKey,
   samePublishedListWording,
   type PublishedListCreateInput,
   type PublishedListDetail,
   type PublishedListEntryInput,
+  type PublishedListHome,
   type PublishedListKind,
   type PublishedListPage,
   type PublishedListProposalDetail,
@@ -30,6 +32,7 @@ import {
   type PublishedListTexts,
   type PublishedListVersion,
   type PublishedListWording,
+  type QuickList,
   type ViewingRouteVerdict,
   type publishedListQuery,
   type publishedListVoteInput,
@@ -37,13 +40,16 @@ import {
 import { Prisma } from '@taleshelf/database';
 import { CatalogService } from '../catalog/catalog.module.js';
 import { CommunityService } from '../community/community.service.js';
+import { buildProfile } from '../for-you/scoring.js';
 import { settingsOf } from '../notifications/notifications.module.js';
 import { DB, type PrismaClient } from '../platform.js';
+import { matchRank, ranked } from '../search/rank.js';
 import { refSelect, toRef } from '../users/access.js';
 import { activeRestriction, assertCanPublish } from '../users/sanctions.js';
 import { routeTally } from '../viewing-routes/rules.js';
 import type { Viewer } from '../viewing-routes/viewing-routes.service.js';
 import { syncListTicket } from './proposal-tickets.js';
+import { listTaste, rankLists } from './ranking.js';
 import { entriesOf, similarTitles } from './rules.js';
 import { listEntries, listNumbers, loadCards, loadTitles, pickTitles } from './titles.js';
 import { textFor, wordingContains, wordingOf, wordingSelect, type WordingRow } from './wording.js';
@@ -51,6 +57,10 @@ import { textFor, wordingContains, wordingOf, wordingSelect, type WordingRow } f
 const PAGE = 24;
 const QUEUE_PAGE = 20;
 const COVERS = 5;
+/** Lists on the home page, and how many of each group are considered for it. */
+const HOME = 6;
+const HOME_POOL = 60;
+const HOME_KNOWN = 20;
 const OPEN: PublishedListProposalStatus[] = ['PENDING', 'CHANGES_REQUESTED'];
 const NOT_FOUND = 'Liste nicht gefunden.';
 const PROPOSAL_NOT_FOUND = 'Vorschlag nicht gefunden.';
@@ -128,7 +138,7 @@ export class PublicListsService {
     userId: string | null,
     language: string,
   ): Promise<PublishedListSummary[]> {
-    const [numbers, titles] = await Promise.all([
+    const [numbers, titles, saves] = await Promise.all([
       listNumbers(
         this.db,
         rows.map((row) => row.id),
@@ -139,7 +149,14 @@ export class PublicListsService {
         rows.flatMap((row) => row.items.map(entryOf)),
         language,
       ),
+      userId
+        ? this.db.publicListSave.findMany({
+            where: { userId, listId: { in: rows.map((row) => row.id) } },
+            select: { listId: true },
+          })
+        : [],
     ]);
+    const saved = new Set(saves.map((save) => save.listId));
     return rows.map((row) => {
       const text = textFor(row, language);
       const own = numbers.get(row.id) ?? { movies: 0, shows: 0, books: 0, progress: null };
@@ -158,23 +175,25 @@ export class PublicListsService {
         commentCount: row.post?.commentCount ?? 0,
         changedAt: row.changedAt.toISOString(),
         progress: own.progress,
+        saved: saved.has(row.id),
       };
     });
+  }
+  /** Without lists of people who are blocked in either direction. */
+  private async readable(userId: string | null): Promise<Prisma.PublicListWhereInput> {
+    const hidden = [...(await this.forum.hiddenFor(userId))];
+    return hidden.length ? { OR: [{ authorId: null }, { authorId: { notIn: hidden } }] } : {};
   }
   async list(
     { kind, sort, page, q }: z.infer<typeof publishedListQuery>,
     userId: string | null,
     language: string,
   ): Promise<PublishedListPage> {
-    const hidden = [...(await this.forum.hiddenFor(userId))];
     const rows = await this.db.publicList.findMany({
       where: {
         ...live,
         kind,
-        AND: [
-          hidden.length ? { OR: [{ authorId: null }, { authorId: { notIn: hidden } }] } : {},
-          q ? wordingContains(q) : {},
-        ],
+        AND: [await this.readable(userId), q ? wordingContains(q) : {}],
       },
       orderBy: [
         ...(sort === 'popular'
@@ -191,6 +210,174 @@ export class PublicListsService {
       items: await this.summaries(rows.slice(0, PAGE), userId, language),
       nextPage: rows.length > PAGE ? page + 1 : null,
     };
+  }
+  /** Saved lists, the latest first. A list that was taken down is left out. */
+  async saved(userId: string, page: number, language: string): Promise<PublishedListPage> {
+    const saves = await this.db.publicListSave.findMany({
+      where: { userId, list: { ...live, AND: [await this.readable(userId)] } },
+      orderBy: [{ createdAt: 'desc' }, { listId: 'asc' }],
+      skip: (page - 1) * PAGE,
+      take: PAGE + 1,
+      select: { list: { include: listInclude } },
+    });
+    return {
+      items: await this.summaries(
+        saves.slice(0, PAGE).map((save) => save.list),
+        userId,
+        language,
+      ),
+      nextPage: saves.length > PAGE ? page + 1 : null,
+    };
+  }
+  /** Idempotent, so a double tap or a retry changes nothing. */
+  async save(userId: string, id: string, saved: boolean) {
+    const listId = uuid(id);
+    if (!saved) {
+      await this.db.publicListSave.deleteMany({ where: { userId, listId } });
+      return;
+    }
+    const list = await this.db.publicList.findFirst({
+      where: { id: listId, ...live, AND: [await this.readable(userId)] },
+      select: { id: true },
+    });
+    if (!list) throw new NotFoundException(NOT_FOUND);
+    if ((await this.db.publicListSave.count({ where: { userId } })) >= PUBLISHED_LIST_LIMITS.saved)
+      throw new BadRequestException(
+        'Du kannst höchstens ' + PUBLISHED_LIST_LIMITS.saved + ' Listen speichern.',
+      );
+    await this.db.publicListSave.createMany({ data: { userId, listId }, skipDuplicates: true });
+  }
+  /**
+   * Lists for the own home page: saved ones and official ones, ordered by progress, taste and
+   * votes. The taste comes from the same profile as "For you".
+   */
+  async home(userId: string, language: string): Promise<PublishedListHome> {
+    const where = { ...live, AND: [await this.readable(userId)] };
+    const [saves, popular, known, entries, account, reading] = await Promise.all([
+      this.db.publicListSave.findMany({
+        where: { userId, list: where },
+        orderBy: { createdAt: 'desc' },
+        take: HOME_POOL,
+        select: { listId: true },
+      }),
+      this.db.publicList.findMany({
+        where: { ...where, kind: 'OFFICIAL' },
+        orderBy: [{ post: { score: 'desc' } }, { publishedAt: 'desc' }, { id: 'asc' }],
+        take: HOME_POOL,
+        select: { id: true },
+      }),
+      // Official lists with the most own titles, however few votes they have.
+      this.db.$queryRaw<{ id: string }[]>`
+        SELECT l."id" FROM "PublicList" l JOIN "PublicListItem" i ON i."listId" = l."id"
+        WHERE l."kind" = 'OFFICIAL' AND l."status" = 'PUBLISHED' AND (
+          EXISTS (SELECT 1 FROM "UserMediaEntry" e
+            WHERE e."userId" = ${userId}::uuid AND e."mediaId" = i."mediaId")
+          OR EXISTS (SELECT 1 FROM "BookEntry" b
+            WHERE b."userId" = ${userId}::uuid AND b."workId" = i."workId"))
+        GROUP BY l."id" ORDER BY count(*) DESC, l."id" LIMIT ${HOME_KNOWN}`,
+      this.db.userMediaEntry.findMany({
+        where: { userId },
+        select: {
+          mediaId: true,
+          status: true,
+          rating: true,
+          favorite: true,
+          priority: true,
+          media: { select: { genres: { select: { genreId: true } } } },
+        },
+      }),
+      this.db.user.findUniqueOrThrow({ where: { id: userId }, select: { interests: true } }),
+      this.db.bookEntry.findFirst({ where: { userId }, select: { workId: true } }),
+    ]);
+    const saved = new Set(saves.map((save) => save.listId));
+    const ids = [...new Set([...saved, ...[...popular, ...known].map((list) => list.id)])];
+    const [rows, numbers, genres] = await Promise.all([
+      this.db.publicList.findMany({ where: { ...where, id: { in: ids } }, include: listInclude }),
+      listNumbers(this.db, ids, userId),
+      this.db.$queryRaw<{ listId: string; genreId: string; titles: number }[]>`
+        SELECT i."listId", g."genreId", count(*)::int AS "titles"
+        FROM "PublicListItem" i JOIN "MediaGenre" g ON g."mediaId" = i."mediaId"
+        WHERE i."listId" = ANY (${ids}::uuid[]) GROUP BY i."listId", g."genreId"`,
+    ]);
+    const { themes } = buildProfile(
+      entries.map(({ media, ...entry }) => ({
+        ...entry,
+        title: '',
+        genres: media.genres.map((genre) => genre.genreId),
+        directors: [],
+      })),
+      interestsOf(account.interests).genres,
+    );
+    const genresOf = new Map<string, typeof genres>();
+    for (const row of genres) genresOf.set(row.listId, [...(genresOf.get(row.listId) ?? []), row]);
+    const chosen = rankLists(
+      rows.flatMap((row) => {
+        const own = numbers.get(row.id);
+        if (!own?.progress) return [];
+        const media = own.movies + own.shows;
+        return [
+          {
+            id: row.id,
+            saved: saved.has(row.id),
+            count: media + own.books,
+            progress: own.progress,
+            taste: listTaste(themes, genresOf.get(row.id) ?? [], {
+              media,
+              books: own.books,
+              reads: !!reading,
+            }),
+            score: row.post?.score ?? 0,
+          },
+        ];
+      }),
+      HOME,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const lists = await this.summaries(
+      chosen.map(({ id }) => byId.get(id)!),
+      userId,
+      language,
+    );
+    return { items: lists.map((list, index) => ({ ...list, reason: chosen[index]!.reason })) };
+  }
+  /** Lists for the quick search: a hit in the name counts more than one in the description. */
+  async quick(
+    q: string,
+    userId: string | null,
+    language: string,
+    take: number,
+  ): Promise<QuickList[]> {
+    const rows = await this.db.publicList.findMany({
+      where: { ...live, AND: [await this.readable(userId), wordingContains(q)] },
+      orderBy: [{ post: { score: 'desc' } }, { publishedAt: 'desc' }, { id: 'asc' }],
+      take: 60,
+      include: {
+        author: { select: refSelect },
+        items: { orderBy: [{ position: 'asc' }, { id: 'asc' }], take: 1 },
+        _count: { select: { items: true } },
+      },
+    });
+    const best = ranked(
+      rows,
+      (row) => matchRank(q, ...titlesOf(wordingOf(row))) * 2 + (row.kind === 'OFFICIAL' ? 0 : 1),
+    ).slice(0, take);
+    const covers = await loadTitles(
+      this.db,
+      best.flatMap((row) => row.items.map(entryOf)),
+      language,
+    );
+    return best.map((row) => {
+      const text = textFor(row, language);
+      return {
+        id: row.id,
+        title: text.title,
+        textLanguage: text.language,
+        official: row.kind === 'OFFICIAL',
+        author: row.author ? toRef(row.author).displayName : null,
+        count: row._count.items,
+        cover: pickTitles(row.items.map(entryOf), covers)[0] ?? null,
+      };
+    });
   }
   async detail(id: string, viewer: Viewer | null, language: string): Promise<PublishedListDetail> {
     const row = await this.db.publicList.findUnique({

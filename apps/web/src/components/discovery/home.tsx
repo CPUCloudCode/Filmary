@@ -26,6 +26,8 @@ import { HomeForYou } from './for-you';
 import { OnboardingCard } from '../onboarding/onboarding-card';
 import { UpcomingParties } from '../parties/parties';
 import { mediaHref } from '../../lib/links';
+import { HomeBooks } from '../books/books';
+import { HomeLists } from '../lists/home-lists';
 
 function CatalogRow({
   title,
@@ -446,6 +448,7 @@ function Personal() {
       <YearStoryPromo />
       <WatchTonight />
       <ViewingRoutes />
+      <HomeLists />
       <div className="home-layout">
         <div className="home-main">
           <Feed />
@@ -473,6 +476,7 @@ function Personal() {
         list="trending"
         href="/shows?list=trending"
       />
+      <HomeBooks />
     </div>
   );
 }
@@ -571,6 +575,8 @@ export function Home() {
               list="trending"
               href="/shows?list=trending"
             />
+            <HomeBooks />
+            <HomeLists />
             <CatalogRow
               title={t('home.nowPlaying')}
               type="MOVIE"

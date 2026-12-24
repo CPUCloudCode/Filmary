@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Database,
@@ -208,6 +208,15 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
       </div>
     </form>
   );
+  // On phones the kinds scroll sideways; the active one must not start out cut off.
+  const kindsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = kindsRef.current;
+    const active = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !active) return;
+    const offset = active.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    row.scrollLeft += offset - (row.clientWidth - active.offsetWidth) / 2;
+  }, [kind]);
   const group = (type: 'movie' | 'tv', list?: string, heading?: string) => {
     const source = new URLSearchParams(paramString);
     if (list) source.set('list', list);
@@ -225,7 +234,7 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
     <div className="container page catalog-search">
       <header className="catalog-search-header">
         <h1>{title}</h1>
-        <nav className="catalog-search-kinds" aria-label={t('search.kind')}>
+        <nav className="catalog-search-kinds" aria-label={t('search.kind')} ref={kindsRef}>
           {searchKinds.map((item) => (
             <Link
               key={item}

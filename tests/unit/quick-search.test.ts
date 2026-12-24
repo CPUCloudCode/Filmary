@@ -34,6 +34,6 @@ describe('quick search', () => {
   it('validates the query', () => {
     expect(quickSearchQuery.parse({ q: ' dune ' })).toEqual({ q: 'dune', scope: 'all' });
     expect(quickSearchQuery.safeParse({ q: 'd' }).success).toBe(false);
-    expect(quickSearchQuery.safeParse({ q: 'dune', scope: 'lists' }).success).toBe(false);
+    expect(quickSearchQuery.safeParse({ q: 'dune', scope: 'reviews' }).success).toBe(false);
   });
 });

@@ -328,9 +328,12 @@
     color-scheme: dark;
     text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
   }
-  .topnav:not([data-scrolled], :hover, :has(:focus-visible, [aria-expanded='true']))
-    .search-trigger {
-    backdrop-filter: blur(6px);
+  /* Only behind the search field; as a plain icon it would show up as a blurred box. */
+  @media (min-width: 861px) {
+    .topnav:not([data-fit], [data-scrolled], :hover, :has(:focus-visible, [aria-expanded='true']))
+      .search-trigger {
+      backdrop-filter: blur(6px);
+    }
   }
   /* The banner grows by the bar height, so the visible part of the image keeps its size. */
   .main > :first-child > :is(.profile-banner, .detail-banner):first-child {
@@ -411,6 +414,178 @@
   .footer {
     padding-bottom: calc(80px + var(--inset-bottom)) !important;
   }
+}
+
+/* Menu tab: every area in one sheet (components/shell/site-menu) */
+button.tabbar-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.tabbar-link[aria-expanded='true'] {
+  color: var(--accent);
+}
+.site-menu .dialog-close.floating {
+  display: none;
+}
+.site-menu-body {
+  display: grid;
+  gap: 22px;
+}
+.site-menu-group h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-3);
+}
+.site-menu-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-menu-body a {
+  color: var(--text);
+}
+.site-menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.site-menu-tiles a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  height: 100%;
+  min-height: 76px;
+  padding: 10px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.site-menu-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+.site-menu-rows a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.site-menu-group svg,
+.site-menu-settings svg,
+.site-menu-language > svg {
+  flex: none;
+  color: var(--text-2);
+}
+.site-menu-group a:active,
+.site-menu-account a:active {
+  color: var(--accent);
+}
+.site-menu-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.site-menu-account > a:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+}
+.site-menu-account span {
+  display: grid;
+  min-width: 0;
+}
+.site-menu-account strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-menu-account small {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.site-menu-account > a:first-child > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.site-menu-settings {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.site-menu-guest p {
+  margin: 0 0 12px;
+  color: var(--text-2);
+}
+.site-menu-preferences {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.site-menu-preferences .segmented {
+  width: 100%;
+}
+.site-menu-preferences .segmented button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.site-menu-language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.site-menu-language .field-select {
+  flex: 1;
+  min-width: 0;
+}
+.site-menu-about {
+  display: grid;
+  gap: 14px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.site-menu-about > ul:not(.footer-social) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.site-menu-about > ul:not(.footer-social) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--text-2);
+}
+.site-menu-about p {
+  margin: 0;
 }
 
 /* ───────────────────────── Footer ───────────────────────── */
@@ -1409,6 +1584,32 @@
   gap: 4px;
   color: var(--accent);
   font-weight: 650;
+}
+@media (max-width: 680px) {
+  /* The sheet handle sits above the input; the close button lines up with the input. */
+  .palette .dialog-close.floating {
+    top: 31px;
+  }
+  .palette-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .palette-shortcuts a {
+    height: 42px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .palette-shortcuts a svg {
+    flex: none;
+  }
+  /* Keyboard hints mean nothing on a phone, and without a link the bar would be empty. */
+  .palette-footer > span {
+    display: none;
+  }
+  .palette-footer:not(:has(a)) {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   .palette-results.is-split {
