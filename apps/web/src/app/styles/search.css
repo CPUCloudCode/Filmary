@@ -732,11 +732,32 @@
   }
 }
 @media (max-width: 960px) {
+  /*
+   * One column: bio and favorites first, then numbers, genres and milestones. The activity
+   * goes on for long, so the history and the feed come last.
+   */
   .profile-overview {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
+  .profile-side,
   .profile-main {
-    order: -1;
+    display: contents;
+  }
+  .profile-main > * {
+    order: 1;
+  }
+  .profile-side > * {
+    order: 2;
+  }
+  .profile-side > :is(.profile-bio-panel, .profile-favorites) {
+    order: 0;
+  }
+  .profile-side > .profile-history {
+    order: 3;
+  }
+  .profile-main > :last-child {
+    order: 4;
   }
   .fav-posters {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -819,6 +840,10 @@
   }
   .fav-posters {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Two rows are enough here; "Show all" leads to the rest. */
+  .profile-favorites .fav-posters > :nth-child(n + 9) {
+    display: none;
   }
   .type-summary dd {
     font-size: 19px;
