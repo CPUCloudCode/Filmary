@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Button } from '@taleshelf/ui';
 import { useI18n } from '../../i18n';
+import { useLeaveGuard } from '../shared/forms/form-exit';
 
 interface Handlers {
   save: () => Promise<unknown>;
@@ -50,6 +51,7 @@ export function useSettingsSave({
 
 /** All sections of the settings page that wait to be saved. */
 export function useUnsavedSettings() {
+  const { t } = useI18n();
   const [unsaved, setUnsaved] = useState<Unsaved[]>([]);
   const register = useCallback<Register>(
     (id, entry) =>
@@ -57,13 +59,7 @@ export function useUnsavedSettings() {
     [],
   );
   const pending = unsaved.length > 0;
-  // Closing or reloading the page asks first; the browser words the question.
-  useEffect(() => {
-    if (!pending) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
-  }, [pending]);
+  useLeaveGuard(pending, t('settings.leaveUnsaved'));
   return { unsaved, register };
 }
 
