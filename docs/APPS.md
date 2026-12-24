@@ -106,7 +106,13 @@ The window starts invisible with the background color, so nothing flashes white 
 
 ## Releases (GitHub)
 
-Every platform release builds the apps as well: the workflow **Publish Taleshelf release** attaches them to the release `v<version>` ([Deployment](DEPLOYMENT.md#building-a-release)). The shells keep their own version (`shellVersion` in `apps/native.app.json`), because most releases only change the server. Raise it in a PR whenever something in `apps/mobile` or `apps/desktop` changes: the desktop updater and Android compare this number.
+The shells keep their own version (`shellVersion` in `apps/native.app.json`), because most releases only change the server. Raise it in a PR whenever something in `apps/mobile` or `apps/desktop` changes: the desktop updater and Android compare this number.
+
+The workflow **Publish Taleshelf release** builds the apps only when this version is new and then attaches them to the release `v<version>` ([Deployment](DEPLOYMENT.md#building-a-release)). `scripts/app-release.mjs` decides:
+
+- **No published release offers the version yet:** the apps are built. Drafts do not count, and a full release does not accept the files of a pre-release, because the download page ignores those.
+- **Version already published, sources unchanged:** the apps are skipped, and the release notes link to the release that has them.
+- **Version already published, sources changed:** the release stops before anything is built. Raise `shellVersion`, or turn off "apps" to release only the server.
 
 For a change that only concerns the shells, start the workflow **Publish Taleshelf apps** by hand. It creates a draft `apps-v<shellVersion>`.
 
