@@ -10,6 +10,7 @@ import { scoreTone, statusTone, year } from '../../lib/format';
 import { useActions } from '../../lib/hooks';
 import { useScore } from '../../lib/score';
 import { useI18n } from '../../i18n';
+import { PublishListButton } from '../lists/publish-button';
 import { useSession } from '../shell/providers';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
@@ -199,6 +200,7 @@ export function CustomListView({
         )}
         {manage && (
           <div className="button-row">
+            {list.count > 1 && <PublishListButton kind="media" id={list.id} />}
             <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
               <Share2 size={14} /> {t('sharedLists.share')}
             </Button>

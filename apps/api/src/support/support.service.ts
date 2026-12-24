@@ -9,6 +9,7 @@ import {
 import type { Request } from 'express';
 import { z } from 'zod';
 import {
+  isProposalTarget,
   ticketCategoryLabels,
   effectiveStaffRoles,
   type StaffIdentity,
@@ -37,6 +38,7 @@ import { Redis } from 'ioredis';
 import { AuthService, type AuthSession } from '../auth/auth.service.js';
 import { canView, imageUrl, refSelect } from '../users/access.js';
 import { proposalImages } from '../books/proposal-tickets.js';
+import { describeWording, textFor, wordingSelect } from '../public-lists/wording.js';
 import { attachmentSelect, toAttachment } from './attachment-format.js';
 import {
   lockReportTarget,
@@ -340,7 +342,7 @@ export class SupportService {
             take: 100,
           })
         : [],
-      row.targetKind && row.targetId && (staff || row.targetKind === 'BOOK_PROPOSAL')
+      row.targetKind && row.targetId && (staff || isProposalTarget(row.targetKind))
         ? this.target(row.targetKind as TicketTargetKind, row.targetId).then((target) =>
             staff || !target ? target : { text: '', href: target.href },
           )
@@ -517,6 +519,36 @@ export class SupportService {
           text: [subject, reason && 'Begründung: ' + reason].filter(Boolean).join('\n'),
           href: '/books/proposals/' + id,
           images: proposalImages(p.payload),
+        };
+      }
+      case 'LIST_PROPOSAL': {
+        const p = await this.db.publicListProposal.findUnique({
+          where: { id },
+          select: {
+            kind: true,
+            ...wordingSelect,
+            items: true,
+            reason: true,
+            baseVersion: true,
+          },
+        });
+        if (!p) return null;
+        const count = Array.isArray(p.items) ? p.items.length : 0;
+        return {
+          text: [
+            textFor(p, 'de').title,
+            (p.kind === 'OFFICIAL' ? 'Offizielle Liste' : 'Nutzerliste') +
+              ' · ' +
+              (p.baseVersion === null ? 'neu' : 'Änderung') +
+              ' · ' +
+              count +
+              ' Titel',
+            p.reason && 'Anmerkung: ' + p.reason,
+            '\n' + describeWording(p),
+          ]
+            .filter(Boolean)
+            .join('\n'),
+          href: '/lists/proposals/' + id,
         };
       }
       case 'USER': {

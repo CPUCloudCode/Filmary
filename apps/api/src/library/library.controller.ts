@@ -22,6 +22,7 @@ import { z } from 'zod';
 import {
   favoriteMediaOrder,
   libraryInput,
+  libraryBulkAddInput,
   libraryBulkInput,
   libraryPatch,
   planInput,
@@ -33,6 +34,7 @@ import {
   tagRemoveInput,
   tagRenameInput,
   TAGS_PER_ENTRY,
+  LIBRARY_BULK_ADD_MAX,
   snoozableStatuses,
   SNOOZE_MAX_DAYS,
   trackingStatus,
@@ -353,6 +355,66 @@ export class LibraryController {
         break;
     }
     return { updated, skipped: mediaIds.length - updated };
+  }
+  /**
+   * Puts titles into the library that may not be in it yet (a whole published list at once).
+   * PLANNING leaves every title with a status alone; COMPLETED fills in viewings like marking a
+   * title as seen. Old viewings are not news, so nothing goes into the activity feed.
+   */
+  @Post('bulk-add')
+  @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['mediaIds', 'status'],
+      properties: {
+        mediaIds: {
+          type: 'array',
+          items: { type: 'string', format: 'uuid' },
+          maxItems: LIBRARY_BULK_ADD_MAX,
+        },
+        status: { type: 'string', enum: ['PLANNING', 'COMPLETED'] },
+      },
+    },
+  })
+  async bulkAdd(@Req() req: Request, @Body() body: unknown): Promise<LibraryBulkResult> {
+    const { userId } = await this.auth.require(req);
+    const parsed = libraryBulkAddInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Ungültige Sammelaktion.');
+    const { mediaIds, status } = parsed.data;
+    const media = await this.db.media.findMany({
+      where: { id: { in: mediaIds } },
+      select: {
+        id: true,
+        type: true,
+        seasonCount: true,
+        productionStatus: true,
+        entries: { where: { userId }, select: { status: true } },
+      },
+    });
+    const open = media.filter(({ entries: [entry] }) =>
+      status === 'PLANNING'
+        ? !entry?.status
+        : entry?.status !== 'COMPLETED' && entry?.status !== 'REWATCHING',
+    );
+    for (const { id: mediaId } of open) {
+      const data = { status, ...keepSnooze(status) };
+      await this.db.userMediaEntry.upsert({
+        where: { userId_mediaId: { userId, mediaId } },
+        create: { userId, mediaId, ...data },
+        update: data,
+      });
+      await this.afterSave(userId, mediaId, status, null);
+    }
+    // Details of titles only known from list views, one after the other in the background.
+    const language = requestLanguage(req);
+    const bare = open.filter(
+      (item) => item.productionStatus === null || (item.type === 'TV' && item.seasonCount === null),
+    );
+    void (async () => {
+      for (const item of bare) await this.catalog.detail(item.id, language).catch(() => undefined);
+    })();
+    return { updated: open.length, skipped: mediaIds.length - open.length };
   }
   /**
    * Renames one own tag across the library; an existing target tag merges both. Returns the

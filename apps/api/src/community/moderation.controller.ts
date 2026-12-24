@@ -27,6 +27,8 @@ import { AuthService, type AuthSession } from '../auth/auth.service.js';
 import { refSelect, toRef } from '../users/access.js';
 import { excerpt, PINNED_MAX } from './ranking.js';
 import { CommunityService } from './community.service.js';
+import { requestLanguage } from '../i18n.js';
+import { threadBody, threadTitle, wordingSelect } from '../public-lists/wording.js';
 import {
   lockReportTarget,
   publishReportOutcome,
@@ -231,6 +233,7 @@ export class ModerationController {
           })
         ).map((row) => row.communityId);
     if (moderated && !moderated.length) return { items: [] };
+    const language = requestLanguage(req);
     const rows = await this.db.communityReport.findMany({
       where: { status: 'OPEN', ...(moderated ? { communityId: { in: moderated } } : {}) },
       orderBy: { createdAt: 'asc' },
@@ -238,7 +241,15 @@ export class ModerationController {
       include: {
         reporter: { select: refSelect },
         community: { select: { slug: true, name: true } },
-        post: { select: { id: true, title: true, body: true, author: { select: refSelect } } },
+        post: {
+          select: {
+            id: true,
+            title: true,
+            body: true,
+            author: { select: refSelect },
+            publicList: { select: wordingSelect },
+          },
+        },
         comment: { select: { id: true, body: true, author: { select: refSelect } } },
       },
     });
@@ -247,6 +258,7 @@ export class ModerationController {
         .filter((row) => row.post)
         .map((row): ForumReport => {
           const post = row.post!;
+          const title = threadTitle(post, language);
           return {
             id: row.id,
             reason: row.reason,
@@ -258,15 +270,15 @@ export class ModerationController {
                   kind: 'comment',
                   postId: post.id,
                   commentId: row.comment.id,
-                  title: post.title,
+                  title,
                   excerpt: excerpt(row.comment.body, 400),
                   author: row.comment.author ? toRef(row.comment.author) : null,
                 }
               : {
                   kind: 'post',
                   postId: post.id,
-                  title: post.title,
-                  excerpt: excerpt(post.body, 400),
+                  title,
+                  excerpt: excerpt(threadBody(post, language), 400),
                   author: post.author ? toRef(post.author) : null,
                 },
           };
@@ -345,7 +357,7 @@ export class ModerationController {
       include: {
         actor: { select: refSelect },
         target: { select: refSelect },
-        post: { select: { id: true, title: true } },
+        post: { select: { id: true, title: true, publicList: { select: wordingSelect } } },
       },
     });
     return {
@@ -354,7 +366,9 @@ export class ModerationController {
         action: row.action as CommunityModAction,
         actor: row.actor ? toRef(row.actor) : null,
         target: row.target ? toRef(row.target) : null,
-        post: row.post ? { id: row.post.id, title: row.post.title } : null,
+        post: row.post
+          ? { id: row.post.id, title: threadTitle(row.post, requestLanguage(req)) }
+          : null,
         commentId: row.commentId,
         detail: row.detail,
         createdAt: row.createdAt.toISOString(),

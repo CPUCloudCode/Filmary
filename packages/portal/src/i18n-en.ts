@@ -150,6 +150,8 @@ export const en: Record<string, string> = {
     'Hides the content and closes all reports about it. Optionally restrict the author as well.',
   Board: 'Board',
   Buchvorschlag: 'Book proposal',
+  Listenvorschlag: 'List proposal',
+  Vorschlag: 'Proposal',
   Code: 'Code',
   'Community Expert': 'Community expert',
   'Community-Beitrag': 'Community post',
@@ -309,7 +311,7 @@ export const en: Record<string, string> = {
   'Taleshelf-Rollen gespeichert': 'Taleshelf roles saved',
   'Taleshelf-Team': 'Taleshelf team',
   Filter: 'Filter',
-  'Folgt der Prüfung des Buchvorschlags': 'Follows the book proposal review',
+  'Folgt der Prüfung des Vorschlags': 'Follows the proposal review',
   Formatierung: 'Formatting',
   Fortschritt: 'Progress',
   'Frag einen Admin, wenn du hier mitarbeiten möchtest.': 'Ask an admin if you want to work here.',
@@ -832,8 +834,8 @@ export const en: Record<string, string> = {
     'The idea has changed in the meantime. Please reload.',
   'Die Rollen wurden inzwischen geändert. Bitte neu laden.':
     'The roles have changed in the meantime. Please reload.',
-  'Der Status folgt der Prüfung des Buchvorschlags in Taleshelf.':
-    'The status follows the book proposal review in Taleshelf.',
+  'Der Status folgt der Prüfung des Vorschlags in Taleshelf.':
+    'The status follows the proposal review in Taleshelf.',
   'Konto nicht gefunden.': 'Account not found.',
   'Ticket nicht gefunden.': 'Ticket not found.',
   'Idee nicht gefunden.': 'Idea not found.',

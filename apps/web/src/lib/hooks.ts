@@ -65,6 +65,7 @@ const personalKeys = [
   'watch-views',
   'tonight',
   'viewing-route',
+  'published-list',
   'capsules',
   'recommendations',
   'year-review',

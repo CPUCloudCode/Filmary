@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   Flag,
+  ListOrdered,
   Lock,
   MessageSquare,
   MessagesSquare,
@@ -82,7 +83,7 @@ function threadSeries(post: ForumPostDetail) {
 
 /* ---------- small dialogs ---------- */
 
-function ReportDialog({
+export function ReportDialog({
   open,
   onOpenChange,
   path,
@@ -270,7 +271,13 @@ function PostView({ post }: { post: ForumPostDetail }) {
             : post.title}
         </h1>
         <div className="post-tags">
-          <FlairChip flair={post.flair} />
+          {post.listId ? (
+            <Link href={'/lists/' + post.listId} className="text-link">
+              <ListOrdered size={14} aria-hidden="true" /> {t('plist.openList')}
+            </Link>
+          ) : (
+            <FlairChip flair={post.flair} />
+          )}
           {marks[0] && <SpoilerMarkChip mark={marks[0]} />}
           {post.spoiler && <span className="flair flair-spoiler">{t('forum.spoiler')}</span>}
         </div>
@@ -311,7 +318,7 @@ function PostView({ post }: { post: ForumPostDetail }) {
               <Pencil size={15} aria-hidden="true" /> {t('forum.edit')}
             </button>
           )}
-          {own && visible && (
+          {own && visible && !post.listId && (
             <button
               type="button"
               className="forum-action is-danger"
@@ -731,7 +738,8 @@ function CommentNode({
   );
 }
 
-function Comments({ post }: { post: ForumPostDetail }) {
+/** `base` is the page that shows the comments, when that is not the thread itself. */
+export function Comments({ post, base: page }: { post: ForumPostDetail; base?: string }) {
   const { t, tp } = useI18n();
   const { session } = useSession();
   const params = useSearchParams();
@@ -763,7 +771,7 @@ function Comments({ post }: { post: ForumPostDetail }) {
       ),
   });
   const { roots, byId } = useMemo(() => buildTree(query.data?.items ?? []), [query.data]);
-  const base = threadHref(post);
+  const base = page ?? threadHref(post);
   const focus = params.get('comment');
   // A deep reply (from a notification) opens on a branch close to it.
   let thread = params.get('thread');

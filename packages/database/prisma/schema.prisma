@@ -224,6 +224,9 @@ model User {
   verificationVotes VerificationVote[]
   viewingRoutes ViewingRoute[] @relation("viewingRouteAuthor")
   viewingRouteReviews ViewingRouteReview[] @relation("viewingRouteReviewer")
+  publicLists PublicList[] @relation("publicListAuthor")
+  publicListProposals PublicListProposal[] @relation("publicListProposer")
+  publicListReviews PublicListReview[] @relation("publicListReviewer")
 }
 
 /// Viewing route proposed by a member. Moderation approves it like a book proposal; a new version
@@ -274,6 +277,119 @@ model ViewingRouteReview {
   @@index([reviewerId])
 }
 
+/// A list everyone can find: a member's own published list (COMMUNITY) or one maintained together
+/// (OFFICIAL). Its page keeps its id; new versions replace the content. Votes and comments live
+/// on the linked community post.
+model PublicList {
+  id String @id @default(uuid()) @db.Uuid
+  /// COMMUNITY | OFFICIAL
+  kind String @db.VarChar(10)
+  /// Language the list was written in.
+  language String @db.VarChar(2)
+  /// `PublishedListTexts` from the contracts: name, description and source per language, always
+  /// with `en` and `language` (check constraint).
+  texts Json
+  /// The order is a ranking (numbered).
+  ranked Boolean @default(false)
+  /// PUBLISHED | ARCHIVED
+  status String @default("PUBLISHED") @db.VarChar(10)
+  version Int @default(1)
+  /// Community lists only; null once the account is gone.
+  authorId String? @db.Uuid
+  /// The own list it was published from; changes there never publish by themselves.
+  customListId String? @db.Uuid
+  bookListId String? @db.Uuid
+  postId String? @unique @db.Uuid
+  publishedAt DateTime @default(now()) @db.Timestamptz(3)
+  /// Last published change of the content.
+  changedAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  author User? @relation("publicListAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  customList CustomList? @relation(fields: [customListId], references: [id], onDelete: SetNull)
+  bookList BookList? @relation(fields: [bookListId], references: [id], onDelete: SetNull)
+  post CommunityPost? @relation(fields: [postId], references: [id], onDelete: SetNull)
+  items PublicListItem[]
+  proposals PublicListProposal[]
+  @@index([status, kind, changedAt(sort: Desc), id])
+  @@index([authorId])
+  @@index([customListId])
+  @@index([bookListId])
+}
+/// Exactly one of mediaId and workId is set (check constraint).
+model PublicListItem {
+  id String @id @default(uuid()) @db.Uuid
+  listId String @db.Uuid
+  position Int
+  mediaId String? @db.Uuid
+  workId String? @db.Uuid
+  list PublicList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  media Media? @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  work BookWork? @relation(fields: [workId], references: [id], onDelete: Cascade)
+  @@unique([listId, mediaId])
+  @@unique([listId, workId])
+  @@index([listId, position])
+  @@index([mediaId])
+  @@index([workId])
+}
+/// A new list or a new version of a published one, waiting for moderation.
+model PublicListProposal {
+  id String @id @default(uuid()) @db.Uuid
+  /// Null for a new list until it is approved.
+  listId String? @db.Uuid
+  /// COMMUNITY | OFFICIAL
+  kind String @db.VarChar(10)
+  /// Null once the account is gone; proposals that were not approved are deleted with it (trigger).
+  authorId String? @db.Uuid
+  /// As on the list.
+  language String @db.VarChar(2)
+  texts Json
+  ranked Boolean @default(false)
+  /// Ordered `PublicListEntryInput[]` from the contracts.
+  items Json
+  /// Note to moderation: why this list or change.
+  reason String @default("") @db.VarChar(500)
+  /// PENDING | CHANGES_REQUESTED | APPROVED | REJECTED | WITHDRAWN
+  status String @default("PENDING") @db.VarChar(20)
+  /// Counts saved states in review; approvals only count for the current one.
+  revision Int @default(1)
+  /// Version of the published list this change was made from.
+  baseVersion Int?
+  decisionReason String @default("") @db.VarChar(1000)
+  customListId String? @db.Uuid
+  bookListId String? @db.Uuid
+  submittedAt DateTime @default(now()) @db.Timestamptz(3)
+  decidedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  list PublicList? @relation(fields: [listId], references: [id], onDelete: Cascade)
+  author User? @relation("publicListProposer", fields: [authorId], references: [id], onDelete: SetNull)
+  customList CustomList? @relation(fields: [customListId], references: [id], onDelete: SetNull)
+  bookList BookList? @relation(fields: [bookListId], references: [id], onDelete: SetNull)
+  reviews PublicListReview[]
+  notifications Notification[]
+  @@index([status, submittedAt, id])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([listId])
+  @@index([customListId])
+  @@index([bookListId])
+}
+model PublicListReview {
+  proposalId String @db.Uuid
+  reviewerId String @db.Uuid
+  revision Int
+  /// APPROVE | REQUEST_CHANGES | REJECT
+  verdict String @db.VarChar(16)
+  comment String @default("") @db.VarChar(1000)
+  /// Reviewer was an admin at the time (one admin approval suffices).
+  admin Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  proposal PublicListProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  reviewer User @relation("publicListReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  @@id([proposalId, reviewerId, revision])
+  @@index([reviewerId])
+}
+
 /// Books are a separate catalog context: editions have their own language, ISBN and page count.
 /// Provider snapshots never replace localFields. Scalar columns materialize their validated merge.
 model BookWork {
@@ -320,6 +436,7 @@ model BookWork {
   authorLinks BookWorkAuthor[]
   reviews BookReview[]
   listItems BookListItem[]
+  publicListItems PublicListItem[]
   adaptations MediaBookSource[]
   communityReferences CommunityReference[]
   mergedWorks BookWorkRedirect[]
@@ -622,6 +739,8 @@ model BookList {
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   items BookListItem[]
+  publications PublicList[]
+  publicationProposals PublicListProposal[]
   @@index([ownerId, updatedAt(sort: Desc)])
 }
 model BookListItem {
@@ -1092,6 +1211,7 @@ model Media {
   entries UserMediaEntry[]
   watches WatchEvent[]
   listItems CustomListItem[]
+  publicListItems PublicListItem[]
   tmdbSyncItems TmdbSyncItem[]
   traktSyncItems TraktSyncItem[]
   translations MediaTranslation[]
@@ -1576,6 +1696,8 @@ model CustomList {
   syncLinks SyncListLink[]
   members CustomListMember[]
   notifications Notification[]
+  publications PublicList[]
+  publicationProposals PublicListProposal[]
   @@index([userId])
 }
 /// A friend the owner shares a list with: adds and removes titles once joined (joinedAt).
@@ -1753,6 +1875,8 @@ enum NotificationType {
   SHARED_LIST
   /// A viewing route of the recipient was published, sent back, rejected or taken down.
   ROUTE_PROPOSAL
+  /// A list proposal of the recipient was published, sent back or rejected, or a list taken down.
+  LIST_PROPOSAL
 }
 /// In-app notification. Created by the API only when the recipient keeps that type switched on.
 model Notification {
@@ -1819,6 +1943,9 @@ model Notification {
   /// ROUTE_PROPOSAL: the route; `proposalEvent` also knows ARCHIVED here.
   routeId String? @db.Uuid
   route ViewingRoute? @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  /// LIST_PROPOSAL: the proposal, also when its published list was taken down (ARCHIVED).
+  listProposalId String? @db.Uuid
+  listProposal PublicListProposal? @relation(fields: [listProposalId], references: [id], onDelete: Cascade)
   /// COMMUNITY_BAN: BANNED or LIFTED, the end of the ban (null = permanent); the reason is `message`.
   banEvent String? @db.VarChar(8)
   banUntil DateTime? @db.Timestamptz(3)
@@ -2079,6 +2206,7 @@ model CommunityPost {
   saves CommunitySave[]
   poll CommunityPoll?
   modLog CommunityModLog[]
+  publicList PublicList?
 }
 model CommunityComment {
   id String @id @default(uuid()) @db.Uuid

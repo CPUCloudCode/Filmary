@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowUpRight,
   BookOpen,
+  ListOrdered,
   Check,
   Clock3,
   Eye,
@@ -23,6 +24,7 @@ import {
   splitReportReason,
   type SanctionKind,
   permissionsFor,
+  isProposalTarget,
   ticketCategoryLabels,
   ticketPriorities,
   ticketPriorityLabels,
@@ -183,7 +185,7 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
           !internal &&
           waiting &&
           ticket.kind === 'SUPPORT' &&
-          ticket.targetKind !== 'BOOK_PROPOSAL' &&
+          !isProposalTarget(ticket.targetKind) &&
           ticket.status !== 'WAITING'
         ) {
           const fresh = await api<SupportTicketDetail>('/support/tickets/' + ticket.id);
@@ -248,10 +250,7 @@ function Composer({ ticket, staff }: { ticket: SupportTicketDetail; staff: boole
       />
       <AttachmentPicker draft={attachments} disabled={busy} />
       <div className="sp-composer-foot">
-        {staff &&
-        !internal &&
-        ticket.kind === 'SUPPORT' &&
-        ticket.targetKind !== 'BOOK_PROPOSAL' ? (
+        {staff && !internal && ticket.kind === 'SUPPORT' && !isProposalTarget(ticket.targetKind) ? (
           <label className="sp-check">
             <input
               type="checkbox"
@@ -327,9 +326,9 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
   const addable = eligible.filter((m) => !ticket.watchers.some((w) => w.id === m.id));
   const isReport = ticket.kind === 'REPORT';
   const done = ['RESOLVED', 'CLOSED'].includes(ticket.status);
-  // A book proposal ticket mirrors the proposal's review. Once the proposal is gone (deleted
+  // A proposal ticket mirrors the proposal's review. Once the proposal is gone (deleted
   // by its author or with the account) the team sets the status by hand again.
-  const proposalLocked = ticket.targetKind === 'BOOK_PROPOSAL' && !!ticket.target;
+  const proposalLocked = isProposalTarget(ticket.targetKind) && !!ticket.target;
   return (
     <fieldset className="sp-card sp-side-card" disabled={busy}>
       <div className="sp-side-actions">
@@ -379,7 +378,7 @@ function StaffControls({ ticket }: { ticket: SupportTicketDetail }) {
         {proposalLocked ? (
           <div className="sp-side-locked">
             <TicketStatusBadge status={ticket.status} />
-            <small className="sp-muted">{t('Folgt der Prüfung des Buchvorschlags')}</small>
+            <small className="sp-muted">{t('Folgt der Prüfung des Vorschlags')}</small>
           </div>
         ) : (
           <Dropdown
@@ -534,8 +533,8 @@ function ProposalImage({ path }: { path: string }) {
     </a>
   );
 }
-/** Book proposals are reviewed in the Taleshelf app; the ticket shows what and links there. */
-function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
+/** Proposals are reviewed in the Taleshelf app; the ticket shows what and links there. */
+function ProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
   const t = useT();
   const images = ticket.target?.images ?? [];
   const [showExternal, setShowExternal] = useState(false);
@@ -543,7 +542,8 @@ function BookProposalCard({ ticket }: { ticket: SupportTicketDetail }) {
   return (
     <section className="sp-card sp-report-card sp-proposal-card">
       <h2>
-        <BookOpen size={17} /> {t('Buchvorschlag')}
+        {ticket.targetKind === 'LIST_PROPOSAL' ? <ListOrdered size={17} /> : <BookOpen size={17} />}{' '}
+        {t(ticketCategoryLabels[ticket.targetKind ?? ''] ?? 'Vorschlag')}
       </h2>
       {ticket.target ? (
         <>
@@ -911,7 +911,7 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
         <div className="sp-ticket-main">
           {staff && <CoworkerBanner ticketId={d.id} />}
           {staff && d.kind === 'REPORT' && <Moderation ticket={d} />}
-          {staff && d.targetKind === 'BOOK_PROPOSAL' && <BookProposalCard key={d.id} ticket={d} />}
+          {staff && isProposalTarget(d.targetKind) && <ProposalCard key={d.id} ticket={d} />}
           <article className="sp-card sp-ticket-description">
             <header>
               <Avatar
@@ -1024,7 +1024,7 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
             <div className="sp-card sp-side-card">
               <h2 className="sp-side-title">{t('Bearbeitungsstand')}</h2>
               <RequesterProgress status={d.status} />
-              {d.targetKind === 'BOOK_PROPOSAL' && d.target && (
+              {isProposalTarget(d.targetKind) && d.target && (
                 <PortalLink href={d.target.href} className="sp-btn sp-btn-secondary sp-btn-sm">
                   {t('Vorschlag in Taleshelf öffnen')} <ArrowUpRight size={14} />
                 </PortalLink>
@@ -1032,7 +1032,7 @@ export function TicketDetailPage({ id, staff = false }: { id: string; staff?: bo
               {d.status === 'WAITING' && (
                 <p className="sp-callout is-accent">
                   {t(
-                    d.targetKind === 'BOOK_PROPOSAL'
+                    isProposalTarget(d.targetKind)
                       ? 'Die Moderation bittet um Änderungen. In Taleshelf findest du die Begründung und kannst deinen Vorschlag erneut einreichen.'
                       : 'Das Team wartet auf deine Antwort. Schreib einfach unten weiter.',
                   )}

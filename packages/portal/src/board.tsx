@@ -65,7 +65,7 @@ export function TicketBoardView({ reports = false }: { reports?: boolean }) {
   const locked = new Set(query.data?.locked ?? []);
   /** Why a ticket may not go to a column, or null when it may. */
   const blocked = (ticket: SupportTicket, status: TicketStatus) => {
-    if (locked.has(ticket.id)) return t('Folgt der Prüfung des Buchvorschlags');
+    if (locked.has(ticket.id)) return t('Folgt der Prüfung des Vorschlags');
     if (ticket.kind === 'REPORT' && finished.includes(status) && !finished.includes(ticket.status))
       return t('Meldungen werden über die Entscheidung im Ticket abgeschlossen.');
     return null;
@@ -230,7 +230,7 @@ export function TicketBoardView({ reports = false }: { reports?: boolean }) {
                           {isLocked ? (
                             <span
                               className="sp-kanban-lock"
-                              title={t('Folgt der Prüfung des Buchvorschlags')}
+                              title={t('Folgt der Prüfung des Vorschlags')}
                             >
                               <LockKeyhole size={13} />
                             </span>

@@ -41,6 +41,7 @@ import { Section } from '../../shared/media/media';
 import { UserTiles } from '../../profile/social';
 import { BookDiscoveryPreview } from '../../books/books';
 import { EmptyState, ErrorState, NotConfigured } from '../../shared/feedback/states';
+import { ListMatches, ListSearch } from '../../lists/lists-search';
 import { useSession } from '../../shell/providers';
 
 const kindKeys: Record<SearchKind, MessageKey> = {
@@ -370,7 +371,7 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
       ) : kind === 'user' ? (
         <UserResults q={q} />
       ) : kind === 'lists' ? (
-        <ListResults q={q} />
+        <ListSearch q={q} profiles={<ListResults q={q} />} />
       ) : q || filtered || activeList ? (
         <div className="catalog-discovery">
           {group('movie')}
@@ -390,6 +391,7 @@ export function SearchPage({ scope }: { scope?: 'movie' | 'tv' }) {
                 <UserResults q={q} limit={6} />
               </Section>
               <Section title={t('search.kindLists')} href={searchHref('lists', params)}>
+                <ListMatches q={q} />
                 <ListResults q={q} limit={6} />
               </Section>
             </>
@@ -525,7 +527,11 @@ function ListResults({ q, limit }: { q: string; limit?: number }) {
   const items = query.data.items.slice(0, limit);
   if (!items.length)
     return (
-      <EmptyState icon={ListIcon} title={q ? t('search.noLists') : t('search.noPublicLists')}>
+      <EmptyState
+        icon={ListIcon}
+        title={q ? t('search.noLists') : t('search.noPublicLists')}
+        compact
+      >
         <p>{t('search.listsText')}</p>
       </EmptyState>
     );

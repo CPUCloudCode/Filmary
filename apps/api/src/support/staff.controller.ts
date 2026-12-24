@@ -41,6 +41,7 @@ import {
   roadmapOrderInput,
   ticketBoardInput,
   ticketStatuses,
+  isProposalTarget,
   type StaffAuditEntry,
   type StaffAuditSubject,
   type StaffIdentity,
@@ -290,6 +291,17 @@ export class StaffController {
       hasMore: rows.length > 30,
     };
   }
+  /** Which of these proposals (books and lists) still exist. */
+  private async liveProposals(ids: string[]) {
+    const query = { where: { id: { in: ids } }, select: { id: true } };
+    const rows = ids.length
+      ? await Promise.all([
+          this.support.db.bookContribution.findMany(query),
+          this.support.db.publicListProposal.findMany(query),
+        ])
+      : [];
+    return new Set(rows.flat().map((row) => row.id));
+  }
   @Patch('tickets/:id') async updateTicket(
     @Req() req: Request,
     @Param('id') id: string,
@@ -299,17 +311,10 @@ export class StaffController {
     const { version, ...input } = parse(ticketUpdateInput, body);
     // A proposal ticket mirrors the review in Taleshelf. Only once the proposal is gone can the
     // team close it by hand.
-    if (row.targetKind === 'BOOK_PROPOSAL' && input.status && input.status !== row.status) {
-      const proposal = row.targetId
-        ? await this.support.db.bookContribution.findUnique({
-            where: { id: row.targetId },
-            select: { id: true },
-          })
-        : null;
-      if (proposal)
-        throw new BadRequestException(
-          'Der Status folgt der Prüfung des Buchvorschlags in Taleshelf.',
-        );
+    if (isProposalTarget(row.targetKind) && input.status && input.status !== row.status) {
+      const alive = await this.liveProposals(row.targetId ? [row.targetId] : []);
+      if (alive.size)
+        throw new BadRequestException('Der Status folgt der Prüfung des Vorschlags in Taleshelf.');
     }
     let assigneeLabel = 'Nicht zugewiesen';
     if (
@@ -706,7 +711,7 @@ export class StaffController {
       }),
     );
     const proposals = columns.flatMap((c) =>
-      c.items.flatMap((item) => (item.targetKind === 'BOOK_PROPOSAL' ? [item] : [])),
+      c.items.flatMap((item) => (isProposalTarget(item.targetKind) ? [item] : [])),
     );
     const existing = proposals.length
       ? await this.support.db.supportTicket.findMany({
@@ -714,14 +719,7 @@ export class StaffController {
           select: { id: true, targetId: true },
         })
       : [];
-    const alive = new Set(
-      (
-        await this.support.db.bookContribution.findMany({
-          where: { id: { in: existing.flatMap((t) => (t.targetId ? [t.targetId] : [])) } },
-          select: { id: true },
-        })
-      ).map((c) => c.id),
-    );
+    const alive = await this.liveProposals(existing.flatMap((t) => t.targetId ?? []));
     return {
       columns,
       locked: existing.filter((t) => t.targetId && alive.has(t.targetId)).map((t) => t.id),

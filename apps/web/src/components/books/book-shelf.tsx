@@ -39,6 +39,7 @@ import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { CalendarField, VisibilityPicker } from '../shared/forms/fields';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';
+import { PublishListButton } from '../lists/publish-button';
 import { LibrarySwitch } from '../library/library-switch';
 import { useToast } from '../shared/feedback/toast';
 import { useConfirm } from '../shared/feedback/confirm';
@@ -684,6 +685,7 @@ function BookListView({
         </div>
         {own && (
           <div className="button-row">
+            {list.count > 1 && <PublishListButton kind="book" id={list.id} />}
             <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
               <Pencil size={14} /> {t('common.edit')}
             </Button>
