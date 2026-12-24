@@ -51,6 +51,7 @@ import { colorPickerMessages } from './color-picker';
 import { securityMessages } from './security';
 import { editorWatchMessages } from './editor-watches';
 import { menuMessages } from './menu';
+import { siteMenuMessages } from './site-menu';
 import { nativeAppMessages } from './native-apps';
 import { bookMessages } from './books';
 import { mediaNavMessages } from './media-nav';
@@ -170,6 +171,7 @@ export const es: Messages = {
   ...securityMessages.es,
   ...editorWatchMessages.es,
   ...menuMessages.es,
+  ...siteMenuMessages.es,
   ...nativeAppMessages.es,
   ...bookMessages.es,
   ...mediaNavMessages.es,
@@ -348,8 +350,9 @@ export const es: Messages = {
   'toast.dismiss': 'Cerrar aviso',
 
   'palette.title': 'Búsqueda',
-  'palette.description': 'Buscar películas, series, personas, libros, miembros y comunidades',
-  'palette.placeholder': 'Buscar películas, series, personas, libros …',
+  'palette.description':
+    'Buscar películas, series, personas, libros, listas, miembros y comunidades',
+  'palette.placeholder': 'Títulos, personas, listas…',
   'palette.results': 'Resultados de búsqueda',
   'palette.none': 'Sin resultados para «{q}».',
   'palette.book': 'Libro',

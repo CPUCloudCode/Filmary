@@ -32,6 +32,7 @@ BEGIN
     (open_id,official_id,'OFFICIAL',owner_id,'en',pg_temp.wording('Own open proposal'),items,'PENDING'),
     (gen_random_uuid(),official_id,'OFFICIAL',peer_id,'en',pg_temp.wording('Foreign open proposal'),items,'PENDING');
   INSERT INTO "PublicListReview" ("proposalId","reviewerId",revision,verdict) VALUES (open_id,peer_id,1,'APPROVE');
+  INSERT INTO "PublicListSave" ("userId","listId") VALUES (owner_id,official_id),(peer_id,list_id);
 
   BEGIN
     INSERT INTO "PublicList" (id,kind,language,texts)
@@ -87,6 +88,7 @@ DO $$
 DECLARE result jsonb; fixture record;
 BEGIN
   IF has_table_privilege(current_user, '"PublicListProposal"', 'SELECT') OR
+     has_table_privilege(current_user, '"PublicListSave"', 'SELECT') OR
      has_table_privilege(current_user, '"PublicListReview"', 'SELECT') THEN
     RAISE EXCEPTION 'Worker can read list proposals';
   END IF;
@@ -96,6 +98,8 @@ BEGIN
     OR jsonb_array_length(result->'PublicListProposal') <> 2 THEN
     RAISE EXCEPTION 'Incorrect list scope';
   END IF;
+  IF jsonb_array_length(result->'PublicListSave') <> 1
+    OR result->'PublicListSave'->0->>'title' <> 'SQL Fixture Universe' THEN RAISE EXCEPTION 'Incorrect saved lists'; END IF;
   IF jsonb_array_length(result->'PublicListReview') <> 0 THEN RAISE EXCEPTION 'Foreign review leaked'; END IF;
   IF result->'PublicList'->0->'texts'->'en'->>'title' <> 'Own published list'
     OR result->'PublicList'->0->>'language' <> 'en' THEN RAISE EXCEPTION 'Texts of lists missing'; END IF;
@@ -111,6 +115,8 @@ DECLARE fixture record;
 BEGIN
   SELECT * INTO STRICT fixture FROM list_fixture;
   DELETE FROM "User" WHERE id = fixture.owner_id;
+  ASSERT NOT EXISTS (SELECT FROM "PublicListSave" WHERE "userId" = fixture.owner_id), 'Saved lists retained';
+  ASSERT EXISTS (SELECT FROM "PublicListSave" WHERE "userId" = fixture.peer_id), 'Foreign saved list deleted';
   ASSERT NOT EXISTS (SELECT FROM "PublicListProposal" WHERE texts->'en'->>'title' = 'Own open proposal'), 'Open proposal retained';
   ASSERT EXISTS (SELECT FROM "PublicList" WHERE texts->'en'->>'title' = 'Own published list' AND "authorId" IS NULL
     AND "customListId" IS NULL), 'Published list not anonymous after account deletion';

@@ -74,6 +74,18 @@ class PublicListsController {
     const session = await this.auth.session(req);
     return this.lists.list(input, session?.userId ?? null, requestLanguage(req));
   }
+  @Get('home')
+  @ApiOperation({ summary: 'Lists for the own home page, by progress, taste and votes' })
+  async home(@Req() req: Request) {
+    const { userId } = await this.viewer(req);
+    return this.lists.home(userId, requestLanguage(req));
+  }
+  @Get('saved')
+  @ApiOperation({ summary: 'Own saved lists' })
+  async saved(@Req() req: Request, @Query() query: unknown) {
+    const { userId } = await this.viewer(req);
+    return this.lists.saved(userId, parse(pageQuery, query).page, requestLanguage(req));
+  }
   @Get('similar')
   @ApiOperation({ summary: 'Official lists with a similar title' })
   async similar(@Req() req: Request, @Query() query: unknown) {
@@ -132,6 +144,17 @@ class PublicListsController {
     const { userId } = await this.viewer(req);
     return this.lists.submit(userId, parse(publishedListCreateInput, body));
   }
+  @Put(':id/save')
+  @ApiOperation({ summary: 'Save a published list; only the member sees it' })
+  async save(@Req() req: Request, @Param('id') id: string) {
+    await this.lists.save((await this.viewer(req)).userId, id, true);
+    return { saved: true };
+  }
+  @Delete(':id/save')
+  async unsave(@Req() req: Request, @Param('id') id: string) {
+    await this.lists.save((await this.viewer(req)).userId, id, false);
+    return { saved: false };
+  }
   @Delete(':id')
   @ApiOperation({ summary: 'Take down an own published list with its discussion' })
   async withdraw(@Req() req: Request, @Param('id') id: string) {
@@ -152,5 +175,6 @@ class PublicListsController {
   imports: [AuthModule, CatalogModule, CommunityModule],
   controllers: [PublicListsController],
   providers: [PublicListsService],
+  exports: [PublicListsService],
 })
 export class PublicListsModule {}

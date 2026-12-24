@@ -51,6 +51,8 @@ import {
 import { useSession } from './providers';
 import { Logo } from './brand';
 import { SocialLinks } from './social-links';
+import { SiteMenuTab } from './site-menu';
+import { SAVED_LISTS_HREF } from './site-links';
 import { SearchPalette } from '../catalog/search/search-palette';
 import { FloatingTips } from '../shared/feedback/floating-tip';
 import { NavigationProgress } from './navigation-progress';
@@ -74,7 +76,7 @@ import { NativeShell } from './native-shell';
 import { PullToRefresh } from './pull-to-refresh';
 
 /**
- * `desktop`: shown in the top bar only; the phone tab bar keeps five readable tabs.
+ * `desktop`: shown in the top bar only; on phones the last tab opens a menu with everything.
  * `media`: grouped under one "Medien" dropdown in the top bar; the tab bar lists them directly.
  */
 const navigation: {
@@ -92,7 +94,7 @@ const navigation: {
   { href: '/community', key: 'nav.community', icon: MessagesSquare },
   { href: '/search', key: 'nav.browse', icon: Search },
   { href: '/library', key: 'nav.library', icon: Library },
-  { href: '/profile', key: 'nav.profile', icon: UserRound },
+  { href: '/profile', key: 'nav.profile', icon: UserRound, desktop: true },
 ];
 function isActive(path: string, href: string) {
   if (href === '/') return path === '/';
@@ -299,6 +301,8 @@ function Footer() {
         { href: '/movies?list=now_playing', key: 'list.now_playing' },
         { href: '/movies?list=upcoming', key: 'list.upcoming' },
         { href: '/shows?list=top_rated', key: 'home.topShows' },
+        { href: '/books', key: 'books.title' },
+        { href: '/search?type=lists', key: 'search.kindLists' },
       ],
     },
     {
@@ -313,6 +317,7 @@ function Footer() {
         { href: '/parties', key: 'party.nav' },
         { href: '/circles', key: 'circle.nav' },
         { href: '/routes', key: 'route.title' },
+        { href: SAVED_LISTS_HREF, key: 'site.savedLists' },
         { href: '/for-you', key: 'fy.title' },
         { href: '/recommendations', key: 'reco.title' },
         { href: '/settings', key: 'nav.settings' },
@@ -632,7 +637,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </main>
       {!shell && !focused && <Footer />}
       <nav className="tabbar" aria-label={t('nav.mobile')} hidden={focused}>
-        {/* Search stays in the top bar on phones; five tabs keep their labels readable. */}
+        {/* Search stays in the top bar on phones; six tabs keep their labels readable. */}
         {items
           .filter((item) => item.href !== '/search' && !item.desktop)
           .map((item) => (
@@ -646,6 +651,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span>{t(item.key)}</span>
             </Link>
           ))}
+        <SiteMenuTab path={path || '/'} />
       </nav>
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
       <FloatingTips />

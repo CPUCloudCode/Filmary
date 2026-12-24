@@ -25,7 +25,13 @@ import { loginHref, useLibraryIndex } from '../../lib/hooks';
 import { BookCardView } from '../books/books';
 import { useSession } from '../shell/providers';
 import { useRun } from '../circles/circle-search';
-import { ShareButton, useForum, UserLink, VoteControl } from '../community/forum-shared';
+import {
+  SaveToggle,
+  ShareButton,
+  useForum,
+  UserLink,
+  VoteControl,
+} from '../community/forum-shared';
 import { Comments, ReportDialog } from '../community/forum-thread';
 import { useConfirm } from '../shared/feedback/confirm';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
@@ -283,6 +289,7 @@ export function PublishedListPage({ id }: { id: string }) {
   const { t, tp, f, locale } = useI18n();
   const { session, loading } = useSession();
   const send = useForum();
+  const write = useListWrite();
   const counts = useCountsText();
   const [reporting, setReporting] = useState(false);
   const query = useQuery({
@@ -377,6 +384,14 @@ export function PublishedListPage({ id }: { id: string }) {
           <a href="#comments" className="forum-action">
             <MessageSquare size={15} aria-hidden="true" /> {tp('forum.comments', post.commentCount)}
           </a>
+          {session.user && (
+            <SaveToggle
+              saved={list.saved}
+              save={(next) => write('/' + id + '/save', next ? 'PUT' : 'DELETE')}
+              savedToast="plist.savedToast"
+              unsavedToast="plist.unsavedToast"
+            />
+          )}
           <ShareButton href={listHref(id)} />
           {session.user && !list.mine && (
             <button type="button" className="forum-action" onClick={() => setReporting(true)}>

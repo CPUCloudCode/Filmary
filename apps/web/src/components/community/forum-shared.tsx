@@ -896,11 +896,32 @@ export function ForumComposer({
 /* ---------- saving and polls ---------- */
 
 export function SaveButton({ post }: { post: { id: string; saved: boolean } }) {
-  const { t, error } = useI18n();
   const send = useForum();
+  return (
+    <SaveToggle
+      saved={post.saved}
+      save={(next) => send('/posts/' + post.id + '/save', next ? 'PUT' : 'DELETE')}
+      savedToast="forum.savedToast"
+      unsavedToast="forum.unsavedToast"
+    />
+  );
+}
+/** Saves something for oneself; the button answers at once and turns back on a failure. */
+export function SaveToggle({
+  saved: current,
+  save,
+  savedToast,
+  unsavedToast,
+}: {
+  saved: boolean;
+  save: (next: boolean) => Promise<unknown>;
+  savedToast: MessageKey;
+  unsavedToast: MessageKey;
+}) {
+  const { t, error } = useI18n();
   const toast = useToast();
-  const [saved, setSaved] = useState(post.saved);
-  useEffect(() => setSaved(post.saved), [post.saved]);
+  const [saved, setSaved] = useState(current);
+  useEffect(() => setSaved(current), [current]);
   return (
     <button
       type="button"
@@ -909,8 +930,8 @@ export function SaveButton({ post }: { post: { id: string; saved: boolean } }) {
       onClick={() => {
         const next = !saved;
         setSaved(next);
-        void send('/posts/' + post.id + '/save', next ? 'PUT' : 'DELETE')
-          .then(() => toast(t(next ? 'forum.savedToast' : 'forum.unsavedToast')))
+        void save(next)
+          .then(() => toast(t(next ? savedToast : unsavedToast)))
           .catch((failure: unknown) => {
             setSaved(!next);
             toast(error(failure), 'error');

@@ -227,6 +227,7 @@ model User {
   publicLists PublicList[] @relation("publicListAuthor")
   publicListProposals PublicListProposal[] @relation("publicListProposer")
   publicListReviews PublicListReview[] @relation("publicListReviewer")
+  publicListSaves PublicListSave[]
 }
 
 /// Viewing route proposed by a member. Moderation approves it like a book proposal; a new version
@@ -311,6 +312,7 @@ model PublicList {
   post CommunityPost? @relation(fields: [postId], references: [id], onDelete: SetNull)
   items PublicListItem[]
   proposals PublicListProposal[]
+  saves PublicListSave[]
   @@index([status, kind, changedAt(sort: Desc), id])
   @@index([authorId])
   @@index([customListId])
@@ -331,6 +333,17 @@ model PublicListItem {
   @@index([listId, position])
   @@index([mediaId])
   @@index([workId])
+}
+/// Saved lists: private to their owner.
+model PublicListSave {
+  userId String @db.Uuid
+  listId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  list PublicList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  @@id([userId, listId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([listId])
 }
 /// A new list or a new version of a published one, waiting for moderation.
 model PublicListProposal {

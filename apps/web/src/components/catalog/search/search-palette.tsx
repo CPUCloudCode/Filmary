@@ -5,14 +5,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  BarChart3,
   BookOpen,
   Film,
   History,
-  Library,
+  List as ListIcon,
   Loader2,
   Search,
-  Trophy,
   Tv,
   UserRound,
   Users,
@@ -24,6 +22,8 @@ import { communityPercent, tmdbImage, year } from '../../../lib/format';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { startNavigationProgress } from '../../shell/navigation-progress';
 import { useSession } from '../../shell/providers';
+import { jumpLinks } from '../../shell/site-links';
+import { listHref } from '../../lists/list-parts';
 import { bookHref, mediaHref } from '../../../lib/links';
 import { ChannelAvatar } from '../../community/channel-avatar';
 import { VerifiedIcon } from '../../profile/verified-badge';
@@ -37,7 +37,7 @@ export function useDebounced<T>(value: T, delay = 250) {
   return debounced;
 }
 
-type Kind = 'movie' | 'tv' | 'person' | 'book' | 'member' | 'community';
+type Kind = 'movie' | 'tv' | 'person' | 'book' | 'list' | 'member' | 'community';
 type Group = Exclude<QuickSearchScope, 'all'>;
 /** One result row, whatever it is. */
 type PaletteItem = {
@@ -51,11 +51,12 @@ type PaletteItem = {
   verified?: boolean;
   channel?: QuickCommunity;
 };
-const groups: Group[] = ['titles', 'people', 'books', 'members', 'communities'];
+const groups: Group[] = ['titles', 'people', 'books', 'lists', 'members', 'communities'];
 const groupKeys: Record<Group, MessageKey> = {
   titles: 'palette.groupTitles',
   people: 'palette.groupPeople',
   books: 'palette.groupBooks',
+  lists: 'palette.groupLists',
   members: 'palette.groupMembers',
   communities: 'palette.groupCommunities',
 };
@@ -71,6 +72,7 @@ function moreHref(group: Group | 'all', q: string) {
     titles: '/search?q=' + query,
     people: '/search?type=person&q=' + query,
     books: '/books?q=' + query,
+    lists: '/search?type=lists&q=' + query,
     members: '/search?type=user&q=' + query,
     communities: '/community/channels?q=' + query,
   }[group];
@@ -141,9 +143,11 @@ function Thumb({ item }: { item: PaletteItem }) {
         ? Tv
         : item.kind === 'book'
           ? BookOpen
-          : item.kind === 'community'
-            ? Users
-            : UserRound;
+          : item.kind === 'list'
+            ? ListIcon
+            : item.kind === 'community'
+              ? Users
+              : UserRound;
   return (
     <span className={'palette-thumb' + (round ? ' is-round' : '')}>
       {item.image ? (
@@ -228,6 +232,23 @@ export function SearchPalette({
         image: book.coverUrl,
         kind: 'book',
       })),
+      lists: data.lists.map((list) => ({
+        key: 'list:' + list.id,
+        href: listHref(list.id),
+        title: list.title,
+        meta: [
+          list.official
+            ? t('plist.officialLong')
+            : t('search.listBy', { name: list.author ?? t('forum.anonymous') }),
+          tp('common.titles', list.count),
+        ].join(' · '),
+        image: !list.cover
+          ? null
+          : list.cover.kind === 'media'
+            ? tmdbImage(list.cover.media.posterPath, 'w92')
+            : list.cover.book.coverUrl,
+        kind: 'list',
+      })),
       members: data.members.map((member) => ({
         key: 'member:' + member.username,
         href: '/u/' + member.username,
@@ -249,7 +270,7 @@ export function SearchPalette({
     };
     // A searched name leads with people (TMDB ranked a person first), otherwise with titles.
     const order: Group[] =
-      data.lead === 'people' ? ['people', 'titles', 'books', 'members', 'communities'] : groups;
+      data.lead === 'people' ? ['people', ...groups.filter((group) => group !== 'people')] : groups;
     return order
       .map((group) => ({ group, items: byGroup[group] }))
       .filter((section) => section.items.length);
@@ -449,24 +470,13 @@ export function SearchPalette({
               <h3>{t('palette.jump')}</h3>
             </header>
             <div className="palette-shortcuts">
-              <Link href="/movies" onClick={() => onOpenChange(false)}>
-                <Film size={16} /> {t('nav.movies')}
-              </Link>
-              <Link href="/shows" onClick={() => onOpenChange(false)}>
-                <Tv size={16} /> {t('nav.shows')}
-              </Link>
-              <Link href="/books" onClick={() => onOpenChange(false)}>
-                <BookOpen size={16} /> {t('books.title')}
-              </Link>
-              <Link href="/library" onClick={() => onOpenChange(false)}>
-                <Library size={16} /> {t('nav.library')}
-              </Link>
-              <Link href="/rankings" onClick={() => onOpenChange(false)}>
-                <Trophy size={16} /> {t('nav.rankings')}
-              </Link>
-              <Link href="/site-stats" onClick={() => onOpenChange(false)}>
-                <BarChart3 size={16} /> {t('nav.siteStats')}
-              </Link>
+              {jumpLinks
+                .filter((link) => !link.account || session.user)
+                .map((link) => (
+                  <Link key={link.href} href={link.href} onClick={() => onOpenChange(false)}>
+                    <link.icon size={16} aria-hidden="true" /> {t(link.key)}
+                  </Link>
+                ))}
             </div>
           </section>
           <p className="palette-tip">{t('palette.tip')}</p>

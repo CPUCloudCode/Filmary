@@ -724,6 +724,7 @@
   }
   .home-aside {
     position: static;
+    margin-top: 36px;
     grid-template-columns: 1fr 1fr;
   }
 }

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Bookmark, Plus } from 'lucide-react';
 import { Button } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import {
@@ -13,12 +13,13 @@ import {
   type PublishedListSort,
 } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
+import { loginHref } from '../../lib/hooks';
 import { useSession } from '../shell/providers';
 import { ErrorState, LoadMore } from '../shared/feedback/states';
 import { PublishedListCard, PublishedListSkeletons } from './list-parts';
 
 const groups = { official: 'OFFICIAL', community: 'COMMUNITY' } as const;
-const groupHref = (group: keyof typeof groups | null, q: string) =>
+const groupHref = (group: keyof typeof groups | 'saved' | null, q = '') =>
   '/search?' +
   new URLSearchParams({ type: 'lists', ...(q ? { q } : {}), ...(group ? { group } : {}) });
 
@@ -37,6 +38,17 @@ function useLists(kind: PublishedListKind, term: string, sort: PublishedListSort
         '/public-lists?' +
           new URLSearchParams({ kind, sort, page: String(pageParam), ...(q ? { q } : {}) }),
       ),
+    getNextPageParam: (last) => last.nextPage ?? undefined,
+  });
+}
+function useSavedLists() {
+  const { locale } = useI18n();
+  const { session } = useSession();
+  return useInfiniteQuery({
+    queryKey: ['published-list', 'saved', session.user?.id ?? null, locale],
+    enabled: !!session.user,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api<PublishedListPage>('/public-lists/saved?page=' + pageParam),
     getNextPageParam: (last) => last.nextPage ?? undefined,
   });
 }
@@ -134,6 +146,45 @@ function Group({ group, q }: { group: keyof typeof groups; q: string }) {
   );
 }
 
+/** The own saved lists, official ones and those of members together. */
+function Saved() {
+  const { t } = useI18n();
+  const { session, loading } = useSession();
+  const query = useSavedLists();
+  return (
+    <section className="plist-group" aria-labelledby="plist-saved">
+      <Link href={groupHref(null)} className="thread-back">
+        <ArrowLeft size={15} aria-hidden="true" /> {t('plist.all')}
+      </Link>
+      <header>
+        <h2 id="plist-saved">{t('plist.group.saved')}</h2>
+      </header>
+      {!session.user && !loading ? (
+        <p className="notice">
+          <a href={loginHref(groupHref('saved'))}>{t('plist.savedLogin')}</a>
+        </p>
+      ) : query.error ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : !query.data ? (
+        <PublishedListSkeletons count={3} />
+      ) : query.data.pages[0]!.items.length ? (
+        <>
+          <Cards query={query} />
+          <LoadMore
+            hasMore={query.hasNextPage}
+            loading={query.isFetchingNextPage}
+            onLoad={() => void query.fetchNextPage()}
+            label={t('plist.more')}
+            loadingLabel={t('common.loading')}
+          />
+        </>
+      ) : (
+        <p className="muted plist-empty">{t('plist.empty.saved')}</p>
+      )}
+    </section>
+  );
+}
+
 /** "Lists" in the search: official ones, those of members, then public lists on profiles. */
 export function ListSearch({ q, profiles }: { q: string; profiles: ReactNode }) {
   const { t } = useI18n();
@@ -145,9 +196,16 @@ export function ListSearch({ q, profiles }: { q: string; profiles: ReactNode }) 
         <p>{t('plist.lead')}</p>
         <div className="button-row">
           {session.user && (
-            <Button asChild variant="ghost">
-              <Link href="/lists/mine">{t('routes.mine')}</Link>
-            </Button>
+            <>
+              <Button asChild variant="ghost">
+                <Link href={groupHref('saved')}>
+                  <Bookmark size={16} aria-hidden="true" /> {t('plist.saved')}
+                </Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href="/lists/mine">{t('routes.mine')}</Link>
+              </Button>
+            </>
           )}
           <Button asChild>
             <Link href="/lists/new">
@@ -156,7 +214,9 @@ export function ListSearch({ q, profiles }: { q: string; profiles: ReactNode }) 
           </Button>
         </div>
       </div>
-      {group === 'official' || group === 'community' ? (
+      {group === 'saved' ? (
+        <Saved />
+      ) : group === 'official' || group === 'community' ? (
         <Group key={group} group={group} q={q} />
       ) : (
         <>

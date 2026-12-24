@@ -31,6 +31,8 @@ import { BookCatalogService } from '../books/catalog.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { requestLanguage, requestLocale } from '../i18n.js';
+import { PublicListsModule } from '../public-lists/public-lists.module.js';
+import { PublicListsService } from '../public-lists/public-lists.service.js';
 import { refSelect, toRef, visibleTo } from '../users/access.js';
 import { verifiedUserIds } from '../verification/badges.js';
 import { matchRank, ranked } from './rank.js';
@@ -41,6 +43,7 @@ export class QuickSearchService {
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(CatalogService) private readonly catalog: CatalogService,
     @Inject(BookCatalogService) private readonly books: BookCatalogService,
+    @Inject(PublicListsService) private readonly lists: PublicListsService,
   ) {}
 
   /** Visible, unblocked members whose handle or name matches; never private profiles. */
@@ -190,10 +193,11 @@ export class QuickSearchService {
     const want = (group: Exclude<QuickSearchScope, 'all'>) => scope === 'all' || scope === group;
     const limit = (group: keyof (typeof QUICK_SEARCH_LIMITS)['all']) =>
       scope === 'all' ? QUICK_SEARCH_LIMITS.all[group] : QUICK_SEARCH_LIMITS.scoped;
-    // Each group fails on its own: a TMDB outage still leaves members, books and communities.
-    const [tmdb, books, members, communities] = await Promise.allSettled([
+    // Each group fails on its own: a TMDB outage still leaves the others.
+    const [tmdb, books, lists, members, communities] = await Promise.allSettled([
       quickSearchUsesTmdb(scope) ? this.catalog.quickSearch(q, language) : Promise.resolve(null),
       want('books') ? this.bookResults(q, locale, limit('books')) : Promise.resolve([]),
+      want('lists') ? this.lists.quick(q, viewerId, language, limit('lists')) : Promise.resolve([]),
       want('members') ? this.members(q, viewerId, limit('members')) : Promise.resolve([]),
       want('communities') ? this.communities(q, limit('communities')) : Promise.resolve([]),
     ]);
@@ -221,6 +225,7 @@ export class QuickSearchService {
       people,
       lead: titles?.lead === 'people' && people.length ? 'people' : 'titles',
       books: books.status === 'fulfilled' ? books.value : [],
+      lists: lists.status === 'fulfilled' ? lists.value : [],
       members: members.status === 'fulfilled' ? members.value : [],
       communities: communities.status === 'fulfilled' ? communities.value : [],
     };
@@ -236,7 +241,8 @@ class QuickSearchController {
   ) {}
   @Get('quick')
   @ApiOperation({
-    summary: 'Quick search: films, series and people (one cached TMDB search), books, members',
+    summary:
+      'Quick search: films, series and people (one cached TMDB search), books, lists, members',
   })
   @ApiQuery({ name: 'q', required: true })
   @ApiQuery({ name: 'scope', required: false })
@@ -252,7 +258,7 @@ class QuickSearchController {
 }
 
 @Module({
-  imports: [AuthModule, CatalogModule, BooksModule],
+  imports: [AuthModule, CatalogModule, BooksModule, PublicListsModule],
   controllers: [QuickSearchController],
   providers: [QuickSearchService],
 })
