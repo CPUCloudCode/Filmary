@@ -5,7 +5,7 @@
  *   node scripts/brand-assets.mjs
  *
  * Writes the favicons (web, support, staff, login theme), the PWA icons, the login theme's logo
- * macros, the banner of the e-mails, the 1024 px source the native icon tools read (apps/desktop, apps/mobile) and the media
+ * macros, the banner of the e-mails, the picture of link previews, the 1024 px source the native icon tools read (apps/desktop, apps/mobile) and the media
  * kit under apps/web/public/brand/taleshelf (SVG, PNG and one ZIP). PNGs come from sharp, the ZIP
  * from fflate; both are already dependencies of the workspace.
  */
@@ -86,7 +86,8 @@ const svg = (width, height, body, title = 'Taleshelf') =>
 function logo(ink, lean) {
   const w = word(ink, 29, 64 + 9, 50);
   const width = 64 + 9 + w.width + 4;
-  return { width, height: 64, svg: svg(width, 64, mark({ ink, lean }) + w.svg) };
+  const body = mark({ ink, lean }) + w.svg;
+  return { width, height: 64, body, svg: svg(width, 64, body) };
 }
 function stacked(ink, lean) {
   const w = word(ink, 22, 0, 0);
@@ -161,7 +162,13 @@ put('apps/web/public/icons/apple-touch-icon.png', await png(plain(100, 100, squa
 // Source for `tauri icon` (desktop) and the mobile asset script.
 put('apps/desktop/src-tauri/icons/source.svg', rounded + '\n');
 
-/* ───────────── Banner of the e-mails ───────────── */
+/* ───────────── Banner of the e-mails, picture of link previews ───────────── */
+/** Spines on a shelf at `floor`: [x, width, height, colour]; `lean` marks the leaning book. */
+const spine = (floor, [x, w, h, fill, lean]) =>
+  (lean ? `<g transform="rotate(-15 ${x} ${floor})">` : '') +
+  `<rect x="${x}" y="${floor - h}" width="${w}" height="${h}" rx="2" fill="${fill}"/>` +
+  `<rect x="${x}" y="${floor - h + 8}" width="${w}" height="1.6" fill="${c.night}" opacity=".45"/>` +
+  (lean ? '</g>' : '');
 /**
  * Head of every e-mail (packages/utils/src/mail.ts and the login server's e-mail theme): the logo
  * on the night background and a shelf of spines that runs past the right edge. It is a picture
@@ -176,28 +183,75 @@ put('apps/desktop/src-tauri/icons/source.svg', rounded + '\n');
     [386, 12, 43, c.inkOnDark],
     [401, 21, 60, '#2b7fab'],
     [425, 14, 48, '#a9527f'],
+    [452, 15, 54, c.violetOnDark, true],
     [477, 19, 56, '#b8892a'],
     [499, 13, 45, '#3a3d4a'],
     [515, 22, 63, c.violet],
     [540, 15, 50, '#c0602f'],
   ];
-  const spine = ([x, w, h, fill]) =>
-    `<rect x="${x}" y="${floor - h}" width="${w}" height="${h}" rx="2" fill="${fill}"/>` +
-    `<rect x="${x}" y="${floor - h + 8}" width="${w}" height="1.6" fill="${c.night}" opacity=".45"/>`;
-  const lean =
-    `<g transform="rotate(-15 452 ${floor})"><rect x="452" y="${floor - 54}" width="15" height="54" rx="2" fill="${c.violetOnDark}"/>` +
-    `<rect x="452" y="${floor - 46}" width="15" height="1.6" fill="${c.night}" opacity=".45"/></g>`;
   const w = word(c.inkOnDark, 20, 0, 0);
   const banner =
     `<rect width="${width}" height="${height}" fill="${c.night}"/>` +
     `<g transform="translate(29 40) scale(.72)">${mark({ ink: c.inkOnDark, lean: c.violetOnDark })}</g>` +
     `<g transform="translate(82 76)">${w.svg}</g>` +
-    spines.map(spine).join('') +
-    lean +
+    spines.map((book) => spine(floor, book)).join('') +
     `<rect x="348" y="${floor}" width="230" height="3.4" rx="1.7" fill="${c.inkOnDark}"/>`;
   put(
     'apps/web/public/icons/mail-banner.png',
     await sharp(await png(plain(width, height, banner), width * 2, height * 2, width))
+      .png({ palette: true, compressionLevel: 9 })
+      .toBuffer(),
+  );
+}
+
+/**
+ * Picture messengers and social networks show next to a link (SHARE_IMAGE in packages/contracts):
+ * 1200 x 630, the logo inside the middle square that some of them crop to, no words to translate.
+ * Lies under /icons/ like the banner, so it also loads during the closed alpha.
+ */
+{
+  const [width, height, floor] = [600, 315, 163];
+  const [green, blue, rose, gold, slate, rust] = [
+    '#2f8a63',
+    '#2b7fab',
+    '#a9527f',
+    '#b8892a',
+    '#3a3d4a',
+    '#c0602f',
+  ];
+  // Drawn at 1.55x, so the shelf is 387 units wide.
+  const spines = [
+    [-6, 17, 50, gold],
+    [14, 21, 60, c.violet],
+    [38, 13, 44, slate],
+    [54, 16, 52, rust],
+    [73, 12, 43, c.inkOnDark],
+    [88, 19, 57, green],
+    [118, 14, 47, rose],
+    [135, 22, 62, blue],
+    [160, 13, 45, c.inkOnDark],
+    [176, 17, 53, gold],
+    [207, 15, 54, c.violetOnDark, true],
+    [234, 20, 58, rust],
+    [257, 13, 46, slate],
+    [273, 22, 63, c.violet],
+    [306, 16, 51, green],
+    [325, 12, 42, c.inkOnDark],
+    [340, 19, 59, rose],
+    [362, 14, 48, blue],
+    [379, 17, 55, gold],
+  ];
+  const brandLogo = logo(c.inkOnDark, c.violetOnDark);
+  const scale = 1.32;
+  const picture =
+    `<rect width="${width}" height="${height}" fill="${c.night}"/>` +
+    `<g transform="translate(${n((width - brandLogo.width * scale) / 2)} 48) scale(${scale})">${brandLogo.body}</g>` +
+    `<g transform="scale(1.55)">${spines.map((book) => spine(floor, book)).join('')}` +
+    `<rect x="-4" y="${floor}" width="400" height="3.4" fill="${c.inkOnDark}"/></g>`;
+  put(
+    'apps/web/public/icons/share-preview.png',
+    await sharp(await png(plain(width, height, picture), width * 2, height * 2, width))
+      .flatten({ background: c.night })
       .png({ palette: true, compressionLevel: 9 })
       .toBuffer(),
   );

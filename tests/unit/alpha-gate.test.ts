@@ -16,6 +16,7 @@ import {
   issueAlphaAccess,
 } from '../../apps/api/src/alpha/access.js';
 import { alphaGate, attemptAddress } from '../../apps/api/src/alpha/gate.js';
+import { SHARE_IMAGE, siteTexts } from '../../packages/contracts/src/index.js';
 
 // The API's own dependencies are not visible from the repository root.
 const apiRequire = createRequire(new URL('../../apps/api/package.json', import.meta.url));
@@ -272,6 +273,62 @@ describe('alpha gate', () => {
     expect(html).toContain('Ce mot de passe est incorrect.');
     expect(html).not.toContain('<script>x');
     expect(response.headers.get('content-security-policy')).toContain("default-src 'none'");
+  });
+  it('shows link previews of messengers what Taleshelf is, for every locked page', async () => {
+    const call = await start();
+    const check = (uri: string, headers: Record<string, string> = {}) =>
+      call('/api/alpha/check', {
+        headers: {
+          'x-forwarded-host': 'taleshelf.app',
+          'x-forwarded-uri': uri,
+          'x-forwarded-method': 'GET',
+          ...headers,
+        },
+      });
+    for (const [uri, headers] of [
+      ['/', {}],
+      ['/', { accept: '*/*' }],
+      ['/movies/550?a=b.c', { accept: '*/*', 'x-forwarded-method': 'HEAD' }],
+      ['/u/some.name', { accept: '*/*' }],
+    ] as const) {
+      const response = await check(uri, headers);
+      expect(response.status, uri).toBe(303);
+      expect(response.headers.get('location')).toMatch(/^https:\/\/taleshelf\.app\/alpha\?next=/);
+    }
+    for (const [uri, headers] of [
+      ['/api', { accept: '*/*' }],
+      ['/api/me', { accept: '*/*' }],
+      ['/_next/image?url=x', { accept: '*/*' }],
+      ['/robots.txt', { accept: '*/*' }],
+      ['/.well-known/security.txt', {}],
+      ['/library', { accept: '*/*', 'x-forwarded-method': 'POST' }],
+      ['/library', { accept: '*/*', rsc: '1' }],
+      ['/library', { accept: '*/*', 'sec-fetch-mode': 'cors' }],
+      ['/library', { accept: 'image/png' }],
+    ] as const)
+      expect((await check(uri, headers)).status, uri).toBe(401);
+
+    const page = await (await call('/alpha?next=' + encodeURIComponent('/movies/550'))).text();
+    const meta = (key: string) =>
+      new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)" />`).exec(page)?.[1];
+    expect(meta('og:title')).toBe(siteTexts.de.title);
+    expect(meta('og:description')).toBe(siteTexts.de.description);
+    expect(meta('og:locale')).toBe('de_DE');
+    expect(meta('twitter:card')).toBe('summary_large_image');
+    expect(meta('og:image')).toBe('https://taleshelf.app' + SHARE_IMAGE.path);
+    expect(meta('og:url')).toBeUndefined();
+  });
+  it('keeps the preview picture reachable, at the announced size and small enough', () => {
+    const gateway = readFileSync('infrastructure/deployment/Caddyfile', 'utf8');
+    expect(gateway).toContain('|icons/[a-z0-9-]+\\.png|');
+    expect(SHARE_IMAGE.path).toMatch(/^\/icons\/[a-z0-9-]+\.png$/);
+    const file = readFileSync('apps/web/public' + SHARE_IMAGE.path);
+    expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([
+      SHARE_IMAGE.width,
+      SHARE_IMAGE.height,
+    ]);
+    // WhatsApp drops larger pictures.
+    expect(file.length).toBeLessThan(300_000);
   });
   it('hands access to the system browser with a one-time ticket', async () => {
     const call = await start();

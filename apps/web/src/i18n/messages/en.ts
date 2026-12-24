@@ -1,3 +1,4 @@
+import { siteTexts } from '@taleshelf/contracts';
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
 import { yearBookMessages } from './year-books';
@@ -199,9 +200,8 @@ export const en: Messages = {
   ...privacyPolicyMessages.en,
   ...searchMessages.en,
   'editor.pendingWatch': 'Viewing on {date} will be added when you save.',
-  'meta.default': 'Taleshelf – Track films, series and books',
-  'meta.description':
-    'Discover, collect and rate films, series and books and track them episode by episode or page by page. With real data, without the clutter.',
+  'meta.default': siteTexts.en.title,
+  'meta.description': siteTexts.en.description,
   'meta.movies': 'Films',
   'auth.continueTitle': 'Continue signing in',
   'auth.continueText':

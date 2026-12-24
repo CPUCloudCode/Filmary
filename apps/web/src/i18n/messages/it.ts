@@ -1,3 +1,4 @@
+import { siteTexts } from '@taleshelf/contracts';
 import { earlyAccessMessages } from './early-access';
 import { developerMessages } from './developer';
 import { yearBookMessages } from './year-books';
@@ -200,9 +201,8 @@ export const it: Messages = {
   ...privacyPolicyMessages.it,
   ...searchMessages.it,
   'editor.pendingWatch': 'La visione del {date} verrà aggiunta al salvataggio.',
-  'meta.default': 'Taleshelf – Segui film, serie e libri',
-  'meta.description':
-    'Scopri, colleziona e valuta film, serie e libri e seguili episodio per episodio o pagina per pagina. Con dati reali e senza fronzoli.',
+  'meta.default': siteTexts.it.title,
+  'meta.description': siteTexts.it.description,
   'meta.movies': 'Film',
   'auth.continueTitle': 'Continua l’accesso',
   'auth.continueText':
