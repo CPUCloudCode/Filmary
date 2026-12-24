@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Browser } from './fixtures';
+import { expect, test, type APIRequestContext, type Browser, type Page } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -17,6 +17,17 @@ export async function admin(request: APIRequestContext) {
   });
   expect(result.ok()).toBeTruthy();
   return { Authorization: 'Bearer ' + (await result.json()).access_token };
+}
+/**
+ * All tests share one address, which may start and finish 30 sign-ins a minute. A runner that
+ * skips the TMDB tests gets there; wait for the next window then instead of for a form.
+ */
+async function openLogin(page: Page) {
+  const open = () => page.goto('/api/auth/login?returnTo=/settings');
+  if ((await open())?.status() !== 429) return;
+  test.setTimeout(test.info().timeout + 65_000);
+  await page.waitForTimeout(61_000);
+  expect((await open())?.status(), 'sign-in page').toBe(200);
 }
 export async function member(
   browser: Browser,
@@ -61,7 +72,7 @@ export async function member(
     colorScheme: 'dark',
   });
   const page = await context.newPage();
-  await page.goto('/api/auth/login?returnTo=/settings');
+  await openLogin(page);
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
