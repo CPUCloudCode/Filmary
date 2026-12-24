@@ -1,7 +1,7 @@
 name: Publish Taleshelf release
 
-# One version, one run: production images to GHCR, the apps for every platform and a DRAFT GitHub
-# release `v<version>` with notes and downloads. Publishing the draft creates the Git tag.
+# One version, one run: production images to GHCR, the apps if their version is new and a DRAFT
+# GitHub release `v<version>` with notes and downloads. Publishing the draft creates the Git tag.
 #
 # Needs no .env and no server access: images are configured at runtime by .env.production on the
 # server (docs/DEPLOYMENT.md). GHCR uses the workflow's own token.
@@ -13,11 +13,11 @@ on:
         required: true
         type: string
       apps:
-        description: Build the apps (Windows, macOS, Linux, Android)
+        description: Build the apps (Windows, macOS, Linux, Android) if their version is new
         type: boolean
         default: true
       ios:
-        description: Also build the unsigned iOS preview (nobody can install it yet)
+        description: With the apps, also build the unsigned iOS preview (nobody can install it yet)
         type: boolean
         default: false
 
@@ -40,10 +40,16 @@ jobs:
       actions: read
       # Draft releases are only visible with write access.
       contents: write
+    outputs:
+      build_apps: ${{ steps.apps.outputs.build }}
+      apps_tag: ${{ steps.apps.outputs.tag }}
+      shell_version: ${{ steps.apps.outputs.shell }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # With all tags, to compare the apps with the release that last published them.
+          fetch-depth: 0
       - name: Check version, notes and CI run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -70,6 +76,12 @@ jobs:
             echo '::error::This main commit needs a successful Taleshelf checks run.'
             exit 1
           fi
+      - name: Check whether the apps are new
+        id: apps
+        if: inputs.apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/app-release.mjs "$RELEASE_VERSION"
 
   images:
     needs: verify
@@ -92,7 +104,7 @@ jobs:
         run: sh scripts/release-images.sh "$RELEASE_VERSION"
 
   apps:
-    if: inputs.apps
+    if: needs.verify.outputs.build_apps == 'true'
     needs: verify
     uses: ./.github/workflows/apps-release.yml
     with:
@@ -105,7 +117,7 @@ jobs:
     secrets: inherit
 
   release:
-    needs: [images, apps]
+    needs: [verify, images, apps]
     # Also without apps, but never after a failed build.
     if: ${{ !cancelled() && needs.images.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.apps.result) }}
     runs-on: ubuntu-latest
@@ -124,6 +136,8 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          APPS_TAG: ${{ needs.verify.outputs.apps_tag }}
+          SHELL_VERSION: ${{ needs.verify.outputs.shell_version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -136,6 +150,13 @@ jobs:
           if [[ -d build/release-files ]]; then
             files=(build/release-files/*)
             { echo; cat build/release-notes-apps/APPS.md; } >> "$notes"
+          elif [[ -n "$APPS_TAG" ]]; then
+            {
+              echo
+              echo '## Apps'
+              echo
+              echo "The apps have not changed. The current ones (shell $SHELL_VERSION) are in [$APPS_TAG](https://github.com/$GITHUB_REPOSITORY/releases/tag/$APPS_TAG). Content and features come live from the server."
+            } >> "$notes"
           fi
           {
             echo
