@@ -1337,20 +1337,71 @@ test(
       expect(
         (await page.request.put('/api/favorites/order', { data: { items: [] } })).status(),
       ).toBe(403);
-      await page.goto('/u/' + session.user.username + '/favorites');
+      // Over the profile, so that "back" is a page of the app.
+      await page.goto('/u/' + session.user.username);
+      await page.locator('.profile-tabs a[href$="/favorites"]').click();
       await page.getByRole('button', { name: 'Favoriten bearbeiten' }).click();
       const [first, second, third] = await order();
       const byId = (id: string) => titles.find((title) => title.id === id)!.title;
       const handle = (id: string) => page.getByRole('button', { name: byId(id) + ' verschieben' });
 
-      // Keyboard: the first title jumps to the end of the section.
+      const bar = page.getByRole('region', { name: 'Nicht gespeichert' });
+      const dialog = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+      let writes = 0;
+      page.on('request', (request) => {
+        if (request.method() !== 'GET' && request.url().includes('/api/')) writes++;
+      });
+
+      // Keyboard: the first title jumps to the end of the section, as a draft only.
+      await expect(bar).toHaveCount(0);
       await handle(first!).focus();
       await page.keyboard.press('End');
       await expect(handle(first!)).toBeFocused();
-      await expect(
-        page.getByRole('status').filter({ hasText: 'Reihenfolge gespeichert' }),
-      ).toBeVisible();
-      await expect.poll(order).toEqual([second, third, first]);
+      await expect(bar).toContainText('Filme');
+      await page.screenshot({ path: 'test-results/favorites-draft.png' });
+      await page.setViewportSize({ width: 393, height: 852 });
+      await page.screenshot({ path: 'test-results/favorites-draft-phone.png' });
+      await page.setViewportSize({ width: 1280, height: 720 });
+      expect(await order()).toEqual([first, second, third]);
+
+      // Leaving asks first: by link, with the browser's back button and with "Cancel".
+      for (const leave of [
+        () => page.locator('.profile-tabs a').first().click(),
+        () => page.evaluate(() => history.back()),
+        () => page.getByRole('button', { name: 'Abbrechen', exact: true }).click(),
+      ]) {
+        await leave();
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+        await expect(dialog).toHaveCount(0);
+        await expect(page).toHaveURL(/\/favorites$/);
+        await expect(bar).toBeVisible();
+      }
+
+      // Reset brings back the saved order, also of removed titles, and the edit mode stays.
+      await page
+        .getByRole('button', { name: byId(second!) + ' aus den Favoriten entfernen', exact: true })
+        .click();
+      await expect(handle(second!)).toHaveCount(0);
+      await bar.getByRole('button', { name: 'Zurücksetzen' }).click();
+      await expect(bar).toHaveCount(0);
+      await expect(handle(second!)).toBeVisible();
+      expect(writes).toBe(0);
+
+      // Moving back to the saved place leaves nothing to save.
+      await handle(first!).focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(bar).toBeVisible();
+      await page.keyboard.press('ArrowLeft');
+      await expect(bar).toHaveCount(0);
+
+      await page.keyboard.press('End');
+      await bar.getByRole('button', { name: 'Speichern' }).click();
+      await expect(page.getByText('Favoriten gespeichert')).toBeVisible();
+      await expect(bar).toHaveCount(0);
+      expect(writes).toBe(1);
+      expect(await order()).toEqual([second, third, first]);
+      await page.getByRole('button', { name: 'Favoriten bearbeiten' }).click();
 
       // Mouse: drag it back onto the slot of the (now) first fixture title.
       const tile = (id: string) => page.locator('.sort-item', { has: handle(id) });
@@ -1364,9 +1415,10 @@ test(
       await page.screenshot({ path: 'test-results/favorites-arrange.png' });
       await page.mouse.up();
       await expect(page.locator('.sort-ghost')).toHaveCount(0);
+      expect(await order()).toEqual([second, third, first]);
+      await bar.getByRole('button', { name: 'Speichern' }).click();
       await expect.poll(order).toEqual([first, second, third]);
-
-      await page.getByRole('button', { name: 'Fertig' }).click();
+      await expect(page.getByRole('button', { name: 'Favoriten bearbeiten' })).toBeVisible();
       await page.reload();
       await expect(page.getByRole('heading', { name: /Filme/ })).toBeVisible();
       await expect.poll(order).toEqual([first, second, third]);

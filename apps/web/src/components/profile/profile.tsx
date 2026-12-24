@@ -23,7 +23,6 @@ import {
   BarChart3,
   BookOpen,
   Ban,
-  Check,
   Flag,
   Globe2,
   Heart,
@@ -69,6 +68,9 @@ import { viewingDateText, watchLabel } from '../library/editor/watch-label';
 import { FriendButton, LockedSection } from './privacy';
 import { ShareButton } from '../discovery/share';
 import { SortableGrid } from '../shared/forms/sortable-grid';
+import { useDiscard, useLeaveGuard } from '../shared/forms/form-exit';
+import { SaveBar } from '../shared/forms/save-bar';
+import { draftSection, emptyFavoritesDraft } from './favorites-draft';
 import { MilestonePreview, MilestonesTab, ProfileBadges } from './milestones';
 import { ProfileAura } from './aura';
 import { ActivityDialog, ExpandButton, GenreDialog } from './profile-insights';
@@ -939,14 +941,15 @@ export function ProfileOverview({ username }: { username: string }) {
     </ProfileShell>
   );
 }
-type SaveState = 'idle' | 'saving' | 'saved';
 function FavoritesTab({ profile }: { profile: PublicProfile }) {
   const { t, error } = useI18n();
   const actions = useActions();
   const toast = useToast();
   const client = useQueryClient();
   const [arranging, setArranging] = useState(false);
-  const [saveState, setSaveState] = useState<SaveState>('idle');
+  // Moving and removing only change this draft; "Save" writes it in one go.
+  const [draft, setDraft] = useState(emptyFavoritesDraft);
+  const [saving, setSaving] = useState(false);
   // Places on the favourites tab follow the own order; the owner decides whether they show.
   const [ranked, setRanked] = useState(profile.favoritesLayout.ranked);
   const [rankBusy, setRankBusy] = useState(false);
@@ -982,64 +985,120 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
   });
   const books = useFavoriteBooks(profile.username, true);
   const bookActions = useBookActions();
-  const save = (request: Promise<void>, retry: () => unknown) => {
-    setSaveState('saving');
-    request
-      .then(() => setSaveState('saved'))
-      .catch((failure: unknown) => {
-        setSaveState('idle');
-        toast(error(failure), 'error');
-        void retry();
-      });
+  /** One section with the draft applied, and what saving it takes. */
+  const arrange = <T,>(
+    key: string,
+    title: string,
+    items: T[],
+    keyOf: (item: T) => string,
+    remove: (item: T) => Promise<unknown>,
+    reorder: (items: T[]) => Promise<unknown>,
+  ) => {
+    const { shown, removed, moved } = draftSection(draft, key, items, keyOf);
+    return {
+      key,
+      title,
+      items: shown,
+      stored: items.length,
+      jobs: [
+        ...removed.map((item) => () => remove(item)),
+        ...(moved ? [() => reorder(shown)] : []),
+      ],
+      grid: {
+        items: shown,
+        getKey: keyOf,
+        onCommit: (next: T[]) =>
+          setDraft((all) => ({ ...all, order: { ...all.order, [key]: next.map(keyOf) } })),
+        onRemove: (item: T) =>
+          setDraft((all) => ({
+            ...all,
+            removed: { ...all.removed, [key]: [...(all.removed[key] ?? []), keyOf(item)] },
+          })),
+      },
+    };
   };
-  const saveMedia = (entries: LibraryEntry[]) =>
-    save(actions.orderFavoriteMedia(entries.map((entry) => entry.mediaId)), media.refetch);
-  const saveEntities = (items: FavoriteEntityItem[]) =>
-    save(
-      actions.orderFavoriteEntities(
-        items.map((item) => ({ kind: item.kind, externalId: item.externalId })),
+  const arrangeMedia = (key: string, title: string, type: 'MOVIE' | 'TV') =>
+    arrange(
+      key,
+      title,
+      media.data?.items.filter((entry) => entry.media.type === type) ?? [],
+      (entry) => entry.mediaId,
+      (entry) => actions.patch(entry.mediaId, { favorite: false }),
+      (entries) => actions.orderFavoriteMedia(entries.map((entry) => entry.mediaId)),
+    );
+  const arrangeEntities = (key: string, title: string, ...kinds: FavoriteEntityItem['kind'][]) =>
+    arrange(
+      key,
+      title,
+      people.data?.items.filter((item) => kinds.includes(item.kind)) ?? [],
+      (item) => item.kind + ':' + item.externalId,
+      (item) => actions.favorite(item.kind, item.externalId, false),
+      (items) =>
+        actions.orderFavoriteEntities(
+          items.map((item) => ({ kind: item.kind, externalId: item.externalId })),
+        ),
+    );
+  const movies = arrangeMedia('movies', t('common.movies'), 'MOVIE');
+  const shows = arrangeMedia('shows', t('common.shows'), 'TV');
+  const bookShelf = arrange(
+    'books',
+    t('books.nav'),
+    books.data ?? [],
+    (entry) => entry.book.id,
+    (entry) => bookActions.setFavorite(entry.book.id, false),
+    (entries) => bookActions.orderFavorites(entries.map((entry) => entry.book.id)),
+  );
+  const bookSeries = arrangeEntities('bookSeries', t('fav.bookSeries'), 'BOOK_SERIES');
+  const persons = arrangeEntities('people', t('panel.favPeople'), 'PERSON');
+  const characters = arrangeEntities('characters', t('fav.panelCharacters'), 'CHARACTER');
+  const authors = arrangeEntities('authors', t('panel.favAuthors'), 'AUTHOR');
+  const companies = arrangeEntities('companies', t('panel.favCompanies'), 'COMPANY', 'NETWORK');
+  const groups = [
+    movies,
+    shows,
+    bookShelf,
+    bookSeries,
+    persons,
+    characters,
+    authors,
+    companies,
+  ].map(({ key, title, items, stored, jobs }) => ({
+    key,
+    title,
+    stored,
+    jobs,
+    count: items.length,
+  }));
+  const changed = groups.filter((group) => group.jobs.length > 0);
+  const dirty = changed.length > 0;
+  useLeaveGuard(dirty, t('settings.leaveUnsaved'));
+  const discard = useDiscard(t('settings.leaveUnsaved'));
+  const stopArranging = () => {
+    setArranging(false);
+    setDraft(emptyFavoritesDraft);
+  };
+  const save = async () => {
+    setSaving(true);
+    const jobs = changed.flatMap((group) => group.jobs);
+    const failures: unknown[] = [];
+    // A few at a time: every change is a request of its own.
+    for (let start = 0; start < jobs.length; start += 4)
+      for (const result of await Promise.allSettled(
+        jobs.slice(start, start + 4).map((job) => job()),
+      ))
+        if (result.status === 'rejected') failures.push(result.reason);
+    // Wait for the saved order, so the page does not flash the old one.
+    await Promise.all(
+      ['user', 'user-library', 'user-people', 'book-library'].map((key) =>
+        client.invalidateQueries({ queryKey: [key] }),
       ),
-      people.refetch,
     );
-  const saveBooks = (entries: BookLibraryEntry[]) =>
-    save(bookActions.orderFavorites(entries.map((entry) => entry.book.id)), books.refetch);
-  // Removing works only in the edit mode, where a stray tap cannot take a favourite away.
-  const remove = (title: string, request: () => Promise<unknown>, refetch: () => unknown) => {
-    setSaveState('saving');
-    request()
-      .then(async () => {
-        setSaveState('saved');
-        toast(t('fav.removed', { title }));
-        await refetch();
-        await client.invalidateQueries({ queryKey: ['user'] });
-      })
-      .catch((failure: unknown) => {
-        setSaveState('idle');
-        toast(error(failure), 'error');
-      });
+    setSaving(false);
+    // What failed stays in the draft and can be saved again.
+    if (failures.length) return toast(error(failures[0]), 'error');
+    stopArranging();
+    toast(t('fav.saved'));
   };
-  const removeMedia = (entry: LibraryEntry) =>
-    remove(
-      entry.media.title,
-      () => actions.patch(entry.mediaId, { favorite: false }),
-      () => client.invalidateQueries({ queryKey: ['user-library'] }),
-    );
-  const removeEntity = (item: FavoriteEntityItem) =>
-    remove(
-      item.name,
-      () => actions.favorite(item.kind, item.externalId, false),
-      () => client.invalidateQueries({ queryKey: ['user-people'] }),
-    );
-  const removeBook = (entry: BookLibraryEntry) =>
-    remove(bookOf(entry).title, () => bookActions.setFavorite(entry.book.id, false), books.refetch);
-  const movies = media.data?.items.filter((entry) => entry.media.type === 'MOVIE') ?? [];
-  const shows = media.data?.items.filter((entry) => entry.media.type === 'TV') ?? [];
-  const persons = people.data?.items.filter((item) => item.kind === 'PERSON') ?? [];
-  const characters = people.data?.items.filter((item) => item.kind === 'CHARACTER') ?? [];
-  const authors = people.data?.items.filter((item) => item.kind === 'AUTHOR') ?? [];
-  const bookSeries = people.data?.items.filter((item) => item.kind === 'BOOK_SERIES') ?? [];
-  const companies =
-    people.data?.items.filter((item) => item.kind === 'COMPANY' || item.kind === 'NETWORK') ?? [];
   const sortable = {
     handleLabel: (title: string, position: number, total: number) =>
       t('fav.handle', { title, position, total }),
@@ -1048,16 +1107,13 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
     hint: t('fav.keyboardHint'),
     removeLabel: (title: string) => t('fav.remove', { title }),
   };
-  const mediaSection = (entries: LibraryEntry[]) =>
-    arranging && entries.length > 0 ? (
+  const mediaSection = ({ items, grid }: typeof movies) =>
+    arranging ? (
       <SortableGrid
         {...sortable}
         className="sort-grid-media"
-        items={entries}
-        getKey={(entry) => entry.mediaId}
+        {...grid}
         getLabel={(entry) => entry.media.title}
-        onCommit={saveMedia}
-        onRemove={removeMedia}
         renderItem={(entry) => (
           <span className="sort-media">
             <span className="sort-media-poster">
@@ -1074,55 +1130,47 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
         )}
       />
     ) : (
-      <MediaGrid items={entries.map((entry) => entry.media)} ranked={showRanks} />
+      <MediaGrid items={items.map((entry) => entry.media)} ranked={showRanks} />
     );
-  const bookItems = books.data ?? [];
-  const bookSection =
-    arranging && bookItems.length > 0 ? (
-      <SortableGrid
-        {...sortable}
-        className="sort-grid-media"
-        items={bookItems}
-        getKey={(entry) => entry.book.id}
-        getLabel={(entry) => bookOf(entry).title}
-        onCommit={saveBooks}
-        onRemove={removeBook}
-        renderItem={(entry) => {
-          const book = bookOf(entry);
-          return (
-            <span className="sort-media">
-              <span className="sort-media-poster">
-                <BookCover src={book.coverUrl} title={book.title} size="S" />
-              </span>
-              <strong>{book.title}</strong>
-              <span>{book.authors[0] ?? ''}</span>
+  const bookSection = arranging ? (
+    <SortableGrid
+      {...sortable}
+      className="sort-grid-media"
+      {...bookShelf.grid}
+      getLabel={(entry) => bookOf(entry).title}
+      renderItem={(entry) => {
+        const book = bookOf(entry);
+        return (
+          <span className="sort-media">
+            <span className="sort-media-poster">
+              <BookCover src={book.coverUrl} title={book.title} size="S" />
             </span>
-          );
-        }}
-      />
-    ) : (
-      <div className="book-grid">
-        {bookItems.map((entry, index) => (
-          <BookCardView
-            key={entry.book.id}
-            book={bookOf(entry)}
-            entry={entry}
-            priority={index < 6}
-            rank={showRanks ? index + 1 : undefined}
-          />
-        ))}
-      </div>
-    );
-  const entitySection = (items: FavoriteEntityItem[]) =>
-    arranging && items.length > 0 ? (
+            <strong>{book.title}</strong>
+            <span>{book.authors[0] ?? ''}</span>
+          </span>
+        );
+      }}
+    />
+  ) : (
+    <div className="book-grid">
+      {bookShelf.items.map((entry, index) => (
+        <BookCardView
+          key={entry.book.id}
+          book={bookOf(entry)}
+          entry={entry}
+          priority={index < 6}
+          rank={showRanks ? index + 1 : undefined}
+        />
+      ))}
+    </div>
+  );
+  const entitySection = ({ items, grid }: typeof persons) =>
+    arranging ? (
       <SortableGrid
         {...sortable}
         className="sort-grid-entities"
-        items={items}
-        getKey={(item) => item.kind + ':' + item.externalId}
+        {...grid}
         getLabel={(item) => item.name}
-        onCommit={saveEntities}
-        onRemove={removeEntity}
         renderItem={(item) => (
           <span className="sort-entity">
             <EntityAvatar kind={item.kind} path={item.imagePath} name={item.name} />
@@ -1133,46 +1181,22 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
     ) : (
       <EntityTiles items={items} ranked={showRanks} />
     );
-  const sections: { key: string; title: string; node: ReactNode; count: number }[] = [
-    { key: 'movies', title: t('common.movies'), count: movies.length, node: mediaSection(movies) },
-    { key: 'shows', title: t('common.shows'), count: shows.length, node: mediaSection(shows) },
-    { key: 'books', title: t('books.nav'), count: bookItems.length, node: bookSection },
-    {
-      key: 'bookSeries',
-      title: t('fav.bookSeries'),
-      count: bookSeries.length,
-      node:
-        arranging && bookSeries.length > 0 ? (
-          entitySection(bookSeries)
-        ) : (
-          <SeriesTiles items={bookSeries} ranked={showRanks} />
-        ),
-    },
-    {
-      key: 'people',
-      title: t('panel.favPeople'),
-      count: persons.length,
-      node: entitySection(persons),
-    },
-    {
-      key: 'characters',
-      title: t('fav.panelCharacters'),
-      count: characters.length,
-      node: entitySection(characters),
-    },
-    {
-      key: 'authors',
-      title: t('panel.favAuthors'),
-      count: authors.length,
-      node: entitySection(authors),
-    },
-    {
-      key: 'companies',
-      title: t('panel.favCompanies'),
-      count: companies.length,
-      node: entitySection(companies),
-    },
-  ];
+  const nodes: Record<string, ReactNode> = {
+    movies: mediaSection(movies),
+    shows: mediaSection(shows),
+    books: bookSection,
+    bookSeries: arranging ? (
+      entitySection(bookSeries)
+    ) : (
+      <SeriesTiles items={bookSeries.items} ranked={showRanks} />
+    ),
+    people: entitySection(persons),
+    characters: entitySection(characters),
+    authors: entitySection(authors),
+    companies: entitySection(companies),
+  };
+  // A section emptied in the draft stays until it is saved.
+  const sections = groups.filter((group) => group.stored > 0);
   const loaded = media.isSuccess && people.isSuccess && !books.isPending;
   // "Show all" from the overview links to #fav-movies / #fav-shows; sections render after loading.
   useEffect(() => {
@@ -1182,13 +1206,12 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
   if (media.isPending || people.isPending || books.isPending)
     return <div className="skeleton skeleton-block" />;
   if (media.error) return <ErrorState error={media.error} onRetry={() => void media.refetch()} />;
-  if (sections.every((section) => section.count === 0))
+  if (!sections.length)
     return (
       <EmptyState icon={Star} title={t('profile.noFavoritesTitle')}>
         <p>{profile.isSelf ? t('profile.noFavoritesSelf') : t('profile.noFavoritesOther')}</p>
       </EmptyState>
     );
-  const canArrange = profile.isSelf && sections.some((section) => section.count > 0);
   return (
     <div className={showRanks ? 'fav-ranked' : undefined}>
       {profile.isSelf && (
@@ -1198,12 +1221,6 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
             {arranging ? t('fav.arrangeHint') : t('fav.orderHint')}
           </p>
           <div className="fav-toolbar-actions">
-            {arranging && saveState !== 'idle' && (
-              <span className="fav-save-state" role="status">
-                {saveState === 'saved' && <Check size={14} aria-hidden="true" />}
-                {saveState === 'saving' ? t('fav.saving') : t('fav.saved')}
-              </span>
-            )}
             {!arranging && (
               <label className="switch-row fav-rank-toggle" title={t('fav.ranksHint')}>
                 <span>{t('fav.ranks')}</span>
@@ -1217,39 +1234,54 @@ function FavoritesTab({ profile }: { profile: PublicProfile }) {
                 <span className="switch-track" aria-hidden="true" />
               </label>
             )}
-            {canArrange && (
+            {arranging ? (
               <Button
                 size="sm"
-                className={'fav-arrange' + (arranging ? '' : ' is-idle')}
-                title={arranging ? undefined : t('fav.arrange')}
-                variant={arranging ? 'primary' : 'secondary'}
-                aria-pressed={arranging}
-                onClick={() => {
-                  setArranging(!arranging);
-                  setSaveState('idle');
+                className="fav-arrange"
+                variant="secondary"
+                disabled={saving}
+                onClick={async () => {
+                  if (!dirty || (await discard())) stopArranging();
                 }}
               >
-                {arranging ? <Check size={15} /> : <ArrowUpDown size={15} />}
-                <span className="fav-arrange-label">
-                  {arranging ? t('fav.arrangeDone') : t('fav.arrange')}
-                </span>
+                {dirty ? t('common.cancel') : t('fav.arrangeDone')}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                className="fav-arrange is-idle"
+                title={t('fav.arrange')}
+                variant="secondary"
+                onClick={() => setArranging(true)}
+              >
+                <ArrowUpDown size={15} />
+                <span className="fav-arrange-label">{t('fav.arrange')}</span>
               </Button>
             )}
           </div>
         </div>
       )}
-      {sections
-        .filter((section) => section.count > 0)
-        .map((section) => (
+      <div inert={saving}>
+        {sections.map((section) => (
           <section key={section.key} className="section" aria-labelledby={'fav-' + section.key}>
             <header className="section-head">
               <h2 id={'fav-' + section.key}>
                 {section.title} <span className="count">{section.count}</span>
               </h2>
             </header>
-            {section.node}
+            {nodes[section.key]}
           </section>
         ))}
+      </div>
+      {dirty && (
+        <SaveBar
+          detail={changed.map((group) => group.title).join(', ')}
+          saving={saving}
+          discardLabel={t('fav.reset')}
+          onDiscard={() => setDraft(emptyFavoritesDraft)}
+          onSave={() => void save()}
+        />
+      )}
     </div>
   );
 }

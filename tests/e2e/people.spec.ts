@@ -324,8 +324,9 @@ test(
     const name = (await section.locator('.sort-entity strong').first().textContent())!;
     await me.page.getByRole('button', { name: name + ' verschieben' }).focus();
     await me.page.keyboard.press('End');
+    await me.page.getByRole('button', { name: 'Speichern' }).click();
     await expect.poll(order).toEqual([second, first]);
-    await me.page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(me.page.getByRole('button', { name: 'Favoriten bearbeiten' })).toBeVisible();
     await section.screenshot({ path: 'test-results/favorite-characters.png' });
 
     await me.page.goto('/u/' + session.user.username);

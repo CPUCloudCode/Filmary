@@ -8,7 +8,7 @@ import { useI18n } from '../../../i18n';
 import { useConfirm } from '../feedback/confirm';
 
 /** Whether to give up what was entered; `message` replaces the wording for forms. */
-function useDiscard(message?: string) {
+export function useDiscard(message?: string) {
   const { t } = useI18n();
   const confirm = useConfirm();
   return () =>
@@ -30,8 +30,9 @@ function leavingLink(event: MouseEvent) {
   return url.origin === location.origin && url.pathname === location.pathname ? null : link;
 }
 /**
- * Asks before unsaved input is lost: on links and on reloading with the keyboard with the dialog
- * of the app. Browsers allow only their own question for closing the tab and their reload button.
+ * Asks before unsaved input is lost, with the dialog of the app: on links, on going back or
+ * forward (button or gesture, where the browser knows the Navigation API) and on reloading with
+ * the keyboard. Browsers allow only their own question for closing the tab and their reload button.
  */
 export function useLeaveGuard(dirty: boolean, message?: string) {
   const latest = useDiscard(message);
@@ -63,16 +64,27 @@ export function useLeaveGuard(dirty: boolean, message?: string) {
       event.preventDefault();
       if (!event.repeat) void ask(() => location.reload());
     };
+    const onNavigate = (event: NavigateEvent) => {
+      if (leaving || event.navigationType !== 'traverse' || !event.cancelable) return;
+      const { url, key, sameDocument } = event.destination;
+      // Leaving the app itself ends in `beforeunload`.
+      if (!sameDocument || new URL(url).pathname === location.pathname) return;
+      event.preventDefault();
+      void ask(() => void navigation.traverseTo(key));
+    };
+    const history = 'navigation' in window ? navigation : null;
     const onUnload = (event: BeforeUnloadEvent) => {
       if (!leaving) event.preventDefault();
     };
     document.addEventListener('click', onClick, true);
     window.addEventListener('keydown', onKey);
     window.addEventListener('beforeunload', onUnload);
+    history?.addEventListener('navigate', onNavigate);
     return () => {
       document.removeEventListener('click', onClick, true);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('beforeunload', onUnload);
+      history?.removeEventListener('navigate', onNavigate);
     };
   }, [dirty]);
 }

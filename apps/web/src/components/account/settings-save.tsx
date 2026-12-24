@@ -9,9 +9,9 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import { Button } from '@taleshelf/ui';
 import { useI18n } from '../../i18n';
 import { useLeaveGuard } from '../shared/forms/form-exit';
+import { SaveBar } from '../shared/forms/save-bar';
 
 interface Handlers {
   save: () => Promise<unknown>;
@@ -65,7 +65,6 @@ export function useUnsavedSettings() {
 
 /** Stays in view while scrolling and saves every changed section at once. */
 export function SettingsSaveBar({ unsaved }: { unsaved: Unsaved[] }) {
-  const { t } = useI18n();
   const [saving, setSaving] = useState(false);
   const reason = unsaved.map((item) => item.blocked).find((item) => typeof item === 'string');
   async function save() {
@@ -79,21 +78,12 @@ export function SettingsSaveBar({ unsaved }: { unsaved: Unsaved[] }) {
   }
   if (!unsaved.length) return null;
   return (
-    <div className="save-bar" role="region" aria-label={t('settings.unsaved')}>
-      <p aria-live="polite">
-        <strong>{t('settings.unsaved')}</strong>
-        <span>{reason || unsaved.map((item) => item.label).join(', ')}</span>
-      </p>
-      <Button
-        variant="ghost"
-        disabled={saving}
-        onClick={() => unsaved.forEach((item) => item.handlers.current.discard())}
-      >
-        {t('form.discard')}
-      </Button>
-      <Button disabled={saving || unsaved.some((item) => item.blocked)} onClick={() => void save()}>
-        {saving ? t('common.saving') : t('common.save')}
-      </Button>
-    </div>
+    <SaveBar
+      detail={reason || unsaved.map((item) => item.label).join(', ')}
+      saving={saving}
+      blocked={unsaved.some((item) => item.blocked)}
+      onDiscard={() => unsaved.forEach((item) => item.handlers.current.discard())}
+      onSave={() => void save()}
+    />
   );
 }
