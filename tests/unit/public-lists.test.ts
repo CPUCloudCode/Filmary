@@ -6,9 +6,9 @@ import {
   publishedListTagQuery,
   publishedListTags,
   publishedListTagsFrom,
-  publishedListTextFor,
-  publishedListTexts,
-  samePublishedListWording,
+  wordingFor,
+  wordingTexts,
+  sameWording,
   publishedListUpdateInput,
   libraryBulkAddInput,
   LIBRARY_BULK_ADD_MAX,
@@ -22,7 +22,7 @@ import {
   moveOriginal,
   textProblem,
   textsOf,
-} from '../../apps/web/src/components/lists/list-texts';
+} from '../../apps/web/src/components/shared/wording/wording-fields';
 import { publishedListMessages } from '../../apps/web/src/i18n/messages/published-lists';
 import { describeWording, textFor, threadTitle } from '../../apps/api/src/public-lists/wording';
 
@@ -187,14 +187,14 @@ describe('texts of published lists', () => {
   };
 
   it('shows the language of the reader, then English, then the original', () => {
-    expect(publishedListTextFor(french, 'fr')).toEqual({ ...french.texts.fr, language: 'fr' });
-    expect(publishedListTextFor(french, 'it')).toEqual({
+    expect(wordingFor(french, 'fr')).toEqual({ ...french.texts.fr, language: 'fr' });
+    expect(wordingFor(french, 'it')).toEqual({
       language: 'en',
       title: 'Matrix universe',
       description: 'All films.',
       sourceUrl: 'https://example.com/fr',
     });
-    expect(publishedListTextFor(french, 'de')).toMatchObject({
+    expect(wordingFor(french, 'de')).toMatchObject({
       language: 'de',
       title: 'Matrix-Universum',
       description: 'All films.',
@@ -208,12 +208,10 @@ describe('texts of published lists', () => {
 
   it('recognizes any changed text, whatever the order of the languages', () => {
     const { fr, en, de } = french.texts;
-    expect(samePublishedListWording(french, { language: 'fr', texts: { de, en, fr } })).toBe(true);
-    expect(samePublishedListWording(french, { ...french, language: 'en' })).toBe(false);
-    expect(samePublishedListWording(french, { language: 'fr', texts: { en, fr } })).toBe(false);
-    expect(
-      samePublishedListWording(french, { language: 'fr', texts: { ...french.texts, it: en } }),
-    ).toBe(false);
+    expect(sameWording(french, { language: 'fr', texts: { de, en, fr } })).toBe(true);
+    expect(sameWording(french, { ...french, language: 'en' })).toBe(false);
+    expect(sameWording(french, { language: 'fr', texts: { en, fr } })).toBe(false);
+    expect(sameWording(french, { language: 'fr', texts: { ...french.texts, it: en } })).toBe(false);
   });
 
   it('names every language for the staff, the original first', () => {
@@ -229,7 +227,7 @@ describe('texts of published lists', () => {
     };
     const texts = textsOf(drafts);
     expect(texts).toEqual({ de: text('Beste Filme', 'Meine Auswahl.') });
-    expect(publishedListTexts.safeParse(texts).success).toBe(true);
+    expect(wordingTexts.safeParse(texts).success).toBe(true);
     const problem = (more: object) => textProblem({ language: 'de', texts: { ...texts, ...more } });
     expect(problem({})).toEqual({ language: 'en', field: 'title' });
     expect(problem({ en: text('Best films') })).toEqual({ language: 'en', field: 'description' });

@@ -3,7 +3,7 @@ import {
   VIEWING_ROUTE_LIMITS,
   auraBreakdown,
   viewingRouteCreateInput,
-  viewingRouteInput,
+  viewingRouteNoteFor,
   viewingRouteStepId,
   viewingRouteVoteInput,
 } from '../../packages/contracts/src/index.js';
@@ -13,7 +13,12 @@ const film = (n: number) => ({
   kind: 'movie' as const,
   mediaId: '00000000-0000-4000-8000-' + String(n).padStart(12, '0'),
 });
-const route = (steps: unknown[], more: object = {}) => ({ title: 'Mittelerde', steps, ...more });
+const route = (steps: unknown[], more: object = {}) => ({
+  language: 'de',
+  texts: { de: { title: 'Mittelerde' }, en: { title: 'Middle-earth' } },
+  steps,
+  ...more,
+});
 
 describe('viewing route input', () => {
   it('fills defaults and accepts films, seasons and episodes', () => {
@@ -21,20 +26,30 @@ describe('viewing route input', () => {
       route([
         film(1),
         { ...film(2), kind: 'season', season: 0 },
-        { ...film(2), kind: 'episode', season: 0, episode: 3, optional: true, note: ' davor ' },
+        {
+          ...film(2),
+          kind: 'episode',
+          season: 0,
+          episode: 3,
+          optional: true,
+          notes: { de: ' davor ', en: 'before', fr: ' ' },
+        },
       ]),
     );
-    expect(value).toMatchObject({ description: '', sourceUrl: null, replacesId: null });
-    expect(value.steps[2]).toMatchObject({ optional: true, note: 'davor' });
+    expect(value.replacesId).toBeNull();
+    expect(value.texts.de).toEqual({ title: 'Mittelerde', description: '', sourceUrl: null });
+    expect(value.steps[0]!.notes).toEqual({});
+    expect(value.steps[2]).toMatchObject({ optional: true });
+    expect(value.steps[2]!.notes).toEqual({ de: 'davor', en: 'before' });
     expect(new Set(value.steps.map(viewingRouteStepId)).size).toBe(3);
   });
 
   it('needs two main steps, each once, within the limit', () => {
-    const ok = (steps: unknown[]) => viewingRouteInput.safeParse(route(steps)).success;
+    const ok = (steps: unknown[]) => viewingRouteCreateInput.safeParse(route(steps)).success;
     expect(ok([film(1), film(2)])).toBe(true);
     expect(ok([film(1)])).toBe(false);
     expect(ok([film(1), { ...film(2), optional: true }])).toBe(false);
-    expect(ok([film(1), film(2), { ...film(1), note: 'noch mal' }])).toBe(false);
+    expect(ok([film(1), film(2), { ...film(1), notes: { en: 'again' } }])).toBe(false);
     const many = Array.from({ length: VIEWING_ROUTE_LIMITS.maxSteps + 1 }, (_, n) => film(n));
     expect(ok(many)).toBe(false);
     expect(ok(many.slice(1))).toBe(true);
@@ -45,10 +60,40 @@ describe('viewing route input', () => {
 
   it('only links https sources without credentials', () => {
     const ok = (sourceUrl: string) =>
-      viewingRouteInput.safeParse(route([film(1), film(2)], { sourceUrl })).success;
+      viewingRouteCreateInput.safeParse(
+        route([film(1), film(2)], {
+          texts: { de: { title: 'Mittelerde' }, en: { title: 'Middle-earth', sourceUrl } },
+        }),
+      ).success;
     expect(ok('https://www.starwars.com/news/order')).toBe(true);
     for (const url of ['http://example.org', 'javascript:alert(1)', 'https://a:b@example.org', 'x'])
       expect(ok(url)).toBe(false);
+  });
+
+  it('needs English and the original language, for names, descriptions and notes', () => {
+    const steps = [film(1), film(2)];
+    const ok = (more: object, list: unknown[] = steps) =>
+      viewingRouteCreateInput.safeParse(route(list, more)).success;
+    const en = { title: 'Middle-earth' };
+    expect(ok({ language: 'en', texts: { en } })).toBe(true);
+    expect(ok({ language: 'de', texts: { en } })).toBe(false);
+    expect(ok({ language: 'de', texts: { de: { title: 'Mittelerde' } } })).toBe(false);
+    expect(ok({ texts: { de: { title: 'Mittelerde', description: 'Von vorn.' }, en } })).toBe(
+      false,
+    );
+    expect(ok({}, [film(1), { ...film(2), notes: { de: 'danach' } }])).toBe(false);
+    expect(ok({}, [film(1), { ...film(2), notes: { de: 'danach', en: 'after' } }])).toBe(true);
+    expect(ok({}, [film(1), { ...film(2), notes: { en: 'after' } }])).toBe(true);
+    expect(ok({}, [film(1), { ...film(2), notes: { pt: 'depois', en: 'after' } }])).toBe(false);
+  });
+
+  it('shows a note in the language of the reader, then in English, then as written', () => {
+    const notes = { de: 'danach', en: 'after' };
+    expect(viewingRouteNoteFor(notes, 'de', 'de')).toBe('danach');
+    expect(viewingRouteNoteFor(notes, 'fr', 'de')).toBe('after');
+    // Routes from before translations have no English version.
+    expect(viewingRouteNoteFor({ de: 'danach' }, 'fr', 'de')).toBe('danach');
+    expect(viewingRouteNoteFor({}, 'fr', 'de')).toBe('');
   });
 
   it('asks for a reason unless the vote approves', () => {

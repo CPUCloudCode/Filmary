@@ -4,23 +4,23 @@ import { Check } from 'lucide-react';
 import { Button, Select } from '@taleshelf/ui';
 import {
   locales,
-  PUBLISHED_LIST_BASE_LANGUAGE as BASE,
-  PUBLISHED_LIST_LIMITS as LIMITS,
-  publishedListText,
-  publishedListTextGap,
+  BASE_LANGUAGE as BASE,
+  WORDING_LIMITS as LIMITS,
+  wordingText,
+  wordingGap,
   type Locale,
-  type PublishedListText,
-  type PublishedListTexts,
-  type PublishedListWording,
+  type WordingText,
+  type WordingTexts,
+  type Wording,
 } from '@taleshelf/contracts';
-import { useI18n } from '../../i18n';
+import { useI18n } from '../../../i18n';
 
 /** Texts while someone is typing; an untouched language has no entry or only empty fields. */
-type TextDraft = Record<keyof PublishedListText, string>;
+type TextDraft = Record<keyof WordingText, string>;
 export type TextDrafts = Partial<Record<Locale, TextDraft>>;
 const EMPTY: TextDraft = { title: '', description: '', sourceUrl: '' };
 
-export const draftsOf = (texts: PublishedListTexts): TextDrafts =>
+export const draftsOf = (texts: WordingTexts): TextDrafts =>
   Object.fromEntries(
     Object.entries(texts).map(([code, item]) => [
       code,
@@ -28,8 +28,8 @@ export const draftsOf = (texts: PublishedListTexts): TextDrafts =>
     ]),
   );
 /** What is sent: trimmed, without languages nobody filled in. */
-export function textsOf(drafts: TextDrafts): PublishedListTexts {
-  const texts: PublishedListTexts = {};
+export function textsOf(drafts: TextDrafts): WordingTexts {
+  const texts: WordingTexts = {};
   for (const code of locales) {
     const draft = drafts[code];
     if (!draft) continue;
@@ -45,15 +45,15 @@ export function textsOf(drafts: TextDrafts): PublishedListTexts {
 }
 /** The first field that keeps the texts from being sent, and the language it is in. */
 export function textProblem(
-  wording: PublishedListWording,
-): { language: Locale; field: keyof PublishedListText } | null {
-  const gap = publishedListTextGap(wording);
+  wording: Wording,
+): { language: Locale; field: keyof WordingText } | null {
+  const gap = wordingGap(wording);
   if (gap?.field === 'title') return gap;
   for (const code of locales) {
     const item = wording.texts[code];
     if (!item) continue;
-    const issue = publishedListText.safeParse(item).error?.issues[0];
-    if (issue) return { language: code, field: issue.path[0] as keyof PublishedListText };
+    const issue = wordingText.safeParse(item).error?.issues[0];
+    if (issue) return { language: code, field: issue.path[0] as keyof WordingText };
   }
   return gap;
 }
@@ -65,22 +65,51 @@ export function moveOriginal(drafts: TextDrafts, from: Locale, to: Locale): Text
     : drafts;
 }
 
+/** The same with the sentence for the form. */
+export function useTextProblem() {
+  const { t, f } = useI18n();
+  return (wording: Wording) => {
+    const wrong = textProblem(wording);
+    if (!wrong) return null;
+    const language = f.language(wrong.language) ?? wrong.language;
+    return {
+      language: wrong.language,
+      message:
+        wrong.field === 'title'
+          ? t('plist.errTitle', { language })
+          : wrong.field === 'description'
+            ? t('plist.errDescription')
+            : language + ': ' + t('routes.errSource'),
+    };
+  };
+}
+
 /** Original first, then English, then the voluntary languages. */
 export const languageOrder = (original: Locale) =>
   [...new Set([original, BASE, ...locales])] as Locale[];
 
+/** What the fields say about the thing they describe. */
+export interface WordingLabels {
+  language: string;
+  title: string;
+  titlePlaceholder: string;
+  descriptionPlaceholder: string;
+  /** Null when it has no source. */
+  source: string | null;
+}
+
 /**
- * Name, description and source of a list per language, with the language it was written in.
+ * Name, description and source per language, with the language they were written in.
  * The original language and English are required, the others optional.
  */
-export function ListTextFields({
+export function WordingFields({
   language,
   onLanguageChange,
   drafts,
   onChange,
   tab,
   onTabChange,
-  official,
+  labels,
 }: {
   language: Locale;
   onLanguageChange: (language: Locale) => void;
@@ -88,7 +117,7 @@ export function ListTextFields({
   onChange: (drafts: TextDrafts) => void;
   tab: Locale;
   onTabChange: (language: Locale) => void;
-  official: boolean;
+  labels: WordingLabels;
 }) {
   const { t, f } = useI18n();
   const id = useId();
@@ -114,7 +143,7 @@ export function ListTextFields({
           onValueChange={(value) => onLanguageChange(value as Locale)}
           options={locales.map((code) => ({ value: code, label: f.language(code) }))}
         />
-        <span className="field-hint">{t('plist.languageHint')}</span>
+        <span className="field-hint">{labels.language}</span>
       </div>
       <div
         className="translation-languages plist-languages"
@@ -140,13 +169,13 @@ export function ListTextFields({
       </div>
       <div className="translation-section">
         <label className="field">
-          <span className="field-label">{t('plist.fieldTitle')}</span>
+          <span className="field-label">{labels.title}</span>
           <input
             type="text"
             lang={tab}
             value={draft.title}
             maxLength={LIMITS.title}
-            placeholder={original ? '' : t(official ? 'plist.titleOfficial' : 'plist.titleOwn')}
+            placeholder={original ? '' : labels.titlePlaceholder}
             onChange={(event) => set({ title: event.target.value })}
           />
           {original?.title.trim() && (
@@ -164,9 +193,7 @@ export function ListTextFields({
             lang={tab}
             value={draft.description}
             maxLength={LIMITS.description}
-            placeholder={
-              original ? '' : t(official ? 'plist.descriptionOfficial' : 'plist.descriptionOwn')
-            }
+            placeholder={original ? '' : labels.descriptionPlaceholder}
             onChange={(event) => set({ description: event.target.value })}
           />
         </label>
@@ -176,7 +203,7 @@ export function ListTextFields({
             <p lang={language}>{original.description}</p>
           </details>
         )}
-        {official && (
+        {labels.source !== null && (
           <label className="field">
             <span className="field-label">
               {t('routes.fieldSource')} {optional}
@@ -188,9 +215,7 @@ export function ListTextFields({
               placeholder="https://"
               onChange={(event) => set({ sourceUrl: event.target.value })}
             />
-            <span className="field-hint">
-              {t(original ? 'plist.sourceSame' : 'plist.sourceHint')}
-            </span>
+            <span className="field-hint">{original ? t('plist.sourceSame') : labels.source}</span>
           </label>
         )}
         {!required(tab) && Object.values(draft).some((value) => value.trim()) && (

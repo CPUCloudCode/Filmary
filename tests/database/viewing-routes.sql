@@ -2,10 +2,13 @@
 BEGIN;
 CREATE TEMP TABLE route_fixture (owner_id uuid, peer_id uuid, media_id uuid, job_id uuid);
 GRANT SELECT ON route_fixture TO taleshelf_worker;
+CREATE FUNCTION pg_temp.route_texts(title text) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('en', jsonb_build_object('title',title,'description','','sourceUrl',NULL))
+$$;
 DO $$
 DECLARE owner_id uuid := gen_random_uuid(); peer_id uuid := gen_random_uuid();
   media_id uuid := gen_random_uuid(); other_id uuid := gen_random_uuid(); job_id uuid := gen_random_uuid();
-  first_id uuid := gen_random_uuid(); second_id uuid := gen_random_uuid(); steps jsonb;
+  first_id uuid := gen_random_uuid(); second_id uuid := gen_random_uuid(); steps jsonb; bad jsonb;
 BEGIN
   INSERT INTO "User" (id,issuer,subject,username,"displayName","updatedAt") VALUES
     (owner_id,'https://test.invalid',owner_id::text,'vr_'||substr(replace(owner_id::text,'-',''),1,18),'Route fixture',now()),
@@ -14,19 +17,36 @@ BEGIN
     (media_id,'MOVIE','Route SQL film','Route SQL film','de-DE','DE'),
     (other_id,'MOVIE','Route SQL sequel','Route SQL sequel','de-DE','DE');
   steps := jsonb_build_array(
-    jsonb_build_object('kind','movie','mediaId',media_id,'optional',false,'note',''),
-    jsonb_build_object('kind','movie','mediaId',other_id,'optional',false,'note',''));
-  INSERT INTO "ViewingRoute" (id,"authorId",title,steps,status,"publishedAt","replacesId") VALUES
-    (first_id,owner_id,'Own old version',steps,'SUPERSEDED',now(),NULL),
-    (second_id,owner_id,'Own published route',steps,'APPROVED',now(),first_id),
-    (gen_random_uuid(),owner_id,'Own open proposal',steps,'PENDING',NULL,second_id),
-    (gen_random_uuid(),peer_id,'Foreign open proposal',steps,'PENDING',NULL,NULL);
+    jsonb_build_object('kind','movie','mediaId',media_id,'optional',false,'notes','{}'::jsonb),
+    jsonb_build_object('kind','movie','mediaId',other_id,'optional',false,'notes','{}'::jsonb));
+  INSERT INTO "ViewingRoute" (id,"authorId",language,texts,steps,status,"publishedAt","replacesId") VALUES
+    (first_id,owner_id,'en',pg_temp.route_texts('Own old version'),steps,'SUPERSEDED',now(),NULL),
+    (second_id,owner_id,'en',pg_temp.route_texts('Own published route'),steps,'APPROVED',now(),first_id),
+    (gen_random_uuid(),owner_id,'en',pg_temp.route_texts('Own open proposal'),steps,'PENDING',NULL,second_id),
+    (gen_random_uuid(),peer_id,'en',pg_temp.route_texts('Foreign open proposal'),steps,'PENDING',NULL,NULL);
+  -- Routes from before translations may lack English; the original language never may.
+  INSERT INTO "ViewingRoute" (id,"authorId",language,texts,steps) VALUES (gen_random_uuid(),peer_id,'de',
+    jsonb_build_object('de', pg_temp.route_texts('Nur auf Deutsch')->'en'),steps);
+  FOREACH bad IN ARRAY ARRAY[
+    '{}'::jsonb, '[]'::jsonb, 'null'::jsonb,
+    pg_temp.route_texts('Only English'),
+    jsonb_build_object('de', pg_temp.route_texts('ab')->'en'),
+    jsonb_build_object('de', pg_temp.route_texts('Portugiesisch')->'en', 'pt', pg_temp.route_texts('Rota')->'en'),
+    jsonb_build_object('de', jsonb_build_object('title','Quelle','description','','sourceUrl','http://example.org'))
+  ] LOOP
+    BEGIN
+      INSERT INTO "ViewingRoute" (id,"authorId",language,texts,steps)
+        VALUES (gen_random_uuid(),peer_id,'de',bad,steps);
+      RAISE EXCEPTION 'Invalid texts accepted: %', bad;
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+  END LOOP;
   -- An own update counts once; proposals do not count.
   ASSERT (SELECT routes FROM "UserAuraSignal" WHERE "userId" = owner_id) = 1, 'Wrong Aura route count';
   ASSERT (SELECT routes FROM "UserAuraSignal" WHERE "userId" = peer_id) = 0, 'Proposal counted for Aura';
   BEGIN
-    INSERT INTO "ViewingRoute" ("id","authorId",title,steps,status,"publishedAt","replacesId")
-      VALUES (gen_random_uuid(),peer_id,'Second successor',steps,'APPROVED',now(),first_id);
+    INSERT INTO "ViewingRoute" ("id","authorId",language,texts,steps,status,"publishedAt","replacesId")
+      VALUES (gen_random_uuid(),peer_id,'en',pg_temp.route_texts('Second successor'),steps,'APPROVED',now(),first_id);
     RAISE EXCEPTION 'A route got two published successors';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
@@ -61,9 +81,9 @@ DECLARE fixture record;
 BEGIN
   SELECT * INTO STRICT fixture FROM route_fixture;
   DELETE FROM "User" WHERE id = fixture.owner_id;
-  ASSERT NOT EXISTS (SELECT FROM "ViewingRoute" WHERE title = 'Own open proposal'), 'Open proposal retained';
-  ASSERT (SELECT count(*) FROM "ViewingRoute" WHERE title IN ('Own published route','Own old version')
+  ASSERT NOT EXISTS (SELECT FROM "ViewingRoute" WHERE texts->'en'->>'title' = 'Own open proposal'), 'Open proposal retained';
+  ASSERT (SELECT count(*) FROM "ViewingRoute" WHERE texts->'en'->>'title' IN ('Own published route','Own old version')
     AND "authorId" IS NULL) = 2, 'Published route deleted with the account';
-  ASSERT EXISTS (SELECT FROM "ViewingRoute" WHERE title = 'Foreign open proposal'), 'Foreign proposal deleted';
+  ASSERT EXISTS (SELECT FROM "ViewingRoute" WHERE texts->'en'->>'title' = 'Foreign open proposal'), 'Foreign proposal deleted';
 END $$;
 ROLLBACK;

@@ -1,26 +1,29 @@
 import {
-  bookLanguage,
+  BASE_LANGUAGE,
   locales,
-  publishedListTexts,
-  publishedListTextFor,
+  wordingLanguage,
+  wordingTexts,
+  wordingFor,
   type Locale,
-  type PublishedListWording,
+  type Wording,
 } from '@taleshelf/contracts';
 import type { Prisma } from '@taleshelf/database';
 
-/** Columns that hold the texts of a list or proposal. */
+/** Columns that hold the texts of a list, a proposal or a viewing route. */
 export const wordingSelect = { language: true, texts: true } as const;
 export type WordingRow = { language: string; texts: unknown };
 
-export const wordingOf = (row: WordingRow): PublishedListWording => ({
-  language: bookLanguage.parse(row.language),
-  texts: publishedListTexts.parse(row.texts),
+export const wordingOf = (row: WordingRow): Wording => ({
+  language: wordingLanguage.parse(row.language),
+  texts: wordingTexts.parse(row.texts),
 });
-/** `language` is a locale or the metadata tag of a request (de-DE). */
+/** The app language in a locale or the metadata tag of a request (de-DE). */
+export const readerOf = (language: string): Locale =>
+  wordingLanguage.catch(BASE_LANGUAGE).parse(language.slice(0, 2));
 export const textFor = (row: WordingRow, language: string) =>
-  publishedListTextFor(wordingOf(row), bookLanguage.catch('en').parse(language.slice(0, 2)));
+  wordingFor(wordingOf(row), readerOf(language));
 
-/** Lists with `q` in the name or description, whatever language that is in. */
+/** Lists or routes with `q` in the name or description, whatever language that is in. */
 export const wordingContains = (q: string) =>
   ({
     OR: locales.flatMap((code) =>
@@ -28,7 +31,7 @@ export const wordingContains = (q: string) =>
         texts: { path: [code, field], string_contains: q, mode: 'insensitive' as const },
       })),
     ),
-  }) satisfies Prisma.PublicListWhereInput;
+  }) satisfies Prisma.PublicListWhereInput & Prisma.ViewingRouteWhereInput;
 
 type Thread = { title: string; publicList: WordingRow | null };
 /** A thread of a published list carries the texts of the list; every other post its own. */

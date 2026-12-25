@@ -2,15 +2,19 @@ import { NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import {
   viewingRoutes,
+  viewingRouteNoteFor,
   viewingRouteStepId,
   viewingRouteStepInput,
   type ViewingRouteItem,
   type ViewingRouteMedia,
+  type ViewingRouteNotes,
   type ViewingRouteProgress,
   type ViewingRouteStepItem,
+  type ViewingRouteWording,
 } from '@taleshelf/contracts';
 import type { CatalogService } from '../catalog/catalog.module.js';
 import type { PrismaClient } from '../platform.js';
+import { readerOf, wordingOf, type WordingRow } from '../public-lists/wording.js';
 
 /** One step before titles and progress are filled in. */
 interface PlainStep {
@@ -25,18 +29,32 @@ interface PlainStep {
   episodes?: number;
 }
 const storedSteps = z.array(viewingRouteStepInput);
+type StepsRow = WordingRow & { steps: unknown };
 
-export function stepsOf(value: unknown): PlainStep[] {
-  return storedSteps.parse(value).map((step) => ({
+/** The steps with the notes a reader sees. */
+export function stepsOf(row: StepsRow, language: string): PlainStep[] {
+  const original = wordingOf(row).language;
+  return storedSteps.parse(row.steps).map((step) => ({
     id: viewingRouteStepId(step),
     kind: step.kind,
     mediaId: step.mediaId,
     season: step.kind === 'movie' ? null : step.season,
     episode: step.kind === 'episode' ? step.episode : null,
     optional: step.optional,
-    note: step.note,
+    note: viewingRouteNoteFor(step.notes, readerOf(language), original),
   }));
 }
+/** Texts and notes in every language. */
+export const routeWording = (row: StepsRow): ViewingRouteWording => ({
+  ...wordingOf(row),
+  notes: Object.fromEntries(
+    storedSteps
+      .parse(row.steps)
+      .flatMap((step): [string, ViewingRouteNotes][] =>
+        Object.keys(step.notes).length ? [[viewingRouteStepId(step), step.notes]] : [],
+      ),
+  ),
+});
 
 /** Titles and progress for the steps of several routes with one set of queries. */
 export async function fillSteps(
@@ -222,6 +240,7 @@ export async function editorialItems(
     title: route.title,
     description: '',
     sourceUrl: route.source,
+    textLanguage: 'en',
     version: route.version,
     publishedAt: null,
     author: null,

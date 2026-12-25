@@ -145,6 +145,8 @@ export async function startApi(module: Type<unknown>) {
   app.use('/api/books', express.json({ limit: '640kb' }));
   // A list proposal names up to 500 titles.
   app.use('/api/public-lists', express.json({ limit: '96kb' }));
+  // A route has up to 40 steps with notes (200 characters) in five languages.
+  app.use('/api/viewing-routes', express.json({ limit: '128kb' }));
   app.use(express.json({ limit: '32kb' }));
   app.use(express.urlencoded({ extended: false, limit: '24kb' }));
   // Nest's Express adapter wraps parser SyntaxErrors with their raw message. Map

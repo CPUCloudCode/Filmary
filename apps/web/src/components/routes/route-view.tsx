@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { Check, ChevronRight, ExternalLink } from 'lucide-react';
-import type {
-  ViewingRouteItem,
-  ViewingRouteProposal,
-  ViewingRouteStatus,
-  ViewingRouteStepItem,
+import {
+  locales,
+  type ViewingRouteItem,
+  type ViewingRouteNotes,
+  type ViewingRouteProposal,
+  type ViewingRouteStatus,
+  type ViewingRouteStepItem,
 } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { episodeCode, tmdbImage } from '../../lib/format';
@@ -146,14 +148,36 @@ export function RouteCardSkeleton() {
   );
 }
 
+function NoteTranslations({ notes }: { notes: ViewingRouteNotes }) {
+  const { f } = useI18n();
+  return (
+    <ul className="route-note-languages">
+      {locales.map(
+        (code) =>
+          notes[code] && (
+            <li key={code}>
+              <span>{f.language(code)}</span> <bdi lang={code}>{notes[code]}</bdi>
+            </li>
+          ),
+      )}
+    </ul>
+  );
+}
+
 /** Progress, the numbered steps and the source of a route. */
 export function RouteSteps({
   route,
   added,
+  changed,
+  notes,
 }: {
   route: ViewingRouteItem;
   /** Steps that are new compared with the version a proposal replaces. */
   added?: Set<string>;
+  /** Steps with another note than in that version. */
+  changed?: Set<string>;
+  /** Notes in every language, for the review. */
+  notes?: Record<string, ViewingRouteNotes>;
 }) {
   const { t, f } = useI18n();
   const { session } = useSession();
@@ -223,8 +247,15 @@ export function RouteSteps({
                     {added?.has(step.id) && (
                       <span className="route-tag is-new">{t('routes.newStep')}</span>
                     )}
+                    {changed?.has(step.id) && (
+                      <span className="route-tag is-new">{t('plist.tagChanged')}</span>
+                    )}
                   </div>
-                  {note && <p>{note}</p>}
+                  {notes?.[step.id] ? (
+                    <NoteTranslations notes={notes[step.id]!} />
+                  ) : (
+                    note && <p>{note}</p>
+                  )}
                   {signedIn && (
                     <p className="route-step-state">
                       {step.seen === null ? (
