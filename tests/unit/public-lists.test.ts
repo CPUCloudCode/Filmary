@@ -3,6 +3,9 @@ import {
   publishedListArchiveInput,
   publishedListCreateInput,
   publishedListQuery,
+  publishedListTagQuery,
+  publishedListTags,
+  publishedListTagsFrom,
   publishedListTextFor,
   publishedListTexts,
   samePublishedListWording,
@@ -20,6 +23,7 @@ import {
   textProblem,
   textsOf,
 } from '../../apps/web/src/components/lists/list-texts';
+import { publishedListMessages } from '../../apps/web/src/i18n/messages/published-lists';
 import { describeWording, textFor, threadTitle } from '../../apps/api/src/public-lists/wording';
 
 const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -42,6 +46,7 @@ describe('published lists', () => {
     ).toEqual({
       ...base,
       ranked: false,
+      tags: [],
       reason: '',
       base: null,
       source: null,
@@ -74,8 +79,17 @@ describe('published lists', () => {
       { kind: 'OFFICIAL', source: { kind: 'media', id: id(2) } },
     ],
     ['fields of the server', { authorId: id(3) }],
+    ['a tag outside the vocabulary', { tags: ['my own tag'] }],
+    ['more than five tags', { tags: publishedListTags.slice(0, 6) }],
   ])('rejects %s', (_, change) => {
     expect(publishedListCreateInput.safeParse({ ...base, ...change }).success).toBe(false);
+  });
+
+  it('accepts an official version of a published list, which asks for it to become official', () => {
+    const input = { ...base, kind: 'OFFICIAL', base: { listId: id(4), version: 2 } };
+    expect(publishedListCreateInput.safeParse(input).success).toBe(true);
+    // Whether it is one is up to the server.
+    expect(publishedListCreateInput.safeParse({ ...input, promotion: true }).success).toBe(false);
   });
 
   it('ties an edit to the revision that was read', () => {
@@ -92,7 +106,26 @@ describe('published lists', () => {
       sort: 'popular',
       page: 1,
       q: '',
+      tags: [],
     });
+  });
+
+  it('keeps tags in one order and ignores unknown ones only in addresses', () => {
+    const tags = ['christmas', 'universe', 'christmas'];
+    expect(publishedListCreateInput.parse({ ...base, tags }).tags).toEqual([
+      'universe',
+      'christmas',
+    ]);
+    expect(publishedListQuery.parse({ tags: 'christmas,gone,universe' }).tags).toEqual([
+      'universe',
+      'christmas',
+    ]);
+    expect(publishedListTagQuery.parse({})).toEqual({ q: '', tags: [] });
+    expect(publishedListTagsFrom([''])).toEqual([]);
+    expect(new Set(publishedListTags).size).toBe(publishedListTags.length);
+    for (const messages of Object.values(publishedListMessages))
+      for (const tag of publishedListTags)
+        expect(messages[('plist.tag.' + tag) as keyof typeof messages]).toBeTruthy();
   });
 
   it('adds titles in small parts and only as planned or finished', () => {

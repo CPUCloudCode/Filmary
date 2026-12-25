@@ -11,8 +11,9 @@ import {
 /**
  * Published lists. Members publish their own lists (COMMUNITY) and maintain official ones
  * (OFFICIAL, such as a film universe) together. New lists and changes are proposals that two
- * moderators or one admin decide on, like viewing routes. Only new titles or a new order on an
- * own published list go live directly.
+ * moderators or one admin decide on, like viewing routes. Only new titles, a new order or other
+ * tags on an own published list go live directly. Authors can also ask for their published list to become an
+ * official one: that is an OFFICIAL proposal for a COMMUNITY list (a promotion).
  *
  * Name, description and source exist per app language. The language a list was written in is
  * part of it, and English always exists, so that everybody can read every list.
@@ -30,6 +31,7 @@ export const PUBLISHED_LIST_LIMITS = {
   reason: 500,
   minItems: 2,
   maxItems: 500,
+  tags: 5,
   /** Proposals in review or sent back, per member. */
   open: 5,
   /** New proposals within 24 hours, per member. */
@@ -39,6 +41,51 @@ export const PUBLISHED_LIST_LIMITS = {
   /** Saved lists, per member. */
   saved: 500,
 } as const;
+/**
+ * Optional tags for filtering. The vocabulary is fixed, so that every tag is translated and
+ * nothing in it needs a review. Ids are stored: add new ones, never rename one.
+ */
+export const publishedListTagGroups = {
+  kind: [
+    'universe',
+    'best-of',
+    'awards',
+    'classics',
+    'hidden-gems',
+    'starters',
+    'adaptations',
+    'true-stories',
+  ],
+  genre: [
+    'action',
+    'adventure',
+    'animation',
+    'anime',
+    'comedy',
+    'crime',
+    'documentary',
+    'drama',
+    'fantasy',
+    'history',
+    'horror',
+    'romance',
+    'sci-fi',
+    'thriller',
+  ],
+  mood: ['family', 'feel-good', 'date-night', 'marathon', 'halloween', 'christmas'],
+} as const;
+export type PublishedListTag =
+  (typeof publishedListTagGroups)[keyof typeof publishedListTagGroups][number];
+export const publishedListTags: readonly PublishedListTag[] =
+  Object.values(publishedListTagGroups).flat();
+/** The known tags among `values`, each once and in the order of the vocabulary. */
+export const publishedListTagsFrom = (values: readonly string[]) =>
+  publishedListTags.filter((tag) => values.includes(tag));
+export interface PublishedListTagCount {
+  tag: PublishedListTag;
+  /** Lists that carry it, besides the tags that are chosen already. */
+  count: number;
+}
 export const publishedListProposalStatuses = [
   'PENDING',
   'CHANGES_REQUESTED',
@@ -155,6 +202,11 @@ const content = {
   language: publishedListLanguage,
   texts: publishedListTexts,
   ranked: z.boolean().default(false),
+  tags: z
+    .array(z.enum(publishedListTags))
+    .max(PUBLISHED_LIST_LIMITS.tags)
+    .default([])
+    .transform(publishedListTagsFrom),
   items: publishedListEntries,
   /** Note to moderation; not shown on the list. */
   reason: text(PUBLISHED_LIST_LIMITS.reason).default(''),
@@ -163,7 +215,10 @@ export const publishedListCreateInput = z
   .object({
     ...content,
     kind: z.enum(publishedListKinds),
-    /** Published list this is a new version of, and the version it was made from. */
+    /**
+     * Published list this is a new version of, and the version it was made from. With the kind
+     * OFFICIAL and an own COMMUNITY list, its author asks for it to become official.
+     */
     base: z
       .object({ listId: z.uuid(), version: z.number().int().positive() })
       .strict()
@@ -196,7 +251,16 @@ export const publishedListQuery = z
     sort: z.enum(publishedListSorts).default('popular'),
     page: z.coerce.number().int().min(1).max(500).default(1),
     q: text(80).default(''),
+    /** Comma-separated; a list has to carry all of them. Unknown ones in old links do not count. */
+    tags: text(200)
+      .default('')
+      .transform((value) => publishedListTagsFrom(value.split(','))),
   })
+  .strict();
+/** Which tags the lists of a search carry, for narrowing it down. */
+export const publishedListTagQuery = publishedListQuery
+  .pick({ q: true, tags: true })
+  .extend({ kind: z.enum(publishedListKinds).optional() })
   .strict();
 
 /** A title on a list. Null in place of the title when it is gone from the catalog. */
@@ -223,6 +287,7 @@ export interface PublishedListSummary {
   /** Language of the title. */
   textLanguage: Locale;
   ranked: boolean;
+  tags: PublishedListTag[];
   count: number;
   /** How many of each; a list may mix films, series and books. */
   counts: { movies: number; shows: number; books: number };
@@ -261,11 +326,14 @@ export interface PublishedListDetail extends PublishedListSummary, PublishedList
   openProposalId: string | null;
   /** Signed-in members propose changes to official lists, authors change their own. */
   canPropose: boolean;
+  /** Its author may ask for it to become an official list. */
+  canPromote: boolean;
   canArchive: boolean;
 }
 /** Content of a version, for comparing a proposal with what is published. */
 export interface PublishedListVersion extends PublishedListWording {
   ranked: boolean;
+  tags: PublishedListTag[];
   items: PublishedListTitle[];
 }
 /** Short form for the own proposals and the review queue. */
@@ -280,6 +348,8 @@ export interface PublishedListProposalSummary {
   listId: string | null;
   /** A new version of a published list. */
   change: boolean;
+  /** The list of a member is to become an official one, or became one. */
+  promotion: boolean;
   approvals: ViewingRouteApprovals;
   decisionReason: string;
   submittedAt: string;
@@ -309,6 +379,8 @@ export interface PublishedListProposalDetail extends PublishedListProposalSummar
 export interface PublishedListPublication {
   listId: string | null;
   proposalId: string | null;
+  /** It became an official list, which no longer belongs to its author. */
+  official: boolean;
   /** Titles or their order differ from the published version. */
   changed: boolean;
 }

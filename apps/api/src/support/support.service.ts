@@ -530,6 +530,7 @@ export class SupportService {
             items: true,
             reason: true,
             baseVersion: true,
+            promotion: true,
           },
         });
         if (!p) return null;
@@ -537,9 +538,11 @@ export class SupportService {
         return {
           text: [
             textFor(p, 'de').title,
-            (p.kind === 'OFFICIAL' ? 'Offizielle Liste' : 'Nutzerliste') +
-              ' · ' +
-              (p.baseVersion === null ? 'neu' : 'Änderung') +
+            (p.promotion
+              ? 'Nutzerliste soll offiziell werden'
+              : (p.kind === 'OFFICIAL' ? 'Offizielle Liste' : 'Nutzerliste') +
+                ' · ' +
+                (p.baseVersion === null ? 'neu' : 'Änderung')) +
               ' · ' +
               count +
               ' Titel',

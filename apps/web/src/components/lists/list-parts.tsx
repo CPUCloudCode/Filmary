@@ -119,6 +119,11 @@ export function PublishedListCard({
           )}
           <span>{counts(list.counts)}</span>
         </span>
+        {list.tags.length > 0 && (
+          <span className="plist-card-tags">
+            {list.tags.map((tag) => t(`plist.tag.${tag}`)).join(' · ')}
+          </span>
+        )}
         {progress && (
           <span className="plist-card-progress">
             <ListProgressBar progress={progress} total={list.count} />
@@ -157,15 +162,17 @@ export function PublishedListSkeletons({ count }: { count: number }) {
 
 export function useProposalKind() {
   const { t } = useI18n();
-  return (item: Pick<PublishedListProposalSummary, 'kind' | 'change'>) =>
+  return (item: Pick<PublishedListProposalSummary, 'kind' | 'change' | 'promotion'>) =>
     t(
-      item.kind === 'OFFICIAL'
-        ? item.change
-          ? 'plist.kind.officialChange'
-          : 'plist.kind.officialNew'
-        : item.change
-          ? 'plist.kind.communityChange'
-          : 'plist.kind.communityNew',
+      item.promotion
+        ? 'plist.kind.promotion'
+        : item.kind === 'OFFICIAL'
+          ? item.change
+            ? 'plist.kind.officialChange'
+            : 'plist.kind.officialNew'
+          : item.change
+            ? 'plist.kind.communityChange'
+            : 'plist.kind.communityNew',
     );
 }
 /** Own proposals with their status, or the review queue with authors and approvals. */

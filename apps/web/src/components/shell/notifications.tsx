@@ -379,7 +379,8 @@ function NotificationRow({
         {item.publishedList && (
           <Link
             href={
-              item.publishedList.event === 'PUBLISHED' && item.publishedList.listId
+              ['PUBLISHED', 'PROMOTED'].includes(item.publishedList.event) &&
+              item.publishedList.listId
                 ? '/lists/' + item.publishedList.listId
                 : '/lists/proposals/' + item.publishedList.proposalId
             }

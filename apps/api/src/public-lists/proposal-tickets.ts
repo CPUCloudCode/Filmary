@@ -31,8 +31,9 @@ export async function syncListTicket(
       },
     })) > 0;
   const status = reviewed ? 'IN_PROGRESS' : ticketStatus[row.status]!;
-  const label =
-    row.kind === 'OFFICIAL'
+  const label = row.promotion
+    ? 'Nutzerliste soll offiziell werden'
+    : row.kind === 'OFFICIAL'
       ? row.baseVersion
         ? 'Änderung an offizieller Liste'
         : 'Neue offizielle Liste'

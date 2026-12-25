@@ -65,8 +65,9 @@ export function searchHref(
   if (kind === 'all') params.delete('source');
   if (kind === 'all' && ['watched', 'favorites'].includes(params.get('sort') ?? ''))
     params.delete('sort');
-  // Section of the published lists; another kind or the tab itself starts at the overview.
+  // Section and tags of the published lists; another kind or the tab itself starts without them.
   params.delete('group');
+  params.delete('tags');
   if (kind === 'person' || kind === 'user' || kind === 'lists') {
     for (const key of [...searchFilterKeys, 'list']) params.delete(key);
     params.set('type', kind);
