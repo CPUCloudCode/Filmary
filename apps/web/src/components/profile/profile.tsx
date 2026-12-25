@@ -766,7 +766,7 @@ function FavoritePanels({ profile }: { profile: PublicProfile }) {
   const base = '/u/' + profile.username + '/favorites';
   if (!movies.data || !shows.data || !(books.data || books.error) || !people.data)
     return (
-      <section className="panel" aria-busy="true">
+      <section className="panel profile-favorites" aria-busy="true">
         <div className="skeleton skeleton-block" />
       </section>
     );
@@ -809,7 +809,7 @@ function FavoritePanels({ profile }: { profile: PublicProfile }) {
     .map((block) => ({ key: block.id, ...blocks[block.id] }));
   if (!panels.length)
     return profile.isSelf ? (
-      <section className="panel" aria-labelledby="fav-posters-title">
+      <section className="panel profile-favorites" aria-labelledby="fav-posters-title">
         <div className="panel-head">
           <h2 id="fav-posters-title">{t('panel.favorites')}</h2>
         </div>
@@ -819,7 +819,11 @@ function FavoritePanels({ profile }: { profile: PublicProfile }) {
   return (
     <>
       {panels.map((panel) => (
-        <section key={panel.key} className="panel" aria-labelledby={'fav-posters-' + panel.key}>
+        <section
+          key={panel.key}
+          className="panel profile-favorites"
+          aria-labelledby={'fav-posters-' + panel.key}
+        >
           <div className="panel-head">
             <h2 id={'fav-posters-' + panel.key}>
               {panel.title} <span className="count">{panel.total}</span>
@@ -859,7 +863,7 @@ function OverviewTab({ profile }: { profile: PublicProfile }) {
           </section>
         ) : null}
         {profile.access.stats && stats.data && (
-          <section className="panel" aria-labelledby="activity-history-title">
+          <section className="panel profile-history" aria-labelledby="activity-history-title">
             <div className="panel-head">
               <h2 id="activity-history-title">{t('profile.activityHistory')}</h2>
               <ExpandButton onClick={() => setDetail('activity')} />

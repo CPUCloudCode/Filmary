@@ -76,6 +76,54 @@ test('home on a phone: running shows first, the endless feed last', async ({
   }
 });
 
+test('profile on a phone: bio and favorites first, the activity last', async ({
+  browser,
+  request,
+}) => {
+  const me = await member(browser, request);
+  const context = await browser.newContext({
+    baseURL: origin,
+    locale: 'de-DE',
+    colorScheme: 'dark',
+    viewport: { width: 393, height: 852 },
+    hasTouch: true,
+    isMobile: true,
+    storageState: await me.page.context().storageState(),
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto('/u/' + me.username);
+    await expect(page.locator('.profile-activity')).toBeVisible();
+    const order = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.profile-side > *, .profile-main > *')]
+          .map((part) => ({
+            top: part.getBoundingClientRect().top,
+            name:
+              ['bio-panel', 'favorites', 'history', 'activity'].find((name) =>
+                part.classList.contains('profile-' + name),
+              ) ?? 'other',
+          }))
+          .sort((a, b) => a.top - b.top)
+          .map((part) => part.name)
+          .filter((name, index, all) => name !== all[index - 1]),
+      );
+    await expect.poll(order).toEqual(['bio-panel', 'favorites', 'other', 'history', 'activity']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(393);
+    await page.screenshot({ path: 'test-results/phone-profile.png', fullPage: true });
+    // Two columns stay as they are.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const [side, main] = [
+      await box(page.locator('.profile-side')),
+      await box(page.locator('.profile-main')),
+    ];
+    expect(side.x + side.width).toBeLessThan(main.x);
+  } finally {
+    await context.close();
+    await me.context.close();
+  }
+});
+
 test('the second step of a sign-in shows the picture, only on a known device', async ({
   browser,
   request,
