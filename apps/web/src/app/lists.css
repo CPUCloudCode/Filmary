@@ -59,8 +59,10 @@
   border-radius: var(--r-lg);
 }
 
-/* Card: a closed row of covers above the facts */
+/* Card: a closed row of covers above the facts. Positioned, because it holds the text for screen
+   readers, which would otherwise widen the whole page from inside a swiped row. */
 .plist-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;

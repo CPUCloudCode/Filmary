@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from './fixtures';
+import { test, expect, type Locator, type Page } from './fixtures';
 import { randomBytes } from 'node:crypto';
 import { admin, identity, localOnly, member, origin, removeSubjects } from './book-accounts';
 
@@ -7,6 +7,59 @@ test.beforeAll(localOnly);
 test.afterAll(async ({ request }) => removeSubjects(request));
 
 const box = async (target: Locator) => (await target.boundingBox())!;
+
+/** Enough lists for a swiped row that is much wider than a phone. */
+const lists = Array.from({ length: 6 }, (_, index) => ({
+  id: '00000000-0000-4000-8000-00000000010' + index,
+  kind: 'OFFICIAL',
+  title: 'Liste ' + index,
+  description: '',
+  textLanguage: 'de',
+  ranked: false,
+  tags: ['universe', 'action'],
+  count: 12,
+  counts: { movies: 10, shows: 2, books: 0 },
+  covers: [],
+  author: null,
+  score: 3,
+  commentCount: 2,
+  changedAt: new Date().toISOString(),
+  progress: { done: 4, started: 1 },
+  saved: true,
+  reason: 'POPULAR',
+}));
+/** Swipes the lists while the page itself stays exactly as wide as the phone. */
+async function expectSwipedLists(page: Page) {
+  const row = page.locator('.plist-home');
+  await expect(row.locator('.plist-card')).toHaveCount(6);
+  expect(await row.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeGreaterThan(393);
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await width()).toBe(393);
+  await row.locator('.plist-card').last().scrollIntoViewIfNeeded();
+  await expect(row.locator('.plist-card').last()).toBeInViewport();
+  await page.screenshot({ path: 'test-results/phone-home-lists.png' });
+  expect(await width()).toBe(393);
+}
+
+test('home of a guest on a phone: the swiped lists do not widen the page', async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: origin,
+    locale: 'de-DE',
+    viewport: { width: 393, height: 852 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.route('**/api/public-lists?*', (route) =>
+      route.fulfill({ json: { items: lists, nextPage: null } }),
+    );
+    await page.goto('/');
+    await expectSwipedLists(page);
+  } finally {
+    await context.close();
+  }
+});
 
 test('home on a phone: running shows first, the endless feed last', async ({
   browser,
@@ -42,6 +95,9 @@ test('home on a phone: running shows first, the endless feed last', async ({
     await page.route('**/api/tracking/airing', (route) =>
       route.fulfill({ json: [show(1, 125), show(2, 2), show(3, 0)] }),
     );
+    await page.route('**/api/public-lists/home', (route) =>
+      route.fulfill({ json: { items: lists } }),
+    );
     await page.goto('/');
     const tile = page.locator('.airing-tile').first();
     await expect(tile).toBeVisible();
@@ -65,6 +121,7 @@ test('home on a phone: running shows first, the endless feed last', async ({
       )
       .toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(393);
+    await expectSwipedLists(page);
     await page.screenshot({ path: 'test-results/phone-home.png', fullPage: true });
   } finally {
     await context.close();
