@@ -508,7 +508,7 @@
 .plist-rows > li + li {
   border-top: 1px solid var(--line);
 }
-.plist-editor .plist-edit-row input.plist-edit-position[type] {
+.route-editor input.position-input[type] {
   flex: none;
   width: 46px;
   height: 34px;

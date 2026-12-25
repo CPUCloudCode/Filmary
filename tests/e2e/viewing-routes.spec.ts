@@ -75,7 +75,7 @@ test(
       await page.getByRole('menuitemradio', { name: 'Einzelne Folge' }).click();
       await steps.nth(2).getByRole('button', { name: 'Folge', exact: true }).click();
       await page.getByRole('menuitemradio', { name: 'Folge 3', exact: true }).click();
-      await steps.nth(1).getByRole('textbox').fill('Hier passt der Film am besten.');
+      await steps.nth(1).getByLabel('Hinweis zu').fill('Hier passt der Film am besten.');
       await page.screenshot({ path: 'test-results/route-editor.png', fullPage: true });
       await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
       await expect(page).toHaveURL(/\/routes\/[0-9a-f-]{36}$/);
@@ -222,6 +222,162 @@ test(
       await page.screenshot({ path: 'test-results/route-mobile.png', fullPage: true });
     } finally {
       for (const account of [author, moderator, second, admin]) await account.context.close();
+    }
+  },
+);
+
+test(
+  'a list becomes the draft of a route: ranked ones at once, others chosen and sorted',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(420000);
+    const author = await member(browser, request);
+    const admin = await member(browser, request, 'admin');
+    let published: string | null = null;
+    try {
+      const { page, headers } = author;
+      const api = page.request;
+      const id = async (type: string, tmdb: number) =>
+        (await api.get('/api/catalog/resolve/' + type + '/' + tmdb).then((r) => r.json()))
+          .id as string;
+      const [film, sequel, show] = [
+        await id('MOVIE', 603),
+        await id('MOVIE', 604),
+        await id('TV', 1396),
+      ];
+      const post = (who: typeof author, path: string, data: object) =>
+        who.page.request.post('/api' + path, { headers: who.headers, data }).then((r) => r.json());
+
+      // An own list, newest film first, and a ranked one that is published.
+      const own = 'Abende ' + author.username;
+      const list = await post(author, '/lists', {
+        name: own,
+        private: true,
+      });
+      for (const mediaId of [sequel, show, film])
+        expect(
+          (
+            await api.put('/api/lists/membership/' + mediaId, {
+              headers,
+              data: { listIds: [list.id] },
+            })
+          ).ok(),
+        ).toBe(true);
+      const ranked = 'Ranked ' + author.username;
+      const { proposalId } = await post(author, '/public-lists', {
+        language: 'en',
+        texts: { en: { title: ranked } },
+        kind: 'COMMUNITY',
+        ranked: true,
+        items: [sequel, film].map((mediaId) => ({ kind: 'media', id: mediaId })),
+      });
+      published = (
+        await post(admin, '/public-lists/proposals/' + proposalId + '/reviews', {
+          verdict: 'APPROVE',
+          revision: 1,
+        })
+      ).listId;
+
+      const steps = page.locator('.route-edit-step');
+      const names = steps.locator('strong');
+      const dialog = page.getByRole('dialog');
+      const pick = (option: string, value: string) =>
+        dialog
+          .getByRole('button', { name: option, exact: true })
+          .click()
+          .then(() => page.getByRole('menuitemradio', { name: value, exact: true }).click());
+
+      // From the page of a ranked list: its order is the draft, and the name comes along.
+      await page.goto('/lists/' + published);
+      await page.getByRole('link', { name: 'Route daraus erstellen' }).click();
+      await expect(names).toHaveText(['Matrix Reloaded', 'Matrix']);
+      await expect(dialog).toHaveCount(0);
+      const name = page.getByLabel('Name der Route');
+      await expect(name).toHaveValue(ranked);
+
+      // The own list is chosen from. By release, seasons and films alternate.
+      await page.getByRole('button', { name: 'Aus Liste übernehmen' }).click();
+      await dialog.getByRole('button', { name: own }).click();
+      const titles = dialog.locator('.route-import-titles li');
+      await expect(titles).toHaveCount(3);
+      await expect(titles.locator('strong')).toHaveText([
+        'Matrix',
+        'Matrix Reloaded',
+        'Breaking Bad',
+      ]);
+      // Both films are part of the draft already.
+      await expect(dialog.getByRole('button', { name: '5 Schritte übernehmen' })).toBeEnabled();
+      await page.screenshot({ path: 'test-results/route-import.png' });
+      await pick('Serien', 'Nur die erste Staffel');
+      await expect(dialog.getByRole('button', { name: '1 Schritt übernehmen' })).toBeEnabled();
+      await titles.filter({ hasText: 'Breaking Bad' }).getByRole('checkbox').uncheck();
+      await expect(dialog.getByText('Alles davon ist schon in der Route.')).toBeVisible();
+      await titles.filter({ hasText: 'Breaking Bad' }).getByRole('checkbox').check();
+      await pick('Serien', 'Alle Staffeln');
+      await dialog.getByRole('button', { name: '5 Schritte übernehmen' }).click();
+      await expect(steps).toHaveCount(7);
+      await expect(name).toHaveValue(ranked);
+
+      // Sorted by number, folded open for the details, removed one by one.
+      await steps.nth(1).locator('.position-input').fill('1');
+      await steps.nth(1).locator('.position-input').press('Enter');
+      await expect(names.first()).toHaveText('Matrix');
+      await steps.nth(6).getByRole('button', { name: 'Breaking Bad entfernen' }).click();
+      await expect(steps).toHaveCount(6);
+      await expect(steps.nth(2)).toContainText('Staffel 1');
+      await steps.nth(2).getByRole('button', { name: 'Breaking Bad bearbeiten' }).click();
+      await steps.nth(2).getByLabel('Optionaler Schritt').check();
+      await steps.nth(2).getByRole('button', { name: 'Breaking Bad bearbeiten' }).click();
+      await expect(steps.nth(2)).toContainText('Staffel 1 · Optionaler Schritt');
+      await page.screenshot({ path: 'test-results/route-from-list.png', fullPage: true });
+
+      // On a phone, from the own list in the library.
+      await page.setViewportSize({ width: 390, height: 844 });
+      const fits = async () =>
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+          false,
+        );
+      await fits();
+      // Long details end in an ellipsis instead of running under the buttons.
+      const row = steps.nth(2);
+      const text = (await row.locator('.route-edit-toggle small').boundingBox())!;
+      const tools = (await row.locator('.route-edit-tools').boundingBox())!;
+      expect(text.x + text.width).toBeLessThanOrEqual(tools.x);
+      await page.screenshot({ path: 'test-results/route-from-list-phone.png', fullPage: true });
+      await page.getByRole('button', { name: 'Alle entfernen' }).click();
+      await dialog.getByRole('button', { name: 'Alle entfernen' }).click();
+      await expect(steps).toHaveCount(0);
+      await page.getByRole('button', { name: 'Aus Liste übernehmen' }).click();
+      await dialog.getByRole('button', { name: 'Community' }).click();
+      await dialog.getByLabel('Listen durchsuchen').fill(author.username);
+      await expect(dialog.locator('.route-lists li')).toHaveCount(1);
+      await page.screenshot({ path: 'test-results/route-lists-phone.png' });
+      await dialog.locator('.route-lists button').click();
+      await expect(steps).toHaveCount(2);
+      await steps.nth(0).getByRole('button', { name: 'Matrix Reloaded nach unten' }).click();
+      await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
+      await expect(page).toHaveURL(/\/routes\/[0-9a-f-]{36}$/);
+      await expect(page.locator('.route-timeline > li')).toHaveCount(2);
+      await expect(page.locator('.route-timeline > li').first()).toContainText('Matrix');
+
+      await page.goto('/routes/new?from=own:' + list.id);
+      await expect(dialog.getByRole('heading', { name: own })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: '7 Schritte übernehmen' })).toBeEnabled();
+      await page.screenshot({
+        path: 'test-results/route-import-phone.png',
+        animations: 'disabled',
+      });
+      await fits();
+      // Somebody else's private list stays closed.
+      const other = await admin.page.request.get('/api/lists/' + list.id);
+      expect(other.status()).toBe(404);
+    } finally {
+      if (published)
+        await admin.page.request.post('/api/public-lists/' + published + '/archive', {
+          headers: admin.headers,
+          data: { reason: 'Testliste' },
+        });
+      for (const account of [author, admin]) await account.context.close();
     }
   },
 );

@@ -30,6 +30,7 @@ import { useDebounced } from '../catalog/search/search-palette';
 import { useRun } from '../circles/circle-search';
 import { EntitySearch } from '../community/forum-shared';
 import { FormBack, FormCancel, useLeaveGuard } from '../shared/forms/form-exit';
+import { PositionInput } from '../shared/forms/position-input';
 import { ErrorState, LoginPrompt } from '../shared/feedback/states';
 import {
   listHref,
@@ -196,25 +197,13 @@ function ItemRow({
   const { t } = useI18n();
   const subOf = useTitleSub();
   const title = titleName(item);
-  const [value, setValue] = useState<string | null>(null);
-  const commit = () => {
-    const to = Math.round(Number(value));
-    if (value && Number.isFinite(to) && to >= 1) onMove(Math.min(count, to) - 1);
-    setValue(null);
-  };
   return (
     <li className="plist-edit-row">
-      <input
-        type="text"
-        inputMode="numeric"
-        className="plist-edit-position"
-        value={value ?? String(position + 1)}
-        maxLength={3}
-        aria-label={t('plist.position', { title })}
-        onFocus={(event) => event.target.select()}
-        onChange={(event) => setValue(event.target.value.replace(/\D/g, ''))}
-        onBlur={commit}
-        onKeyDown={(event) => event.key === 'Enter' && commit()}
+      <PositionInput
+        position={position}
+        count={count}
+        label={t('plist.position', { title })}
+        onMove={onMove}
       />
       <span className="plist-edit-cover">
         <TitleCover item={item} small />

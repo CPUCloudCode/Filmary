@@ -1,17 +1,75 @@
 'use client';
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@taleshelf/ui/api';
 import {
   LIBRARY_BULK_ADD_MAX,
   type BookBulkResult,
   type LibraryBulkResult,
   type PublishedListItem,
+  type PublishedListKind,
+  type PublishedListPage,
+  type PublishedListSort,
+  type PublishedListTag,
 } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { todayIso } from '../../lib/format';
 import { useActions } from '../../lib/hooks';
 import { useSession } from '../shell/providers';
+
+/** The search field allows more than a list title can hold. */
+export const listTerm = (term: string) => term.slice(0, 80).trim();
+
+/** Published lists of one kind, page by page. */
+export function usePublishedLists(
+  kind: PublishedListKind,
+  term: string,
+  sort: PublishedListSort,
+  tags: PublishedListTag[] = [],
+) {
+  const q = listTerm(term);
+  const { locale } = useI18n();
+  const { session, loading } = useSession();
+  return useInfiniteQuery({
+    queryKey: [
+      'published-list',
+      'list',
+      kind,
+      sort,
+      q,
+      tags.join(),
+      session.user?.id ?? null,
+      locale,
+    ],
+    enabled: !loading,
+    initialPageParam: 1,
+    placeholderData: keepPreviousData,
+    queryFn: ({ pageParam }) =>
+      api<PublishedListPage>(
+        '/public-lists?' +
+          new URLSearchParams({
+            kind,
+            sort,
+            page: String(pageParam),
+            ...(q ? { q } : {}),
+            ...(tags.length ? { tags: tags.join() } : {}),
+          }),
+      ),
+    getNextPageParam: (last) => last.nextPage ?? undefined,
+  });
+}
+/** The own saved lists, page by page. */
+export function useSavedLists() {
+  const { locale } = useI18n();
+  const { session } = useSession();
+  return useInfiniteQuery({
+    queryKey: ['published-list', 'saved', session.user?.id ?? null, locale],
+    enabled: !!session.user,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api<PublishedListPage>('/public-lists/saved?page=' + pageParam),
+    getNextPageParam: (last) => last.nextPage ?? undefined,
+  });
+}
 
 /** Writes to published lists and proposals; every view of them is fresh afterwards. */
 export function useListWrite() {

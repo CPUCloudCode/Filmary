@@ -2,12 +2,13 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ListPlus, Lock, Pencil, Share2, Trash2, UsersRound, X } from 'lucide-react';
+import { ListPlus, Lock, Pencil, Route, Share2, Trash2, UsersRound, X } from 'lucide-react';
 import { Button, Dialog } from '@taleshelf/ui';
 import type { CustomListDetail, CustomListSummary } from '@taleshelf/contracts';
 import { api } from '@taleshelf/ui/api';
 import { scoreTone, statusTone, year } from '../../lib/format';
 import { useActions } from '../../lib/hooks';
+import { routeFromListHref } from '../../lib/route-draft';
 import { useScore } from '../../lib/score';
 import { useI18n } from '../../i18n';
 import { PublishListButton } from '../lists/publish-button';
@@ -154,6 +155,13 @@ export function CustomListView({
   const list = query.data;
   const manage = !readOnly && list.canManage;
   const editable = !readOnly && list.canEdit;
+  const route = list.count > 1 && (
+    <Button asChild variant="secondary" size="sm">
+      <Link href={routeFromListHref({ own: true, id: list.id })}>
+        <Route size={14} aria-hidden="true" /> {t('routes.fromList')}
+      </Link>
+    </Button>
+  );
   async function remove(mediaId: string, title: string) {
     try {
       await actions.removeFromList(list.id, mediaId);
@@ -195,12 +203,14 @@ export function CustomListView({
         </div>
         {editable && !manage && (
           <div className="button-row">
+            {route}
             <LeaveListButton list={list} onLeft={onDeleted} />
           </div>
         )}
         {manage && (
           <div className="button-row">
             {list.count > 1 && <PublishListButton kind="media" id={list.id} />}
+            {route}
             <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
               <Share2 size={14} /> {t('sharedLists.share')}
             </Button>

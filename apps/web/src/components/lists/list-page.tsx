@@ -14,6 +14,7 @@ import {
   ListChecks,
   MessageSquare,
   Pencil,
+  Route,
   Trash2,
   X,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { api, ApiError } from '@taleshelf/ui/api';
 import type { ForumPostDetail, PublishedListDetail, PublishedListItem } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { loginHref, useLibraryIndex } from '../../lib/hooks';
+import { routeFromListHref } from '../../lib/route-draft';
 import { BookCardView } from '../books/books';
 import { useSession } from '../shell/providers';
 import { useRun } from '../circles/circle-search';
@@ -400,6 +402,11 @@ export function PublishedListPage({ id }: { id: string }) {
               savedToast="plist.savedToast"
               unsavedToast="plist.unsavedToast"
             />
+          )}
+          {session.user && list.counts.movies + list.counts.shows > 1 && (
+            <Link href={routeFromListHref({ own: false, id: list.id })} className="forum-action">
+              <Route size={15} aria-hidden="true" /> {t('routes.fromList')}
+            </Link>
           )}
           <ShareButton href={listHref(id)} />
           {session.user && !list.mine && (
