@@ -30,6 +30,7 @@ import {
   useProposalKind,
   useTitleSub,
 } from './list-parts';
+import { ListTags } from './list-tags';
 import { languageOrder } from './list-texts';
 import { useListWrite } from './use-lists';
 
@@ -76,9 +77,18 @@ function changesOf({ content, current }: PublishedListProposalDetail) {
       before.filter((key) => next.has(key)).join() !== after.filter((key) => old.has(key)).join(),
     language: content.language !== current.language,
     ranked: content.ranked !== current.ranked,
+    tags: content.tags.join() !== current.tags.join(),
   };
 }
 
+/** What the status means; a list that is to become official stays public in the meantime. */
+function statusText({ status, archived, promotion }: PublishedListProposalDetail): MessageKey {
+  if (status === 'APPROVED')
+    return archived ? 'plist.takenDown' : promotion ? 'plist.promoted' : 'plist.approvedText';
+  if (promotion && (status === 'PENDING' || status === 'REJECTED'))
+    return `plist.promotion.${status}`;
+  return ('routes.statusText.' + status) as MessageKey;
+}
 function StatusPanel({ detail }: { detail: PublishedListProposalDetail }) {
   const { t, tp } = useI18n();
   const { status, approvals, listId } = detail;
@@ -86,11 +96,7 @@ function StatusPanel({ detail }: { detail: PublishedListProposalDetail }) {
     <div className="route-state-panel">
       <RouteStatus status={detail.archived ? 'ARCHIVED' : status} />
       <div>
-        <p>
-          {status === 'APPROVED'
-            ? t(detail.archived ? 'plist.takenDown' : 'plist.approvedText')
-            : t(('routes.statusText.' + status) as MessageKey)}
-        </p>
+        <p>{t(statusText(detail))}</p>
         {status === 'PENDING' && approvals.admins + approvals.moderators > 0 && (
           <p className="muted">{tp('routes.approvals', approvals.admins + approvals.moderators)}</p>
         )}
@@ -115,6 +121,7 @@ function Changes({ detail }: { detail: PublishedListProposalDetail }) {
   if (!changes || !detail.current) return null;
   const { current } = detail;
   const rows = [
+    detail.promotion && t('plist.diff.promotion'),
     changes.language &&
       t('plist.diff.language', { language: f.language(current.language) ?? current.language }),
     ...languageOrder(detail.content.language).flatMap((code) =>
@@ -126,6 +133,12 @@ function Changes({ detail }: { detail: PublishedListProposalDetail }) {
         ' ' +
         changes.removed.map(titleName).join(', '),
     changes.reordered && t('plist.diff.order'),
+    changes.tags &&
+      (current.tags.length
+        ? t('plist.diff.tags', {
+            tags: current.tags.map((tag) => t(`plist.tag.${tag}`)).join(', '),
+          })
+        : t('plist.diff.tagsNew')),
     changes.ranked && t(detail.content.ranked ? 'plist.diff.ranked' : 'plist.diff.unranked'),
   ].filter((row) => typeof row === 'string');
   return (
@@ -322,6 +335,12 @@ export function PublishedListProposal({ id }: { id: string }) {
       )}
       <Changes detail={detail} />
       <ProposalTexts detail={detail} />
+      {content.tags.length > 0 && (
+        <section className="plist-titles" aria-labelledby="plist-proposal-tags">
+          <h2 id="plist-proposal-tags">{t('plist.tags')}</h2>
+          <ListTags tags={content.tags} plain />
+        </section>
+      )}
       <ProposalTitles detail={detail} />
       {detail.canReview && (
         <ReviewForm

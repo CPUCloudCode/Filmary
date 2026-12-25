@@ -14,6 +14,7 @@ import {
   PUBLISHED_LIST_LIMITS,
   interestsOf,
   publishedListEntryKey,
+  publishedListTagsFrom,
   samePublishedListWording,
   type PublishedListCreateInput,
   type PublishedListDetail,
@@ -28,6 +29,8 @@ import {
   type PublishedListPublication,
   type PublishedListSubmitResult,
   type PublishedListSummary,
+  type PublishedListTag,
+  type PublishedListTagCount,
   type PublishedListUpdateInput,
   type PublishedListTexts,
   type PublishedListVersion,
@@ -35,6 +38,7 @@ import {
   type QuickList,
   type ViewingRouteVerdict,
   type publishedListQuery,
+  type publishedListTagQuery,
   type publishedListVoteInput,
 } from '@taleshelf/contracts';
 import { Prisma } from '@taleshelf/database';
@@ -167,6 +171,7 @@ export class PublicListsService {
         description: text.description,
         textLanguage: text.language,
         ranked: row.ranked,
+        tags: publishedListTagsFrom(row.tags),
         count: own.movies + own.shows + own.books,
         counts: { movies: own.movies, shows: own.shows, books: own.books },
         covers: pickTitles(row.items.map(entryOf), titles),
@@ -185,7 +190,7 @@ export class PublicListsService {
     return hidden.length ? { OR: [{ authorId: null }, { authorId: { notIn: hidden } }] } : {};
   }
   async list(
-    { kind, sort, page, q }: z.infer<typeof publishedListQuery>,
+    { kind, sort, page, q, tags }: z.infer<typeof publishedListQuery>,
     userId: string | null,
     language: string,
   ): Promise<PublishedListPage> {
@@ -193,6 +198,7 @@ export class PublicListsService {
       where: {
         ...live,
         kind,
+        tags: { hasEvery: tags },
         AND: [await this.readable(userId), q ? wordingContains(q) : {}],
       },
       orderBy: [
@@ -210,6 +216,28 @@ export class PublicListsService {
       items: await this.summaries(rows.slice(0, PAGE), userId, language),
       nextPage: rows.length > PAGE ? page + 1 : null,
     };
+  }
+  /** Tags of the matching lists: what the chosen `tags` can still be combined with. */
+  async tags(
+    { kind, q, tags }: z.infer<typeof publishedListTagQuery>,
+    userId: string | null,
+  ): Promise<PublishedListTagCount[]> {
+    const rows = await this.db.publicList.findMany({
+      where: {
+        ...live,
+        kind,
+        tags: tags.length ? { hasEvery: tags } : { isEmpty: false },
+        AND: [await this.readable(userId), q ? wordingContains(q) : {}],
+      },
+      select: { tags: true },
+      take: 5000,
+    });
+    const counts = new Map<PublishedListTag, number>();
+    for (const tag of rows.flatMap((row) => publishedListTagsFrom(row.tags)))
+      if (!tags.includes(tag)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    return [...counts]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
   }
   /** Saved lists, the latest first. A list that was taken down is left out. */
   async saved(userId: string, page: number, language: string): Promise<PublishedListPage> {
@@ -431,6 +459,7 @@ export class PublicListsService {
       mine,
       openProposalId: open?.id ?? null,
       canPropose: published && !!viewer && (row.kind === 'OFFICIAL' || mine),
+      canPromote: published && mine && row.kind === 'COMMUNITY',
       canArchive: published && isStaff(viewer),
     };
   }
@@ -452,7 +481,7 @@ export class PublicListsService {
   ): Promise<PublishedListPublication> {
     const own = await this.ownList(this.db, userId, source);
     const where = this.sourceKey(source);
-    const [list, proposal] = await Promise.all([
+    const [list, proposal, promoted] = await Promise.all([
       this.db.publicList.findFirst({
         where: { ...where, status: 'PUBLISHED' },
         select: {
@@ -464,10 +493,17 @@ export class PublicListsService {
         where: { ...where, authorId: userId, status: { in: OPEN } },
         select: { id: true },
       }),
+      // An official list belongs to nobody; only the approved proposal knows the own list.
+      this.db.publicListProposal.findFirst({
+        where: { ...where, authorId: userId, promotion: true, status: 'APPROVED', list: live },
+        orderBy: { decidedAt: 'desc' },
+        select: { listId: true },
+      }),
     ]);
     return {
-      listId: list?.id ?? null,
+      listId: list?.id ?? promoted?.listId ?? null,
       proposalId: proposal?.id ?? null,
+      official: !list && !!promoted,
       changed: !!list && !sameEntries(list.items.map(entryOf), own),
     };
   }
@@ -508,6 +544,7 @@ export class PublicListsService {
       author: row.author ? toRef(row.author) : null,
       listId: row.listId,
       change: row.baseVersion !== null,
+      promotion: row.promotion,
       approvals: routeTally(row, row.reviews).approvals,
       decisionReason: row.decisionReason,
       submittedAt: row.submittedAt.toISOString(),
@@ -556,11 +593,12 @@ export class PublicListsService {
     const published = list?.items.map(entryOf) ?? [];
     const titles = await loadTitles(this.db, [...entries, ...published], language);
     const version = (
-      source: WordingRow & { ranked: boolean },
+      source: WordingRow & { ranked: boolean; tags: string[] },
       items: PublishedListEntryInput[],
     ): PublishedListVersion => ({
       ...wordingOf(source),
       ranked: source.ranked,
+      tags: publishedListTagsFrom(source.tags),
       items: pickTitles(items, titles),
     });
     return {
@@ -645,8 +683,9 @@ export class PublicListsService {
     });
   }
   /**
-   * Submits a new list or a new version. The author of a published list changes titles and order
-   * directly; everything with new texts or translations, and everything about official lists, is reviewed.
+   * Submits a new list or a new version. The author of a published list changes titles, order
+   * and tags directly; everything with new texts or translations, and everything about official lists, is reviewed.
+   * An official version of an own published list asks for that list to become official.
    */
   async submit(
     userId: string,
@@ -655,13 +694,16 @@ export class PublicListsService {
     await this.assertAllowed(userId);
     await this.assertKnown(input.items);
     const { base, source, kind, items, reason, ...content } = input;
+    let promotion = false;
     if (base) {
       const list = await this.db.publicList.findFirst({ where: { id: base.listId, ...live } });
-      if (!list || list.kind !== kind || (kind === 'COMMUNITY' && list.authorId !== userId))
+      // Only its author changes the list of a member or asks for it to become official.
+      if (!list || (list.kind === 'COMMUNITY' ? list.authorId !== userId : kind !== 'OFFICIAL'))
         throw new NotFoundException(NOT_FOUND);
+      promotion = list.kind === 'COMMUNITY' && kind === 'OFFICIAL';
       if (kind === 'COMMUNITY' && samePublishedListWording(wordingOf(list), content)) {
         await this.forum.limit(userId, 'list', PUBLISHED_LIST_LIMITS.updatesPerDay, 86_400);
-        await this.updateOwn(userId, base, items, content.ranked);
+        await this.updateOwn(userId, base, items, { ranked: content.ranked, tags: content.tags });
         return { proposalId: null, listId: base.listId };
       }
     }
@@ -704,7 +746,11 @@ export class PublicListsService {
           authorId: userId,
           listId: base?.listId ?? null,
           baseVersion: list?.version ?? null,
+          promotion,
           ...(source ? this.sourceKey(source) : {}),
+          ...(promotion && list
+            ? { customListId: list.customListId, bookListId: list.bookListId }
+            : {}),
         },
         select: { id: true },
       });
@@ -717,7 +763,7 @@ export class PublicListsService {
     userId: string,
     base: { listId: string; version: number },
     items: PublishedListEntryInput[],
-    ranked: boolean,
+    more: { ranked: boolean; tags: PublishedListTag[] },
   ) {
     await this.write(async (tx) => {
       const list = await this.lockList(tx, base.listId);
@@ -734,7 +780,7 @@ export class PublicListsService {
       await this.setItems(tx, list.id, items);
       await tx.publicList.update({
         where: { id: list.id },
-        data: { ranked, version: { increment: 1 }, changedAt: new Date() },
+        data: { ...more, version: { increment: 1 }, changedAt: new Date() },
       });
     });
   }
@@ -853,6 +899,9 @@ export class PublicListsService {
         const list = row.listId ? await this.lockList(tx, row.listId) : null;
         if (row.listId && (list?.status !== 'PUBLISHED' || list.version !== row.baseVersion))
           throw new ConflictException(OUTDATED);
+        // Nobody but its author gives a list away.
+        if (row.promotion && (list?.kind !== 'COMMUNITY' || list.authorId !== row.authorId))
+          throw new ConflictException(OUTDATED);
         if (tally.approved) {
           await this.publish(tx, row, viewer.userId);
           action = 'Vorschlag veröffentlicht';
@@ -882,7 +931,7 @@ export class PublicListsService {
     const entries = entriesOf(row.items).filter((entry) => known.has(publishedListEntryKey(entry)));
     if (entries.length < PUBLISHED_LIST_LIMITS.minItems)
       throw new ConflictException('Zu viele Titel dieser Liste gibt es nicht mehr im Katalog.');
-    const content = { language, texts, ranked: row.ranked };
+    const content = { language, texts, ranked: row.ranked, tags: row.tags };
     // The thread shows the texts of the list to each reader; stored is the English version.
     const english = textFor(row, 'en');
     const post = { title: english.title, body: english.description };
@@ -891,9 +940,21 @@ export class PublicListsService {
     if (listId) {
       const list = await tx.publicList.update({
         where: { id: listId },
-        data: { ...content, version: { increment: 1 }, changedAt: new Date() },
+        data: {
+          ...content,
+          version: { increment: 1 },
+          changedAt: new Date(),
+          // From now on it belongs to nobody. Address, votes, comments and saves stay.
+          ...(row.promotion
+            ? { kind: 'OFFICIAL', authorId: null, customListId: null, bookListId: null }
+            : {}),
+        },
       });
-      if (list.postId) await tx.communityPost.update({ where: { id: list.postId }, data: post });
+      if (list.postId)
+        await tx.communityPost.update({
+          where: { id: list.postId },
+          data: { ...post, ...(row.promotion ? { authorId: null } : {}) },
+        });
     } else {
       const communityId = await this.community(tx);
       const list = await tx.publicList.create({

@@ -518,3 +518,310 @@ test(
     }
   },
 );
+
+test(
+  'an own published list is submitted to become an official one',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(240000);
+    const author = await member(browser, request);
+    const reader = await member(browser, request);
+    const admin = await member(browser, request, 'admin');
+    const name = 'Trilogy ' + author.username;
+    let listId = '';
+    try {
+      const { page } = author;
+      const resolve = async (tmdb: number) =>
+        (await page.request.get('/api/catalog/resolve/MOVIE/' + tmdb).then((r) => r.json()))
+          .id as string;
+      const [first, sequel, third] = [await resolve(603), await resolve(604), await resolve(605)];
+      const entries = (...ids: string[]) => ids.map((id) => ({ kind: 'media', id }));
+      const read = (who: Account, path: string) =>
+        who.page.request.get('/api/public-lists' + path).then((r) => r.json());
+      const vote = (id: string, data: object) =>
+        send(admin, 'post', '/public-lists/proposals/' + id + '/reviews', data);
+      const own = await send(author, 'post', '/lists', { name, private: true }).then((r) =>
+        r.json(),
+      );
+      for (const id of [first, sequel])
+        await send(author, 'put', '/lists/' + own.id + '/items/' + id);
+      const content = { language: 'en', texts: { en: { title: name } } };
+      const published = await send(author, 'post', '/public-lists', {
+        ...content,
+        kind: 'COMMUNITY',
+        items: entries(first, sequel),
+        source: { kind: 'media', id: own.id },
+      }).then((r) => r.json());
+      listId = (
+        await vote(published.proposalId, { verdict: 'APPROVE', revision: 1 }).then((r) => r.json())
+      ).listId;
+      expect(listId).toBeTruthy();
+      const { postId } = await read(reader, '/' + listId);
+      const thread = '/community/posts/' + postId;
+      expect((await send(reader, 'put', thread + '/vote', { value: 1 })).ok()).toBe(true);
+      expect((await send(reader, 'post', thread + '/comments', { body: 'Gute Reihe.' })).ok()).toBe(
+        true,
+      );
+      expect((await send(reader, 'put', '/public-lists/' + listId + '/save')).ok()).toBe(true);
+
+      // Nobody asks for the list of someone else.
+      const ask = {
+        ...content,
+        kind: 'OFFICIAL',
+        base: { listId, version: 1 },
+        items: entries(first, sequel),
+      };
+      expect((await send(reader, 'post', '/public-lists', ask)).status()).toBe(404);
+      expect(await read(reader, '/' + listId)).toMatchObject({ canPromote: false });
+      await reader.page.goto('/lists/' + listId);
+      await expect(reader.page.locator('.plist-engage')).toBeVisible();
+      await expect(
+        reader.page.getByRole('link', { name: 'Als offizielle Liste einreichen' }),
+      ).toHaveCount(0);
+
+      // On a phone, the page of the own list and the form fit.
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const [path, shot] of [
+        ['/lists/' + listId, 'list-promote-phone'],
+        ['/lists/new?kind=official&list=' + listId, 'list-promote-phone-form'],
+      ] as const) {
+        await page.goto(path);
+        await expect(page.getByText('Als offizielle Liste einreichen')).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          path,
+        ).toBe(false);
+        await page.screenshot({ path: 'test-results/' + shot + '.png' });
+      }
+      await page.setViewportSize({ width: 1280, height: 720 });
+
+      // The author submits it, with a source for the check.
+      const submit = async () => {
+        await page.goto('/lists/' + listId);
+        await page.getByRole('link', { name: 'Als offizielle Liste einreichen' }).click();
+        await expect(page.locator('h1')).toHaveText('Als offizielle Liste einreichen');
+        await expect(page.locator('.plist-note')).toContainText('Dein Name steht nicht mehr');
+        await expect(page.locator('.plist-edit-row')).toHaveCount(2);
+        await page.getByLabel(/^Quelle/).fill('https://example.com/trilogy');
+        await page.getByLabel(/^Nachricht an die Moderation/).fill('Die Reihe ist vollständig.');
+        await page.screenshot({ path: 'test-results/list-promote.png', fullPage: true });
+        await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
+        await expect(page).toHaveURL(/\/lists\/proposals\/[0-9a-f-]{36}$/);
+        await expect(page.locator('.route-state-panel')).toContainText('bleibt die Liste');
+        return page.url().split('/').at(-1)!;
+      };
+      const refused = await submit();
+      await page.screenshot({ path: 'test-results/list-promote-open.png', fullPage: true });
+      expect(await read(author, '/proposals/' + refused)).toMatchObject({
+        kind: 'OFFICIAL',
+        promotion: true,
+        listId,
+        reason: 'Die Reihe ist vollständig.',
+      });
+      // Meanwhile nothing changes, and one request at a time is enough.
+      expect(await read(reader, '/' + listId)).toMatchObject({ kind: 'COMMUNITY', version: 1 });
+      expect((await send(author, 'post', '/public-lists', ask)).status()).toBe(409);
+      expect(
+        (
+          await send(author, 'post', '/public-lists', {
+            ...content,
+            kind: 'COMMUNITY',
+            base: { listId, version: 1 },
+            items: entries(first, sequel, third),
+          })
+        ).status(),
+      ).toBe(409);
+
+      // Turned down, it stays the list of its author, who may ask again.
+      expect(
+        (
+          await vote(refused, { verdict: 'REJECT', revision: 1, comment: 'Bitte erst ergänzen.' })
+        ).ok(),
+      ).toBe(true);
+      expect(await read(author, '/' + listId)).toMatchObject({
+        kind: 'COMMUNITY',
+        mine: true,
+        canPromote: true,
+        openProposalId: null,
+      });
+      await page.reload();
+      await expect(page.locator('.route-state-panel')).toContainText('bleibt eine Mitgliederliste');
+
+      const accepted = await submit();
+      await admin.page.goto('/moderation/lists');
+      await expect(admin.page.locator('.route-proposal', { hasText: name })).toContainText(
+        'Umwandlung in offizielle Liste',
+      );
+      await admin.page.locator('.route-proposal', { hasText: name }).click();
+      await expect(admin.page).toHaveURL(new RegExp(accepted));
+      await expect(admin.page.locator('.plist-diff li').first()).toHaveText(
+        'Aus der Mitgliederliste wird eine offizielle Liste',
+      );
+      await admin.page.screenshot({ path: 'test-results/list-promote-review.png', fullPage: true });
+      await admin.page.getByRole('button', { name: 'Freigeben' }).click();
+      await expect(admin.page.locator('.route-status')).toHaveText('Veröffentlicht');
+
+      // The same list, now without an owner: address, votes, comments and saves stay.
+      expect(await read(reader, '/' + listId)).toMatchObject({
+        kind: 'OFFICIAL',
+        author: null,
+        version: 2,
+        postId,
+        score: 1,
+        commentCount: 1,
+        saved: true,
+        sourceUrl: 'https://example.com/trilogy',
+        canPropose: true,
+      });
+      expect(await read(author, '/' + listId)).toMatchObject({ mine: false, canPromote: false });
+      expect((await send(author, 'delete', '/public-lists/' + listId)).status()).toBe(404);
+      const official = await request
+        .get('/api/public-lists?kind=OFFICIAL&q=' + encodeURIComponent(name))
+        .then((r) => r.json());
+      expect(official.items.map((item: { id: string }) => item.id)).toEqual([listId]);
+
+      // The author hears about it, and the own list leads to the official one.
+      const notices = await page.request.get('/api/me/notifications').then((r) => r.json());
+      expect(notices.items[0].publishedList).toMatchObject({ event: 'PROMOTED', listId });
+      await page.goto('/library?list=' + own.id);
+      await page.getByRole('link', { name: 'Offizielle Liste', exact: true }).click();
+      await expect(page).toHaveURL(new RegExp('/lists/' + listId + '$'));
+      await expect(page.locator('.plist-official').first()).toBeVisible();
+      await page.locator('.notif-bell').click();
+      await expect(page.getByText('hat deine Liste zur offiziellen Liste gemacht')).toBeVisible();
+      await page.screenshot({ path: 'test-results/list-promoted.png' });
+    } finally {
+      // Published lists outlive the accounts of this run.
+      if (listId)
+        await send(admin, 'post', '/public-lists/' + listId + '/archive', {
+          reason: 'E2E-Fixture',
+        });
+      for (const account of [author, reader, admin]) await account.context.close();
+    }
+  },
+);
+
+test(
+  'lists carry tags, and the search narrows them down',
+  { tag: '@tmdb' },
+  async ({ browser, request }) => {
+    test.setTimeout(240000);
+    const author = await member(browser, request);
+    const admin = await member(browser, request, 'admin');
+    const created: string[] = [];
+    try {
+      const { page } = author;
+      const resolve = async (tmdb: number) =>
+        (await page.request.get('/api/catalog/resolve/MOVIE/' + tmdb).then((r) => r.json()))
+          .id as string;
+      const items = [await resolve(603), await resolve(604)].map((id) => ({ kind: 'media', id }));
+      const read = (path: string) =>
+        page.request.get('/api/public-lists' + path).then((r) => r.json());
+      const approve = async (proposalId: string) => {
+        const result = await send(
+          admin,
+          'post',
+          '/public-lists/proposals/' + proposalId + '/reviews',
+          {
+            verdict: 'APPROVE',
+            revision: 1,
+          },
+        ).then((r) => r.json());
+        created.push(result.listId);
+        return result.listId as string;
+      };
+      const content = (title: string, tags: string[]) => ({
+        language: 'en',
+        texts: { en: { title: title + ' ' + author.username } },
+        kind: 'COMMUNITY',
+        items,
+        tags,
+      });
+      const submit = (data: object) =>
+        send(author, 'post', '/public-lists', data).then((r) => r.json());
+
+      // Only known tags, and at most five.
+      for (const tags of [['cheese'], ['action', 'anime', 'comedy', 'crime', 'drama', 'horror']])
+        expect((await send(author, 'post', '/public-lists', content('Bad', tags))).status()).toBe(
+          400,
+        );
+      const winter = await approve(
+        (await submit(content('Winter', ['christmas', 'family']))).proposalId,
+      );
+      const space = await approve((await submit(content('Space', []))).proposalId);
+
+      // Tags on an own list are live at once.
+      await page.goto('/lists/new?list=' + space);
+      const picker = page.locator('.plist-tag-picker');
+      const chip = (name: string) => picker.getByRole('button', { name, exact: true });
+      for (const name of ['Science-Fiction', 'Marathon', 'Action', 'Für die Familie', 'Klassiker'])
+        await chip(name).click();
+      await expect(chip('Horror')).toBeDisabled();
+      await chip('Klassiker').click();
+      await expect(chip('Horror')).toBeEnabled();
+      await picker.screenshot({ path: 'test-results/list-tags-editor.png' });
+      await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+      await expect(page).toHaveURL(new RegExp('/lists/' + space + '$'));
+      await expect(page.locator('.plist-tags li')).toHaveText([
+        'Action',
+        'Science-Fiction',
+        'Für die Familie',
+        'Marathon',
+      ]);
+      await page.screenshot({ path: 'test-results/list-tags-detail.png' });
+
+      // From the list to others with the tag, then narrower: only what still leads somewhere.
+      const q = '&q=' + author.username;
+      await page.locator('.plist-tags').getByRole('link', { name: 'Für die Familie' }).click();
+      await expect(page).toHaveURL(/type=lists&tags=family$/);
+      await page.goto('/search?type=lists&tags=family' + q);
+      const cards = page.locator('.plist-card');
+      const filter = page.locator('.plist-tag-filter');
+      await expect(cards).toHaveCount(2);
+      await expect(page.locator('#plist-profiles')).toHaveCount(0);
+      await expect(filter.getByRole('button', { name: /^Marathon/ })).toBeVisible();
+      await filter.getByRole('button', { name: /^Weihnachten/ }).click();
+      await expect(cards).toHaveCount(1);
+      await expect(cards).toContainText('Winter');
+      await expect(cards.locator('.plist-card-tags')).toHaveText('Für die Familie · Weihnachten');
+      await expect(filter.getByRole('button', { name: /^Marathon/ })).toHaveCount(0);
+      await expect(page).toHaveURL(/tags=family%2Cchristmas/);
+      await page.screenshot({ path: 'test-results/list-tags-search.png' });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/search?type=lists&tags=family' + q);
+      await expect(cards).toHaveCount(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+        false,
+      );
+      await page.screenshot({ path: 'test-results/list-tags-phone.png' });
+      await filter.getByRole('button', { name: 'Zurücksetzen' }).click();
+      await expect(page).not.toHaveURL(/tags=/);
+
+      // Guests filter, too; tags of official lists are proposed and show up in the review.
+      const ids = (data: { items: { id: string }[] }) => data.items.map((item) => item.id).sort();
+      const guest = await request.get('/api/public-lists?tags=family' + q).then((r) => r.json());
+      expect(ids(guest)).toEqual([winter, space].sort());
+      expect((await read('/tags?tags=christmas' + q)).items).toEqual([{ tag: 'family', count: 1 }]);
+      const promotion = await submit({
+        ...content('Space', ['sci-fi', 'universe']),
+        kind: 'OFFICIAL',
+        base: { listId: space, version: 2 },
+      });
+      await admin.page.goto('/lists/proposals/' + promotion.proposalId);
+      await expect(admin.page.locator('.plist-diff')).toContainText(
+        'Tags, bisher: Action, Science-Fiction, Für die Familie, Marathon',
+      );
+      await admin.page.screenshot({ path: 'test-results/list-tags-review.png', fullPage: true });
+      await approve(promotion.proposalId);
+      expect(await read('/' + space)).toMatchObject({
+        kind: 'OFFICIAL',
+        tags: ['universe', 'sci-fi'],
+      });
+    } finally {
+      // Published lists outlive the accounts of this run.
+      for (const id of new Set(created))
+        await send(admin, 'post', '/public-lists/' + id + '/archive', { reason: 'E2E-Fixture' });
+      for (const account of [author, admin]) await account.context.close();
+    }
+  },
+);

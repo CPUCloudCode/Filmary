@@ -45,6 +45,7 @@ import {
   titleHref,
   useCountsText,
 } from './list-parts';
+import { ListTags } from './list-tags';
 import { useBulkTrack, useListWrite } from './use-lists';
 
 const LISTS = '/search?type=lists';
@@ -265,6 +266,13 @@ function ListActions({ list }: { list: PublishedListDetail }) {
           </Button>
         )
       )}
+      {list.canPromote && !list.openProposalId && (
+        <Button asChild size="sm" variant="secondary">
+          <Link href={'/lists/new?kind=official&list=' + list.id}>
+            <BadgeCheck size={15} aria-hidden="true" /> {t('plist.promote')}
+          </Link>
+        </Button>
+      )}
       {list.mine && published && (
         <Button
           size="sm"
@@ -347,6 +355,7 @@ export function PublishedListPage({ id }: { id: string }) {
             </time>
           </p>
           {list.description && <p className="route-description">{list.description}</p>}
+          <ListTags tags={list.tags} />
           {list.sourceUrl && (
             <a
               href={list.sourceUrl}

@@ -28,7 +28,10 @@ export function PublishListButton({ kind, id }: { kind: 'media' | 'book'; id: st
     : data.listId
       ? data.changed
         ? ['/lists/new?list=' + data.listId + '&' + from, 'plist.updatePublished' as const]
-        : [listHref(data.listId), 'plist.viewPublished' as const]
+        : [
+            listHref(data.listId),
+            data.official ? ('plist.officialLong' as const) : ('plist.viewPublished' as const),
+          ]
       : ['/lists/new?' + from, 'plist.publish' as const];
   return (
     <Button asChild variant="secondary" size="sm">

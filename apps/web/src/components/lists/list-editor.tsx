@@ -40,6 +40,7 @@ import {
   useTitleSub,
 } from './list-parts';
 import { draftsOf, ListTextFields, moveOriginal, textProblem, textsOf } from './list-texts';
+import { ListTagPicker } from './list-tags';
 import { useListWrite } from './use-lists';
 
 type OwnList = { kind: 'media' | 'book'; id: string };
@@ -78,6 +79,7 @@ async function loadOwn({ kind, id }: OwnList, language: Locale): Promise<Publish
     return {
       ...wording(list),
       ranked: false,
+      tags: [],
       items: list.items.map(({ media }) => ({
         kind: 'media',
         media: {
@@ -94,6 +96,7 @@ async function loadOwn({ kind, id }: OwnList, language: Locale): Promise<Publish
   return {
     ...wording(list),
     ranked: list.ranked,
+    tags: [],
     items: list.items.map(({ book }) => ({
       kind: 'book',
       book: {
@@ -258,6 +261,7 @@ function ItemRow({
 function EditorForm({
   start,
   initialKind,
+  promotion,
   source,
   list,
   proposal,
@@ -265,6 +269,8 @@ function EditorForm({
 }: {
   start: PublishedListVersion | null;
   initialKind: PublishedListKind;
+  /** The own published list is to become an official one. */
+  promotion: boolean;
   /** Own list a new publication belongs to. */
   source: OwnList | null;
   /** Published list that is changed. */
@@ -285,6 +291,7 @@ function EditorForm({
     textLanguage ?? (start && !start.texts[locale] ? start.language : locale),
   );
   const [ranked, setRanked] = useState(start?.ranked ?? false);
+  const [tags, setTags] = useState(start?.tags ?? []);
   const [items, setItems] = useState(() => (start?.items ?? []).slice(0, LIMITS.maxItems));
   const [reason, setReason] = useState(proposal?.reason ?? '');
   const [tried, setTried] = useState(false);
@@ -303,6 +310,7 @@ function EditorForm({
         : drafts,
     ),
     ranked,
+    tags,
     items: items.map(entryOf),
     reason: reason.trim(),
   };
@@ -310,7 +318,7 @@ function EditorForm({
   const dirty = !saved && JSON.stringify(input) !== initial;
   useLeaveGuard(dirty);
 
-  // New titles and a new order on an own list are live at once; only its texts are reviewed.
+  // New titles, a new order and tags on an own list are live at once; only its texts are reviewed.
   const direct = !!list && !official && samePublishedListWording(list, input);
   const wrong = textProblem(input);
   const problem = wrong
@@ -378,9 +386,11 @@ function EditorForm({
           proposal
             ? 'routes.editTitle'
             : list
-              ? official
-                ? 'routes.suggestChange'
-                : 'plist.editOwn'
+              ? promotion
+                ? 'plist.promote'
+                : official
+                  ? 'routes.suggestChange'
+                  : 'plist.editOwn'
               : official
                 ? 'plist.proposeOfficial'
                 : 'plist.new',
@@ -413,6 +423,13 @@ function EditorForm({
           </div>
         </div>
       )}
+      {promotion && (
+        <div className="plist-note">
+          <strong>{t('plist.promoteHeading')}</strong>
+          <p>{t('plist.promoteText')}</p>
+          <p>{t('plist.promoteOpen')}</p>
+        </div>
+      )}
       <ListTextFields
         language={language}
         onLanguageChange={changeLanguage}
@@ -422,7 +439,7 @@ function EditorForm({
         onTabChange={setTab}
         official={official}
       />
-      {fresh && official && <SimilarLists title={drafts[tab]?.title ?? ''} />}
+      {((fresh && official) || promotion) && <SimilarLists title={drafts[tab]?.title ?? ''} />}
 
       <section
         className="route-edit-steps"
@@ -483,6 +500,8 @@ function EditorForm({
         </label>
       </section>
 
+      <ListTagPicker tags={tags} onChange={setTags} />
+
       {!direct && (
         <label className="field">
           <span className="field-label">
@@ -531,7 +550,10 @@ export function parseSource(value: string | null | undefined): OwnList | null {
   return match ? { kind: match[1] as OwnList['kind'], id: match[2]! } : null;
 }
 
-/** A new list, a change to a published one (`listId`) or an own open proposal (`proposalId`). */
+/**
+ * A new list, a change to a published one (`listId`) or an own open proposal (`proposalId`). With
+ * the kind OFFICIAL, an own published list is submitted to become an official one.
+ */
 export function PublishedListEditor({
   kind = 'COMMUNITY',
   source: rawSource = null,
@@ -621,6 +643,9 @@ export function PublishedListEditor({
         </Link>
       </div>
     );
+  const promotion = proposal
+    ? proposal.promotion
+    : kind === 'OFFICIAL' && list?.kind === 'COMMUNITY';
   const start = proposal
     ? {
         ...proposal.content,
@@ -637,7 +662,10 @@ export function PublishedListEditor({
     <EditorForm
       key={proposal ? proposal.revision : 'new'}
       start={start}
-      initialKind={proposal?.kind ?? list?.kind ?? (source ? 'COMMUNITY' : kind)}
+      initialKind={
+        proposal?.kind ?? (promotion ? 'OFFICIAL' : (list?.kind ?? (source ? 'COMMUNITY' : kind)))
+      }
+      promotion={promotion}
       source={source}
       list={list}
       proposal={proposal}

@@ -21,6 +21,7 @@ import {
   publishedListArchiveInput,
   publishedListCreateInput,
   publishedListQuery,
+  publishedListTagQuery,
   publishedListUpdateInput,
   publishedListVoteInput,
 } from '@taleshelf/contracts';
@@ -73,6 +74,13 @@ class PublicListsController {
     const input = parse(publishedListQuery, query);
     const session = await this.auth.session(req);
     return this.lists.list(input, session?.userId ?? null, requestLanguage(req));
+  }
+  @Get('tags')
+  @ApiOperation({ summary: 'Tags of the published lists that match a search, the most used first' })
+  async tags(@Req() req: Request, @Query() query: unknown) {
+    const input = parse(publishedListTagQuery, query);
+    const session = await this.auth.session(req);
+    return { items: await this.lists.tags(input, session?.userId ?? null) };
   }
   @Get('home')
   @ApiOperation({ summary: 'Lists for the own home page, by progress, taste and votes' })

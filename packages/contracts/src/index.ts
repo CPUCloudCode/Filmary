@@ -881,7 +881,8 @@ export interface NotificationItem {
     /** Set once the list is published. */
     listId: string | null;
     title: string;
-    event: 'PUBLISHED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'ARCHIVED';
+    /** PROMOTED: the own list became an official one. */
+    event: 'PUBLISHED' | 'PROMOTED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'ARCHIVED';
   } | null;
   /** WATCH_CIRCLE: an invitation to a circle, or someone accepted one. */
   /** PROGRESS: a member moved a series the circle follows on (`media` names it). */

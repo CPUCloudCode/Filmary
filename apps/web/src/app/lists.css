@@ -246,6 +246,10 @@
   overflow-wrap: anywhere;
   font-size: 14px;
 }
+.plist-source svg {
+  display: inline;
+  vertical-align: -1px;
+}
 .plist-progress {
   display: grid;
   gap: 12px;
@@ -332,6 +336,74 @@
 }
 .plist-grid > li {
   min-width: 0;
+}
+
+/* Tags */
+.plist-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plist-tags a.chip {
+  text-decoration: none;
+}
+.plist-tags a.chip:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.plist-card-tags {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.plist-tag-filter {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.plist-tag-filter .chip,
+.plist-tag-picker .chip {
+  height: 32px;
+  padding: 0 12px;
+}
+.plist-tag-filter .chip:disabled,
+.plist-tag-picker .chip:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+/* Holds the text for screen readers, which would widen the page from inside the swiped row. */
+.plist-tag-filter .chip {
+  position: relative;
+}
+.plist-tag-filter > .text-button {
+  flex: none;
+  height: 32px;
+}
+.plist-tag-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.plist-tag-picker {
+  display: grid;
+  gap: 14px;
+}
+.plist-tag-picker h2,
+.plist-tag-picker > p {
+  margin: 0;
+}
+.plist-tag-picker > p {
+  margin-top: -8px;
+}
+.plist-tag-picker > div {
+  display: grid;
+  gap: 8px;
 }
 
 /* Editor */
@@ -586,6 +658,33 @@
 @media (max-width: 860px) {
   .plist-head {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  /* One row, swiped sideways. */
+  .plist-tag-filter {
+    align-items: center;
+  }
+  .plist-tag-filter .chip-picker {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-width: 0;
+    margin-inline-start: calc(-1 * var(--gutter));
+    padding-inline-start: var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .plist-tag-filter .chip-picker:last-child {
+    margin-inline-end: calc(-1 * var(--gutter));
+    padding-inline-end: var(--gutter);
+  }
+  .plist-tag-filter .chip-picker::-webkit-scrollbar {
+    display: none;
+  }
+  .plist-tag-filter .chip {
+    flex: none;
+    height: 36px;
   }
 }
 @media (max-width: 560px) {

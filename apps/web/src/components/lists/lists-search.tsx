@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, Bookmark, Plus } from 'lucide-react';
@@ -8,35 +8,60 @@ import { Button } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import {
   publishedListSorts,
+  publishedListTagsFrom,
   type PublishedListKind,
   type PublishedListPage,
   type PublishedListSort,
+  type PublishedListTag,
 } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { loginHref } from '../../lib/hooks';
 import { useSession } from '../shell/providers';
 import { ErrorState, LoadMore } from '../shared/feedback/states';
 import { PublishedListCard, PublishedListSkeletons } from './list-parts';
+import { ListTagFilter } from './list-tags';
 
 const groups = { official: 'OFFICIAL', community: 'COMMUNITY' } as const;
-const groupHref = (group: keyof typeof groups | 'saved' | null, q = '') =>
+type Tags = PublishedListTag[];
+const groupHref = (group: keyof typeof groups | 'saved' | null, q = '', tags: Tags = []) =>
   '/search?' +
-  new URLSearchParams({ type: 'lists', ...(q ? { q } : {}), ...(group ? { group } : {}) });
+  new URLSearchParams({
+    type: 'lists',
+    ...(q ? { q } : {}),
+    ...(group ? { group } : {}),
+    ...(tags.length ? { tags: tags.join() } : {}),
+  });
+/** The search field allows more than a list title can hold. */
+const listTerm = (term: string) => term.slice(0, 80).trim();
 
-function useLists(kind: PublishedListKind, term: string, sort: PublishedListSort) {
-  // The search field allows more than a list title can hold.
-  const q = term.slice(0, 80).trim();
+function useLists(kind: PublishedListKind, term: string, sort: PublishedListSort, tags: Tags = []) {
+  const q = listTerm(term);
   const { locale } = useI18n();
   const { session, loading } = useSession();
   return useInfiniteQuery({
-    queryKey: ['published-list', 'list', kind, sort, q, session.user?.id ?? null, locale],
+    queryKey: [
+      'published-list',
+      'list',
+      kind,
+      sort,
+      q,
+      tags.join(),
+      session.user?.id ?? null,
+      locale,
+    ],
     enabled: !loading,
     initialPageParam: 1,
     placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
       api<PublishedListPage>(
         '/public-lists?' +
-          new URLSearchParams({ kind, sort, page: String(pageParam), ...(q ? { q } : {}) }),
+          new URLSearchParams({
+            kind,
+            sort,
+            page: String(pageParam),
+            ...(q ? { q } : {}),
+            ...(tags.length ? { tags: tags.join() } : {}),
+          }),
       ),
     getNextPageParam: (last) => last.nextPage ?? undefined,
   });
@@ -67,16 +92,26 @@ function Cards({ query }: { query: ReturnType<typeof useLists> }) {
 }
 
 /** The first lists of one kind, with a link to all of them. */
-function Preview({ group, q, limit }: { group: keyof typeof groups; q: string; limit: number }) {
+function Preview({
+  group,
+  q,
+  tags,
+  limit,
+}: {
+  group: keyof typeof groups;
+  q: string;
+  tags: Tags;
+  limit: number;
+}) {
   const { t } = useI18n();
-  const query = useLists(groups[group], q, 'popular');
+  const query = useLists(groups[group], q, 'popular', tags);
   const all = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <section className="plist-group" aria-labelledby={'plist-' + group}>
       <header>
         <h2 id={'plist-' + group}>{t(`plist.group.${group}`)}</h2>
         {all.length > limit && (
-          <Link href={groupHref(group, q)} className="text-link">
+          <Link href={groupHref(group, q, tags)} className="text-link">
             {t('plist.showAll')}
           </Link>
         )}
@@ -94,19 +129,21 @@ function Preview({ group, q, limit }: { group: keyof typeof groups; q: string; l
           ))}
         </ul>
       ) : (
-        <p className="muted plist-empty">{t(q ? 'search.noLists' : `plist.empty.${group}`)}</p>
+        <p className="muted plist-empty">
+          {t(q || tags.length ? 'search.noLists' : `plist.empty.${group}`)}
+        </p>
       )}
     </section>
   );
 }
 
-function Group({ group, q }: { group: keyof typeof groups; q: string }) {
+function Group({ group, q, tags }: { group: keyof typeof groups; q: string; tags: Tags }) {
   const { t } = useI18n();
   const [sort, setSort] = useState<PublishedListSort>('popular');
-  const query = useLists(groups[group], q, sort);
+  const query = useLists(groups[group], q, sort, tags);
   return (
     <section className="plist-group" aria-labelledby={'plist-' + group}>
-      <Link href={groupHref(null, q)} className="thread-back">
+      <Link href={groupHref(null, q, tags)} className="thread-back">
         <ArrowLeft size={15} aria-hidden="true" /> {t('plist.all')}
       </Link>
       <header>
@@ -140,7 +177,9 @@ function Group({ group, q }: { group: keyof typeof groups; q: string }) {
           />
         </>
       ) : (
-        <p className="muted plist-empty">{t(q ? 'search.noLists' : `plist.empty.${group}`)}</p>
+        <p className="muted plist-empty">
+          {t(q || tags.length ? 'search.noLists' : `plist.empty.${group}`)}
+        </p>
       )}
     </section>
   );
@@ -189,7 +228,11 @@ function Saved() {
 export function ListSearch({ q, profiles }: { q: string; profiles: ReactNode }) {
   const { t } = useI18n();
   const { session } = useSession();
-  const group = useSearchParams().get('group');
+  const router = useRouter();
+  const params = useSearchParams();
+  const group = params.get('group');
+  const tags = publishedListTagsFrom((params.get('tags') ?? '').split(','));
+  const kind = group === 'official' || group === 'community' ? group : null;
   return (
     <div className="plist-search">
       <div className="plist-intro">
@@ -214,20 +257,31 @@ export function ListSearch({ q, profiles }: { q: string; profiles: ReactNode }) 
           </Button>
         </div>
       </div>
+      {group !== 'saved' && (
+        <ListTagFilter
+          tags={tags}
+          kind={kind && groups[kind]}
+          q={listTerm(q)}
+          onChange={(next) => router.replace(groupHref(kind, q, next), { scroll: false })}
+        />
+      )}
       {group === 'saved' ? (
         <Saved />
-      ) : group === 'official' || group === 'community' ? (
-        <Group key={group} group={group} q={q} />
+      ) : kind ? (
+        <Group key={kind} group={kind} q={q} tags={tags} />
       ) : (
         <>
-          <Preview group="official" q={q} limit={6} />
-          <Preview group="community" q={q} limit={6} />
-          <section className="plist-group" aria-labelledby="plist-profiles">
-            <header>
-              <h2 id="plist-profiles">{t('plist.group.profiles')}</h2>
-            </header>
-            {profiles}
-          </section>
+          <Preview group="official" q={q} tags={tags} limit={6} />
+          <Preview group="community" q={q} tags={tags} limit={6} />
+          {/* Lists on profiles carry no tags. */}
+          {!tags.length && (
+            <section className="plist-group" aria-labelledby="plist-profiles">
+              <header>
+                <h2 id="plist-profiles">{t('plist.group.profiles')}</h2>
+              </header>
+              {profiles}
+            </section>
+          )}
         </>
       )}
     </div>

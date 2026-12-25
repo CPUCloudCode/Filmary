@@ -59,6 +59,32 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
+    UPDATE "PublicList" SET tags = ARRAY['a','b','c','d','e','f'] WHERE id = list_id;
+    RAISE EXCEPTION 'Too many tags accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  UPDATE "PublicList" SET tags = ARRAY['universe'] WHERE id = list_id;
+  -- Only a request for a published list to become official keeps the own list with an official kind.
+  BEGIN
+    INSERT INTO "PublicListProposal" (id,"listId",kind,"authorId",language,texts,items,"baseVersion","customListId")
+      VALUES (gen_random_uuid(),list_id,'OFFICIAL',owner_id,'en',pg_temp.wording('No promotion'),items,1,own_id);
+    RAISE EXCEPTION 'An own list behind an official proposal';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO "PublicListProposal" (id,kind,"authorId",language,texts,items,promotion)
+      VALUES (gen_random_uuid(),'OFFICIAL',owner_id,'en',pg_temp.wording('Nothing to promote'),items,true);
+    RAISE EXCEPTION 'A promotion without a published list';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO "PublicListProposal" (id,"listId",kind,"authorId",language,texts,items,"baseVersion","customListId",promotion)
+      VALUES (gen_random_uuid(),list_id,'OFFICIAL',owner_id,'en',pg_temp.wording('Promotion'),items,1,own_id,true);
+    -- Undone again, so that the export below stays as it is.
+    RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+  EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+  END;
+  BEGIN
     INSERT INTO "PublicListReview" ("proposalId","reviewerId",revision,verdict) VALUES (open_id,owner_id,1,'REJECT');
     RAISE EXCEPTION 'Rejected without a reason';
   EXCEPTION WHEN check_violation THEN NULL;
@@ -102,6 +128,7 @@ BEGIN
     OR result->'PublicListSave'->0->>'title' <> 'SQL Fixture Universe' THEN RAISE EXCEPTION 'Incorrect saved lists'; END IF;
   IF jsonb_array_length(result->'PublicListReview') <> 0 THEN RAISE EXCEPTION 'Foreign review leaked'; END IF;
   IF result->'PublicList'->0->'texts'->'en'->>'title' <> 'Own published list'
+    OR result->'PublicList'->0->'tags'->>0 IS DISTINCT FROM 'universe'
     OR result->'PublicList'->0->>'language' <> 'en' THEN RAISE EXCEPTION 'Texts of lists missing'; END IF;
   IF result::text LIKE '%Foreign open proposal%' THEN RAISE EXCEPTION 'Foreign proposal leaked'; END IF;
   IF NOT result->'Media' @> jsonb_build_array(jsonb_build_object('id', fixture.media_id)) OR

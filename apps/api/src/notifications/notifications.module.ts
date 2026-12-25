@@ -603,7 +603,7 @@ class NotificationsController {
         circle: { select: { id: true, name: true } },
         list: { select: { id: true, name: true } },
         route: { select: { id: true, title: true } },
-        listProposal: { select: { id: true, listId: true, ...wordingSelect } },
+        listProposal: { select: { id: true, listId: true, promotion: true, ...wordingSelect } },
         watchEvent: {
           select: {
             id: true,
@@ -710,7 +710,10 @@ class NotificationsController {
                   proposalId: row.listProposal.id,
                   listId: row.listProposal.listId,
                   title: textFor(row.listProposal, language).title,
-                  event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
+                  event:
+                    row.listProposal.promotion && row.proposalEvent === 'PUBLISHED'
+                      ? 'PROMOTED'
+                      : ((row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED'),
                 }
               : null,
           target:

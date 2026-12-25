@@ -292,6 +292,8 @@ model PublicList {
   texts Json
   /// The order is a ranking (numbered).
   ranked Boolean @default(false)
+  /// Known `publishedListTags` from the contracts, at most five.
+  tags String[] @default([])
   /// PUBLISHED | ARCHIVED
   status String @default("PUBLISHED") @db.VarChar(10)
   version Int @default(1)
@@ -317,6 +319,7 @@ model PublicList {
   @@index([authorId])
   @@index([customListId])
   @@index([bookListId])
+  @@index([tags], type: Gin)
 }
 /// Exactly one of mediaId and workId is set (check constraint).
 model PublicListItem {
@@ -358,6 +361,7 @@ model PublicListProposal {
   language String @db.VarChar(2)
   texts Json
   ranked Boolean @default(false)
+  tags String[] @default([])
   /// Ordered `PublicListEntryInput[]` from the contracts.
   items Json
   /// Note to moderation: why this list or change.
@@ -368,6 +372,8 @@ model PublicListProposal {
   revision Int @default(1)
   /// Version of the published list this change was made from.
   baseVersion Int?
+  /// The author asks for their own published list to become an official one.
+  promotion Boolean @default(false)
   decisionReason String @default("") @db.VarChar(1000)
   customListId String? @db.Uuid
   bookListId String? @db.Uuid
