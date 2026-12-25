@@ -69,11 +69,15 @@ class ViewingRoutesController {
   }
   @Get('mine') async mine(@Req() req: Request, @Query() query: unknown) {
     const { userId } = await this.auth.require(req);
-    return this.routes.proposals(parse(viewingRouteListInput, query).page, userId);
+    return this.routes.proposals(
+      parse(viewingRouteListInput, query).page,
+      requestLanguage(req),
+      userId,
+    );
   }
   @Get('queue') async queue(@Req() req: Request, @Query() query: unknown) {
     await this.moderator(req);
-    return this.routes.proposals(parse(viewingRouteListInput, query).page);
+    return this.routes.proposals(parse(viewingRouteListInput, query).page, requestLanguage(req));
   }
   @Get(':id') async detail(@Req() req: Request, @Param('id') id: string) {
     const session = await this.auth.session(req);

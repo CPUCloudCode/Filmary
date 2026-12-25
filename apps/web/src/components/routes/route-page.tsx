@@ -6,10 +6,12 @@ import { ArrowLeft, Check, GitPullRequestArrow, Pencil, Undo2, X } from 'lucide-
 import { Button, Dialog } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import {
+  BASE_LANGUAGE,
   VIEWING_ROUTE_RULE,
   type ViewingRouteDetail,
   type ViewingRouteReview,
   type ViewingRouteVerdict,
+  type ViewingRouteWording,
 } from '@taleshelf/contracts';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
@@ -17,6 +19,8 @@ import { UserLink } from '../community/forum-shared';
 import { useRun } from '../circles/circle-search';
 import { useConfirm } from '../shared/feedback/confirm';
 import { ErrorState } from '../shared/feedback/states';
+import { languageOrder } from '../shared/wording/wording-fields';
+import { useTextChanges, WordingReview } from '../shared/wording/wording-review';
 import { routeHref, RouteStatus, RouteSteps } from './route-view';
 
 function useRouteActions(id: string) {
@@ -189,11 +193,46 @@ function StatusPanel({ detail }: { detail: ViewingRouteDetail }) {
   );
 }
 
-function Changes({ detail }: { detail: ViewingRouteDetail }) {
-  const { t } = useI18n();
-  const { replaces, route } = detail;
-  if (!replaces || detail.status === 'APPROVED') return null;
-  const kept = new Set(route.steps.map(({ id }) => id));
+/** Steps on both sides whose note differs in some language. */
+function changedNotes({ route, wording, replaces }: ViewingRouteDetail) {
+  const notes = (from: ViewingRouteWording | null | undefined, id: string) =>
+    languageOrder(BASE_LANGUAGE)
+      .map((code) => from?.notes[id]?.[code] ?? '')
+      .join('\n');
+  const before = new Set(replaces?.steps.map(({ id }) => id));
+  return new Set(
+    route.steps
+      .map(({ id }) => id)
+      .filter((id) => before.has(id) && notes(wording, id) !== notes(replaces?.wording, id)),
+  );
+}
+
+function Changes({
+  detail,
+  replaces,
+  wording,
+}: {
+  detail: ViewingRouteDetail;
+  replaces: NonNullable<ViewingRouteDetail['replaces']>;
+  wording: ViewingRouteWording;
+}) {
+  const { t, tp, f } = useI18n();
+  const textChanges = useTextChanges(replaces.wording, wording);
+  const notes = changedNotes(detail).size;
+  const rows = [
+    ...(wording.language !== replaces.wording.language
+      ? [
+          t('plist.diff.language', {
+            language: f.language(replaces.wording.language) ?? replaces.wording.language,
+          }),
+        ]
+      : []),
+    ...languageOrder(wording.language).flatMap((code) =>
+      textChanges(code).map((row) => f.language(code) + ' · ' + row),
+    ),
+    ...(notes ? [tp('routes.diffNotes', notes)] : []),
+  ];
+  const kept = new Set(detail.route.steps.map(({ id }) => id));
   const removed = replaces.steps.filter((step) => !kept.has(step.id));
   return (
     <div className="route-changes">
@@ -218,6 +257,13 @@ function Changes({ detail }: { detail: ViewingRouteDetail }) {
             )
             .join(', ')}
         </p>
+      )}
+      {rows.length > 0 && (
+        <ul>
+          {rows.map((row) => (
+            <li key={row}>{row}</li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -251,8 +297,12 @@ export function RoutePage({ id }: { id: string }) {
         )}
       </div>
     );
-  const { route } = detail;
+  const { route, wording } = detail;
   const before = detail.status !== 'APPROVED' && detail.replaces;
+  // Everyone else reads one language; the author and moderation see what is up for review.
+  const inReview = wording && detail.status !== 'APPROVED' && detail.status !== 'SUPERSEDED';
+  // Routes from before translations may lack even the English version.
+  const missing = wording && [locale, BASE_LANGUAGE].find((code) => !wording.texts[code]);
   const added = before
     ? new Set(
         route.steps
@@ -264,7 +314,7 @@ export function RoutePage({ id }: { id: string }) {
     <div className="container page narrow route-page">
       {back}
       <header className="route-page-head">
-        <h1>{route.title}</h1>
+        <h1 lang={route.textLanguage}>{route.title}</h1>
         <p className="route-byline">
           {route.official ? (
             t('routes.editorialLong')
@@ -280,6 +330,14 @@ export function RoutePage({ id }: { id: string }) {
           )}
         </p>
         {route.description && <p className="route-description">{route.description}</p>}
+        {missing && detail.canPropose && (
+          <p className="plist-untranslated">
+            {t('plist.untranslated', { language: f.language(missing) ?? missing })}{' '}
+            <Link href={'/routes/new?replaces=' + id + '&lang=' + missing} className="text-link">
+              {t('plist.addTranslation')}
+            </Link>
+          </p>
+        )}
         {(detail.canEdit || detail.canPropose || detail.canArchive) && (
           <div className="button-row">
             {detail.canEdit && (
@@ -319,8 +377,14 @@ export function RoutePage({ id }: { id: string }) {
         )}
       </header>
       <StatusPanel detail={detail} />
-      <Changes detail={detail} />
-      <RouteSteps route={route} added={added} />
+      {before && wording && <Changes detail={detail} replaces={before} wording={wording} />}
+      {inReview && <WordingReview before={before ? before.wording : null} wording={wording} />}
+      <RouteSteps
+        route={route}
+        added={added}
+        changed={before ? changedNotes(detail) : undefined}
+        notes={inReview ? wording.notes : undefined}
+      />
       {detail.canReview && (
         <ReviewForm
           key={detail.revision}

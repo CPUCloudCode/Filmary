@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export * from './wording.js';
 export * from './viewing-routes.js';
 export * from './public-lists.js';
 export * from './site.js';

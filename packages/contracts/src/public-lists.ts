@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { bookLanguage } from './books.js';
 import type { ForumReference, Locale, MediaCard, UserRef } from './index.js';
 import {
   viewingRouteArchiveInput,
@@ -7,6 +6,13 @@ import {
   type ViewingRouteApprovals,
   type ViewingRouteReview,
 } from './viewing-routes.js';
+import {
+  WORDING_LIMITS,
+  wordingLanguage,
+  wordingRule,
+  wordingTexts,
+  type Wording,
+} from './wording.js';
 
 /**
  * Published lists. Members publish their own lists (COMMUNITY) and maintain official ones
@@ -25,9 +31,7 @@ export type PublishedListSort = (typeof publishedListSorts)[number];
 /** Official community that holds the discussions of all published lists. */
 export const PUBLISHED_LIST_COMMUNITY = 'public_lists';
 export const PUBLISHED_LIST_LIMITS = {
-  title: 80,
-  description: 500,
-  sourceUrl: 300,
+  ...WORDING_LIMITS,
   reason: 500,
   minItems: 2,
   maxItems: 500,
@@ -110,97 +114,10 @@ export const publishedListEntries = z
     (items) => new Set(items.map(publishedListEntryKey)).size === items.length,
     'Jeder Titel darf nur einmal vorkommen.',
   );
-/** The five app languages. */
-export const publishedListLanguage = bookLanguage;
-/** Every list has a version in this language; it stands in for missing translations. */
-export const PUBLISHED_LIST_BASE_LANGUAGE = 'en' as const;
-export const publishedListText = z
-  .object({
-    title: text(PUBLISHED_LIST_LIMITS.title).min(3),
-    description: text(PUBLISHED_LIST_LIMITS.description).default(''),
-    /** Empty when the page of the original or English version applies. */
-    sourceUrl: z
-      .string()
-      .trim()
-      .max(PUBLISHED_LIST_LIMITS.sourceUrl)
-      .refine((value) => {
-        try {
-          const url = new URL(value);
-          return url.protocol === 'https:' && !url.username && !url.password;
-        } catch {
-          return false;
-        }
-      }, 'Bitte eine https-Adresse angeben.')
-      .nullable()
-      .default(null),
-  })
-  .strict();
-export type PublishedListText = z.infer<typeof publishedListText>;
-export const publishedListTexts = z.partialRecord(publishedListLanguage, publishedListText);
-export type PublishedListTexts = z.infer<typeof publishedListTexts>;
-/** The texts of a list and the language they were written in. */
-export interface PublishedListWording {
-  language: Locale;
-  texts: PublishedListTexts;
-}
-/** What a translation lacks, or null: English and the original language are required. */
-export function publishedListTextGap({
-  language,
-  texts,
-}: PublishedListWording): { language: Locale; field: 'title' | 'description' } | null {
-  for (const code of [language, PUBLISHED_LIST_BASE_LANGUAGE])
-    if (!texts[code]) return { language: code, field: 'title' };
-  // Everyone without a translation reads the English version, so it has to be complete.
-  if (
-    !texts[PUBLISHED_LIST_BASE_LANGUAGE]!.description &&
-    Object.values(texts).some((item) => item?.description)
-  )
-    return { language: PUBLISHED_LIST_BASE_LANGUAGE, field: 'description' };
-  return null;
-}
-/** The texts for a reader; empty fields come from the English version, then the original. */
-export function publishedListTextFor({ language, texts }: PublishedListWording, reader: Locale) {
-  const order = [reader, PUBLISHED_LIST_BASE_LANGUAGE, language];
-  const first = <K extends keyof PublishedListText>(field: K) =>
-    order.map((code) => texts[code]?.[field]).find(Boolean);
-  return {
-    /** Language of the name. */
-    language: order.find((code) => texts[code]) ?? language,
-    title: first('title') ?? '',
-    description: first('description') ?? '',
-    sourceUrl: first('sourceUrl') ?? null,
-  };
-}
-export function samePublishedListWording(a: PublishedListWording, b: PublishedListWording) {
-  return (
-    a.language === b.language &&
-    publishedListLanguage.options.every((code) => {
-      const [one, two] = [a.texts[code], b.texts[code]];
-      return (
-        one?.title === two?.title &&
-        one?.description === two?.description &&
-        one?.sourceUrl === two?.sourceUrl
-      );
-    })
-  );
-}
-const wordingGap = {
-  title: 'Der Name fehlt auf Englisch oder in der Originalsprache.',
-  description: 'Bitte ergänze auch die englische Beschreibung.',
-};
-const wordingRule = (value: PublishedListWording, ctx: z.RefinementCtx) => {
-  const gap = publishedListTextGap(value);
-  if (gap)
-    ctx.addIssue({
-      code: 'custom',
-      path: ['texts', gap.language, gap.field],
-      message: wordingGap[gap.field],
-    });
-};
 const content = {
   /** Language the list was written in. */
-  language: publishedListLanguage,
-  texts: publishedListTexts,
+  language: wordingLanguage,
+  texts: wordingTexts,
   ranked: z.boolean().default(false),
   tags: z
     .array(z.enum(publishedListTags))
@@ -312,7 +229,7 @@ export interface PublishedListPage {
   items: PublishedListSummary[];
   nextPage: number | null;
 }
-export interface PublishedListDetail extends PublishedListSummary, PublishedListWording {
+export interface PublishedListDetail extends PublishedListSummary, Wording {
   status: 'PUBLISHED' | 'ARCHIVED';
   sourceUrl: string | null;
   version: number;
@@ -331,7 +248,7 @@ export interface PublishedListDetail extends PublishedListSummary, PublishedList
   canArchive: boolean;
 }
 /** Content of a version, for comparing a proposal with what is published. */
-export interface PublishedListVersion extends PublishedListWording {
+export interface PublishedListVersion extends Wording {
   ranked: boolean;
   tags: PublishedListTag[];
   items: PublishedListTitle[];

@@ -15,7 +15,7 @@ import {
   interestsOf,
   publishedListEntryKey,
   publishedListTagsFrom,
-  samePublishedListWording,
+  sameWording,
   type PublishedListCreateInput,
   type PublishedListDetail,
   type PublishedListEntryInput,
@@ -32,9 +32,9 @@ import {
   type PublishedListTag,
   type PublishedListTagCount,
   type PublishedListUpdateInput,
-  type PublishedListTexts,
+  type WordingTexts,
   type PublishedListVersion,
-  type PublishedListWording,
+  type Wording,
   type QuickList,
   type ViewingRouteVerdict,
   type publishedListQuery,
@@ -100,7 +100,7 @@ const entryOf = (item: { mediaId: string | null; workId: string | null }) =>
   (item.mediaId
     ? { kind: 'media', id: item.mediaId }
     : { kind: 'book', id: item.workId! }) as PublishedListEntryInput;
-const titlesOf = ({ texts }: Pick<PublishedListWording, 'texts'>) =>
+const titlesOf = ({ texts }: Pick<Wording, 'texts'>) =>
   Object.values(texts).flatMap((item) => (item ? [item.title] : []));
 const sameEntries = (a: PublishedListEntryInput[], b: PublishedListEntryInput[]) =>
   a.length === b.length &&
@@ -649,7 +649,7 @@ export class PublicListsService {
       );
   }
   /** No other official list has one of these names, in whatever language. */
-  private async assertTitlesFree(db: Tx, texts: PublishedListTexts, exceptId: string | null) {
+  private async assertTitlesFree(db: Tx, texts: WordingTexts, exceptId: string | null) {
     const titles = titlesOf({ texts });
     const taken = await db.$queryRaw<unknown[]>`
       SELECT 1 FROM "PublicList" list, jsonb_each(list.texts) entry
@@ -701,7 +701,7 @@ export class PublicListsService {
       if (!list || (list.kind === 'COMMUNITY' ? list.authorId !== userId : kind !== 'OFFICIAL'))
         throw new NotFoundException(NOT_FOUND);
       promotion = list.kind === 'COMMUNITY' && kind === 'OFFICIAL';
-      if (kind === 'COMMUNITY' && samePublishedListWording(wordingOf(list), content)) {
+      if (kind === 'COMMUNITY' && sameWording(wordingOf(list), content)) {
         await this.forum.limit(userId, 'list', PUBLISHED_LIST_LIMITS.updatesPerDay, 86_400);
         await this.updateOwn(userId, base, items, { ranked: content.ranked, tags: content.tags });
         return { proposalId: null, listId: base.listId };

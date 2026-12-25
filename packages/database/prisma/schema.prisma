@@ -236,10 +236,12 @@ model ViewingRoute {
   id String @id @default(uuid()) @db.Uuid
   /// Null once the account is gone; unpublished proposals are deleted with it (trigger).
   authorId String? @db.Uuid
-  title String @db.VarChar(80)
-  description String @default("") @db.VarChar(500)
-  sourceUrl String? @db.VarChar(300)
-  /// Ordered `ViewingRouteStepInput[]` from the contracts.
+  /// Language the route was written in.
+  language String @db.VarChar(2)
+  /// `WordingTexts` from the contracts: name, description and source per language, always with
+  /// `language` (check constraint). Routes from before translations may lack `en`.
+  texts Json
+  /// Ordered `ViewingRouteStepInput[]` from the contracts, with notes per language.
   steps Json
   /// PENDING | CHANGES_REQUESTED | APPROVED | REJECTED | WITHDRAWN | SUPERSEDED | ARCHIVED
   status String @default("PENDING") @db.VarChar(20)
@@ -287,7 +289,7 @@ model PublicList {
   kind String @db.VarChar(10)
   /// Language the list was written in.
   language String @db.VarChar(2)
-  /// `PublishedListTexts` from the contracts: name, description and source per language, always
+  /// `WordingTexts` from the contracts: name, description and source per language, always
   /// with `en` and `language` (check constraint).
   texts Json
   /// The order is a ranking (numbered).

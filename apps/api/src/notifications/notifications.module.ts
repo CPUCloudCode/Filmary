@@ -602,7 +602,7 @@ class NotificationsController {
         sharedUser: { select: { username: true, displayName: true } },
         circle: { select: { id: true, name: true } },
         list: { select: { id: true, name: true } },
-        route: { select: { id: true, title: true } },
+        route: { select: { id: true, ...wordingSelect } },
         listProposal: { select: { id: true, listId: true, promotion: true, ...wordingSelect } },
         watchEvent: {
           select: {
@@ -700,7 +700,7 @@ class NotificationsController {
             row.type === 'ROUTE_PROPOSAL' && row.route
               ? {
                   id: row.route.id,
-                  title: row.route.title,
+                  title: textFor(row.route, language).title,
                   event: (row.proposalEvent ?? 'PUBLISHED') as 'PUBLISHED',
                 }
               : null,

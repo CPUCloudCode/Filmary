@@ -6,7 +6,6 @@ import { Button } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import {
   VIEWING_ROUTE_RULE,
-  type Locale,
   type PublishedListProposalDetail,
   type PublishedListProposalPage,
   type PublishedListTitle,
@@ -19,6 +18,8 @@ import { ReviewForm, ReviewHistory } from '../routes/route-page';
 import { RouteStatus } from '../routes/route-view';
 import { useConfirm } from '../shared/feedback/confirm';
 import { EmptyState, ErrorState, LoadMore, LoginPrompt } from '../shared/feedback/states';
+import { languageOrder } from '../shared/wording/wording-fields';
+import { useTextChanges, WordingReview } from '../shared/wording/wording-review';
 import {
   listHref,
   ProposalList,
@@ -31,7 +32,6 @@ import {
   useTitleSub,
 } from './list-parts';
 import { ListTags } from './list-tags';
-import { languageOrder } from './list-texts';
 import { useListWrite } from './use-lists';
 
 const LISTS = '/search?type=lists';
@@ -41,27 +41,6 @@ function countsOf(items: PublishedListTitle[]) {
   const shows = items.filter((item) => item.kind === 'media' && item.media.type === 'TV').length;
   const books = items.filter((item) => item.kind === 'book').length;
   return { movies: items.length - shows - books, shows, books };
-}
-/** Changed texts of one language against the published list. */
-function useTextChanges() {
-  const { t } = useI18n();
-  return ({ content, current }: PublishedListProposalDetail, code: Locale) => {
-    const [before, after] = [current?.texts[code], content.texts[code]];
-    if (!current || (!before && !after)) return [];
-    if (!before) return [t('plist.diff.translated')];
-    if (!after) return [t('plist.diff.untranslated')];
-    return [
-      before.title !== after.title && t('plist.diff.title', { title: before.title }),
-      before.description !== after.description &&
-        (before.description
-          ? t('plist.diff.description', { text: before.description })
-          : t('plist.diff.descriptionNew')),
-      before.sourceUrl !== after.sourceUrl &&
-        (before.sourceUrl
-          ? t('plist.diff.source', { url: before.sourceUrl })
-          : t('plist.diff.sourceNew')),
-    ].filter((row) => typeof row === 'string');
-  };
 }
 /** What a proposal changes on the published list. */
 function changesOf({ content, current }: PublishedListProposalDetail) {
@@ -116,7 +95,7 @@ function StatusPanel({ detail }: { detail: PublishedListProposalDetail }) {
 
 function Changes({ detail }: { detail: PublishedListProposalDetail }) {
   const { t, tp, f } = useI18n();
-  const textChanges = useTextChanges();
+  const textChanges = useTextChanges(detail.current, detail.content);
   const changes = changesOf(detail);
   if (!changes || !detail.current) return null;
   const { current } = detail;
@@ -125,7 +104,7 @@ function Changes({ detail }: { detail: PublishedListProposalDetail }) {
     changes.language &&
       t('plist.diff.language', { language: f.language(current.language) ?? current.language }),
     ...languageOrder(detail.content.language).flatMap((code) =>
-      textChanges(detail, code).map((row) => f.language(code) + ' · ' + row),
+      textChanges(code).map((row) => f.language(code) + ' · ' + row),
     ),
     changes.added.size > 0 && tp('plist.diff.added', changes.added.size),
     changes.removed.length > 0 &&
@@ -153,51 +132,6 @@ function Changes({ detail }: { detail: PublishedListProposalDetail }) {
       ) : (
         <p className="muted">{t('plist.diff.none')}</p>
       )}
-    </section>
-  );
-}
-
-/** Name, description and source in every language of the proposal. */
-function ProposalTexts({ detail }: { detail: PublishedListProposalDetail }) {
-  const { t, f } = useI18n();
-  const textChanges = useTextChanges();
-  const { language, texts } = detail.content;
-  return (
-    <section className="plist-wording" aria-labelledby="plist-wording-title">
-      <h2 id="plist-wording-title">{t('plist.texts')}</h2>
-      <ul>
-        {languageOrder(language).map((code) => {
-          const text = texts[code];
-          if (!text) return null;
-          return (
-            <li key={code}>
-              <p className="plist-wording-language">
-                <span>{f.language(code)}</span>
-                {code === language && <span className="route-tag">{t('plist.tagOriginal')}</span>}
-                {textChanges(detail, code).length > 0 && (
-                  <span className="route-tag is-new">
-                    {t(detail.current?.texts[code] ? 'plist.tagChanged' : 'routes.newStep')}
-                  </span>
-                )}
-              </p>
-              <div lang={code}>
-                <strong>{text.title}</strong>
-                {text.description && <p>{text.description}</p>}
-                {text.sourceUrl && (
-                  <a
-                    href={text.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="text-link plist-source"
-                  >
-                    {text.sourceUrl}
-                  </a>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }
@@ -334,7 +268,7 @@ export function PublishedListProposal({ id }: { id: string }) {
         </div>
       )}
       <Changes detail={detail} />
-      <ProposalTexts detail={detail} />
+      <WordingReview before={detail.current} wording={content} />
       {content.tags.length > 0 && (
         <section className="plist-titles" aria-labelledby="plist-proposal-tags">
           <h2 id="plist-proposal-tags">{t('plist.tags')}</h2>

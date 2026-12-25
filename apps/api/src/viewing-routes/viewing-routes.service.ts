@@ -11,26 +11,31 @@ import { z } from 'zod';
 import {
   VIEWING_ROUTE_LIMITS,
   viewingRoutes,
+  type ViewingRouteCreateInput,
   type ViewingRouteDetail,
-  type ViewingRouteInput,
   type ViewingRouteItem,
   type ViewingRouteList,
   type ViewingRouteProposal,
   type ViewingRouteProposalList,
   type ViewingRouteStatus,
+  type ViewingRouteUpdateInput,
   type ViewingRouteVerdict,
-  type viewingRouteCreateInput,
-  type viewingRouteUpdateInput,
   type viewingRouteVoteInput,
 } from '@taleshelf/contracts';
 import type { Prisma } from '@taleshelf/database';
 import { CatalogService } from '../catalog/catalog.module.js';
 import { settingsOf } from '../notifications/notifications.module.js';
 import { DB, type PrismaClient } from '../platform.js';
+import {
+  textFor,
+  wordingContains,
+  wordingSelect,
+  type WordingRow,
+} from '../public-lists/wording.js';
 import { refSelect, toRef } from '../users/access.js';
 import { activeRestriction, assertCanPublish } from '../users/sanctions.js';
 import { routeTally } from './rules.js';
-import { editorialItems, fillSteps, stepsOf } from './steps.js';
+import { editorialItems, fillSteps, routeWording, stepsOf } from './steps.js';
 
 const PAGE = 12;
 const QUEUE_PAGE = 20;
@@ -71,21 +76,25 @@ export class ViewingRoutesService {
   private async items(rows: Row[], userId: string | null, language: string) {
     const steps = await fillSteps(
       this.db,
-      rows.map((row) => stepsOf(row.steps)),
+      rows.map((row) => stepsOf(row, language)),
       userId,
       language,
     );
-    return rows.map((row, index): ViewingRouteItem => ({
-      id: row.id,
-      official: false,
-      title: row.title,
-      description: row.description,
-      sourceUrl: row.sourceUrl,
-      version: row.version,
-      publishedAt: row.publishedAt?.toISOString() ?? null,
-      author: row.author ? toRef(row.author) : null,
-      steps: steps[index]!,
-    }));
+    return rows.map((row, index): ViewingRouteItem => {
+      const text = textFor(row, language);
+      return {
+        id: row.id,
+        official: false,
+        title: text.title,
+        description: text.description,
+        sourceUrl: text.sourceUrl,
+        textLanguage: text.language,
+        version: row.version,
+        publishedAt: row.publishedAt?.toISOString() ?? null,
+        author: row.author ? toRef(row.author) : null,
+        steps: steps[index]!,
+      };
+    });
   }
   /** Published routes: the editorial ones first, then those of members, newest first. */
   async list(
@@ -106,17 +115,7 @@ export class ViewingRoutesService {
           )
         : [],
       this.db.viewingRoute.findMany({
-        where: {
-          status: 'APPROVED',
-          ...(q
-            ? {
-                OR: [
-                  { title: { contains: q, mode: 'insensitive' } },
-                  { description: { contains: q, mode: 'insensitive' } },
-                ],
-              }
-            : {}),
-        },
+        where: { status: 'APPROVED', ...(q ? wordingContains(q) : {}) },
         orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
         skip: (page - 1) * PAGE,
         take: PAGE + 1,
@@ -129,7 +128,11 @@ export class ViewingRoutesService {
     };
   }
   /** Own proposals of a member, or the review queue (oldest first). */
-  async proposals(page: number, authorId?: string): Promise<ViewingRouteProposalList> {
+  async proposals(
+    page: number,
+    language: string,
+    authorId?: string,
+  ): Promise<ViewingRouteProposalList> {
     const rows = await this.db.viewingRoute.findMany({
       where: authorId ? { authorId } : { status: 'PENDING' },
       orderBy: authorId
@@ -142,9 +145,9 @@ export class ViewingRoutesService {
     return {
       items: rows.slice(0, QUEUE_PAGE).map((row): ViewingRouteProposal => ({
         id: row.id,
-        title: row.title,
+        title: textFor(row, language).title,
         status: row.status as ViewingRouteStatus,
-        steps: stepsOf(row.steps).length,
+        steps: stepsOf(row, language).length,
         author: row.author ? toRef(row.author) : null,
         change: row.replacesId !== null,
         approvals: routeTally(row, row.reviews).approvals,
@@ -168,6 +171,7 @@ export class ViewingRoutesService {
       );
       return {
         route: route!,
+        wording: null,
         status: 'APPROVED',
         revision: 1,
         decisionReason: '',
@@ -207,12 +211,13 @@ export class ViewingRoutesService {
     const open = OPEN.includes(status);
     return {
       route: route!,
+      wording: routeWording(row),
       status,
       revision: row.revision,
       decisionReason: inside ? row.decisionReason : '',
-      replaces: replaces ?? null,
+      replaces: replaces && previous ? { ...replaces, wording: routeWording(previous) } : null,
       outdated: open && !!previous && previous.status !== 'APPROVED',
-      replacedBy: successor && { id: successor.id, title: successor.title },
+      replacedBy: successor && { id: successor.id, title: textFor(successor, language).title },
       reviews: inside
         ? row.reviews.map((review) => ({
             reviewer: toRef(review.reviewer),
@@ -235,10 +240,10 @@ export class ViewingRoutesService {
   private async current(db: Tx, id: string) {
     let next: string | null = id;
     for (let hop = 0; next && hop < 100; hop++) {
-      const row: { id: string; title: string; status: string } | null =
+      const row: ({ id: string; status: string } & WordingRow) | null =
         await db.viewingRoute.findFirst({
           where: { replacesId: next, status: { in: SUCCESSOR } },
-          select: { id: true, title: true, status: true },
+          select: { id: true, status: true, ...wordingSelect },
         });
       if (row?.status === 'APPROVED') return row;
       next = row?.status === 'SUPERSEDED' ? row.id : null;
@@ -249,7 +254,7 @@ export class ViewingRoutesService {
   /* ───────────── Proposing ───────────── */
 
   /** Every step names a title, season and episode the catalog knows. */
-  private async check(input: ViewingRouteInput) {
+  private async check(input: Pick<ViewingRouteCreateInput, 'steps'>) {
     const ids = [...new Set(input.steps.map((step) => step.mediaId))];
     const media = new Map(
       (
@@ -302,7 +307,7 @@ export class ViewingRoutesService {
             ' nicht.',
         );
   }
-  async create(userId: string, input: z.infer<typeof viewingRouteCreateInput>) {
+  async create(userId: string, input: ViewingRouteCreateInput) {
     await assertCanPublish(this.db, userId);
     await this.check(input);
     const { replacesId, steps, ...fields } = input;
@@ -342,7 +347,7 @@ export class ViewingRoutesService {
     });
   }
   /** Saving is a new revision: earlier approvals no longer count. */
-  async update(userId: string, id: string, input: z.infer<typeof viewingRouteUpdateInput>) {
+  async update(userId: string, id: string, input: ViewingRouteUpdateInput) {
     await assertCanPublish(this.db, userId);
     await this.check(input);
     const { revision, steps, ...fields } = input;

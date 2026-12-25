@@ -9,7 +9,7 @@ import { api } from '@taleshelf/ui/api';
 import {
   isLocale,
   PUBLISHED_LIST_LIMITS as LIMITS,
-  samePublishedListWording,
+  sameWording,
   VIEWING_ROUTE_RULE,
   type BookListDetail,
   type BookListSummary,
@@ -34,6 +34,13 @@ import { MoveButtons } from '../shared/forms/move-buttons';
 import { PositionInput } from '../shared/forms/position-input';
 import { ErrorState, LoginPrompt } from '../shared/feedback/states';
 import {
+  draftsOf,
+  moveOriginal,
+  textsOf,
+  useTextProblem,
+  WordingFields,
+} from '../shared/wording/wording-fields';
+import {
   listHref,
   proposalHref,
   TitleCover,
@@ -41,7 +48,6 @@ import {
   titleName,
   useTitleSub,
 } from './list-parts';
-import { draftsOf, ListTextFields, moveOriginal, textProblem, textsOf } from './list-texts';
 import { ListTagPicker } from './list-tags';
 import { useListWrite } from './use-lists';
 
@@ -251,7 +257,7 @@ function EditorForm({
   /** Language whose texts are open at first, for adding a translation. */
   textLanguage: Locale | null;
 }) {
-  const { t, tp, f, locale } = useI18n();
+  const { t, tp, locale } = useI18n();
   const router = useRouter();
   const write = useListWrite();
   const { busy, run } = useRun();
@@ -290,17 +296,11 @@ function EditorForm({
   useLeaveGuard(dirty);
 
   // New titles, a new order and tags on an own list are live at once; only its texts are reviewed.
-  const direct = !!list && !official && samePublishedListWording(list, input);
-  const wrong = textProblem(input);
-  const problem = wrong
-    ? wrong.field === 'title'
-      ? t('plist.errTitle', { language: f.language(wrong.language) ?? wrong.language })
-      : wrong.field === 'description'
-        ? t('plist.errDescription')
-        : f.language(wrong.language) + ': ' + t('routes.errSource')
-    : items.length < LIMITS.minItems
-      ? tp('plist.errItems', LIMITS.minItems)
-      : null;
+  const direct = !!list && !official && sameWording(list, input);
+  const wrong = useTextProblem()(input);
+  const problem =
+    wrong?.message ??
+    (items.length < LIMITS.minItems ? tp('plist.errItems', LIMITS.minItems) : null);
   const changeLanguage = (next: Locale) => {
     // The text belongs to the language it was written in, until other versions build on it.
     if (fresh) setDrafts((current) => moveOriginal(current, language, next));
@@ -401,14 +401,22 @@ function EditorForm({
           <p>{t('plist.promoteOpen')}</p>
         </div>
       )}
-      <ListTextFields
+      <WordingFields
         language={language}
         onLanguageChange={changeLanguage}
         drafts={drafts}
         onChange={setDrafts}
         tab={tab}
         onTabChange={setTab}
-        official={official}
+        labels={{
+          language: t('plist.languageHint'),
+          title: t('plist.fieldTitle'),
+          titlePlaceholder: t(official ? 'plist.titleOfficial' : 'plist.titleOwn'),
+          descriptionPlaceholder: t(
+            official ? 'plist.descriptionOfficial' : 'plist.descriptionOwn',
+          ),
+          source: official ? t('plist.sourceHint') : null,
+        }}
       />
       {((fresh && official) || promotion) && <SimilarLists title={drafts[tab]?.title ?? ''} />}
 

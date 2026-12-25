@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import type { MediaCard, UserRef } from './index.js';
+import type { Locale, MediaCard, UserRef } from './index.js';
+import {
+  BASE_LANGUAGE,
+  WORDING_LIMITS,
+  wordingLanguage,
+  wordingRule,
+  wordingTexts,
+  type Wording,
+} from './wording.js';
 
 type RouteStep = {
   id: string;
@@ -64,11 +72,11 @@ export interface ViewingRouteProgress {
 /**
  * Members propose routes; moderation approves them like book catalogue proposals. Two moderators
  * or one admin decide, in both directions; reaching the rule publishes the route at once.
+ * Name, description, source and the notes on the steps exist per app language, like on lists.
  */
 export const VIEWING_ROUTE_RULE = { moderators: 2, admins: 1 } as const;
 export const VIEWING_ROUTE_LIMITS = {
-  title: 80,
-  description: 500,
+  ...WORDING_LIMITS,
   note: 200,
   minSteps: 2,
   maxSteps: 40,
@@ -90,12 +98,18 @@ export const viewingRouteStatuses = [
 ] as const;
 export type ViewingRouteStatus = (typeof viewingRouteStatuses)[number];
 
+export type ViewingRouteNotes = Partial<Record<Locale, string>>;
 const text = (max: number) => z.string().trim().max(max);
 const stepBase = {
   mediaId: z.uuid(),
   optional: z.boolean().default(false),
-  /** Why this step comes here; shown to everyone, so without spoilers. */
-  note: text(VIEWING_ROUTE_LIMITS.note).default(''),
+  /** Why this step comes here, per language; shown to everyone, so without spoilers. */
+  notes: z
+    .partialRecord(wordingLanguage, text(VIEWING_ROUTE_LIMITS.note))
+    .default({})
+    .transform((notes): ViewingRouteNotes =>
+      Object.fromEntries(Object.entries(notes).filter(([, note]) => note)),
+    ),
 };
 const season = z.number().int().min(0).max(999);
 export const viewingRouteStepInput = z.discriminatedUnion('kind', [
@@ -120,47 +134,48 @@ export function viewingRouteStepId(step: ViewingRouteStepInput) {
     ...(step.kind === 'episode' ? [step.episode] : []),
   ].join(':');
 }
-const httpsUrl = z
-  .string()
-  .trim()
-  .max(300)
-  .refine((value) => {
-    try {
-      const url = new URL(value);
-      return url.protocol === 'https:' && !url.username && !url.password;
-    } catch {
-      return false;
-    }
-  }, 'Bitte eine https-Adresse angeben.');
-export const viewingRouteInput = z
+/** A note for a reader: their language, then English, then whatever it was written in. */
+export function viewingRouteNoteFor(notes: ViewingRouteNotes, reader: Locale, original: Locale) {
+  return notes[reader] ?? notes[BASE_LANGUAGE] ?? notes[original] ?? '';
+}
+/** The first step whose note is missing in English, or -1. */
+export const viewingRouteNoteGap = (steps: { notes: ViewingRouteNotes }[]) =>
+  steps.findIndex(({ notes }) => Object.keys(notes).length > 0 && !notes[BASE_LANGUAGE]);
+const content = {
+  /** Language the route was written in. */
+  language: wordingLanguage,
+  texts: wordingTexts,
+  steps: z
+    .array(viewingRouteStepInput)
+    .min(VIEWING_ROUTE_LIMITS.minSteps)
+    .max(VIEWING_ROUTE_LIMITS.maxSteps)
+    .refine(
+      (steps) => new Set(steps.map(viewingRouteStepId)).size === steps.length,
+      'Jeder Schritt darf nur einmal vorkommen.',
+    )
+    .refine(
+      (steps) => steps.filter((step) => !step.optional).length >= VIEWING_ROUTE_LIMITS.minSteps,
+      'Die Hauptroute braucht mindestens zwei Schritte.',
+    )
+    .refine(
+      (steps) => viewingRouteNoteGap(steps) < 0,
+      'Bitte ergänze die Hinweise zu den Schritten auch auf Englisch.',
+    ),
+};
+export const viewingRouteCreateInput = z
   .object({
-    title: text(VIEWING_ROUTE_LIMITS.title).min(3),
-    description: text(VIEWING_ROUTE_LIMITS.description).default(''),
-    sourceUrl: httpsUrl.nullable().default(null),
-    steps: z
-      .array(viewingRouteStepInput)
-      .min(VIEWING_ROUTE_LIMITS.minSteps)
-      .max(VIEWING_ROUTE_LIMITS.maxSteps)
-      .refine(
-        (steps) => new Set(steps.map(viewingRouteStepId)).size === steps.length,
-        'Jeder Schritt darf nur einmal vorkommen.',
-      )
-      .refine(
-        (steps) => steps.filter((step) => !step.optional).length >= VIEWING_ROUTE_LIMITS.minSteps,
-        'Die Hauptroute braucht mindestens zwei Schritte.',
-      ),
-  })
-  .strict();
-export type ViewingRouteInput = z.infer<typeof viewingRouteInput>;
-export const viewingRouteCreateInput = viewingRouteInput
-  .extend({
+    ...content,
     /** Published member route this proposal is a new version of. */
     replacesId: z.uuid().nullable().default(null),
   })
-  .strict();
-export const viewingRouteUpdateInput = viewingRouteInput
-  .extend({ revision: z.number().int().positive() })
-  .strict();
+  .strict()
+  .superRefine(wordingRule);
+export type ViewingRouteCreateInput = z.infer<typeof viewingRouteCreateInput>;
+export const viewingRouteUpdateInput = z
+  .object({ ...content, revision: z.number().int().positive() })
+  .strict()
+  .superRefine(wordingRule);
+export type ViewingRouteUpdateInput = z.infer<typeof viewingRouteUpdateInput>;
 export const viewingRouteVerdicts = ['APPROVE', 'REQUEST_CHANGES', 'REJECT'] as const;
 export type ViewingRouteVerdict = (typeof viewingRouteVerdicts)[number];
 export const viewingRouteVoteInput = z
@@ -185,7 +200,10 @@ export interface ViewingRouteStepItem {
   season: number | null;
   episode: number | null;
   optional: boolean;
-  /** Empty for editorial routes: their notes are translated in the interface. */
+  /**
+   * In the language of the reader, otherwise in English. Empty for editorial routes: their notes
+   * are translated in the interface.
+   */
   note: string;
   /** Null when the title is missing from the catalog. */
   media: ViewingRouteMedia | null;
@@ -197,9 +215,12 @@ export interface ViewingRouteItem {
   id: string;
   /** Editorial route from `viewingRoutes`. */
   official: boolean;
+  /** Texts in the language of the reader, otherwise in English. */
   title: string;
   description: string;
   sourceUrl: string | null;
+  /** Language of the title. */
+  textLanguage: Locale;
   version: number;
   publishedAt: string | null;
   /** Null for editorial routes and deleted accounts. */
@@ -241,13 +262,20 @@ export interface ViewingRouteProposalList {
   items: ViewingRouteProposal[];
   nextPage: number | null;
 }
+/** The texts of a route in every language, for the editor and the review. */
+export interface ViewingRouteWording extends Wording {
+  /** Notes by the id of their step; steps without one are missing. */
+  notes: Record<string, ViewingRouteNotes>;
+}
 export interface ViewingRouteDetail {
   route: ViewingRouteItem;
+  /** Null for editorial routes. */
+  wording: ViewingRouteWording | null;
   status: ViewingRouteStatus;
   revision: number;
   decisionReason: string;
   /** The version this one replaces or wants to replace. */
-  replaces: ViewingRouteItem | null;
+  replaces: (ViewingRouteItem & { wording: ViewingRouteWording }) | null;
   /** The replaced version changed in the meantime: the author has to save the proposal again. */
   outdated: boolean;
   /** The newer approved version of a superseded route. */
