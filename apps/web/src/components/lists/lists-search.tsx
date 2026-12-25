@@ -2,15 +2,11 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, Bookmark, Plus } from 'lucide-react';
 import { Button } from '@taleshelf/ui';
-import { api } from '@taleshelf/ui/api';
 import {
   publishedListSorts,
   publishedListTagsFrom,
-  type PublishedListKind,
-  type PublishedListPage,
   type PublishedListSort,
   type PublishedListTag,
 } from '@taleshelf/contracts';
@@ -20,6 +16,7 @@ import { useSession } from '../shell/providers';
 import { ErrorState, LoadMore } from '../shared/feedback/states';
 import { PublishedListCard, PublishedListSkeletons } from './list-parts';
 import { ListTagFilter } from './list-tags';
+import { listTerm, usePublishedLists, useSavedLists } from './use-lists';
 
 const groups = { official: 'OFFICIAL', community: 'COMMUNITY' } as const;
 type Tags = PublishedListTag[];
@@ -31,53 +28,7 @@ const groupHref = (group: keyof typeof groups | 'saved' | null, q = '', tags: Ta
     ...(group ? { group } : {}),
     ...(tags.length ? { tags: tags.join() } : {}),
   });
-/** The search field allows more than a list title can hold. */
-const listTerm = (term: string) => term.slice(0, 80).trim();
-
-function useLists(kind: PublishedListKind, term: string, sort: PublishedListSort, tags: Tags = []) {
-  const q = listTerm(term);
-  const { locale } = useI18n();
-  const { session, loading } = useSession();
-  return useInfiniteQuery({
-    queryKey: [
-      'published-list',
-      'list',
-      kind,
-      sort,
-      q,
-      tags.join(),
-      session.user?.id ?? null,
-      locale,
-    ],
-    enabled: !loading,
-    initialPageParam: 1,
-    placeholderData: keepPreviousData,
-    queryFn: ({ pageParam }) =>
-      api<PublishedListPage>(
-        '/public-lists?' +
-          new URLSearchParams({
-            kind,
-            sort,
-            page: String(pageParam),
-            ...(q ? { q } : {}),
-            ...(tags.length ? { tags: tags.join() } : {}),
-          }),
-      ),
-    getNextPageParam: (last) => last.nextPage ?? undefined,
-  });
-}
-function useSavedLists() {
-  const { locale } = useI18n();
-  const { session } = useSession();
-  return useInfiniteQuery({
-    queryKey: ['published-list', 'saved', session.user?.id ?? null, locale],
-    enabled: !!session.user,
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) => api<PublishedListPage>('/public-lists/saved?page=' + pageParam),
-    getNextPageParam: (last) => last.nextPage ?? undefined,
-  });
-}
-function Cards({ query }: { query: ReturnType<typeof useLists> }) {
+function Cards({ query }: { query: ReturnType<typeof usePublishedLists> }) {
   return (
     <ul className="plist-cards">
       {query.data?.pages
@@ -104,7 +55,7 @@ function Preview({
   limit: number;
 }) {
   const { t } = useI18n();
-  const query = useLists(groups[group], q, 'popular', tags);
+  const query = usePublishedLists(groups[group], q, 'popular', tags);
   const all = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <section className="plist-group" aria-labelledby={'plist-' + group}>
@@ -140,7 +91,7 @@ function Preview({
 function Group({ group, q, tags }: { group: keyof typeof groups; q: string; tags: Tags }) {
   const { t } = useI18n();
   const [sort, setSort] = useState<PublishedListSort>('popular');
-  const query = useLists(groups[group], q, sort, tags);
+  const query = usePublishedLists(groups[group], q, sort, tags);
   return (
     <section className="plist-group" aria-labelledby={'plist-' + group}>
       <Link href={groupHref(null, q, tags)} className="thread-back">
@@ -290,8 +241,8 @@ export function ListSearch({ q, profiles }: { q: string; profiles: ReactNode }) 
 
 /** Published lists among the mixed results of a search; nothing when none match. */
 export function ListMatches({ q }: { q: string }) {
-  const official = useLists('OFFICIAL', q, 'popular');
-  const community = useLists('COMMUNITY', q, 'popular');
+  const official = usePublishedLists('OFFICIAL', q, 'popular');
+  const community = usePublishedLists('COMMUNITY', q, 'popular');
   const items = [official, community].flatMap((query) => query.data?.pages[0]?.items ?? []);
   if (!items.length) return null;
   return (

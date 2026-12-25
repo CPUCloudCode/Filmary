@@ -197,12 +197,10 @@ test(
       await expect(rows).toHaveCount(3);
       await expect(page.getByRole('option').first()).toContainText('schon auf der Liste');
       const last = await rows.nth(2).locator('strong').innerText();
-      await rows.nth(2).locator('.plist-edit-position').fill('1');
-      await rows.nth(2).locator('.plist-edit-position').press('Enter');
+      await rows.nth(2).locator('.position-input').fill('1');
+      await rows.nth(2).locator('.position-input').press('Enter');
       await expect(rows.nth(0)).toContainText(last);
-      expect((await rows.nth(0).locator('.plist-edit-position').boundingBox())!.width).toBeLessThan(
-        60,
-      );
+      expect((await rows.nth(0).locator('.position-input').boundingBox())!.width).toBeLessThan(60);
       await page.screenshot({ path: 'test-results/list-editor.png', fullPage: true });
       expect(native).toEqual([]);
       await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).click();

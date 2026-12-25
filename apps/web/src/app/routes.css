@@ -254,23 +254,15 @@ a.route-card {
   padding: 0;
   list-style: none;
 }
-.route-edit-step {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 12px;
-}
-.route-edit-step > .route-marker {
-  margin-top: 12px;
-}
-.route-edit-step.is-optional > .route-marker,
 .route-edit-step.is-optional > .route-edit-body {
   border-style: dashed;
 }
 .route-edit-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
@@ -285,9 +277,54 @@ a.route-card {
   height: 51px;
 }
 .route-edit-head strong {
-  flex: 1;
-  min-width: 0;
   overflow-wrap: anywhere;
+}
+/* The title opens and closes what else there is to say about a step. */
+.route-edit-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.route-edit-toggle > span:last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.route-edit-toggle small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.route-edit-toggle small > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.route-edit-toggle svg {
+  flex: none;
+  transition: transform 0.15s ease-out;
+}
+.route-edit-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.route-edit-toggle:hover strong {
+  color: var(--accent);
+}
+.route-edit-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .route-edit-tools {
   display: flex;
@@ -336,12 +373,12 @@ a.route-card {
   .route-proposal > .route-card-arrow {
     display: none;
   }
-  .route-edit-step {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+  .route-edit-body {
+    padding: 8px;
   }
-  .route-edit-step > .route-marker {
-    display: none;
+  .route-edit-head,
+  .route-edit-toggle {
+    gap: 8px;
   }
 }
 /* The search comes from dialogs, where it only has a line below; on a page it is a field. */
@@ -354,4 +391,138 @@ a.route-card {
 .routes-page .routes-search:focus-within,
 .route-edit-add .entity-search-input:focus-within {
   border-color: var(--accent);
+}
+
+/* Dialog: steps from a list */
+.route-import,
+.route-import-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.route-import p,
+.route-import h3 {
+  margin: 0;
+}
+.route-import h3 {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.route-import-lead {
+  font-size: 14px;
+}
+.route-import-search {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.route-import-search:focus-within {
+  border-color: var(--accent);
+}
+/* Keeps its height while someone switches between the groups. */
+.route-import-results {
+  align-content: start;
+  min-height: min(320px, 45dvh);
+}
+.route-lists,
+.route-import-titles {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  list-style: none;
+}
+.route-lists > li + li,
+.route-import-titles > li + li {
+  border-top: 1px solid var(--line);
+}
+.route-lists button,
+.route-import-titles label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.route-lists button:hover,
+.route-import-titles label:hover {
+  background: var(--surface-2);
+}
+.route-lists button:focus-visible,
+.route-import-titles label:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.route-lists button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.route-lists button > span:not(.route-poster),
+.route-import-titles label > span:not(.route-poster) {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.route-import .route-poster {
+  width: 34px;
+  height: 51px;
+}
+.route-import strong {
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.route-import small {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.route-lists svg {
+  flex: none;
+  color: var(--text-3);
+}
+.route-import-titles input {
+  flex: none;
+}
+.route-import .route-edit-selects {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.route-import-back {
+  justify-self: start;
+}
+.route-import-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+/* Always in reach, however long the list is. */
+.route-import-foot {
+  position: sticky;
+  bottom: -20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+  margin: 0 -20px -20px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.route-import-foot > p {
+  flex: 1 1 240px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.route-import-foot > p:empty {
+  display: none;
 }

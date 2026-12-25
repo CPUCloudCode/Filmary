@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from 'lucide-react';
 import { Button, Select } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import {
@@ -12,7 +12,6 @@ import {
   viewingRouteInput,
   viewingRouteStepId,
   type MediaCard,
-  type MediaDetail,
   type SeasonDetail,
   type ViewingRouteDetail,
   type ViewingRouteItem,
@@ -23,7 +22,12 @@ import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { TitleSearch, useRun } from '../circles/circle-search';
 import { FormBack, FormCancel, useLeaveGuard } from '../shared/forms/form-exit';
+import { PositionInput } from '../shared/forms/position-input';
+import { useConfirm } from '../shared/feedback/confirm';
 import { ErrorState, LoginPrompt } from '../shared/feedback/states';
+import { episodeCode } from '../../lib/format';
+import { routeFromListHref, type PlannedStep, type RouteListSource } from '../../lib/route-draft';
+import { ListImport, titleQuery } from './list-import';
 import { routeHref, RoutePoster } from './route-view';
 
 interface Draft {
@@ -34,6 +38,8 @@ interface Draft {
   episode: number;
   optional: boolean;
   note: string;
+  /** Shows season, note and the rest; closed, a step is one line and quick to sort. */
+  open: boolean;
 }
 let nextKey = 1;
 const newDraft = (value: Omit<Draft, 'key'>): Draft => ({ ...value, key: nextKey++ });
@@ -63,16 +69,12 @@ const fromRoute = (route: ViewingRouteItem) =>
             episode: step.episode ?? 1,
             optional: step.optional,
             note: step.note,
+            open: false,
           }),
         ]
       : [],
   );
 
-const titleQuery = (id: string) => ({
-  queryKey: ['route-title', id],
-  staleTime: 10 * 60_000,
-  queryFn: () => api<MediaDetail>('/catalog/' + id),
-});
 /** Seasons in order, specials last. */
 async function seasonsOf(client: QueryClient, id: string) {
   const { seasons } = await client.fetchQuery(titleQuery(id));
@@ -123,14 +125,14 @@ function StepRow({
   /** Seasons of this series that already have a step of their own. */
   used: number[];
   onChange: (value: Partial<Draft>) => void;
-  onMove: (offset: -1 | 1) => void;
+  onMove: (to: number) => void;
   onRemove: () => void;
   onNextSeason: (season: number) => void;
 }) {
-  const { t } = useI18n();
-  const { media } = draft;
+  const { t, typeLabel } = useI18n();
+  const { media, open } = draft;
   const tv = draft.kind !== 'movie';
-  const title = useQuery({ ...titleQuery(media.id), enabled: tv });
+  const title = useQuery({ ...titleQuery(media.id), enabled: tv && open });
   const seasons = sortSeasons(title.data?.seasons.map(({ number }) => number) ?? []);
   const options = seasons.includes(draft.season) ? seasons : [draft.season, ...seasons];
   const following = seasons.find(
@@ -138,21 +140,49 @@ function StepRow({
   );
   const seasonLabel = (number: number) =>
     number ? t('season.label', { number }) : t('routes.specials');
+  const summary = [
+    draft.kind === 'movie'
+      ? typeLabel(media.type)
+      : draft.kind === 'season'
+        ? seasonLabel(draft.season)
+        : episodeCode(draft.season, draft.episode),
+    draft.optional ? t('routes.optionalStep') : null,
+    draft.note.trim(),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <li className={'route-edit-step' + (draft.optional ? ' is-optional' : '')}>
-      <span className="route-marker" aria-hidden="true">
-        {position + 1}
-      </span>
       <div className="route-edit-body">
         <div className="route-edit-head">
-          <RoutePoster path={media.posterPath} title={media.title} />
-          <strong>{media.title}</strong>
+          <PositionInput
+            position={position}
+            count={count}
+            label={t('plist.position', { title: media.title })}
+            onMove={onMove}
+          />
+          <button
+            type="button"
+            className="route-edit-toggle"
+            aria-expanded={open}
+            aria-label={t('routes.editStep', { title: media.title })}
+            onClick={() => onChange({ open: !open })}
+          >
+            <RoutePoster path={media.posterPath} title={media.title} />
+            <span>
+              <strong>{media.title}</strong>
+              <small>
+                <span>{summary}</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </small>
+            </span>
+          </button>
           <span className="route-edit-tools">
             <button
               type="button"
               className="icon-button small"
               disabled={position === 0}
-              onClick={() => onMove(-1)}
+              onClick={() => onMove(position - 1)}
               aria-label={t('routes.moveUp', { title: media.title })}
               title={t('routes.up')}
             >
@@ -162,7 +192,7 @@ function StepRow({
               type="button"
               className="icon-button small"
               disabled={position === count - 1}
-              onClick={() => onMove(1)}
+              onClick={() => onMove(position + 1)}
               aria-label={t('routes.moveDown', { title: media.title })}
               title={t('routes.down')}
             >
@@ -179,56 +209,64 @@ function StepRow({
             </button>
           </span>
         </div>
-        {tv && (
-          <div className="route-edit-selects">
-            <Select
-              label={t('routes.scope')}
-              value={draft.kind}
-              onValueChange={(kind) => onChange({ kind: kind as 'season' | 'episode' })}
-              options={[
-                { value: 'season', label: t('routes.wholeSeason') },
-                { value: 'episode', label: t('routes.singleEpisode') },
-              ]}
-            />
-            <Select
-              label={t('routes.season')}
-              value={String(draft.season)}
-              onValueChange={(value) => onChange({ season: Number(value), episode: 1 })}
-              disabled={title.isPending}
-              options={options.map((number) => ({
-                value: String(number),
-                label: seasonLabel(number),
-              }))}
-            />
-            {draft.kind === 'episode' && (
-              <EpisodeSelect draft={draft} onChange={(episode) => onChange({ episode })} />
+        {open && (
+          <>
+            {tv && (
+              <div className="route-edit-selects">
+                <Select
+                  label={t('routes.scope')}
+                  value={draft.kind}
+                  onValueChange={(kind) => onChange({ kind: kind as 'season' | 'episode' })}
+                  options={[
+                    { value: 'season', label: t('routes.wholeSeason') },
+                    { value: 'episode', label: t('routes.singleEpisode') },
+                  ]}
+                />
+                <Select
+                  label={t('routes.season')}
+                  value={String(draft.season)}
+                  onValueChange={(value) => onChange({ season: Number(value), episode: 1 })}
+                  disabled={title.isPending}
+                  options={options.map((number) => ({
+                    value: String(number),
+                    label: seasonLabel(number),
+                  }))}
+                />
+                {draft.kind === 'episode' && (
+                  <EpisodeSelect draft={draft} onChange={(episode) => onChange({ episode })} />
+                )}
+              </div>
             )}
-          </div>
-        )}
-        <input
-          type="text"
-          value={draft.note}
-          maxLength={LIMITS.note}
-          onChange={(event) => onChange({ note: event.target.value })}
-          placeholder={t('routes.notePlaceholder')}
-          aria-label={t('routes.note', { title: media.title })}
-        />
-        <div className="route-edit-foot">
-          <label className="check-row small">
             <input
-              type="checkbox"
-              checked={draft.optional}
-              onChange={(event) => onChange({ optional: event.target.checked })}
+              type="text"
+              value={draft.note}
+              maxLength={LIMITS.note}
+              onChange={(event) => onChange({ note: event.target.value })}
+              placeholder={t('routes.notePlaceholder')}
+              aria-label={t('routes.note', { title: media.title })}
             />
-            {t('routes.optionalStep')}
-          </label>
-          {draft.kind === 'season' && following !== undefined && (
-            <button type="button" className="text-button" onClick={() => onNextSeason(following)}>
-              <Plus size={14} aria-hidden="true" />{' '}
-              {t('routes.addSeason', { season: seasonLabel(following) })}
-            </button>
-          )}
-        </div>
+            <div className="route-edit-foot">
+              <label className="check-row small">
+                <input
+                  type="checkbox"
+                  checked={draft.optional}
+                  onChange={(event) => onChange({ optional: event.target.checked })}
+                />
+                {t('routes.optionalStep')}
+              </label>
+              {draft.kind === 'season' && following !== undefined && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => onNextSeason(following)}
+                >
+                  <Plus size={14} aria-hidden="true" />{' '}
+                  {t('routes.addSeason', { season: seasonLabel(following) })}
+                </button>
+              )}
+            </div>
+          </>
+        )}
         {duplicate && <p className="field-error">{t('routes.duplicate')}</p>}
       </div>
     </li>
@@ -239,18 +277,22 @@ function EditorForm({
   route,
   detail,
   replacesId,
+  from,
 }: {
   /** The content to start from. */
   route?: ViewingRouteItem;
   /** Set when an own open proposal is edited. */
   detail?: ViewingRouteDetail;
   replacesId: string | null;
+  /** List a new route starts with. */
+  from: RouteListSource | null;
 }) {
   const { t } = useI18n();
   const { session } = useSession();
   const router = useRouter();
   const client = useQueryClient();
   const { busy, run } = useRun();
+  const confirm = useConfirm();
   const [title, setTitle] = useState(route?.title ?? '');
   const [description, setDescription] = useState(route?.description ?? '');
   const [sourceUrl, setSourceUrl] = useState(route?.sourceUrl ?? '');
@@ -294,7 +336,7 @@ function EditorForm({
         type: media.type,
         posterPath: media.posterPath,
       };
-      const base = { media: card, episode: 1, optional: false, note: '' };
+      const base = { media: card, episode: 1, optional: false, note: '', open: true };
       if (media.type === 'MOVIE') {
         setSteps((list) => [...list, newDraft({ ...base, kind: 'movie', season: 1 })]);
         return;
@@ -306,13 +348,29 @@ function EditorForm({
     });
   const change = (key: number, value: Partial<Draft>) =>
     setSteps((list) => list.map((step) => (step.key === key ? { ...step, ...value } : step)));
-  const move = (index: number, offset: -1 | 1) =>
+  const move = (from: number, to: number) =>
     setSteps((list) => {
       const next = [...list];
-      const [step] = next.splice(index, 1);
-      next.splice(index + offset, 0, step!);
+      const [step] = next.splice(from, 1);
+      next.splice(to, 0, step!);
       return next;
     });
+  /** Steps of a list that the draft does not have yet. */
+  const fresh = (planned: PlannedStep[]) => {
+    const known = new Set(latest.current.map((step) => viewingRouteStepId(toInput(step))));
+    return planned.filter(
+      (step) => !known.has(viewingRouteStepId(toInput({ ...step, ...blank, key: 0 }))),
+    );
+  };
+  const takeList = (planned: PlannedStep[], name: string) => {
+    setSteps((list) =>
+      [...list, ...planned.map((step) => newDraft({ ...step, ...blank }))].slice(
+        0,
+        LIMITS.maxSteps,
+      ),
+    );
+    setTitle((current) => (current.trim() ? current : name.slice(0, LIMITS.title)));
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -402,12 +460,40 @@ function EditorForm({
             event.preventDefault();
         }}
       >
-        <h2 id="route-steps-title">
-          {t('routes.steps')}{' '}
-          <span className="muted">
-            {steps.length}/{LIMITS.maxSteps}
-          </span>
-        </h2>
+        <div className="plist-edit-head">
+          <h2 id="route-steps-title">
+            {t('routes.steps')}{' '}
+            <span className="muted">
+              {steps.length}/{LIMITS.maxSteps}
+            </span>
+          </h2>
+          <div className="button-row">
+            {steps.length > 1 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  if (
+                    await confirm({
+                      message: t('routes.clearConfirm'),
+                      action: t('routes.clear'),
+                    })
+                  )
+                    setSteps([]);
+                }}
+              >
+                {t('routes.clear')}
+              </Button>
+            )}
+            <ListImport
+              free={LIMITS.maxSteps - steps.length}
+              initial={from}
+              fresh={fresh}
+              onTake={takeList}
+            />
+          </div>
+        </div>
         {steps.length > 0 && (
           <ol>
             {steps.map((step, index) => (
@@ -419,7 +505,7 @@ function EditorForm({
                 duplicate={duplicate(index)}
                 used={usedSeasons(steps, step.media.id)}
                 onChange={(value) => change(step.key, value)}
-                onMove={(offset) => move(index, offset)}
+                onMove={(to) => move(index, to)}
                 onRemove={() => setSteps((list) => list.filter(({ key }) => key !== step.key))}
                 onNextSeason={(season) =>
                   setSteps((list) =>
@@ -427,7 +513,7 @@ function EditorForm({
                       ? list
                       : [
                           ...list.slice(0, index + 1),
-                          newDraft({ ...step, season, episode: 1, note: '' }),
+                          newDraft({ ...step, season, episode: 1, note: '', open: true }),
                           ...list.slice(index + 1),
                         ],
                   )
@@ -473,13 +559,26 @@ function EditorForm({
     </form>
   );
 }
+/** What a list does not say about its steps. */
+const blank = { episode: 1, optional: false, note: '', open: false };
 const usedSeasons = (steps: Draft[], mediaId: string) =>
   steps.flatMap((step) =>
     step.kind === 'season' && step.media.id === mediaId ? [step.season] : [],
   );
 
-/** New proposal, a new version of a published route (`replaces`) or an own open proposal (`id`). */
-export function RouteEditor({ id, replaces }: { id?: string; replaces?: string | null }) {
+/**
+ * New proposal, optionally filled from a list (`from`), a new version of a published route
+ * (`replaces`) or an own open proposal (`id`).
+ */
+export function RouteEditor({
+  id,
+  replaces,
+  from = null,
+}: {
+  id?: string;
+  replaces?: string | null;
+  from?: RouteListSource | null;
+}) {
   const { t, locale } = useI18n();
   const { session, loading } = useSession();
   const source = id ?? replaces ?? null;
@@ -497,7 +596,7 @@ export function RouteEditor({ id, replaces }: { id?: string; replaces?: string |
         <LoginPrompt
           title={t('routes.propose')}
           text={t('routes.loginText')}
-          returnTo={id ? routeHref(id) + '/edit' : '/routes/new'}
+          returnTo={id ? routeHref(id) + '/edit' : from ? routeFromListHref(from) : '/routes/new'}
         />
       </div>
     );
@@ -530,6 +629,7 @@ export function RouteEditor({ id, replaces }: { id?: string; replaces?: string |
       route={detail?.route}
       detail={id ? detail : undefined}
       replacesId={id ? null : (replaces ?? null)}
+      from={source ? null : from}
     />
   );
 }
