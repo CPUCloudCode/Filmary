@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from 'lucide-react';
+import { ChevronDown, Plus, X } from 'lucide-react';
 import { Button, Select } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import {
@@ -22,6 +22,7 @@ import { useI18n } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { TitleSearch, useRun } from '../circles/circle-search';
 import { FormBack, FormCancel, useLeaveGuard } from '../shared/forms/form-exit';
+import { MoveButtons } from '../shared/forms/move-buttons';
 import { PositionInput } from '../shared/forms/position-input';
 import { useConfirm } from '../shared/feedback/confirm';
 import { ErrorState, LoginPrompt } from '../shared/feedback/states';
@@ -178,26 +179,7 @@ function StepRow({
             </span>
           </button>
           <span className="route-edit-tools">
-            <button
-              type="button"
-              className="icon-button small"
-              disabled={position === 0}
-              onClick={() => onMove(position - 1)}
-              aria-label={t('routes.moveUp', { title: media.title })}
-              title={t('routes.up')}
-            >
-              <ArrowUp size={16} />
-            </button>
-            <button
-              type="button"
-              className="icon-button small"
-              disabled={position === count - 1}
-              onClick={() => onMove(position + 1)}
-              aria-label={t('routes.moveDown', { title: media.title })}
-              title={t('routes.down')}
-            >
-              <ArrowDown size={16} />
-            </button>
+            <MoveButtons position={position} count={count} title={media.title} onMove={onMove} />
             <button
               type="button"
               className="icon-button small is-danger"
