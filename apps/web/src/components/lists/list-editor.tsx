@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button, Select } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import {
@@ -30,6 +30,7 @@ import { useDebounced } from '../catalog/search/search-palette';
 import { useRun } from '../circles/circle-search';
 import { EntitySearch } from '../community/forum-shared';
 import { FormBack, FormCancel, useLeaveGuard } from '../shared/forms/form-exit';
+import { MoveButtons } from '../shared/forms/move-buttons';
 import { PositionInput } from '../shared/forms/position-input';
 import { ErrorState, LoginPrompt } from '../shared/feedback/states';
 import {
@@ -213,26 +214,7 @@ function ItemRow({
         <small>{subOf(item)}</small>
       </span>
       <span className="route-edit-tools">
-        <button
-          type="button"
-          className="icon-button small"
-          disabled={position === 0}
-          onClick={() => onMove(position - 1)}
-          aria-label={t('routes.moveUp', { title })}
-          title={t('routes.up')}
-        >
-          <ArrowUp size={16} />
-        </button>
-        <button
-          type="button"
-          className="icon-button small"
-          disabled={position === count - 1}
-          onClick={() => onMove(position + 1)}
-          aria-label={t('routes.moveDown', { title })}
-          title={t('routes.down')}
-        >
-          <ArrowDown size={16} />
-        </button>
+        <MoveButtons position={position} count={count} title={title} onMove={onMove} />
         <button
           type="button"
           className="icon-button small is-danger"
