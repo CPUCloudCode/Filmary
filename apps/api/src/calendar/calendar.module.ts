@@ -60,7 +60,7 @@ import { localDay, userTimezone, waitingSeries } from '../tracking/progress.js';
 import { activeSubscriptionIds } from '../streaming/active.js';
 import { subscriptionCondition } from '../catalog/local-discovery.js';
 import { PartiesModule, PartiesService } from '../parties/parties.module.js';
-import { buildCalendar, icalLabels, type IcalEvent } from './ical.js';
+import { buildCalendar, icalLabels, partyTitle, type IcalEvent } from './ical.js';
 
 const TRACKING = ['WATCHING', 'REWATCHING', 'PLANNING', 'ON_HOLD'] as const;
 /** Tracked titles, plus completed running series: caught up, but new episodes still come. */
@@ -855,6 +855,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
         select: {
           id: true,
           mediaId: true,
+          season: true,
           startsAt: true,
           kind: true,
           location: true,
@@ -940,7 +941,7 @@ export class CalendarService implements OnModuleInit, OnModuleDestroy {
         summary:
           (party.kind === 'CINEMA' ? text.cinemaVisit : text.party) +
           ': ' +
-          movie.title +
+          partyTitle(movie.title, party.season, locale) +
           (party.location ? ' · ' + party.location : ''),
         description: [
           party.hostId === userId ? '' : text.partyHost.replace('{name}', party.host.displayName),

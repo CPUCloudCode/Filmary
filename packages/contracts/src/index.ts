@@ -863,6 +863,8 @@ export interface NotificationItem {
     event:
       'INVITE' | 'RESPONSE' | 'CHANGED' | 'CANCELLED' | 'REMINDER' | 'PROPOSAL' | 'VOTE' | 'OPTION';
     response: 'YES' | 'MAYBE' | 'NO' | null;
+    /** The season it is about (0: specials); null: the whole title. */
+    season: number | null;
     /** Null for an invitation without a date yet. */
     startsAt: string | null;
     /** PROPOSAL: the date the guest suggested. */

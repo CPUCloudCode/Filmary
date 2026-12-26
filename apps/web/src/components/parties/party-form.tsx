@@ -19,6 +19,7 @@ import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
 import { CompanionEditor } from '../library/editor/companions';
 import { useFriendUsers, usePartyActions } from './party-actions';
+import { SeasonField } from './party-season';
 import { localInput, eveningOf, type WhenMode, pollStart, pollValid } from './party-dates';
 
 export type People = { friends: string[]; names: string[] };
@@ -101,6 +102,9 @@ function PollDates({
 
 /** Fields shared by a new invitation and editing one. */
 export function PartyFields({
+  mediaId,
+  season,
+  setSeason,
   kind,
   setKind,
   mode,
@@ -120,6 +124,9 @@ export function PartyFields({
   pollMax = PARTY_OPTIONS_MAX,
   extraPeople = [],
 }: {
+  mediaId: string;
+  season: number | null;
+  setSeason: (value: number | null) => void;
   kind: PartyKind;
   setKind: (value: PartyKind) => void;
   mode: WhenMode;
@@ -151,6 +158,7 @@ export function PartyFields({
     .filter((friend): friend is UserRef => !!friend);
   return (
     <>
+      <SeasonField mediaId={mediaId} value={season} onChange={setSeason} />
       <div className="field">
         <span className="field-label">{t('party.kind')}</span>
         <div className="segmented party-kind" role="group" aria-label={t('party.kind')}>
@@ -272,6 +280,7 @@ export function PartyDialog({
     enabled: !!session.user && open,
     queryFn: () => api<LibraryEntry | null>('/library/' + media.id),
   });
+  const [season, setSeason] = useState<number | null>(null);
   const [kind, setKind] = useState<PartyKind>('HOME');
   const [mode, setMode] = useState<WhenMode>('FIXED');
   const [when, setWhen] = useState(() => eveningOf(day));
@@ -288,6 +297,7 @@ export function PartyDialog({
   if (key !== openedFor) {
     setOpenedFor(key);
     if (key) {
+      setSeason(null);
       setKind('HOME');
       setMode('FIXED');
       setWhen(eveningOf(day));
@@ -318,6 +328,7 @@ export function PartyDialog({
     try {
       await actions.create({
         mediaId: media.id,
+        season,
         startsAt: mode === 'FIXED' ? new Date(when).toISOString() : null,
         ...(mode === 'POLL'
           ? {
@@ -357,6 +368,9 @@ export function PartyDialog({
         }}
       >
         <PartyFields
+          mediaId={media.id}
+          season={season}
+          setSeason={setSeason}
           kind={kind}
           setKind={setKind}
           mode={mode}

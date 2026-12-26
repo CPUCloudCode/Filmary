@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedb
 import { useParties } from './party-actions';
 import { PartyPlanner } from './party-form';
 import { PartyCard } from './party-card';
+import { useSeasonLabel } from './party-season';
 
 /** /parties: upcoming (incl. open suggestions) and past invitations. */
 export function PartiesPage() {
@@ -105,6 +106,7 @@ export function TitleParties({
   planner?: boolean;
 }) {
   const { t, f } = useI18n();
+  const seasonLabel = useSeasonLabel();
   const { session } = useSession();
   const query = useParties('upcoming', media.id);
   const items = useMemo(() => query.data?.items ?? [], [query.data]);
@@ -123,6 +125,7 @@ export function TitleParties({
             ) : (
               <PartyPopper size={15} aria-hidden="true" />
             )}
+            {party.season !== null && <span>{seasonLabel(party.season)}</span>}
             {party.startsAt ? (
               <time dateTime={party.startsAt}>{f.dateTime(party.startsAt)}</time>
             ) : party.options.length ? (

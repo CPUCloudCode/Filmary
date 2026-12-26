@@ -15,6 +15,7 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
   const toast = useToast();
   const initialWhen = party.startsAt ? localInput(new Date(party.startsAt)) : eveningOf();
   const initialOptions = party.options.map((option) => localInput(new Date(option.startsAt)));
+  const [season, setSeason] = useState(party.season);
   const [kind, setKind] = useState<PartyKind>(party.kind);
   const [mode, setMode] = useState<WhenMode>(modeOf(party));
   const [when, setWhen] = useState(initialWhen);
@@ -41,6 +42,7 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
     !timeChanged &&
     !guestOptionsChanged &&
     !optionsChanged &&
+    season === party.season &&
     kind === party.kind &&
     location === party.location &&
     note === party.note &&
@@ -62,6 +64,7 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
             }
           : {}),
         ...(guestOptionsChanged ? { guestOptions } : {}),
+        ...(season !== party.season ? { season } : {}),
         ...(kind !== party.kind ? { kind } : {}),
         ...(location !== party.location ? { location } : {}),
         ...(note !== party.note ? { note } : {}),
@@ -87,6 +90,9 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
     >
       <Proposals party={party} />
       <PartyFields
+        mediaId={party.media.id}
+        season={season}
+        setSeason={setSeason}
         kind={kind}
         setKind={setKind}
         mode={mode}

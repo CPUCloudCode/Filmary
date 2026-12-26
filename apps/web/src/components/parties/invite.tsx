@@ -32,6 +32,7 @@ import { usePartyActions } from './party-actions';
 import { localInput } from './parties';
 import { HostTime } from './party-dates';
 import { AddPollDate } from './party-poll';
+import { useSeasonLabel } from './party-season';
 
 const answers = ['YES', 'MAYBE', 'NO'] as const;
 const voteIcon = { YES: Check, MAYBE: CircleHelp, NO: X } as const;
@@ -48,6 +49,7 @@ export function InvitePage({ token: initial }: { token: string }) {
   const { t, f, error } = useI18n();
   const client = useQueryClient();
   const toast = useToast();
+  const seasonLabel = useSeasonLabel();
   const router = useRouter();
   const { session, loading } = useSession();
   const actions = usePartyActions();
@@ -218,7 +220,12 @@ export function InvitePage({ token: initial }: { token: string }) {
             <Avatar name={view.host.displayName} src={view.host.avatarUrl} size="sm" />
             {t('invite.title', { name: view.host.displayName })}
           </p>
-          <h1>{view.media.title}</h1>
+          <h1>
+            {view.media.title}
+            {view.season !== null && (
+              <span className="invite-season">{seasonLabel(view.season)}</span>
+            )}
+          </h1>
           <p className="invite-meta">
             <KindIcon size={15} aria-hidden="true" />
             {t(('invite.kind.' + view.kind) as MessageKey)}

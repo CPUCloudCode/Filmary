@@ -618,6 +618,7 @@ class NotificationsController {
           select: {
             id: true,
             startsAt: true,
+            season: true,
             guests: { select: { userId: true, proposedAt: true } },
             invitees: { select: { name: true, proposedAt: true } },
           },
@@ -803,6 +804,7 @@ class NotificationsController {
                   id: row.party.id,
                   event: (row.partyEvent ?? 'INVITE') as 'INVITE',
                   response: (row.partyResponse ?? null) as 'YES' | null,
+                  season: row.party.season,
                   startsAt: row.party.startsAt?.toISOString() ?? null,
                   // A suggestion shows the guest's current date (it may have changed since).
                   proposedAt:

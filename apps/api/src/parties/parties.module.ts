@@ -61,7 +61,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { AuthService, decrypt, encrypt } from '../auth/auth.service.js';
 import { SessionlessWrite } from '../auth/session-write.guard.js';
 import { CatalogModule, CatalogService } from '../catalog/catalog.module.js';
-import { buildCalendar, icalLabels } from '../calendar/ical.js';
+import { buildCalendar, icalLabels, partyTitle } from '../calendar/ical.js';
 import { requestLanguage, requestLocale } from '../i18n.js';
 import {
   maskEmail,
@@ -185,6 +185,15 @@ export class PartiesService {
         'Watch-Abende lassen sich höchstens ein Jahr im Voraus planen.',
       );
     return date;
+  }
+  /** A season must exist for the title; films have none. */
+  private async checkSeason(mediaId: string, season: number | null | undefined) {
+    if (season === null || season === undefined) return;
+    const found = await this.db.season.findUnique({
+      where: { mediaId_number: { mediaId, number: season } },
+      select: { id: true },
+    });
+    if (!found) throw new BadRequestException('Diese Staffel gibt es bei dem Titel nicht.');
   }
   /** Counter in Redis that expires after `seconds`; returns the new value. */
   private async bump(key: string, seconds: number, by = 1) {
@@ -317,6 +326,7 @@ export class PartiesService {
         return {
           id: party.id,
           media: mediaCard(party.media, names),
+          season: party.season,
           host: toRef(party.host),
           kind: party.kind === 'CINEMA' ? ('CINEMA' as const) : ('HOME' as const),
           startsAt: party.startsAt?.toISOString() ?? null,
@@ -462,7 +472,11 @@ export class PartiesService {
           locale,
           kind,
           host: party.host.displayName,
-          title: party.media.translations?.[0]?.title || party.media.title,
+          title: partyTitle(
+            party.media.translations?.[0]?.title || party.media.title,
+            party.season,
+            locale,
+          ),
           // The confirmation goes to an address someone typed in: no free text of the host.
           when: start && kind !== 'CONFIRM' ? formatStart(start, locale, zone) + place : null,
           poll: party.options.length > 0,
@@ -645,12 +659,23 @@ export class PartiesService {
           : 'Bitte wähle einen Titel und mindestens eine Person.',
       );
     await assertCanPublish(this.db, hostId);
-    const { mediaId, location, note, guests, guestNames, kind, link, guestOptions, circleId } =
-      parsed.data;
+    const {
+      mediaId,
+      season,
+      location,
+      note,
+      guests,
+      guestNames,
+      kind,
+      link,
+      guestOptions,
+      circleId,
+    } = parsed.data;
     const startsAt = parsed.data.startsAt ? this.startsAt(parsed.data.startsAt) : null;
     const options = (parsed.data.options ?? []).map((value) => this.startsAt(value));
     if (!(await this.db.media.findUnique({ where: { id: mediaId }, select: { id: true } })))
       throw new NotFoundException('Titel nicht gefunden.');
+    await this.checkSeason(mediaId, season);
     if ((await this.bump('party:' + hostId, 86_400)) > 20)
       throw new HttpException('Du hast heute schon viele Watch-Abende geplant.', 429);
     const ids = [
@@ -667,6 +692,7 @@ export class PartiesService {
       data: {
         hostId,
         mediaId,
+        season,
         startsAt,
         kind,
         guestNames,
@@ -697,6 +723,7 @@ export class PartiesService {
     if (party.cancelledAt) throw new BadRequestException('Dieser Watch-Abend ist abgesagt.');
     const {
       startsAt,
+      season,
       location,
       note,
       addGuests,
@@ -708,6 +735,7 @@ export class PartiesService {
       removeInvitees,
       guestOptions,
     } = parsed.data;
+    await this.checkSeason(party.mediaId, season);
     const nextStart =
       startsAt === undefined ? undefined : startsAt === null ? null : this.startsAt(startsAt);
     const finalStart = nextStart === undefined ? party.startsAt : nextStart;
@@ -777,6 +805,7 @@ export class PartiesService {
         data: {
           // A new start time earns a new reminder.
           ...(timeChanged ? { startsAt: nextStart, remindedAt: null } : {}),
+          ...(season !== undefined ? { season } : {}),
           ...(kind !== undefined ? { kind } : {}),
           ...(guestNames !== undefined ? { guestNames } : {}),
           ...(location !== undefined ? { location } : {}),
@@ -877,10 +906,11 @@ export class PartiesService {
         : []),
     ]);
     const placeChanged =
+      (season !== undefined && season !== party.season) ||
       (location !== undefined && location !== party.location) ||
       (kind !== undefined && kind !== party.kind);
     if (timeChanged || placeChanged || optionsChanged) {
-      // Everyone still coming (or undecided) hears about a new time, place or new poll dates.
+      // Everyone still coming (or undecided) hears about a new time, place, season or new poll dates.
       const informed = party.guests
         .filter((guest) => guest.response !== 'NO' && !removed.includes(guest.userId))
         .map((guest) => guest.userId);
@@ -1116,7 +1146,11 @@ export class PartiesService {
     const when = party.startsAt
       ? formatStart(party.startsAt, locale, knownZone(host?.timezone) ?? FALLBACK_ZONE)
       : null;
-    const title = party.media.translations?.[0]?.title || party.media.title;
+    const title = partyTitle(
+      party.media.translations?.[0]?.title || party.media.title,
+      party.season,
+      locale,
+    );
     for (const invite of invites) {
       const token = newToken();
       const invitee = await this.db.watchPartyInvitee.create({
@@ -1190,6 +1224,7 @@ export class PartiesService {
     const past = !!party.startsAt && party.startsAt.getTime() < Date.now() - RUNNING_MS;
     return {
       media: mediaCard(party.media, names),
+      season: party.season,
       host: { displayName: host.displayName, avatarUrl: host.avatarUrl },
       kind: party.kind === 'CINEMA' ? 'CINEMA' : 'HOME',
       startsAt: party.startsAt?.toISOString() ?? null,
@@ -1398,7 +1433,11 @@ export class PartiesService {
     const { party } = await this.resolve(token, language);
     if (!party.startsAt || party.cancelledAt) return null;
     const text = icalLabels(locale);
-    const title = party.media.translations?.[0]?.title || party.media.title;
+    const title = partyTitle(
+      party.media.translations?.[0]?.title || party.media.title,
+      party.season,
+      locale,
+    );
     return buildCalendar(
       [
         {
@@ -1446,6 +1485,7 @@ class PartiesController {
       required: ['mediaId'],
       properties: {
         mediaId: { type: 'string', format: 'uuid' },
+        season: { type: 'integer', minimum: 0, nullable: true },
         startsAt: { type: 'string', format: 'date-time', nullable: true },
         options: {
           type: 'array',
@@ -1467,7 +1507,7 @@ class PartiesController {
     const { userId } = await this.auth.require(req);
     return this.parties.create(userId, body, requestLanguage(req));
   }
-  /** Host: new time, poll dates, place or note, more or fewer guests, the shared link. */
+  /** Host: new time, season, poll dates, place or note, more or fewer guests, the shared link. */
   @Patch(':id')
   @ApiBody({ schema: { type: 'object' } })
   async update(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
