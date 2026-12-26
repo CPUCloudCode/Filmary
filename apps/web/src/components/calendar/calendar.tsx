@@ -205,17 +205,20 @@ function WeekView() {
             <UpcomingList week={query.data} />
             <p className="caption calendar-source">
               <Clock3 size={13} aria-hidden="true" />
-              {t('calendar.weekSource', { zone: query.data.timezone })}
-              {query.data.timesFromTvmaze && (
-                <>
-                  {' '}
-                  {t('calendar.timesFrom')}{' '}
-                  <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">
-                    TVmaze
-                  </a>
-                  .
-                </>
-              )}
+              {/* One flex item, so the sentence wraps as text. */}
+              <span>
+                {t('calendar.weekSource', { zone: query.data.timezone })}
+                {query.data.timesFromTvmaze && (
+                  <>
+                    {' '}
+                    {t('calendar.timesFrom')}{' '}
+                    <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">
+                      TVmaze
+                    </a>
+                    .
+                  </>
+                )}
+              </span>
             </p>
           </>
         )}
