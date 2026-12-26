@@ -390,7 +390,6 @@ function Trend({
   const addedRaw = raw.reduce((sum, value) => sum + value, 0);
   const latestRaw = Math.max(0, current);
   const beforeRaw = Math.max(0, latestRaw - addedRaw);
-  if (!latestRaw && !addedRaw) return <p className="activity-empty">{t('siteStats.trendEmpty')}</p>;
   return (
     <>
       <div className="activity-summary" aria-live="polite">
@@ -680,18 +679,22 @@ function CommunityPanel({ community }: { community: SiteStats['community'] }) {
             <RangeSwitch range={range} onChange={setRange} />
           </div>
         </div>
-        <Trend
-          series={
-            range === '30d'
-              ? daily.map((point) => ({ key: point.day, value: point[metric] }))
-              : monthly.map((point) => ({ key: point.month, value: point[metric] }))
-          }
-          current={totals[metric]}
-          range={range}
-          caption={t(shown.label)}
-          overall={t('siteStats.sumTotal')}
-          added={t('siteStats.sumNew')}
-        />
+        {totals[metric] ? (
+          <Trend
+            series={
+              range === '30d'
+                ? daily.map((point) => ({ key: point.day, value: point[metric] }))
+                : monthly.map((point) => ({ key: point.month, value: point[metric] }))
+            }
+            current={totals[metric]}
+            range={range}
+            caption={t(shown.label)}
+            overall={t('siteStats.sumTotal')}
+            added={t('siteStats.sumNew')}
+          />
+        ) : (
+          <p className="activity-empty">{t('siteStats.trendEmpty')}</p>
+        )}
       </div>
     </section>
   );

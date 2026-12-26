@@ -32,13 +32,14 @@ test('site statistics and public rankings render the nightly snapshot and switch
   await expect(together.locator('.site-figure-value').first()).toHaveText(
     community.totals.lists.toLocaleString('de-DE'),
   );
-  // Every figure shows its course; range and view work as in the activity chart.
-  const nights = together.getByRole('button', { name: /^Watch-Abende/ });
-  await nights.click();
-  await expect(nights).toHaveAttribute('aria-pressed', 'true');
-  await expect(together.getByRole('heading', { name: 'Watch-Abende' })).toBeVisible();
+  // Every figure shows its course; range and view work as in the activity chart. The official
+  // communities always exist, everything else may still be at zero.
+  const channels = together.getByRole('button', { name: /^Communities/ });
+  await channels.click();
+  await expect(channels).toHaveAttribute('aria-pressed', 'true');
+  await expect(together.getByRole('heading', { name: 'Communities' })).toBeVisible();
   await expect(together.locator('.activity-total strong')).toHaveText(
-    community.totals.parties.toLocaleString('de-DE'),
+    community.totals.communities.toLocaleString('de-DE'),
   );
   await expect(together.locator('.line-point')).toHaveCount(30);
   await together.getByRole('button', { name: '12 Monate', exact: true }).click();
@@ -49,6 +50,8 @@ test('site statistics and public rankings render the nightly snapshot and switch
     'href',
     '/routes',
   );
+  if (!community.totals.routes)
+    await expect(together.getByText('Hier gibt es noch nichts zu zeigen.')).toBeVisible();
 
   // Switch metric and period of the activity chart: every metric starts as the running total.
   const activity = page.getByRole('region', { name: 'Aktivität' });
