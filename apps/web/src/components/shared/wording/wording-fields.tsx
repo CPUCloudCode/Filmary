@@ -158,7 +158,7 @@ export function WordingFields({
             onClick={() => onTabChange(code)}
           >
             <span>{f.language(code)}</span>
-            {code === language && <small>{t('plist.tagOriginal')}</small>}
+            {code === language && <small className="is-original">{t('plist.tagOriginal')}</small>}
             {filled(code) ? (
               <Check size={14} aria-hidden="true" />
             ) : (
@@ -221,7 +221,7 @@ export function WordingFields({
         {!required(tab) && Object.values(draft).some((value) => value.trim()) && (
           <Button
             type="button"
-            variant="ghost"
+            variant="danger"
             size="sm"
             onClick={() => onChange({ ...drafts, [tab]: EMPTY })}
           >

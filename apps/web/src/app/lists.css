@@ -578,6 +578,7 @@
   font-weight: 500;
   color: var(--text-3);
 }
+.plist-languages small.is-original,
 .plist-languages svg {
   color: var(--success);
 }

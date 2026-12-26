@@ -137,7 +137,8 @@ a.route-card {
 .route-review-text {
   overflow-wrap: anywhere;
 }
-.route-tag.is-new {
+.route-tag.is-new,
+.route-tag.is-original {
   border-color: color-mix(in srgb, var(--success) 45%, transparent);
   color: var(--success);
 }
