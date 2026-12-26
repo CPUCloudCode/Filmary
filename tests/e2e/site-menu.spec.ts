@@ -193,6 +193,10 @@ test(
       await reader.page.locator('.plist-home').scrollIntoViewIfNeeded();
       await reader.page.waitForTimeout(600);
       await reader.page.screenshot({ path: 'test-results/home-lists-desktop.png' });
+      // The activity below keeps its distance.
+      const cards = (await reader.page.locator('.plist-home').boundingBox())!;
+      const below = (await reader.page.locator('.home-layout').boundingBox())!;
+      expect(below.y - cards.y - cards.height).toBeGreaterThanOrEqual(24);
 
       // Without the bookmark it stays as a started one, and a finished list is no suggestion.
       await send(reader, 'delete', '/public-lists/' + listId + '/save');

@@ -412,6 +412,10 @@
   gap: 36px;
   align-items: start;
 }
+/* Panels bring their own space below, sections like the lists do not. */
+.section + .home-layout {
+  margin-top: 36px;
+}
 .home-main > .section:first-child {
   margin-top: 0;
 }
