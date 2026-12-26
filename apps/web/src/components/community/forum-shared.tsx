@@ -6,6 +6,7 @@ import {
   ArrowBigDown,
   ArrowBigUp,
   AtSign,
+  BadgeCheck,
   BarChart3,
   Bold,
   BookOpen,
@@ -56,6 +57,13 @@ import { bookCoverAt, bookHref, mediaHref } from '../../lib/links';
 
 export const threadHref = (post: { id: string; community: { slug: string } }) =>
   '/community/c/' + post.community.slug + '/' + post.id;
+
+/** Where a post opens: the discussion of a list stands on the page of the list itself. */
+export const postHref = (post: {
+  id: string;
+  listId: string | null;
+  community: { slug: string };
+}) => (post.listId ? '/lists/' + post.listId : threadHref(post));
 
 /** Writes with CSRF and refreshes every forum view afterwards (plus badges). */
 export function useForum() {
@@ -158,6 +166,19 @@ export function UserLink({ user }: { user: ForumPost['author'] }) {
   );
 }
 
+/** Who started a thread. Official lists have no author, and withdrawn posts name nobody. */
+export function PostAuthor({ post }: { post: ForumPost }) {
+  const { t } = useI18n();
+  if (post.state !== 'VISIBLE') return null;
+  if (post.officialList)
+    return (
+      <span className="plist-official">
+        <BadgeCheck size={15} aria-hidden="true" /> {t('plist.officialLong')}
+      </span>
+    );
+  return <UserLink user={post.author} />;
+}
+
 /** Up/down vote with an optimistic result; own content shows the score only. */
 export function VoteControl({
   score,
@@ -240,7 +261,7 @@ export function ShareButton({ href, label }: { href: string; label?: boolean }) 
       }}
     >
       <Share2 size={15} aria-hidden="true" />
-      {label === false ? <span className="sr-only">{t('forum.share')}</span> : t('forum.share')}
+      <span className={label === false ? 'sr-only' : undefined}>{t('forum.share')}</span>
     </button>
   );
 }
@@ -939,7 +960,7 @@ export function SaveToggle({
       }}
     >
       <Bookmark size={15} aria-hidden="true" />
-      {t(saved ? 'forum.savedLabel' : 'forum.save')}
+      <span>{t(saved ? 'forum.savedLabel' : 'forum.save')}</span>
     </button>
   );
 }
@@ -1017,7 +1038,7 @@ export function PostCard({
   const { t, tp, f } = useI18n();
   const { session } = useSession();
   const send = useForum();
-  const href = threadHref(post);
+  const href = postHref(post);
   const own = !!session.user && post.author?.username === session.user.username;
   const withheld = post.withheld.length > 0;
   const marks = post.references.flatMap((item) =>
@@ -1043,7 +1064,7 @@ export function PostCard({
               c/{post.community.slug}
             </Link>
           )}
-          <UserLink user={post.author} />
+          <PostAuthor post={post} />
           <time dateTime={post.createdAt}>{f.relative(post.createdAt)}</time>
           {post.pinned && (
             <span className="post-badge is-pinned">

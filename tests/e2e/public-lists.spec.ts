@@ -334,6 +334,17 @@ test(
       await open.locator('.plist-engage').getByRole('button').first().click();
       await expect.poll(async () => (await read(reader, '/' + listId)).score).toBe(1);
       const { postId } = await read(reader, '/' + listId);
+      // The feed of all posts leaves the thread out until somebody writes; its community has it.
+      const inFeed = async (query: string) =>
+        (
+          await request.get('/api/community/posts?sort=new' + query).then((r) => r.json())
+        ).items.find((item: { id: string }) => item.id === postId);
+      expect(await inFeed('')).toBeUndefined();
+      expect(await inFeed('&community=public_lists')).toMatchObject({
+        author: null,
+        officialList: true,
+        listId,
+      });
       expect(
         (
           await send(reader, 'post', '/community/posts/' + postId + '/comments', {
@@ -344,6 +355,19 @@ test(
       await open.reload();
       await expect(open.getByText('Der zweite Teil gehört unbedingt dazu.')).toBeVisible();
       expect(await read(reader, '/' + listId)).toMatchObject({ commentCount: 1, myVote: 1 });
+      expect(await inFeed('')).toMatchObject({ commentCount: 1 });
+      await open.goto('/community');
+      await open.getByRole('button', { name: 'Neu', exact: true }).click();
+      const threadCard = open.locator('.post-card', { hasText: saga });
+      await expect(threadCard).toContainText('Offizielle Liste');
+      await expect(threadCard).not.toContainText('Gelöschtes Konto');
+      await open.setViewportSize({ width: 390, height: 844 });
+      await threadCard.scrollIntoViewIfNeeded();
+      expect((await threadCard.locator('.post-actions').boundingBox())!.height).toBeLessThan(48);
+      await open.screenshot({ path: 'test-results/list-thread-phone.png' });
+      await open.setViewportSize({ width: 1280, height: 720 });
+      await threadCard.getByRole('link', { name: saga }).click();
+      await expect(open).toHaveURL(new RegExp('/lists/' + listId + '$'));
       expect(
         (await request.get('/api/public-lists/' + listId).then((r) => r.json())).progress,
       ).toBe(null);
