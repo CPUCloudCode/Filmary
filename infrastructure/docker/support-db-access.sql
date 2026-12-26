@@ -27,12 +27,13 @@ GRANT SELECT, INSERT, UPDATE ON "StaffDeletionRequest" TO taleshelf_support;
 GRANT SELECT, INSERT, UPDATE ON "ImprovementIdea", "ImprovementComment" TO taleshelf_support;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "ImprovementVote" TO taleshelf_support;
 GRANT SELECT ON "CommunityPost", "CommunityComment", "CommunityReport",
-  "Review", "ReviewComment", "ReviewReport", "PersonRating" TO taleshelf_support;
+  "Review", "ReviewComment", "ReviewReport", "PersonRating", "ShelfItem" TO taleshelf_support;
 GRANT UPDATE ("removedAt", "pinnedAt") ON "CommunityPost" TO taleshelf_support;
 GRANT UPDATE ("removedAt") ON "CommunityComment" TO taleshelf_support;
 GRANT UPDATE ("postCount", "updatedAt") ON "Community" TO taleshelf_support;
 GRANT INSERT, SELECT ("id") ON "CommunityModLog" TO taleshelf_support;
-GRANT UPDATE ("hiddenAt", "updatedAt") ON "Review", "ReviewComment", "PersonRating" TO taleshelf_support;
+GRANT UPDATE ("hiddenAt", "updatedAt") ON "Review", "ReviewComment", "PersonRating", "ShelfItem"
+  TO taleshelf_support;
 GRANT UPDATE ("status", "resolvedAt") ON "CommunityReport", "ReviewReport" TO taleshelf_support;
 -- The staff overview only counts open requests; names, reasons and addresses stay out of reach.
 GRANT SELECT ("id", "status", "method", "emailVerifiedAt")

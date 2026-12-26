@@ -29,6 +29,7 @@ import {
   type ProfileVersus,
   type MilestoneSummary,
   type PrivacySection,
+  type ProfileShelf,
   type PublicProfile,
   type UserPage,
   type BookStats,
@@ -55,6 +56,7 @@ import { StatsCache } from '../library/stats-cache.js';
 import { ListsModule, ListsService } from '../lists/lists.module.js';
 import { ActivityModule, ActivityService } from '../activity/activity.module.js';
 import { favoriteEntityOrderBy, serializeFavorite } from '../favorites/favorites.module.js';
+import { ShelfModule, ShelfService } from '../shelf/shelf.module.js';
 import { MilestonesModule, MilestonesService } from '../milestones/milestones.module.js';
 import {
   NotificationsModule,
@@ -104,6 +106,7 @@ class UsersController {
     @Inject(MilestonesService) private readonly milestones: MilestonesService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(ShelfService) private readonly shelves: ShelfService,
   ) {}
   /** Resolves a visible profile; hidden, blocked and unknown profiles all look the same (404). */
   private async owner(req: Request, username: string, section?: PrivacySection, shell = false) {
@@ -892,6 +895,18 @@ class UsersController {
     });
     return { items: rows.map(serializeFavorite) };
   }
+  /** The four films, series and books on the shelf; as visible as the favourites. */
+  @Get(':username/shelf') async shelf(
+    @Req() req: Request,
+    @Param('username') username: string,
+  ): Promise<ProfileShelf> {
+    const { owner, viewerId, access } = await this.owner(req, username, 'favorites');
+    return this.shelves.read(owner, {
+      userId: viewerId,
+      library: access.library,
+      language: requestLanguage(req),
+    });
+  }
   @Get(':username/lists') async customLists(
     @Req() req: Request,
     @Param('username') username: string,
@@ -945,6 +960,7 @@ class UsersController {
     MilestonesModule,
     NotificationsModule,
     CatalogModule,
+    ShelfModule,
   ],
   controllers: [UsersController],
 })

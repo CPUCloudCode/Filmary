@@ -38,6 +38,7 @@ import './watch-details.css';
 import './people.css';
 import './versus.css';
 import './profile-stats.css';
+import './shelf.css';
 import './color-picker.css';
 import './media-sources.css';
 import './verification.css';

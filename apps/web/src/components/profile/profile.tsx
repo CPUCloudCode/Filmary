@@ -70,6 +70,7 @@ import { ShareButton } from '../discovery/share';
 import { SortableGrid } from '../shared/forms/sortable-grid';
 import { useDiscard, useLeaveGuard } from '../shared/forms/form-exit';
 import { SaveBar } from '../shared/forms/save-bar';
+import { ShelfPreview } from '../shelf/shelf-preview';
 import { draftSection, emptyFavoritesDraft } from './favorites-draft';
 import { MilestonePreview, MilestonesTab, ProfileBadges } from './milestones';
 import { ProfileAura } from './aura';
@@ -96,6 +97,7 @@ import { bookHref, mediaHref } from '../../lib/links';
 
 export type ProfileTab =
   | 'overview'
+  | 'shelf'
   | 'lists'
   | 'favorites'
   | 'stats'
@@ -306,6 +308,7 @@ let openAt: { username: string; place: 'tabs' | 'top' } | null = null;
 /** Set by `ProfileFrame`: pages inside it render only their tab content. */
 const ProfileFrameContext = createContext<string | null>(null);
 const pathTabs: readonly ProfileTab[] = [
+  'shelf',
   'lists',
   'favorites',
   'stats',
@@ -385,6 +388,7 @@ export function ProfileFrame({
   const base = '/u/' + profile.username;
   const tabs: { id: ProfileTab; href: string; label: string }[] = [
     { id: 'overview', href: base, label: t('profile.tabOverview') },
+    { id: 'shelf', href: base + '/shelf', label: t('shelf.tab') },
     { id: 'lists', href: base + '/lists', label: t('profile.tabLists') },
     { id: 'books', href: base + '/books', label: t('books.nav') },
     { id: 'favorites', href: base + '/favorites', label: t('profile.tabFavorites') },
@@ -586,9 +590,11 @@ function ProfileTabContent({
               ? 'social'
               : tab === 'milestones'
                 ? 'stats'
-                : tab === 'reviews' || tab === 'books' || tab === 'compare'
-                  ? 'library'
-                  : tab
+                : tab === 'shelf'
+                  ? 'favorites'
+                  : tab === 'reviews' || tab === 'books' || tab === 'compare'
+                    ? 'library'
+                    : tab
           ];
   return allowed ? render(profile) : <LockedSection />;
 }
@@ -849,6 +855,7 @@ function OverviewTab({ profile }: { profile: PublicProfile }) {
   const [detail, setDetail] = useState<'activity' | 'genres' | null>(null);
   return (
     <div className="profile-overview">
+      <ShelfPreview profile={profile} />
       <div className="profile-side">
         {profile.bio ? (
           <section className="panel profile-bio-panel" aria-label={t('settings.bio')}>

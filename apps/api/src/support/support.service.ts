@@ -491,6 +491,33 @@ export class SupportService {
       select: { id: true },
     });
   }
+  /** Confidential report of a note on somebody's shelf; one per reporter and place. */
+  async reportShelfNote(
+    session: AuthSession,
+    item: { id: string; userId: string; username: string },
+    body: unknown,
+  ) {
+    const input = parse(reasonInput, body);
+    if (item.userId === session.userId)
+      throw new BadRequestException('Du kannst dich nicht selbst melden.');
+    await this.limit(session.userId, 'report');
+    const sourceKey = 'shelf-note:' + session.userId + ':' + item.id;
+    return this.db.supportTicket.upsert({
+      where: { sourceKey },
+      create: {
+        kind: 'REPORT',
+        category: 'SHELF_NOTE',
+        title: 'Text im Shelf von @' + item.username,
+        body: input.reason,
+        requesterId: session.userId,
+        targetKind: 'SHELF_NOTE',
+        targetId: item.id,
+        sourceKey,
+      },
+      update: { body: input.reason, status: 'OPEN', version: { increment: 1 } },
+      select: { id: true },
+    });
+  }
   async target(
     kind: TicketTargetKind,
     id: string,
@@ -609,6 +636,15 @@ export class SupportService {
           ? { text: r.rating + '/100 · ' + r.body, href: '/person/' + r.personId + '?tab=ratings' }
           : null;
       }
+      case 'SHELF_NOTE': {
+        const s = await this.db.shelfItem.findUnique({
+          where: { id },
+          select: { note: true, user: { select: { username: true } } },
+        });
+        return s && s.note
+          ? { text: s.note, href: '/u/' + s.user.username + '/shelf?item=' + id }
+          : null;
+      }
       case 'IDEA_COMMENT': {
         const c = await this.db.improvementComment.findUnique({
           where: { id },
@@ -651,6 +687,11 @@ export class SupportService {
       case 'PERSON_REVIEW':
         return (
           (await this.db.personRating.findUnique({ where: { id }, select: { userId: true } }))
+            ?.userId ?? null
+        );
+      case 'SHELF_NOTE':
+        return (
+          (await this.db.shelfItem.findUnique({ where: { id }, select: { userId: true } }))
             ?.userId ?? null
         );
       case 'IDEA':
@@ -756,6 +797,10 @@ export class SupportService {
     });
     await tx.user.update({ where: { id: userId }, data: { bio: '', displayName: user.username } });
     await tx.userImage.deleteMany({ where: { userId } });
+    await tx.shelfItem.updateMany({
+      where: { userId, note: { not: '' } },
+      data: { hiddenAt: new Date() },
+    });
     await this.audit(tx, actorId, 'user.reset', userId);
   }
   async resolve(req: Request, id: string, input: z.infer<typeof reportResolutionInput>) {
@@ -811,6 +856,9 @@ export class SupportService {
             break;
           case 'PERSON_REVIEW':
             await tx.personRating.updateMany({ where, data: { hiddenAt: now } });
+            break;
+          case 'SHELF_NOTE':
+            await tx.shelfItem.updateMany({ where, data: { hiddenAt: now } });
             break;
           case 'IDEA_COMMENT':
             await tx.improvementComment.updateMany({ where, data: { hiddenAt: now } });

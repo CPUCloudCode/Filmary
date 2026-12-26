@@ -2,6 +2,7 @@ import { z } from 'zod';
 export * from './wording.js';
 export * from './viewing-routes.js';
 export * from './public-lists.js';
+export * from './shelf.js';
 export * from './site.js';
 export * from './books.js';
 export * from './refs.js';

@@ -753,6 +753,10 @@
   .profile-side > :is(.profile-bio-panel, .profile-favorites) {
     order: 0;
   }
+  /* Even before the shelf. */
+  .profile-side > .profile-bio-panel {
+    order: -1;
+  }
   .profile-side > .profile-history {
     order: 3;
   }
