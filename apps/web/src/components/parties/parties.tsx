@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PartyPopper, Ticket, UsersRound } from 'lucide-react';
 import { Button } from '@taleshelf/ui';
 import { type MediaCard } from '@taleshelf/contracts';
@@ -11,6 +11,7 @@ import { useParties } from './party-actions';
 import { PartyPlanner } from './party-form';
 import { PartyCard } from './party-card';
 import { useSeasonLabel } from './party-season';
+import { OpenCosts } from './party-costs';
 
 /** /parties: upcoming (incl. open suggestions) and past invitations. */
 export function PartiesPage() {
@@ -18,6 +19,24 @@ export function PartiesPage() {
   const { session, loading } = useSession();
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming');
   const query = useParties(scope);
+  // The night a notice or the summary leads to; it may be among the past ones.
+  const [target, setTarget] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () =>
+      setTarget(/^#party-([0-9a-f-]{36})$/.exec(window.location.hash)?.[1] ?? null);
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  const loaded = query.isPlaceholderData ? undefined : query.data;
+  useEffect(() => {
+    if (!target || !loaded) return;
+    if (loaded.items.some((party) => party.id === target)) {
+      window.location.replace('#party-' + target);
+      setTarget(null);
+    } else if (scope === 'upcoming') setScope('past');
+    else setTarget(null);
+  }, [target, loaded, scope]);
   if (!session.user && !loading)
     return (
       <div className="container page narrow">
@@ -36,6 +55,12 @@ export function PartiesPage() {
             </Link>
           </Button>
         }
+      />
+      <OpenCosts
+        onOpen={(item) => {
+          setScope(item.scope);
+          setTarget(item.partyId);
+        }}
       />
       <div className="segmented party-scope" role="group" aria-label={t('party.nav')}>
         {(['upcoming', 'past'] as const).map((value) => (
@@ -75,7 +100,7 @@ export function PartiesPage() {
 export function UpcomingParties({ limit = 2 }: { limit?: number }) {
   const { t } = useI18n();
   const query = useParties('upcoming');
-  const items = query.data?.items ?? [];
+  const items = query.data?.items.filter((party) => !party.cancelled) ?? [];
   if (!items.length) return null;
   return (
     <section className="panel reco-panel" aria-labelledby="upcoming-parties-title">
@@ -109,7 +134,10 @@ export function TitleParties({
   const seasonLabel = useSeasonLabel();
   const { session } = useSession();
   const query = useParties('upcoming', media.id);
-  const items = useMemo(() => query.data?.items ?? [], [query.data]);
+  const items = useMemo(
+    () => query.data?.items.filter((party) => !party.cancelled) ?? [],
+    [query.data],
+  );
   if (!session.user || (!planner && !items.length)) return null;
   return (
     <div className="title-parties">

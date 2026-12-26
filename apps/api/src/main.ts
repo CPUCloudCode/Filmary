@@ -35,6 +35,7 @@ import { ShareModule } from './share/share.module.js';
 import { ForYouModule } from './for-you/for-you.module.js';
 import { PersonRatingsModule } from './people/person-ratings.module.js';
 import { PartiesModule } from './parties/parties.module.js';
+import { PartyCostsModule } from './parties/costs.module.js';
 import { CirclesModule } from './circles/circles.module.js';
 import { DeveloperModule } from './developer/developer.module.js';
 import { VerificationModule } from './verification/verification.module.js';
@@ -91,6 +92,7 @@ class HealthController {
     ForYouModule,
     PersonRatingsModule,
     PartiesModule,
+    PartyCostsModule,
     CirclesModule,
     DeveloperModule,
     VerificationModule,

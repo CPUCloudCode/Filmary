@@ -25,6 +25,7 @@ import { partyMessages } from './party';
 import { myCalendarMessages } from './my-calendar';
 import { partyInviteMessages } from './party-invites';
 import { partyAccountMessages } from './party-account';
+import { partyCostMessages } from './party-costs';
 import { ratingCriteriaMessages } from './rating-criteria';
 import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
@@ -148,6 +149,7 @@ export const en: Messages = {
   ...myCalendarMessages.en,
   ...partyInviteMessages.en,
   ...partyAccountMessages.en,
+  ...partyCostMessages.en,
   ...ratingCriteriaMessages.en,
   ...criteriaCustomMessages.en,
   ...profileStatsMessages.en,

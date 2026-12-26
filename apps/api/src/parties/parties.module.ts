@@ -76,11 +76,23 @@ import {
 } from '../notifications/notifications.module.js';
 import { friendIdsAmong, refSelect, toRef } from '../users/access.js';
 import { assertCanPublish } from '../users/sanctions.js';
+import { costsView, inviteCostsView } from './cost-view.js';
 
 /** A party stays "upcoming" for a few hours after it started. */
-const RUNNING_MS = 4 * 3600_000;
+export const RUNNING_MS = 4 * 3600_000;
 const AHEAD_MS = 365 * 86_400_000;
-type PartyEvent = 'INVITE' | 'RESPONSE' | 'CHANGED' | 'CANCELLED' | 'PROPOSAL' | 'VOTE' | 'OPTION';
+type PartyEvent =
+  | 'INVITE'
+  | 'RESPONSE'
+  | 'CHANGED'
+  | 'CANCELLED'
+  | 'PROPOSAL'
+  | 'VOTE'
+  | 'OPTION'
+  | 'PAYER'
+  | 'COSTS'
+  | 'PAID'
+  | 'REMIND';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const newToken = () => randomBytes(32).toString('base64url');
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -128,6 +140,8 @@ const partyInclude = (language: string) =>
     },
     options: { orderBy: { startsAt: 'asc' as const } },
     invitees: { orderBy: { createdAt: 'asc' as const } },
+    payers: { orderBy: { createdAt: 'asc' as const } },
+    costs: { orderBy: { createdAt: 'asc' as const } },
   }) as const;
 
 /** Stored poll votes, limited to the options that still exist. */
@@ -150,7 +164,7 @@ type Answerable = {
   proposedAt: Date | null;
   votes: unknown;
 };
-type PartyRow = Awaited<ReturnType<PartiesService['load']>>;
+export type PartyRow = Awaited<ReturnType<PartiesService['load']>>;
 type InviteeRow = PartyRow['invitees'][number];
 type AnswerInput = {
   response?: PartyResponse;
@@ -239,7 +253,7 @@ export class PartiesService {
     return wanted.filter((id) => !blocked.has(id));
   }
   /** In-app notices for the given people, respecting their WATCH_PARTY setting. */
-  private async notify(
+  async notify(
     userIds: string[],
     actorId: string,
     party: { id: string; mediaId: string },
@@ -266,21 +280,39 @@ export class PartiesService {
         })),
       });
   }
-  /** Tells the host what someone without an account did; the notice carries their name. */
-  private async notifyHostOfGuest(
+  /** Tells the host what someone without an account did. */
+  private notifyHostOfGuest(
     party: { id: string; mediaId: string; hostId: string },
     event: PartyEvent,
     name: string,
     response?: string,
   ) {
-    const host = await this.db.user.findUnique({
-      where: { id: party.hostId },
+    return this.notifyOfGuest(party.hostId, party, event, name, response);
+  }
+  /**
+   * A notice about someone without an account, carrying their name; with `replace` it takes the
+   * place of an unread one about the same.
+   */
+  async notifyOfGuest(
+    userId: string,
+    party: { id: string; mediaId: string },
+    event: PartyEvent,
+    name: string,
+    response?: string,
+    replace = false,
+  ) {
+    const receiver = await this.db.user.findUnique({
+      where: { id: userId },
       select: { notificationSettings: true },
     });
-    if (!host || !settingsOf(host.notificationSettings).WATCH_PARTY.app) return;
+    if (!receiver || !settingsOf(receiver.notificationSettings).WATCH_PARTY.app) return;
+    if (replace)
+      await this.db.notification.deleteMany({
+        where: { userId, partyId: party.id, partyEvent: event, message: name, readAt: null },
+      });
     await this.db.notification.create({
       data: {
-        userId: party.hostId,
+        userId,
         actorId: null,
         type: 'WATCH_PARTY',
         mediaId: party.mediaId,
@@ -291,7 +323,7 @@ export class PartiesService {
       },
     });
   }
-  private async load(id: string, language: string) {
+  async load(id: string, language: string) {
     if (!z.uuid().safeParse(id).success) throw new NotFoundException('Watch-Abend nicht gefunden.');
     const party = await this.db.watchParty.findUnique({
       where: { id },
@@ -386,10 +418,16 @@ export class PartiesService {
               party.options.filter((option) => option.addedByUserId === viewerId).length,
             ),
           hostTimezone: knownZone(party.host.timezone) ?? FALLBACK_ZONE,
+          costs: costsView(
+            party,
+            toRef(party.host),
+            guests.map(({ userId, response, user }) => ({ userId, response, user: toRef(user) })),
+            viewerId,
+          ),
         };
       });
   }
-  private visibleTo(party: { hostId: string; guests: { userId: string }[] }, viewerId: string) {
+  visibleTo(party: { hostId: string; guests: { userId: string }[] }, viewerId: string) {
     return party.hostId === viewerId || party.guests.some((guest) => guest.userId === viewerId);
   }
   /** Whether a guest who added `added` dates may add another one to the poll. */
@@ -604,7 +642,13 @@ export class PartiesService {
           { OR: [{ hostId: viewerId }, { guests: { some: { userId: viewerId } } }] },
           // Open suggestions and polls without a date count as upcoming.
           scope === 'upcoming'
-            ? { OR: [{ startsAt: null }, { startsAt: { gte: edge } }], cancelledAt: null }
+            ? {
+                AND: [
+                  { OR: [{ startsAt: null }, { startsAt: { gte: edge } }] },
+                  // A cancelled cinema visit stays while its tickets are to be settled.
+                  { OR: [{ cancelledAt: null }, { costs: { some: { kind: { not: 'OWN' } } } }] },
+                ],
+              }
             : { startsAt: { lt: edge } },
         ],
         ...(media ? { mediaId: media } : {}),
@@ -638,6 +682,19 @@ export class PartiesService {
       },
       orderBy: { startsAt: { sort: 'asc', nulls: 'first' } },
       take: 200,
+      include: partyInclude(language),
+    });
+    return this.out(parties, viewerId, language);
+  }
+  /** Several own nights at once, newest first; others are left out. */
+  async many(viewerId: string, ids: string[], language: string) {
+    if (!ids.length) return [];
+    const parties = await this.db.watchParty.findMany({
+      where: {
+        id: { in: ids },
+        OR: [{ hostId: viewerId }, { guests: { some: { userId: viewerId } } }],
+      },
+      orderBy: { startsAt: { sort: 'desc', nulls: 'first' } },
       include: partyInclude(language),
     });
     return this.out(parties, viewerId, language);
@@ -726,14 +783,13 @@ export class PartiesService {
       season,
       location,
       note,
-      addGuests,
       removeGuests,
-      guestNames,
       kind,
       options,
       link,
       removeInvitees,
       guestOptions,
+      nameAccount,
     } = parsed.data;
     await this.checkSeason(party.mediaId, season);
     const nextStart =
@@ -742,6 +798,18 @@ export class PartiesService {
     if (options?.length && finalStart)
       throw new BadRequestException('Eine Terminumfrage gibt es nur ohne festen Termin.');
     const present = new Set(party.guests.map((guest) => guest.userId));
+    if (nameAccount && !party.guestNames.includes(nameAccount.name))
+      throw new NotFoundException('Diese Person steht nicht mehr auf der Gästeliste.');
+    const listed = nameAccount
+      ? party.guests.find((guest) => guest.user.username === nameAccount.username)?.userId
+      : undefined;
+    const guestNames = nameAccount
+      ? party.guestNames.filter((name) => name !== nameAccount.name)
+      : parsed.data.guestNames;
+    const addGuests =
+      nameAccount && !listed
+        ? [...(parsed.data.addGuests ?? []), nameAccount.username]
+        : parsed.data.addGuests;
     const addable = [
       ...(await this.friends(hostId, addGuests ?? [])),
       ...(party.circleId && addGuests?.length
@@ -760,6 +828,23 @@ export class PartiesService {
           .map((invitee) => invitee.id)
       : [];
     const names = guestNames ?? party.guestNames;
+    // The account that takes over a name, with whatever was entered for it.
+    const named = nameAccount
+      ? (listed ?? (await this.friends(hostId, [nameAccount.username]))[0])
+      : undefined;
+    if (nameAccount && !named)
+      throw new BadRequestException('Verknüpfen kannst du nur Freund:innen und eigene Gäste.');
+    // Nobody disappears from the list together with money that is still to be settled.
+    const gone = (cost: PartyRow['costs'][number]) =>
+      (!!cost.debtorUserId && removed.includes(cost.debtorUserId)) ||
+      (!!cost.payerId && removed.includes(cost.payerId)) ||
+      (!!cost.debtorInviteeId && droppedInvitees.includes(cost.debtorInviteeId)) ||
+      (!!cost.debtorName && !names.includes(cost.debtorName) && !nameAccount);
+    if (party.costs.some((cost) => cost.kind !== 'OWN' && gone(cost)))
+      throw new BadRequestException(
+        'Für diese Person sind Tickets oder Beträge eingetragen. Lösche sie zuerst unter „Tickets & Kosten“.',
+      );
+    const goneMarks = party.costs.filter(gone).map((cost) => cost.id);
     const linkOn = link === undefined ? !!party.inviteToken : link !== 'off';
     if (
       party.guests.length +
@@ -895,7 +980,25 @@ export class PartiesService {
           ]
         : []),
       ...(removed.length
-        ? [this.db.watchPartyGuest.deleteMany({ where: { partyId: id, userId: { in: removed } } })]
+        ? [
+            this.db.watchPartyGuest.deleteMany({
+              where: { partyId: id, userId: { in: removed } },
+            }),
+            this.db.watchPartyPayer.deleteMany({
+              where: { partyId: id, userId: { in: removed } },
+            }),
+          ]
+        : []),
+      ...(goneMarks.length
+        ? [this.db.watchPartyCost.deleteMany({ where: { id: { in: goneMarks } } })]
+        : []),
+      ...(nameAccount && named
+        ? [
+            this.db.watchPartyCost.updateMany({
+              where: { partyId: id, debtorName: nameAccount.name },
+              data: { debtorName: null, debtorUserId: named },
+            }),
+          ]
         : []),
       ...(droppedInvitees.length
         ? [
@@ -1009,6 +1112,10 @@ export class PartiesService {
             this.db.watchPartyOption.updateMany({
               where: { partyId, addedByInviteeId: invitee.id },
               data: { addedByInviteeId: null, addedByUserId: userId },
+            }),
+            this.db.watchPartyCost.updateMany({
+              where: { partyId, debtorInviteeId: invitee.id },
+              data: { debtorInviteeId: null, debtorUserId: userId },
             }),
             this.db.watchPartyInvitee.deleteMany({ where: { partyId, id: invitee.id } }),
           ]
@@ -1175,7 +1282,7 @@ export class PartiesService {
   }
 
   /** The party behind a shared link or a personal link (then with that link guest). */
-  private async resolve(token: string, language: string) {
+  async resolve(token: string, language: string) {
     if (!TOKEN.test(token)) throw new NotFoundException('Einladung nicht gefunden.');
     const shared = await this.db.watchParty.findUnique({
       where: { inviteToken: token },
@@ -1265,6 +1372,16 @@ export class PartiesService {
               ? { address: maskEmail(invitee.email) ?? '', confirmed: !!invitee.emailConfirmedAt }
               : null,
           }
+        : null,
+      costs: invitee
+        ? inviteCostsView(
+            party,
+            new Map([
+              [party.hostId, host],
+              ...party.guests.map((guest) => [guest.userId, toRef(guest.user)] as const),
+            ]),
+            invitee.id,
+          )
         : null,
       viewer,
       partyId: viewer ? party.id : null,

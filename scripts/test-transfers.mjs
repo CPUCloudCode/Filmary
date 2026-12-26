@@ -495,6 +495,25 @@ try {
       emailLink: 'NEVER_EXPORT_THIS_GUEST_LINK',
     },
   });
+  // Tickets and costs: own entries and own debts, never what others owe each other.
+  await db.watchPartyPayer.createMany({
+    data: [
+      { partyId: exportedParty.id, userId: owner.id, note: 'cash' },
+      { partyId: exportedParty.id, userId: peer.id, note: 'NEVER_EXPORT_THIS_PEER_SECRET' },
+    ],
+  });
+  await db.watchPartyCost.createMany({
+    data: [
+      { payerId: owner.id, kind: 'TICKET', amount: 1250, debtorName: 'Ute' },
+      { payerId: peer.id, kind: 'EXTRA', label: 'Popcorn', amount: 850, debtorUserId: owner.id },
+      {
+        payerId: peer.id,
+        kind: 'TICKET',
+        amount: 990,
+        debtorName: 'NEVER_EXPORT_THIS_PEER_SECRET',
+      },
+    ].map((cost) => ({ partyId: exportedParty.id, ...cost })),
+  });
   const exportedCircle = await db.watchCircle.create({
     data: {
       name: 'Export circle',
@@ -551,6 +570,17 @@ try {
   assert.equal(exported.data.BookListItem[0].workId, work.id);
   assert.equal(exported.data.WatchParty[0].mediaId, mediaIds[0]);
   assert(!('inviteToken' in exported.data.WatchParty[0]));
+  assert.deepEqual(
+    exported.data.WatchPartyCost.map((cost) => [cost.amount, cost.paidBy, cost.for]).sort(),
+    [
+      [1250, owner.username, 'Ute'],
+      [850, peer.username, owner.username],
+    ].sort(),
+  );
+  assert.deepEqual(
+    exported.data.WatchPartyPayer.map((payer) => payer.note),
+    ['cash'],
+  );
   assert.equal(exported.data.WatchPartyInvitee[0].name, 'Link guest');
   assert(!('email' in exported.data.WatchPartyInvitee[0]));
   assert(!text.includes('never-export-guest@example.org'));

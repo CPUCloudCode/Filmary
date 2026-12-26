@@ -49,8 +49,7 @@ function LinkAccount({
       if (target.invitee) await actions.linkInvitee(party.id, target.invitee, person.username);
       else
         await actions.update(party.id, {
-          guestNames: party.guestNames.filter((name) => name !== target.name),
-          ...(listed.has(person.username) ? {} : { addGuests: [person.username] }),
+          nameAccount: { name: target.name, username: person.username },
         });
       toast(t('party.linkAccountDone', { name: person.displayName }));
       onClose();

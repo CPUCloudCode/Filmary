@@ -33,6 +33,7 @@ import { localInput } from './parties';
 import { HostTime } from './party-dates';
 import { AddPollDate } from './party-poll';
 import { useSeasonLabel } from './party-season';
+import { InviteShare } from './party-costs';
 
 const answers = ['YES', 'MAYBE', 'NO'] as const;
 const voteIcon = { YES: Check, MAYBE: CircleHelp, NO: X } as const;
@@ -167,6 +168,19 @@ export function InvitePage({ token: initial }: { token: string }) {
       setBusy(false);
     }
   };
+  const cost = async (body: { costs: string[]; paid: boolean } | { own: boolean }) => {
+    try {
+      const next = await api<PartyInviteView>('/invites/' + token + '/costs', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      client.setQueryData(['invite', token], next);
+      return true;
+    } catch (failure) {
+      toast(error(failure), 'error');
+      return false;
+    }
+  };
   const submit = () => {
     if (asAccount) {
       void join({ ...(response ? { response } : {}), ...(poll ? { votes } : {}) });
@@ -272,6 +286,14 @@ export function InvitePage({ token: initial }: { token: string }) {
           )}
         </div>
       </article>
+
+      {view.costs && view.me && (
+        <InviteShare
+          costs={view.costs}
+          canChoose={!closed && view.me.response !== 'NO'}
+          onSend={cost}
+        />
+      )}
 
       {view.cancelled ? (
         <p className="notice">{t('invite.cancelled')}</p>

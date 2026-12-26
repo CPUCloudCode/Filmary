@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { MediaCard, UserRef } from './index.js';
+import type { PartyCosts, PartyInviteCosts } from './party-costs.js';
 
 /**
  * Invitations to watch a title together: a night at home or a cinema visit. Friends with an
@@ -101,6 +102,11 @@ export const partyUpdateInput = z
     removeGuests: guests.optional(),
     /** Replaces the people without an account. */
     guestNames: guestNames.optional(),
+    /** The account behind one of these names; it takes over the place and any costs. */
+    nameAccount: z
+      .object({ name: z.string().min(1).max(40), username })
+      .strict()
+      .optional(),
     /** Replaces the poll options of an invitation without a date (votes on kept dates stay);
      *  an empty list ends the poll without a date. */
     options: z
@@ -125,7 +131,8 @@ export const partyUpdateInput = z
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Keine Änderung angegeben.')
-  .refine((value) => !(value.startsAt && value.options), 'Termin oder Umfrage, nicht beides.');
+  .refine((value) => !(value.startsAt && value.options), 'Termin oder Umfrage, nicht beides.')
+  .refine((value) => !(value.nameAccount && value.guestNames), 'Name oder Konto, nicht beides.');
 /** Guest: an answer, a suggestion for another date (null withdraws it), or both. */
 export const partyResponseInput = z
   .object({
@@ -274,6 +281,8 @@ export interface WatchPartyItem {
   canAddOption: boolean;
   /** The host's time zone, to show the host's local time next to the viewer's. */
   hostTimezone: string;
+  /** Tickets and costs of a cinema visit; null for a night at home without any. */
+  costs: PartyCosts | null;
 }
 /** What a link shows: no names of other guests, only how many answered what. */
 export interface PartyInviteView {
@@ -315,6 +324,8 @@ export interface PartyInviteView {
     /** Masked address for reminders and changes; `confirmed` once the link in the mail was used. */
     email: { address: string; confirmed: boolean } | null;
   } | null;
+  /** Personal link: the own share of tickets and costs; null when there is nothing to show. */
+  costs: PartyInviteCosts | null;
   /** Signed-in visitors who are the host or an invited friend see it in the app instead. */
   viewer: 'HOST' | 'GUEST' | null;
   /** The watch night in the app, only for its host and its account guests. */

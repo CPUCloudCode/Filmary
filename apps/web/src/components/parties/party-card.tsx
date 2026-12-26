@@ -15,6 +15,7 @@ import { GuestList, InvitePanel } from './party-guests';
 import { PartyEditDialog } from './party-editor';
 import { HostTime } from './party-dates';
 import { useSeasonLabel } from './party-season';
+import { OwnDebt, PartyCostsPanel } from './party-costs';
 
 /** Date line of an invitation: the time, or "no date yet". */
 export function PartyWhen({ party }: { party: WatchPartyItem }) {
@@ -112,6 +113,7 @@ export function PartyCard({
             {party.isHost
               ? t('party.compactHost', { count: coming, total })
               : t('party.compactGuest', { name: party.host.displayName })}
+            <OwnDebt party={party} />
           </p>
         ) : (
           <GuestList party={party} />
@@ -162,8 +164,9 @@ export function PartyCard({
             )}
           </div>
         )}
-        {party.isHost && !party.cancelled && !past && !compact && <InvitePanel party={party} />}
       </div>
+      {!compact && <PartyCostsPanel party={party} past={past} />}
+      {party.isHost && !party.cancelled && !past && !compact && <InvitePanel party={party} />}
       {party.isHost ? (
         <PartyEditDialog party={party} open={editing} onOpenChange={setEditing} />
       ) : (

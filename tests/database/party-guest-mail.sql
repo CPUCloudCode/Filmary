@@ -24,6 +24,10 @@ BEGIN
     (declined, party, 'Ida', repeat('c', 64), 'NO', 'ida@example.org', now(), 'sealed'),
     (gone, cancelled, 'Max', repeat('d', 64), 'YES', 'max@example.org', now(), 'sealed'),
     (late, old, 'Eva', repeat('e', 64), 'YES', 'eva@example.org', now(), 'sealed');
+  -- Payers' notes on how to pay them back: one night long over, one recent.
+  UPDATE "WatchParty" SET "startsAt" = now() - interval '181 days' WHERE id = old;
+  INSERT INTO "WatchPartyPayer" ("partyId", "userId", note) VALUES
+    (party, host, 'upcoming note'), (old, host, 'old note');
   INSERT INTO guest_fixture VALUES (party, cancelled, confirmed, pending, declined, gone, starts);
 END $$;
 SET LOCAL ROLE taleshelf_worker;
@@ -79,6 +83,10 @@ BEGIN
   END IF;
   IF (SELECT email FROM "WatchPartyInvitee" WHERE id = f.confirmed) IS NULL THEN
     RAISE EXCEPTION 'Upcoming night lost its address';
+  END IF;
+  IF EXISTS (SELECT 1 FROM "WatchPartyPayer" WHERE note = 'old note')
+     OR NOT EXISTS (SELECT 1 FROM "WatchPartyPayer" WHERE note = 'upcoming note') THEN
+    RAISE EXCEPTION 'Wrong payment note cleared';
   END IF;
 END $$;
 ROLLBACK;
