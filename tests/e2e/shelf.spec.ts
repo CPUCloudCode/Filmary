@@ -260,8 +260,8 @@ test(
       await page.goto('/settings?section=appearance');
       const choice = page.getByRole('radiogroup', { name: 'Design deines Shelfs' });
       await expect(choice.getByRole('radio', { name: 'Kino' })).toBeChecked();
-      await choice.getByText('Holzregal', { exact: true }).click();
-      await expect(choice.getByRole('radio', { name: 'Holzregal' })).toBeChecked();
+      await choice.getByText('Holz', { exact: true }).click();
+      await expect(choice.getByRole('radio', { name: 'Holz' })).toBeChecked();
       await expect(page.getByText('Design gespeichert')).toBeVisible();
       await reader.goto(address);
       await expect(reader.locator('.shelf > .shelf-boards')).toHaveAttribute('data-style', 'wood');

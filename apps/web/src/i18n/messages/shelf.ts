@@ -72,9 +72,9 @@ const de = {
   'shelf.designText': 'So sehen alle dein Shelf, die es sehen dürfen.',
   'shelf.designSaved': 'Design gespeichert',
   'shelf.style.glow': 'Farblicht',
-  'shelf.style.wood': 'Holzregal',
-  'shelf.style.glass': 'Vitrine',
-  'shelf.style.rental': 'Videothek',
+  'shelf.style.wood': 'Holz',
+  'shelf.style.glass': 'Glas',
+  'shelf.style.retro': 'Retro',
   'shelf.style.cinema': 'Kino',
 };
 type Dictionary = Record<keyof typeof de, string>;
@@ -150,9 +150,9 @@ const en: Dictionary = {
   'shelf.designText': 'Everyone who may see your shelf sees it like this.',
   'shelf.designSaved': 'Design saved',
   'shelf.style.glow': 'Glow',
-  'shelf.style.wood': 'Wooden shelf',
-  'shelf.style.glass': 'Glass cabinet',
-  'shelf.style.rental': 'Video store',
+  'shelf.style.wood': 'Wood',
+  'shelf.style.glass': 'Glass',
+  'shelf.style.retro': 'Retro',
   'shelf.style.cinema': 'Cinema',
 };
 const fr: Dictionary = {
@@ -228,9 +228,9 @@ const fr: Dictionary = {
   'shelf.designText': 'Toutes les personnes qui peuvent voir ton étagère la voient ainsi.',
   'shelf.designSaved': 'Style enregistré',
   'shelf.style.glow': 'Lueur',
-  'shelf.style.wood': 'Étagère en bois',
-  'shelf.style.glass': 'Vitrine',
-  'shelf.style.rental': 'Vidéoclub',
+  'shelf.style.wood': 'Bois',
+  'shelf.style.glass': 'Verre',
+  'shelf.style.retro': 'Rétro',
   'shelf.style.cinema': 'Cinéma',
 };
 const es: Dictionary = {
@@ -305,9 +305,9 @@ const es: Dictionary = {
   'shelf.designText': 'Así ven tu estante quienes pueden verlo.',
   'shelf.designSaved': 'Diseño guardado',
   'shelf.style.glow': 'Resplandor',
-  'shelf.style.wood': 'Estantería de madera',
-  'shelf.style.glass': 'Vitrina',
-  'shelf.style.rental': 'Videoclub',
+  'shelf.style.wood': 'Madera',
+  'shelf.style.glass': 'Cristal',
+  'shelf.style.retro': 'Retro',
   'shelf.style.cinema': 'Cine',
 };
 const it: Dictionary = {
@@ -382,9 +382,9 @@ const it: Dictionary = {
   'shelf.designText': 'Chi può vedere il tuo scaffale lo vede così.',
   'shelf.designSaved': 'Stile salvato',
   'shelf.style.glow': 'Bagliore',
-  'shelf.style.wood': 'Scaffale in legno',
-  'shelf.style.glass': 'Vetrina',
-  'shelf.style.rental': 'Videoteca',
+  'shelf.style.wood': 'Legno',
+  'shelf.style.glass': 'Vetro',
+  'shelf.style.retro': 'Retrò',
   'shelf.style.cinema': 'Cinema',
 };
 export const shelfMessages = { de: de as Dictionary, en, fr, es, it };

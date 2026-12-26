@@ -1,378 +1,194 @@
 /*
- * Designs of the shelf. Each one dresses the same parts of `shelf.css`: the wall behind a board
- * (`.shelf-plank`), its top (`::before`), its front edge (`::after`) and the light around a title
- * (`.shelf-spot::before`). Cabinets close the gap between the boards.
+ * Designs of the shelf. All of them are panels of the app with the same measures (`shelf.css`);
+ * a design only changes the material of the slim board, the light on the wall and how a title
+ * touches the board (`.shelf-spot::before`).
  */
 .shelf-spot::before {
   content: '';
   position: absolute;
   z-index: -1;
+  left: 50%;
   pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.4s;
 }
 .shelf-spot.is-free::before {
   content: none;
 }
-.shelf-boards:is(
-  [data-style='wood'],
-  [data-style='glass'],
-  [data-style='rental'],
-  [data-style='cinema']
-) {
-  gap: 0;
-}
-.shelf-boards:is(
-    [data-style='wood'],
-    [data-style='glass'],
-    [data-style='rental'],
-    [data-style='cinema']
-  )
-  .shelf-plank {
-  padding-top: 34px;
-}
 
-/* ── Glow: every title lights the wall in its own colours ── */
-.shelf-boards[data-style='glow'] .shelf-spot::before {
-  top: -6px;
-  bottom: calc(var(--edge) + 4px);
-  left: 50%;
-  width: calc(var(--w) * 1.25);
-  background: var(--cover) center / cover;
-  filter: blur(34px) saturate(1.7);
-  opacity: 0.42;
-  transform: translateX(-50%);
-  transition: opacity 0.4s;
+/* ── Glow: every title lights the panel in its own colours ── */
+[data-style='glow'] {
+  --plank: linear-gradient(
+    color-mix(in srgb, var(--text) 16%, transparent),
+    color-mix(in srgb, var(--text) 16%, transparent)
+  );
 }
-.shelf-boards[data-style='glow'] .shelf-spot:hover::before {
-  opacity: 0.75;
-}
-.shelf-boards[data-style='glow'] .shelf-spot.is-taken::before {
-  opacity: 0.12;
-}
-
-/* ── Wood: a bookcase with a back, sides and warm light from above ── */
-.shelf-boards[data-style='wood'] {
-  --edge: 38px;
-  --top: 22px;
-  --side: 20px;
-  --ink: #f6e6cc;
-  --frame: #f6e6cc;
-  --wood: #6a4023;
-  --wood-dark: #3a2113;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .13' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .04 0 0 0 0 .015 1.9 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='900' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
-  --grain-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='900'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.32 .007' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .04 0 0 0 0 .015 1.1 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='220' height='900' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-:root[data-theme='light'] .shelf-boards[data-style='wood'] {
-  --ink: #2b1808;
-  --wood: #c99a66;
-  --wood-dark: #99693b;
-}
-.shelf-boards[data-style='wood'] .shelf-plank {
-  background:
-    /* Side walls */
-    linear-gradient(
-        90deg,
-        rgb(255 230 190 / 0.16),
-        transparent 4px,
-        rgb(0 0 0 / 0.35) var(--side),
-        transparent var(--side)
-      )
-      left / var(--side) 100% no-repeat,
-    linear-gradient(
-        270deg,
-        rgb(255 230 190 / 0.16),
-        transparent 4px,
-        rgb(0 0 0 / 0.35) var(--side),
-        transparent var(--side)
-      )
-      right / var(--side) 100% no-repeat,
-    var(--grain-up) left / 220px 900px,
-    linear-gradient(var(--wood), var(--wood)) left / var(--side) 100% no-repeat,
-    linear-gradient(var(--wood), var(--wood)) right / var(--side) 100% no-repeat,
-    /* Light, shade and boards of the back */
-    radial-gradient(ellipse 60% 90% at 50% 0, rgb(255 205 130 / 0.3), transparent 75%),
-    linear-gradient(rgb(0 0 0 / 0.62), transparent 26px),
-    linear-gradient(
-      90deg,
-      rgb(0 0 0 / 0.55) var(--side),
-      transparent 70px calc(100% - 70px),
-      rgb(0 0 0 / 0.55) calc(100% - var(--side))
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgb(0 0 0 / 0.4) 0 1px,
-      rgb(255 255 255 / 0.04) 1px 2px,
-      transparent 2px 124px
-    ),
-    var(--wood-dark);
-}
-.shelf-boards[data-style='wood'] .shelf-board:first-child .shelf-plank {
-  border-top: 18px solid;
-  border-image: linear-gradient(
-      color-mix(in srgb, var(--wood) 82%, #fff),
-      var(--wood) 14%,
-      color-mix(in srgb, var(--wood) 72%, #000)
-    )
-    18;
-}
-.shelf-boards[data-style='wood'] .shelf-plank::before {
-  background:
-    linear-gradient(rgb(0 0 0 / 0.42), rgb(255 220 170 / 0.12)),
-    var(--grain) center,
-    var(--wood);
-  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 100%, 0 100%);
-}
-.shelf-boards[data-style='wood'] .shelf-plank::after {
-  right: 0;
-  left: 0;
-  border: 0;
-  border-radius: 0;
-  background:
-    linear-gradient(rgb(255 228 190 / 0.32), transparent 2px, transparent 82%, rgb(0 0 0 / 0.4)),
-    /* Calmer grain below the names. */
-    linear-gradient(rgb(from var(--wood) r g b / 0.5), rgb(from var(--wood) r g b / 0.5)),
-    var(--grain) center,
-    var(--wood);
-  box-shadow: 0 10px 18px -6px rgb(0 0 0 / 0.7);
-}
-.shelf-boards[data-style='wood'] .shelf-board:last-child .shelf-plank::after {
-  border-radius: 0 0 6px 6px;
-}
-.shelf-boards[data-style='wood'] .shelf-label {
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
-}
-:root[data-theme='light'] .shelf-boards[data-style='wood'] .shelf-label {
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
-}
-
-/* ── Glass: a lit cabinet, the titles mirrored in the boards ── */
-.shelf-boards[data-style='glass'] {
-  --edge: 42px;
-  --top: 30px;
-  --side: 3px;
-  --ink: #d8e6ee;
-  --frame: #d8e6ee;
-}
-.shelf-boards[data-style='glass'] .shelf-plank {
-  background:
-    linear-gradient(#f5fbff, #f5fbff) 50% 0 / 82% 2px no-repeat,
-    radial-gradient(ellipse 52% 74% at 50% 0, rgb(205 232 255 / 0.36), transparent 78%),
-    linear-gradient(90deg, #8d99a3, #dfe8ee 1px, #5d6871 3px, transparent 3px) left / 3px 100%
-      no-repeat,
-    linear-gradient(270deg, #8d99a3, #dfe8ee 1px, #5d6871 3px, transparent 3px) right / 3px 100%
-      no-repeat,
-    linear-gradient(#1b2530, #0d1319 82%);
-}
-.shelf-boards[data-style='glass'] .shelf-board:first-child .shelf-plank {
-  border-radius: 6px 6px 0 0;
-}
-.shelf-boards[data-style='glass'] .shelf-plank::before {
-  background: linear-gradient(rgb(190 225 240 / 0.05), rgb(200 232 245 / 0.26));
-  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);
-}
-.shelf-boards[data-style='glass'] .shelf-plank::after {
-  border: 0;
-  border-radius: 0;
-  background:
-    linear-gradient(
-        90deg,
-        transparent,
-        rgb(255 255 255 / 0.75) 22%,
-        transparent 40% 63%,
-        rgb(255 255 255 / 0.6) 78%,
-        transparent
-      )
-      0 0 / 100% 2px no-repeat,
-    linear-gradient(#a9dcd9, #4f918f 5px, #2b5b5c 7px, transparent 7px),
-    linear-gradient(#0f161c, #0b1015);
-  box-shadow: none;
-}
-.shelf-boards[data-style='glass'] .shelf-board:last-child .shelf-plank::after {
-  border-radius: 0 0 6px 6px;
-}
-.shelf-boards[data-style='glass'] .shelf-spot::before {
-  bottom: calc(var(--edge) - 2px);
-  left: 50%;
-  width: calc(var(--w) * 0.96);
-  height: 24px;
-  background: var(--cover) center bottom / 100% auto;
-  filter: blur(2.5px);
-  opacity: 0.6;
-  transform: translateX(-50%) scaleY(-1);
-  mask-image: linear-gradient(transparent, #000);
-  z-index: 0;
-}
-.shelf-boards[data-style='glass'] .shelf-place {
-  margin-bottom: 18px;
-}
-.shelf-boards[data-style='glass'] .shelf-spot.is-taken::before {
-  opacity: 0;
-}
-.shelf-boards[data-style='glass'] .shelf-label {
-  padding-top: 5px;
-}
-
-/* ── Rental: the video store around the corner ── */
-.shelf-boards[data-style='rental'] {
-  --edge: 44px;
-  --top: 18px;
-  --side: 12px;
-  --ink: #1c1a16;
-  --frame: #fff;
-}
-.shelf-boards[data-style='rental'] .shelf-plank {
-  background:
-    linear-gradient(90deg, #b9bec9, #f1f3f7 4px, #969dab 11px, #4a5163 12px, transparent 12px)
-      left / 12px 100% no-repeat,
-    linear-gradient(270deg, #b9bec9, #f1f3f7 4px, #969dab 11px, #4a5163 12px, transparent 12px)
-      right / 12px 100% no-repeat,
-    linear-gradient(rgb(5 8 30 / 0.6), transparent 34px),
-    linear-gradient(
-      transparent 38%,
-      #f2a33a 38% 46%,
-      #e8613c 46% 54%,
-      #c93a5c 54% 62%,
-      transparent 62%
-    ),
-    linear-gradient(#25377f, #1c2a66);
-}
-.shelf-boards[data-style='rental'] .shelf-board:first-child .shelf-plank {
-  border-radius: 6px 6px 0 0;
-}
-.shelf-boards[data-style='rental'] .shelf-plank::before {
-  background: linear-gradient(#8d95a6, #e4e8ef);
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
-}
-.shelf-boards[data-style='rental'] .shelf-plank::after {
-  right: 0;
-  left: 0;
-  border: 0;
-  border-radius: 0;
-  background: linear-gradient(#fbfcfe, #d3d8e1 5px, #b7bdca 6px, #e6e9ef 9px, #d9dde5 84%, #8b92a1);
-  box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.6);
-}
-.shelf-boards[data-style='rental'] .shelf-board:last-child .shelf-plank::after {
-  border-radius: 0 0 5px 5px;
-}
-/* Paper cards in the rail. */
-.shelf-boards[data-style='rental'] .shelf-label {
-  align-self: center;
-  width: fit-content;
-  max-width: calc(100% - 10px);
-  height: 27px;
-  margin: 10px 0 7px;
-  padding: 0 11px;
-  border-radius: 2px;
-  background: linear-gradient(#ffe169, #ffd23f);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
-  font-weight: 700;
-  line-height: 27px;
-}
-/* A free place has no card yet. */
-.shelf-boards[data-style='rental'] .is-free .shelf-label {
-  background: none;
-  box-shadow: none;
-}
-.shelf-boards[data-style='rental'] .shelf-spot:nth-child(odd) .shelf-label {
-  rotate: -0.8deg;
-}
-.shelf-boards[data-style='rental'] .shelf-spot:nth-child(3n + 2) .shelf-label {
-  rotate: 0.7deg;
-}
-
-/* ── Cinema: velvet, a spotlight for each title and bulbs along the stage ── */
-.shelf-boards[data-style='cinema'] {
-  --edge: 54px;
-  --top: 26px;
-  --ink: #ffe3ad;
-  --frame: #ffe3ad;
-}
-.shelf-boards[data-style='cinema'] .shelf-plank {
-  background:
-    linear-gradient(rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.12) 42%, rgb(0 0 0 / 0.5)),
-    linear-gradient(90deg, rgb(0 0 0 / 0.55), transparent 14% 86%, rgb(0 0 0 / 0.55)),
-    repeating-linear-gradient(
-      90deg,
-      #3d060d 0,
-      #7d101d 13px,
-      #a81c2c 21px,
-      #8a1322 27px,
-      #4a0810 39px,
-      #3d060d 46px
-    );
-}
-.shelf-boards[data-style='cinema'] .shelf-board:first-child .shelf-plank {
-  border-radius: 10px 10px 0 0;
-}
-.shelf-boards[data-style='cinema'] .shelf-spot::before {
-  top: -34px;
-  bottom: calc(var(--edge) + 2px);
-  left: 50%;
+[data-style='glow'] .shelf-spot::before {
+  bottom: calc(var(--names) - 26px);
   width: calc(var(--w) * 1.5);
-  background: linear-gradient(rgb(255 240 205 / 0.5), rgb(255 235 190 / 0.12));
-  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
-  filter: blur(7px);
+  height: calc(var(--w) * 1.25);
+  background: var(--cover) center / cover;
+  filter: blur(44px) saturate(1.6);
+  opacity: 0.34;
+}
+[data-style='glow'] .shelf-spot:hover::before {
   opacity: 0.6;
-  transform: translateX(-50%);
-  transition: opacity 0.4s;
 }
-.shelf-boards[data-style='cinema'] .shelf-spot:hover::before {
-  opacity: 1;
+[data-style='glow'] .shelf-spot.is-taken::before {
+  opacity: 0.08;
 }
-.shelf-boards[data-style='cinema'] .shelf-plank::before {
-  background:
-    radial-gradient(ellipse 46% 80% at 50% 60%, rgb(255 235 190 / 0.3), transparent),
-    linear-gradient(#1a0d08, #4a2a18);
-  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+[data-style='glow'] .shelf-plank::after {
+  background: var(--plank);
 }
-.shelf-boards[data-style='cinema'] .shelf-plank::after {
-  border: 0;
-  border-radius: 0;
+[data-style='glow'] .shelf-plank::before {
+  content: none;
+}
+
+/* ── Wood: one slim board of oak in warm light ── */
+[data-style='wood'] {
+  --board: 10px;
+  --tint: #d9a066;
+  --plank: linear-gradient(#cf9c67, #a87443);
+}
+[data-style='wood'] .shelf-board {
   background:
     radial-gradient(
-        circle,
-        #fffbe8 0 2.4px,
-        #ffc44d 3.4px,
-        rgb(255 160 40 / 0.35) 5px,
-        transparent 9px
-      )
-      50% 0 / 24px 18px repeat-x,
-    linear-gradient(#c8913a, #6d4514 1.5px, #190b08 2px, #0f0705);
-  box-shadow: 0 12px 20px -8px rgb(0 0 0 / 0.7);
+      ellipse 70% 90% at 50% 0,
+      color-mix(in srgb, var(--tint) 9%, transparent),
+      transparent
+    ),
+    var(--surface);
 }
-.shelf-boards[data-style='cinema'] .shelf-board:last-child .shelf-plank::after {
-  border-radius: 0 0 8px 8px;
-}
-.shelf-boards[data-style='cinema'] .shelf-label {
-  padding-top: 13px;
-  line-height: 38px;
+[data-style='wood'] .shelf-plank::after {
+  border-radius: 3px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.28), transparent 2px, transparent 65%, rgb(60 28 5 / 0.28)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='24'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .3' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .19 0 0 0 0 .07 .9 0 0 0 -.25'/%3E%3C/filter%3E%3Crect width='900' height='24' filter='url(%23g)'/%3E%3C/svg%3E"),
+    #c08d5a;
+  box-shadow: 0 10px 18px -8px rgb(0 0 0 / 0.45);
 }
 
-/* Phones: the names of the boards come in between, so every board is a piece of its own. */
-@media (max-width: 960px) {
-  .shelf .shelf-boards[data-style] {
-    gap: 28px;
-  }
-  .shelf-boards[data-style='wood'] .shelf-board:nth-child(n) .shelf-plank {
-    border-top: 12px solid;
-    border-image: linear-gradient(var(--wood), color-mix(in srgb, var(--wood) 72%, #000)) 12;
-  }
-  .shelf-boards[data-style] .shelf-plank {
-    border-radius: 6px 6px 0 0;
-  }
-  .shelf-boards[data-style='glow'] .shelf-plank {
-    border-radius: 0;
-  }
+/* ── Glass: a clear edge, the titles mirrored below ── */
+[data-style='glass'] {
+  --names: 84px;
+  --board: 2px;
+  --tint: #9cc9ff;
+  --plank: linear-gradient(90deg, transparent, #b9d8ff 20% 80%, transparent);
 }
+[data-style='glass'] .shelf-board {
+  background: linear-gradient(
+    color-mix(in srgb, var(--tint) 7%, var(--surface)),
+    var(--surface) 70%
+  );
+}
+[data-style='glass'] .shelf-plank::before {
+  content: none;
+}
+[data-style='glass'] .shelf-plank::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--tint) 75%, var(--text-3)) 16% 84%,
+    transparent
+  );
+}
+[data-style='glass'] .shelf-spot::before {
+  bottom: calc(var(--names) - 36px);
+  width: calc(var(--w) * 0.95);
+  height: 34px;
+  background: var(--cover) center bottom / 100% auto;
+  filter: blur(1.5px);
+  opacity: 0.36;
+  transform: translateX(-50%) scaleY(-1);
+  mask-image: linear-gradient(transparent, #000);
+}
+[data-style='glass'] .shelf-spot.is-taken::before {
+  opacity: 0;
+}
+[data-style='glass'] .shelf-place::before {
+  opacity: 0.4;
+}
+
+/* ── Retro: three stripes like on an old tape ── */
+[data-style='retro'] {
+  --stripe: 3px;
+  --space: 2px;
+  --board: calc(var(--stripe) * 3 + var(--space) * 2);
+  --plank: linear-gradient(
+    #f2a33a 0 var(--stripe),
+    transparent 0 calc(var(--stripe) + var(--space)),
+    #e8613c 0 calc(var(--stripe) * 2 + var(--space)),
+    transparent 0 calc(var(--stripe) * 2 + var(--space) * 2),
+    #b8407a 0
+  );
+}
+[data-style='retro'] .shelf-plank::after {
+  border-radius: 0;
+  background: var(--plank);
+}
+[data-style='retro'] .shelf-plank::before {
+  content: none;
+}
+
+/* ── Cinema: a dimmed room with soft light on each title ── */
+[data-style='cinema'] {
+  --board: 2px;
+  --tint: #e5b566;
+  --room: #b01030;
+  --dim: 15%;
+  --plank: linear-gradient(90deg, transparent, #d9ab5c 16% 84%, transparent);
+}
+[data-style='cinema'] .shelf-board {
+  background: linear-gradient(
+    color-mix(in srgb, var(--room) var(--dim), var(--surface)),
+    color-mix(in srgb, var(--room) 3%, var(--surface))
+  );
+}
+:root[data-theme='light'] [data-style='cinema'] {
+  --dim: 6%;
+}
+[data-style='cinema'] .shelf-spot::before {
+  top: -70px;
+  bottom: var(--names);
+  width: calc(var(--w) * 2);
+  background: radial-gradient(
+    ellipse 50% 58% at 50% 42%,
+    color-mix(in srgb, var(--tint) 38%, transparent),
+    transparent
+  );
+  opacity: 0.75;
+}
+[data-style='cinema'] .shelf-spot:hover::before {
+  opacity: 1;
+}
+[data-style='cinema'] .shelf-plank::after {
+  background: var(--plank);
+}
+
+/* ── The boards in small on the profile overview ── */
+.shelf-preview-boards[data-style='wood'] {
+  --rim: 5px;
+}
+.shelf-preview-boards:is([data-style='glass'], [data-style='cinema']) {
+  --rim: 2px;
+}
+.shelf-preview-boards[data-style='retro'] {
+  --stripe: 2px;
+  --space: 1px;
+  --rim: var(--board);
+}
+
 @media (max-width: 680px) {
-  .shelf-boards[data-style='wood'] {
-    --side: 10px;
+  [data-style='wood'] {
+    --board: 8px;
   }
-  .shelf-boards[data-style='rental'] {
-    --side: 7px;
+  [data-style='glass'] {
+    --names: 64px;
+    --board: 2px;
   }
-  .shelf-boards[data-style='rental'] .shelf-label {
-    padding: 0 5px;
-    font-size: 10.5px;
+  [data-style='glass'] .shelf-spot::before {
+    bottom: calc(var(--names) - 22px);
+    height: 20px;
   }
 }
 
@@ -419,20 +235,36 @@
   left: 50%;
   width: 600px;
   pointer-events: none;
-  transform: translateX(-50%) scale(0.32);
+  transform: translateX(-50%) scale(0.34);
   transform-origin: bottom;
 }
 .shelf-design-view .shelf-board {
+  --names: 50px;
   display: block;
+  border: 0;
+  border-radius: 0;
 }
 .shelf-design-view .shelf-plank {
-  min-height: 312px;
+  min-height: 290px;
 }
 .shelf-design-view .shelf-spot {
-  --w: 140px;
+  --w: 108px;
+  flex-basis: 126px;
 }
-.shelf-design-view .shelf-label:empty {
-  width: 90px;
+/* Fine lines would vanish at this size. */
+.shelf-design-view > [data-style] {
+  --board: 10px;
+}
+.shelf-design-view > [data-style='wood'] {
+  --board: 18px;
+}
+.shelf-design-view > :is([data-style='glass'], [data-style='cinema']) {
+  --board: 5px;
+}
+.shelf-design-view > [data-style='retro'] {
+  --stripe: 7px;
+  --space: 4px;
+  --board: 29px;
 }
 .shelf-object.is-blank .shelf-face {
   background: linear-gradient(160deg, #6d7690, #3d4458);
@@ -442,41 +274,4 @@
 }
 .shelf-spot:nth-child(2) .is-blank .shelf-face.is-front {
   background: linear-gradient(160deg, #b0705a, #6b3a35);
-}
-
-/* ── The boards on the profile overview take up the design ── */
-.shelf-preview-boards:is(
-    [data-style='wood'],
-    [data-style='glass'],
-    [data-style='rental'],
-    [data-style='cinema']
-  )
-  ul {
-  padding-top: 10px;
-}
-.shelf-preview-boards[data-style='wood'] ul {
-  --plank: #7a4b2a;
-  background: linear-gradient(rgb(0 0 0 / 0.45), transparent 60%), #4a2b18;
-}
-.shelf-preview-boards[data-style='glass'] ul {
-  --plank: #6fb3b0;
-  background:
-    radial-gradient(ellipse 60% 90% at 50% 0, rgb(205 232 255 / 0.32), transparent),
-    linear-gradient(#1b2530, #0d1319);
-}
-.shelf-preview-boards[data-style='rental'] ul {
-  --plank: #dfe3ea;
-  background: linear-gradient(
-    #22337a 40%,
-    #f2a33a 40% 50%,
-    #e8613c 50% 60%,
-    #c93a5c 60% 70%,
-    #1c2a66 70%
-  );
-}
-.shelf-preview-boards[data-style='cinema'] ul {
-  --plank: #c8913a;
-  background:
-    linear-gradient(rgb(0 0 0 / 0.55), transparent 50%, rgb(0 0 0 / 0.4)),
-    repeating-linear-gradient(90deg, #4a0810 0, #8a1322 7px, #a81c2c 10px, #4a0810 19px);
 }

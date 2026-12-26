@@ -14,7 +14,7 @@ export const SHELF_PLACES = 4;
 export const SHELF_NOTE_MAX = 300;
 
 /** How the shelf looks, for everyone who sees it: `glow` lights the wall in the covers' colours. */
-export const shelfStyles = ['glow', 'wood', 'glass', 'rental', 'cinema'] as const;
+export const shelfStyles = ['glow', 'wood', 'glass', 'retro', 'cinema'] as const;
 export type ShelfStyle = (typeof shelfStyles)[number];
 export const shelfStyle = z.enum(shelfStyles);
 /** Stored designs that no longer exist fall back to the first one. */

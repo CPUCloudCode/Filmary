@@ -385,7 +385,7 @@ As of November 14, 2026 implemented (migration `202611140001_comeback_ical`, ver
 - _Visibility:_ `GET /api/users/:username/shelf` follows the section "Favorites & Shelf". A title whose library entry the viewer may not see is left out; the owner is told which titles that concerns. Ratings only appear with access to the library.
 - _Notes:_ up to 300 characters per title on why it stands there, optionally marked as a spoiler. Visitors report them with `POST /api/shelf/:id/reports` (`targetKind = SHELF_NOTE`); removing one hides the text and leaves the title.
 - _Interface:_ `components/shelf/`. Titles stand on the boards as objects with depth. A click takes one out, the next one turns it over; arrow keys and swipes go on to the next, Escape puts it back. With reduced motion, it only fades. The profile overview shows the boards in small.
-- _Designs:_ `User.shelfStyle` (`glow`, `wood`, `glass`, `rental`, `cinema`), chosen on the shelf or under Settings › Appearance and shown to everyone. `shelf-styles.css` dresses the same parts for each design: wall, top and front edge of a board, light around a title. An unknown stored value falls back to `glow`.
+- _Designs:_ `User.shelfStyle` (`glow`, `wood`, `glass`, `retro`, `cinema`), chosen on the shelf or under Settings › Appearance and shown to everyone. Every board is a normal panel of the app; `shelf-styles.css` only changes the material of the slim board, the light on the wall and how a title touches the board. An unknown stored value falls back to `glow`.
 - _Data:_ The export contains the shelf. Importing an archive does not restore it yet.
 - _Not implemented:_ a picture for sharing, a history of earlier titles and a comparison of two shelves.
 

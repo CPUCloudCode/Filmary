@@ -74,7 +74,8 @@ function Board({
                 <ShelfObject kind={board.kind} title={item.title} />
               </button>
               <span className="shelf-label" aria-hidden="true">
-                {title.name}
+                <strong>{title.name}</strong>
+                {title.sub && <small>{title.sub}</small>}
               </span>
             </li>
           );
@@ -92,7 +93,7 @@ function Board({
               </span>
             </button>
             <span className="shelf-label" aria-hidden="true">
-              {t('shelf.free')}
+              <strong>{t('shelf.free')}</strong>
             </span>
           </li>
         ))}
