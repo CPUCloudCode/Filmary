@@ -41,6 +41,7 @@ import {
   shareBelow,
   statsLayoutOf,
   favoritesLayoutOf,
+  shelfStyleOf,
 } from '@taleshelf/contracts';
 import { bookStats } from '../books/stats.js';
 import { mediaCard, mediaInclude } from '@taleshelf/metadata';
@@ -90,6 +91,7 @@ const ownerSelect = {
   createdAt: true,
   statsLayout: true,
   favoritesLayout: true,
+  shelfStyle: true,
   earlyAccess: true,
 } as const;
 /** Public face of profiles. Every route resolves the owner through the same visibility rule. */
@@ -283,6 +285,7 @@ class UsersController {
       scoreFormat: owner.scoreFormat,
       statsLayout: statsLayoutOf(owner.statsLayout),
       favoritesLayout: favoritesLayoutOf(owner.favoritesLayout),
+      shelfStyle: shelfStyleOf(owner.shelfStyle),
       createdAt: owner.createdAt.toISOString(),
       isSelf,
       followers,

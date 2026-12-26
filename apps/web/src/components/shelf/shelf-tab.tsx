@@ -2,15 +2,16 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { Library, Pencil, Plus } from 'lucide-react';
-import { Button } from '@taleshelf/ui';
+import { Library, Palette, Pencil, Plus } from 'lucide-react';
+import { Button, Dialog } from '@taleshelf/ui';
 import { SHELF_PLACES, type PublicProfile, type ShelfBoard } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { ProfileShell } from '../profile/profile';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { ShelfEditor } from './shelf-editor';
-import { ShelfObject, shelfTitle, useShelf } from './shelf-parts';
+import { ShelfObject, coverStyle, shelfTitle, useShelf } from './shelf-parts';
 import { ShelfStage, placeId } from './shelf-stage';
+import { ShelfStylePicker } from './shelf-style';
 
 function Board({
   board,
@@ -28,7 +29,8 @@ function Board({
 }) {
   const { t, tp } = useI18n();
   const name = t(`shelf.board.${board.kind}`);
-  const free = SHELF_PLACES - board.items.length;
+  // Visitors see what stands there, not what is missing.
+  const free = isSelf ? SHELF_PLACES - board.items.length : 0;
   return (
     <section className="shelf-board" aria-label={t('shelf.region', { board: name })}>
       <header>
@@ -45,7 +47,6 @@ function Board({
             {t(board.items.length ? 'shelf.edit' : 'shelf.start')}
           </Button>
         )}
-        {isSelf && free > 0 && <p className="field-hint">{tp('shelf.missing', free)}</p>}
         {board.restricted.length > 0 && (
           <p className="field-hint">
             {tp('shelf.restricted', board.restricted.length, {
@@ -58,7 +59,11 @@ function Board({
         {board.items.map((item) => {
           const title = shelfTitle(item.title);
           return (
-            <li key={item.id} className={taken === item.id ? 'is-taken' : undefined}>
+            <li
+              key={item.id}
+              className={'shelf-spot' + (taken === item.id ? ' is-taken' : '')}
+              style={coverStyle(item.title)}
+            >
               <button
                 type="button"
                 id={placeId(item.id)}
@@ -75,7 +80,7 @@ function Board({
           );
         })}
         {Array.from({ length: free }, (_, index) => (
-          <li key={'free-' + index} className="is-free">
+          <li key={'free-' + index} className="shelf-spot is-free">
             <button
               type="button"
               className="shelf-place"
@@ -104,6 +109,7 @@ function ShelfTab({ profile }: { profile: PublicProfile }) {
   const params = useSearchParams();
   const [taken, setTaken] = useState(params.get('item'));
   const [editing, setEditing] = useState<{ board: ShelfBoard; select?: string } | null>(null);
+  const [styling, setStyling] = useState(false);
   const putBack = () => {
     setTaken(null);
     // Reloading must not take the linked title out again.
@@ -126,6 +132,11 @@ function ShelfTab({ profile }: { profile: PublicProfile }) {
           <strong>{t('shelf.lead')}</strong> {t('shelf.leadHint')}
           {boards.some(({ items }) => items.some(({ note }) => note)) && ' ' + t('shelf.leadNote')}
         </p>
+        {isSelf && (
+          <Button type="button" size="sm" variant="secondary" onClick={() => setStyling(true)}>
+            <Palette size={15} aria-hidden="true" /> {t('shelf.design')}
+          </Button>
+        )}
         {audience && audience !== 'PUBLIC' && (
           <p className="field-hint">
             {t(`shelf.audience.${audience}`)}{' '}
@@ -135,16 +146,28 @@ function ShelfTab({ profile }: { profile: PublicProfile }) {
           </p>
         )}
       </div>
-      {boards.map((item) => (
-        <Board
-          key={item.kind}
-          board={item}
-          isSelf={isSelf}
-          taken={board ? taken : null}
-          onTake={setTaken}
-          onEdit={() => setEditing({ board: item })}
-        />
-      ))}
+      <div className="shelf-boards" data-style={profile.shelfStyle}>
+        {boards.map((item) => (
+          <Board
+            key={item.kind}
+            board={item}
+            isSelf={isSelf}
+            taken={board ? taken : null}
+            onTake={setTaken}
+            onEdit={() => setEditing({ board: item })}
+          />
+        ))}
+      </div>
+      <Dialog
+        open={styling}
+        onOpenChange={setStyling}
+        title={t('shelf.designTitle')}
+        description={t('shelf.designText')}
+        size="lg"
+        closeLabel={t('common.close')}
+      >
+        <ShelfStylePicker current={profile.shelfStyle} label={t('shelf.designTitle')} />
+      </Dialog>
       {board && taken && (
         <ShelfStage
           board={board}

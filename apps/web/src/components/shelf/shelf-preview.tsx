@@ -22,7 +22,7 @@ export function ShelfPreview({ profile }: { profile: PublicProfile }) {
         </Link>
       </div>
       {boards.length ? (
-        <div className="shelf-preview-boards">
+        <div className="shelf-preview-boards" data-style={profile.shelfStyle}>
           {boards.map(({ kind, items }) => (
             <div key={kind}>
               <h3>{t(`shelf.board.${kind}`)}</h3>

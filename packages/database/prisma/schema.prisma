@@ -82,6 +82,8 @@ model User {
   statsLayout Json @default("{}")
   /// Favourite blocks on the profile overview and their order (see `favoritesLayoutOf`).
   favoritesLayout Json @default("{}")
+  /// Design of the shelf on the profile (see `shelfStyleOf`).
+  shelfStyle String @default("glow") @db.VarChar(16)
   /// Hide titles, descriptions and stills of unseen episodes of own tracked series.
   episodeShield Boolean @default(false)
   /// Strict spoiler mode: for own unfinished series also hide trailers, cast, later seasons'

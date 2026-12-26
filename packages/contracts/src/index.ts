@@ -19,6 +19,7 @@ export * from './stats-layout.js';
 import { statsLayoutInput, type StatsLayout } from './stats-layout.js';
 export * from './favorites-layout.js';
 import { favoritesLayoutInput, type FavoritesLayout } from './favorites-layout.js';
+import { shelfStyle, type ShelfStyle } from './shelf.js';
 export * from './spoilers.js';
 export * from './parties.js';
 export * from './circles.js';
@@ -359,6 +360,7 @@ export const preferencesInput = z
     notesVisibility: visibility.optional(),
     statsLayout: statsLayoutInput.optional(),
     favoritesLayout: favoritesLayoutInput.optional(),
+    shelfStyle: shelfStyle.optional(),
     episodeShield: z.boolean().optional(),
     strictSpoilers: z.boolean().optional(),
     /** Media kinds and genres that suggestions start from. */
@@ -602,6 +604,8 @@ export interface Profile {
   statsLayout: StatsLayout;
   /** Favourite blocks on the own profile overview. */
   favoritesLayout: FavoritesLayout;
+  /** Design of the own shelf. */
+  shelfStyle: ShelfStyle;
   accent: UserAccent;
   scoreFormat: ScoreFormat;
   timezone: string;
@@ -629,6 +633,8 @@ export interface PublicProfile extends UserRef {
   statsLayout: StatsLayout;
   /** Which favourite blocks the overview shows, in the owner's order. */
   favoritesLayout: FavoritesLayout;
+  /** Design of the shelf, chosen by the owner. */
+  shelfStyle: ShelfStyle;
   createdAt: string;
   isSelf: boolean;
   /** Role badge from a connected Hardcover account (librarian or staff), if shown. */

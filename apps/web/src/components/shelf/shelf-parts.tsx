@@ -45,6 +45,16 @@ function ShelfCover({ title, large = false }: { title: PublishedListTitle; large
   );
 }
 
+/** Cover as `--cover`, for spines, backs and the light around a title. */
+export function coverStyle(title: PublishedListTitle) {
+  // The size the front loads on the board, so it costs no further request.
+  const image =
+    title.kind === 'media'
+      ? tmdbImage(title.media.posterPath, 'w342')
+      : bookCoverAt(title.book.coverUrl, 'M');
+  return { '--cover': image ? `url("${image}")` : 'none' } as CSSProperties;
+}
+
 /**
  * A title as a thing with depth: a case for films, a thicker box for series, a book with its
  * pages. The cover also colours the spine. `children` is the back.
@@ -62,15 +72,10 @@ export function ShelfObject({
   turned?: boolean;
   children?: ReactNode;
 }) {
-  // The size the front loads on the board, so the spine costs no further request.
-  const image =
-    title.kind === 'media'
-      ? tmdbImage(title.media.posterPath, 'w342')
-      : bookCoverAt(title.book.coverUrl, 'M');
   return (
     <span
       className={'shelf-object is-' + kind.toLowerCase() + (turned ? ' is-turned' : '')}
-      style={{ '--cover': image ? `url("${image}")` : 'none' } as CSSProperties}
+      style={coverStyle(title)}
     >
       <span className="shelf-face is-front" aria-hidden="true">
         <ShelfCover title={title} large={large} />

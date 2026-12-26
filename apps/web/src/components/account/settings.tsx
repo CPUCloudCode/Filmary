@@ -9,6 +9,7 @@ import {
   BIO_MAX,
   locales,
   profileInput,
+  type ShelfStyle,
   type UserAccent,
   type Profile,
   type ProfileInput,
@@ -35,6 +36,7 @@ import { Button, Dialog } from '@taleshelf/ui';
 import { api } from '@taleshelf/ui/api';
 import { onboardingHref } from '../../lib/onboarding';
 import { OnboardingCard } from '../onboarding/onboarding-card';
+import { ShelfStylePicker } from '../shelf/shelf-style';
 import { AccentField, ScoreField, ThemeField, visibilityOptions } from './appearance-fields';
 import { useActions, useLists } from '../../lib/hooks';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -202,6 +204,7 @@ export function SettingsPage() {
               {section === 'appearance' && (
                 <>
                   <AccentSection current={user.accent} />
+                  <ShelfSection current={user.shelfStyle} />
                   <StatsLayoutSettings current={user.statsLayout} />
                   <FavoritesLayoutSettings current={user.favoritesLayout} />
                   <Appearance />
@@ -422,6 +425,18 @@ function AccentSection({ current }: { current: UserAccent }) {
         <p>{t('settings.accentText')}</p>
       </div>
       <AccentField current={current} labelledBy="accent-title" />
+    </section>
+  );
+}
+function ShelfSection({ current }: { current: ShelfStyle }) {
+  const { t } = useI18n();
+  return (
+    <section className="panel settings-section is-stacked" aria-labelledby="shelf-style-title">
+      <div className="settings-intro">
+        <h2 id="shelf-style-title">{t('shelf.designTitle')}</h2>
+        <p>{t('shelf.designText')}</p>
+      </div>
+      <ShelfStylePicker current={current} label={t('shelf.designTitle')} />
     </section>
   );
 }

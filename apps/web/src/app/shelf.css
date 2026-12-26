@@ -4,12 +4,29 @@
  */
 .shelf {
   display: grid;
+  gap: 32px;
+}
+/* `shelf-styles.css` builds the designs on these. */
+.shelf-boards {
+  /* Front edge with the names, visible top of the board, side walls. */
+  --edge: 40px;
+  --top: 20px;
+  --side: 0px;
+  --ink: var(--text-2);
+  /* Dashed frames of free places. */
+  --frame: var(--text-3);
+  display: grid;
   gap: 40px;
 }
 .shelf-intro {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
   color: var(--text-2);
+}
+.shelf-intro > .field-hint {
+  grid-column: 1;
 }
 .shelf-intro strong {
   color: var(--text);
@@ -137,7 +154,7 @@
   display: grid;
   justify-items: start;
   gap: 8px;
-  padding-bottom: 58px;
+  padding-bottom: calc(var(--edge) + 18px);
 }
 /* Its text lines up with the name above. */
 @media (min-width: 961px) {
@@ -150,17 +167,20 @@
 }
 .shelf-plank {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
   margin: 0;
-  padding: 8px 12px 0;
+  padding: 8px calc(var(--side) + 12px) 0;
   list-style: none;
   container-type: inline-size;
+  isolation: isolate;
 }
-.shelf-plank > li {
+.shelf-spot {
   --w: min(24.5cqw - 32px, 158px);
   position: relative;
   display: grid;
+  flex: 0 0 25%;
   justify-items: center;
   min-width: 0;
 }
@@ -169,12 +189,12 @@
 .shelf-plank::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
+  left: var(--side);
+  right: var(--side);
 }
 .shelf-plank::before {
-  bottom: 40px;
-  height: 20px;
+  bottom: var(--edge);
+  height: var(--top);
   background: linear-gradient(
     color-mix(in srgb, var(--accent) 10%, var(--surface-2)),
     color-mix(in srgb, var(--accent) 20%, var(--surface-3))
@@ -183,7 +203,7 @@
 }
 .shelf-plank::after {
   bottom: 0;
-  height: 40px;
+  height: var(--edge);
   z-index: -1;
   border-top: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line-strong));
   border-radius: 0 0 6px 6px;
@@ -249,19 +269,18 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 40px;
+  height: var(--edge);
   padding: 0 6px;
   overflow: hidden;
-  color: var(--text-2);
+  color: var(--ink);
   font-size: 12.5px;
   font-weight: 600;
-  line-height: 40px;
+  line-height: var(--edge);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .is-free .shelf-label {
-  color: var(--text-3);
   font-weight: 500;
 }
 .is-free .shelf-place {
@@ -275,16 +294,16 @@
   place-items: center;
   width: var(--w);
   height: calc(var(--w) * 1.5);
-  border: 1.5px dashed var(--line-strong);
+  border: 1.5px dashed color-mix(in srgb, var(--frame) 60%, transparent);
   border-radius: 4px;
-  color: var(--text-3);
+  color: var(--frame);
   transition:
     border-color 0.2s,
     color 0.2s;
 }
 .shelf-place:hover .shelf-gap {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 /* ── In hand ── */
@@ -626,7 +645,8 @@
   margin: 0;
   padding: 0 8px;
   list-style: none;
-  border-bottom: 5px solid color-mix(in srgb, var(--accent) 24%, var(--surface-3));
+  border-bottom: 5px solid var(--plank, color-mix(in srgb, var(--accent) 24%, var(--surface-3)));
+  border-radius: 4px;
 }
 .shelf-preview-boards li {
   width: min(88px, 22.5%);
@@ -645,9 +665,6 @@
 }
 
 @media (max-width: 960px) {
-  .shelf {
-    gap: 32px;
-  }
   .shelf-board {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -664,7 +681,7 @@
   .shelf-plank {
     padding: 8px 4px 0;
   }
-  .shelf-plank > li {
+  .shelf-spot {
     --w: calc(24.5cqw - 18px);
   }
   .shelf-label {
