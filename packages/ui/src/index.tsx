@@ -9,6 +9,16 @@ export {
   Portal as PopoverPortal,
   Content as PopoverContent,
 } from '@radix-ui/react-popover';
+/** Bare dialog parts for full-screen stages; everything else uses `Dialog`. */
+export {
+  Root as StageRoot,
+  Portal as StagePortal,
+  Overlay as StageOverlay,
+  Content as StageContent,
+  Title as StageTitle,
+  Description as StageDescription,
+  Close as StageClose,
+} from '@radix-ui/react-dialog';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { clsx, type ClassValue } from 'clsx';

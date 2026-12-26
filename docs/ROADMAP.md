@@ -379,6 +379,15 @@ As of November 14, 2026 implemented (migration `202611140001_comeback_ical`, ver
 
 **Every area on phones (December 24, 2026):** The last tab opens a menu with every area (`components/shell/site-menu.tsx`): browsing, own areas, community, support, legal pages, team links by role, theme and language. On phones the footer sits below the endless activity feed, and the apps have none. The quick search offers the same places under "Jump to". Both read `components/shell/site-links.ts`; add new areas there. The home page for guests also shows trending books (Hardcover, only when configured) and official lists. Checked by `tests/e2e/site-menu.spec.ts`.
 
+**The shelf (December 26, 2026, migration `202612310006_profile_shelf`):** The profile tab "Shelf" has three boards for movies, shows and books with exactly four places each. Favorites are endless and can be ranked; the shelf asks for the four that stay, without a ranking.
+
+- _Boards:_ `ShelfItem` holds one title per place, with unique indexes for the place and the title, so a board never has more than four. `PUT /api/me/shelf/:board` replaces one board from left to right. Fewer than four are a draft that only the owner sees. A fifth title in the editor asks which one leaves.
+- _Visibility:_ `GET /api/users/:username/shelf` follows the section "Favorites & Shelf". Others only get full boards, and none with a title whose library entry they may not see; the owner is told which titles are in the way. Ratings only appear with access to the library.
+- _Notes:_ up to 300 characters per title on why it stands there, optionally marked as a spoiler. Visitors report them with `POST /api/shelf/:id/reports` (`targetKind = SHELF_NOTE`); removing one hides the text and leaves the title.
+- _Interface:_ `components/shelf/`. Titles stand on the boards as objects with depth. A click takes one out, the next one turns it over; arrow keys and swipes go on to the next, Escape puts it back. With reduced motion, it only fades. The profile overview shows the boards in small.
+- _Data:_ The export contains the shelf. Importing an archive does not restore it yet.
+- _Not implemented:_ a picture for sharing, a history of earlier titles and a comparison of two shelves.
+
 **Live notifications (December 24, 2026, migration `202612300001_live_notices`):** The bell updates without a reload. How it works: [Architecture](ARCHITECTURE.md#live-notices).
 
 Further planning: offline reading of your own library (deliberately not implemented: personal data would have to lie unencrypted in the browser storage, and the service worker intentionally stores no API responses; to be reassessed with encrypted device storage in the native apps). Implemented since (December 17, 2026): continuous sync of your own lists and episode ratings with Trakt and TMDB (see phase 5 and [Trakt](TRAKT.md)) and shared lists beyond the suggestions of the Watch Circles (above). Parts that are not implemented must not be presented as finished.

@@ -61,8 +61,9 @@ test(
         await expect(visitorPage.locator('.profile-identity-meta .private-tag')).toHaveText(
           'Öffentlich',
         );
-        await expect(visitorPage.locator('.profile-tabs a').nth(1)).toHaveText('Filme & Serien');
-        await expect(visitorPage.locator('.profile-tabs a').nth(2)).toHaveText('Bücher');
+        await expect(visitorPage.locator('.profile-tabs a').nth(1)).toHaveText('Shelf');
+        await expect(visitorPage.locator('.profile-tabs a').nth(2)).toHaveText('Filme & Serien');
+        await expect(visitorPage.locator('.profile-tabs a').nth(3)).toHaveText('Bücher');
       } finally {
         await visitor.close();
       }

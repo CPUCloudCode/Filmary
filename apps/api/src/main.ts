@@ -10,6 +10,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { LibraryModule } from './library/library.module.js';
 import { TrackingModule } from './tracking/tracking.module.js';
 import { FavoritesModule } from './favorites/favorites.module.js';
+import { ShelfModule } from './shelf/shelf.module.js';
 import { UsersModule } from './users/users.module.js';
 import { ListsModule } from './lists/lists.module.js';
 import { ActivityModule } from './activity/activity.module.js';
@@ -65,6 +66,7 @@ class HealthController {
     LibraryModule,
     TrackingModule,
     FavoritesModule,
+    ShelfModule,
     UsersModule,
     ListsModule,
     ActivityModule,

@@ -1,0 +1,699 @@
+/*
+ * The shelf of a profile: three boards with four things each. Everything is measured in the width
+ * of one title (--w), so a title keeps its proportions on the board and in hand.
+ */
+.shelf {
+  display: grid;
+  gap: 40px;
+}
+.shelf-intro {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+}
+.shelf-intro strong {
+  color: var(--text);
+}
+
+/* ── A title with depth ── */
+.shelf-object {
+  --d: calc(var(--w) * 0.09);
+  position: relative;
+  display: block;
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+  transform-style: preserve-3d;
+}
+.shelf-object.is-tv {
+  --d: calc(var(--w) * 0.22);
+}
+.shelf-object.is-book {
+  --d: calc(var(--w) * 0.16);
+}
+.shelf-face {
+  position: absolute;
+  top: 0;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.shelf-face.is-front,
+.shelf-face.is-back {
+  left: 0;
+  width: 100%;
+  background: var(--surface-3);
+}
+.shelf-face.is-front {
+  border-radius: 2px;
+  transform: translateZ(calc(var(--d) / 2));
+}
+.shelf-face.is-front :is(img, .poster-fallback, .book-cover-fallback) {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Light from the upper left, and the fold of a book. */
+.shelf-face.is-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0.14), transparent 32%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+/* A bookmark for something written on the back. */
+.has-note .shelf-face.is-front::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 9%;
+  z-index: 1;
+  width: 11%;
+  height: 15%;
+  background: var(--accent-strong);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  filter: brightness(1.15);
+}
+.is-book > .shelf-face.is-front::after {
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.28),
+    rgb(255 255 255 / 0.16) 2.5%,
+    rgb(0 0 0 / 0.16) 5%,
+    transparent 8%
+  );
+}
+.shelf-face.is-spine,
+.shelf-face.is-edge {
+  left: calc(50% - var(--d) / 2);
+  width: var(--d);
+}
+.shelf-face.is-spine {
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.3)),
+    var(--cover) left center / auto 100%,
+    var(--surface-3);
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
+}
+.shelf-face.is-edge {
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.68)),
+    var(--cover) right center / auto 100%,
+    var(--surface-3);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
+}
+/* The pages of a book, set back a little from its cover. */
+.is-book > .shelf-face.is-edge {
+  top: 1.2%;
+  height: 97.6%;
+  background:
+    linear-gradient(90deg, rgb(60 40 10 / 0.38), transparent 28% 74%, rgb(60 40 10 / 0.42)),
+    repeating-linear-gradient(90deg, #efe6d2 0 1px, #d9cdb2 1px 2px);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 2px));
+}
+.shelf-face.is-back {
+  border-radius: 2px;
+  color: #f4f4f7;
+  background: #16171c;
+  transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
+}
+.shelf-face.is-back::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: var(--cover) center / cover;
+  filter: blur(22px) saturate(1.2) brightness(0.36);
+}
+
+/* ── The board ── */
+.shelf-board {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 12px 28px;
+  align-items: end;
+}
+.shelf-board > header {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-bottom: 58px;
+}
+/* Its text lines up with the name above. */
+@media (min-width: 961px) {
+  .shelf-board > header .button-ghost {
+    margin-left: -12px;
+  }
+}
+.shelf-board h2 {
+  font-size: 20px;
+}
+.shelf-plank {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 8px 12px 0;
+  list-style: none;
+  container-type: inline-size;
+}
+.shelf-plank > li {
+  --w: min(24.5cqw - 32px, 158px);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+/* Top of the board, seen slightly from above, and its front edge with the names. */
+.shelf-plank::before,
+.shelf-plank::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.shelf-plank::before {
+  bottom: 40px;
+  height: 20px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--accent) 10%, var(--surface-2)),
+    color-mix(in srgb, var(--accent) 20%, var(--surface-3))
+  );
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+}
+.shelf-plank::after {
+  bottom: 0;
+  height: 40px;
+  z-index: -1;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line-strong));
+  border-radius: 0 0 6px 6px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  box-shadow: 0 14px 22px -14px rgb(0 0 0 / 0.55);
+}
+.shelf-place {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-bottom: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.shelf-place:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 8px;
+}
+/* Where it touches the board. */
+.shelf-place::before {
+  content: '';
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: -5px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  filter: blur(6px);
+  transition: opacity 0.3s;
+}
+/* The angles are the ones `shelf-stage.tsx` starts and ends its flight with. */
+.shelf-place .shelf-object {
+  transform: perspective(900px) rotateY(26deg);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.shelf-place .shelf-object.is-book {
+  transform: perspective(900px) rotateY(-26deg);
+}
+@media (hover: hover) {
+  .shelf-place:hover .shelf-object {
+    transform: perspective(900px) translateY(-8px) rotateY(8deg);
+  }
+  .shelf-place:hover .shelf-object.is-book {
+    transform: perspective(900px) translateY(-8px) rotateY(-8deg);
+  }
+  .shelf-place:hover::before {
+    opacity: 0.6;
+  }
+}
+/* In hand: the gap stays. */
+.is-taken .shelf-object {
+  visibility: hidden;
+}
+.is-taken .shelf-place::before {
+  opacity: 0;
+}
+.shelf-label {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 40px;
+  padding: 0 6px;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 40px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-free .shelf-label {
+  color: var(--text-3);
+  font-weight: 500;
+}
+.is-free .shelf-place {
+  margin-bottom: 26px;
+}
+.is-free .shelf-place::before {
+  content: none;
+}
+.shelf-gap {
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 4px;
+  color: var(--text-3);
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.shelf-place:hover .shelf-gap {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── In hand ── */
+.shelf-stage-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  background: rgb(6 7 10 / 0.86);
+  animation: fade 0.35s ease-out;
+  transition: opacity 0.4s;
+}
+.shelf-stage {
+  --w: min(320px, 74vw, 40dvh);
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 20px;
+  padding: max(24px, var(--inset-top, 0px)) 16px max(28px, var(--inset-bottom, 0px));
+  overflow: hidden;
+  color: #f4f4f7;
+  touch-action: pan-y;
+  outline: none;
+}
+.shelf-stage-shade.is-leaving {
+  opacity: 0;
+}
+.shelf-stage-close,
+.shelf-stage-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.1);
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
+}
+.shelf-stage-close:hover,
+.shelf-stage-bar button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.2);
+}
+.shelf-stage-close {
+  position: absolute;
+  top: max(16px, var(--inset-top, 0px));
+  right: 16px;
+  z-index: 1;
+}
+.shelf-stage-bar {
+  display: flex;
+  gap: 10px;
+}
+.shelf-stage-bar .is-turn {
+  padding: 0 20px;
+}
+.shelf-stage-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.shelf-stage.is-leaving :is(.shelf-stage-close, .shelf-stage-bar) {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.shelf-hand,
+.shelf-look {
+  width: var(--w);
+  transform-style: preserve-3d;
+}
+.shelf-hand {
+  transform: perspective(1600px);
+}
+.shelf-look {
+  cursor: pointer;
+  transform: rotateX(var(--look-y, 0deg)) rotateY(var(--look-x, 0deg));
+  transition: transform 0.18s ease-out;
+}
+.shelf-look .shelf-object {
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.shelf-look .shelf-object.is-turned {
+  transform: rotateY(180deg);
+}
+.shelf-stage.is-leaving .shelf-object {
+  transition-duration: 0.4s;
+}
+
+/* ── The back ── */
+.shelf-blurb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 9%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.shelf-blurb-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.shelf-blurb-sub {
+  margin-top: 3px;
+  color: rgb(255 255 255 / 0.68);
+  font-size: 13px;
+}
+.shelf-blurb-kicker {
+  margin-top: 22px;
+  color: rgb(255 255 255 / 0.68);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.shelf-note {
+  margin-top: 6px;
+  font-size: 18px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.shelf-note.is-long {
+  font-size: 15px;
+}
+.shelf-note.is-none {
+  margin-top: 22px;
+  color: rgb(255 255 255 / 0.68);
+  font-size: 15px;
+}
+.shelf-note-spoiler {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+.shelf-note-hidden {
+  margin-top: 10px;
+  color: #ffb4ae;
+  font-size: 12.5px;
+}
+.shelf-blurb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.shelf-blurb-foot > span {
+  flex-basis: 100%;
+}
+.shelf-blurb :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.4);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.shelf-blurb :is(a, button):hover {
+  text-decoration-color: currentcolor;
+}
+.shelf-blurb :is(a, button):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ── Editor ── */
+.shelf-editor {
+  display: grid;
+  gap: 18px;
+}
+.shelf-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 112px));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf-slots button,
+.shelf-picker-grid button,
+.shelf-swap-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+:is(.shelf-slots, .shelf-picker-grid, .shelf-swap-cover, .shelf-preview-boards)
+  :is(img, .poster-fallback, .book-cover-fallback) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shelf-slots button {
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    outline-color 0.15s,
+    opacity 0.15s;
+}
+.shelf-slots button[aria-pressed='true'],
+.shelf-slots button:focus-visible {
+  outline-color: var(--accent);
+}
+.shelf-slots.is-swap button:hover {
+  outline-color: var(--danger);
+}
+.shelf-slots button.is-free {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--line-strong);
+  background: none;
+  color: var(--text-3);
+}
+.shelf-swap {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r);
+  background: var(--accent-soft);
+}
+.shelf-swap p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.shelf-swap-cover {
+  border-radius: 4px;
+  cursor: default;
+}
+.shelf-text,
+.shelf-picker {
+  display: grid;
+  gap: 14px;
+}
+.shelf-text-foot,
+.shelf-text-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.shelf-text-foot {
+  justify-content: space-between;
+}
+.shelf-text-tools > :last-child {
+  margin-left: auto;
+}
+.shelf-picker .entity-search-input {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.shelf-picker .entity-search-input:focus-within {
+  border-color: var(--accent);
+}
+.shelf-picker h3 {
+  font-size: 14px;
+}
+.shelf-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf-picker-grid button {
+  transition: transform 0.15s;
+}
+.shelf-picker-grid button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.shelf-picker-grid button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.shelf-picker-grid button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.shelf-picker-wait {
+  height: 240px;
+}
+.shelf-editor-foot {
+  position: sticky;
+  bottom: -20px;
+  z-index: 1;
+  margin: 0 -20px -20px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+/* ── Profile overview ── */
+.shelf-preview {
+  grid-column: 1 / -1;
+}
+.shelf-preview-boards {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 16px 32px;
+}
+.shelf-preview-boards h3 {
+  margin-bottom: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.shelf-preview-boards ul {
+  display: flex;
+  justify-content: space-evenly;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+  border-bottom: 5px solid color-mix(in srgb, var(--accent) 24%, var(--surface-3));
+}
+.shelf-preview-boards li {
+  width: min(88px, 22.5%);
+}
+.shelf-preview-boards a {
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 3px 3px 0 0;
+  background: var(--surface-2);
+  transform-origin: bottom;
+  transition: transform 0.2s;
+}
+.shelf-preview-boards a:hover {
+  transform: scale(1.04);
+}
+
+@media (max-width: 960px) {
+  .shelf {
+    gap: 32px;
+  }
+  .shelf-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shelf-board > header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-bottom: 0;
+  }
+  .shelf-board > header > p {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 680px) {
+  .shelf-plank {
+    padding: 8px 4px 0;
+  }
+  .shelf-plank > li {
+    --w: calc(24.5cqw - 18px);
+  }
+  .shelf-label {
+    padding: 0 3px;
+    font-size: 11.5px;
+  }
+  .shelf-preview-boards {
+    grid-auto-flow: row;
+  }
+  .shelf-preview-boards li {
+    width: 58px;
+  }
+  .shelf-slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .shelf-swap {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .shelf-swap > button {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-place .shelf-object,
+  .shelf-look,
+  .shelf-look .shelf-object,
+  .shelf-preview-boards a,
+  .shelf-picker-grid button {
+    transition: none;
+  }
+}

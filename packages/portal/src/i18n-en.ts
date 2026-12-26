@@ -595,6 +595,7 @@ export const en: Record<string, string> = {
   'Optional. Kontosperren und Zurücksetzen vergibt die Moderation.':
     'Optional. Suspensions and resets are handled by the moderators.',
   'Personen-Rezension': 'Person review',
+  'Text im Shelf': 'Shelf note',
   'Persönliche Hilfe vom Team, privat und nachvollziehbar.':
     'Personal help from the team, private and traceable.',
   'Persönlicher Support': 'Personal support',
