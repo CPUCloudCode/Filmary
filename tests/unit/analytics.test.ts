@@ -5,7 +5,8 @@ import {
   buildAnalyticsRefresh,
   buildSiteStatsSeries,
   competitionRanks,
-  hasSiteCommunityStats,
+  buildSiteCommunityStats,
+  storedSiteCommunityStats,
   computeUserRankingRows,
   nextNightlyRefresh,
 } from '../../packages/utils/src/index.js';
@@ -166,7 +167,7 @@ describe('Analytical Site-Stats & User Rankings', () => {
         meanScore: '81.5',
         scores: [{ bucket: 80, count: 2 }],
       } as never,
-      { lists: '3', officialLists: 1 } as never,
+      buildSiteCommunityStats(undefined, [], now),
       [],
       [
         {
@@ -193,11 +194,6 @@ describe('Analytical Site-Stats & User Rankings', () => {
       scores: [{ bucket: 80, count: 2 }],
       statuses: [],
     });
-    expect(refresh.snapshot.community).toMatchObject({ lists: 3, officialLists: 1, circles: 0 });
-    // Snapshots from before the community numbers are filled on the next read, and only once.
-    expect(hasSiteCommunityStats({})).toBe(false);
-    expect(hasSiteCommunityStats(null)).toBe(false);
-    expect(hasSiteCommunityStats(refresh.snapshot.community)).toBe(true);
     expect(refresh.snapshot.daily).toHaveLength(30);
     expect(refresh.history).toMatchObject({ usersTotal: 12, entriesTotal: 7 });
     expect(refresh.day.toISOString()).toBe('2026-11-09T00:00:00.000Z');
@@ -209,7 +205,35 @@ describe('Analytical Site-Stats & User Rankings', () => {
         showsRank: null,
       }),
     ]);
-    expect(buildAnalyticsRefresh(undefined, undefined, [], [], now).snapshot.meanScore).toBeNull();
+    expect(
+      buildAnalyticsRefresh(undefined, refresh.snapshot.community, [], [], now).snapshot.meanScore,
+    ).toBeNull();
+  });
+
+  it('builds what members made together with 30 days and 12 months', () => {
+    const now = Date.parse('2026-11-09T12:00:00.000Z');
+    const stats = buildSiteCommunityStats(
+      { lists: '13', officialLists: 1 } as never,
+      [
+        { day: '2025-11-30', lists: 9 },
+        { day: '2025-12-01', lists: 4 },
+        { day: '2026-10-02', lists: 2 },
+        { day: '2026-11-08', lists: '1', posts: 5 },
+        { day: '2026-11-09', lists: 2 },
+      ] as never,
+      now,
+    );
+    expect(stats.totals).toMatchObject({ lists: 13, officialLists: 1, circles: 0 });
+    expect(stats.daily).toHaveLength(30);
+    expect(stats.daily[0]).toMatchObject({ day: '2026-10-11', lists: 0, reviews: 0 });
+    expect(stats.daily.at(-2)).toMatchObject({ day: '2026-11-08', lists: 1, posts: 5 });
+    expect(stats.monthly).toHaveLength(12);
+    expect(stats.monthly[0]).toMatchObject({ month: '2025-12', lists: 4 });
+    expect(stats.monthly.at(-1)).toMatchObject({ month: '2026-11', lists: 3, posts: 5 });
+    // Snapshots from before these numbers are filled on the next read, and only once.
+    expect(storedSiteCommunityStats({})).toBeNull();
+    expect(storedSiteCommunityStats(null)).toBeNull();
+    expect(storedSiteCommunityStats(JSON.parse(JSON.stringify(stats)))).toEqual(stats);
   });
 
   it('validates ranking query parameters with defaults', () => {

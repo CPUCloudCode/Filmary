@@ -187,6 +187,16 @@ export interface RawDailySignalPoint {
   posts: number;
 }
 
+/** The last twelve UTC months as `YYYY-MM`, oldest first. */
+function lastMonths(now: number) {
+  const current = new Date(now);
+  return Array.from({ length: 12 }, (_, index) =>
+    new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - 11 + index, 15))
+      .toISOString()
+      .slice(0, 7),
+  );
+}
+
 /**
  * Builds the 30-day daily series and 12-month monthly series (oldest first) from raw daily
  * aggregate rows, reconstructing cumulative `totalUsers` backwards from `usersTotal`.
@@ -233,12 +243,7 @@ export function buildSiteStatsSeries(
     reviews: point.reviews,
     posts: point.posts,
   }));
-  const current = new Date(now);
-  const monthKeys: string[] = [];
-  for (let offset = 11; offset >= 0; offset--) {
-    const date = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - offset, 15));
-    monthKeys.push(date.toISOString().slice(0, 7));
-  }
+  const monthKeys = lastMonths(now);
   const monthBuckets = new Map(
     monthKeys.map((month) => [
       month,
@@ -337,47 +342,67 @@ const siteCounters = [
 ] as const;
 type SiteCounter = (typeof siteCounters)[number];
 
-/** Columns of the anonymous `SiteCommunitySignal` view, stored as one JSON object. */
-const communityCounters = [
+const communityMetrics = [
   'lists',
-  'lists30d',
-  'officialLists',
   'routes',
-  'routes30d',
-  'routeSteps',
-  'reviews',
-  'reviews30d',
-  'bookReviews',
-  'communities',
-  'communities30d',
-  'communityMembers',
-  'posts',
-  'posts30d',
-  'polls',
-  'comments',
-  'comments30d',
-  'reviewComments',
   'parties',
-  'parties30d',
-  'cinemaParties',
   'circles',
-  'circles30d',
-  'circleMembers',
+  'communities',
+  'posts',
+  'comments',
+  'reviews',
 ] as const;
-export type SiteCommunitySignalRow = Record<(typeof communityCounters)[number], number>;
+const communityTotals = [
+  ...communityMetrics,
+  'officialLists',
+  'routeSteps',
+  'cinemaParties',
+  'circleMembers',
+  'communityMembers',
+  'polls',
+  'reviewComments',
+  'bookReviews',
+] as const;
+type CommunityCounts = Record<(typeof communityMetrics)[number], number>;
+/** The one row of the anonymous `SiteCommunitySignal` view. */
+export type SiteCommunitySignalRow = Record<(typeof communityTotals)[number], number>;
+/** One day of the anonymous `SiteCommunityDailySignal` view; days without anything are missing. */
+export type SiteCommunityDailyRow = { day: string } & CommunityCounts;
 
-/** Complete numbers from a view row or a stored snapshot; whatever is missing counts as 0. */
-export function siteCommunityStats(row: unknown): SiteCommunitySignalRow {
-  const source = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>;
-  return Object.fromEntries(
-    communityCounters.map((key) => [key, Number(source[key]) || 0]),
-  ) as SiteCommunitySignalRow;
+const pickCounts = <K extends string>(keys: readonly K[], row: Partial<Record<K, unknown>> = {}) =>
+  Object.fromEntries(keys.map((key) => [key, Number(row[key]) || 0])) as Record<K, number>;
+
+/** Totals with the last 30 days and 12 months, as stored in `SiteStatsSnapshot.community`. */
+export function buildSiteCommunityStats(
+  totals: Partial<SiteCommunitySignalRow> | undefined,
+  rows: SiteCommunityDailyRow[],
+  now = Date.now(),
+) {
+  const byDay = new Map(rows.map((row) => [row.day, row]));
+  const daily = Array.from({ length: 30 }, (_, index) => {
+    const day = dayKey(now - (29 - index) * DAY);
+    return { day, ...pickCounts(communityMetrics, byDay.get(day)) };
+  });
+  const monthly = lastMonths(now).map((month) => {
+    const sum = { month, ...pickCounts(communityMetrics) };
+    for (const row of rows)
+      if (row.day.startsWith(month))
+        for (const key of communityMetrics) sum[key] += Number(row[key]) || 0;
+    return sum;
+  });
+  return { totals: pickCounts(communityTotals, totals), daily, monthly };
 }
-/** A snapshot from before the community numbers (or before one of them) has to be refreshed. */
-export const hasSiteCommunityStats = (stored: unknown) =>
-  Boolean(stored) &&
-  typeof stored === 'object' &&
-  communityCounters.every((key) => key in (stored as object));
+/** Null for a snapshot from before these numbers, which has to be refreshed. */
+export function storedSiteCommunityStats(stored: unknown) {
+  const value = (stored ?? {}) as Partial<ReturnType<typeof buildSiteCommunityStats>>;
+  return value.totals && Array.isArray(value.daily) && Array.isArray(value.monthly)
+    ? {
+        totals: pickCounts(communityTotals, value.totals),
+        daily: value.daily,
+        monthly: value.monthly,
+      }
+    : null;
+}
 
 /**
  * Turns the aggregate views into the rows the API and the worker store, so both run the
@@ -385,7 +410,7 @@ export const hasSiteCommunityStats = (stored: unknown) =>
  */
 export function buildAnalyticsRefresh(
   site: Partial<SiteStatsSignalRow> | undefined,
-  community: Partial<SiteCommunitySignalRow> | undefined,
+  community: ReturnType<typeof buildSiteCommunityStats>,
   dailyRows: RawDailySignalPoint[],
   rankingRows: UserRankingSignalRow[],
   now = Date.now(),
@@ -421,7 +446,7 @@ export function buildAnalyticsRefresh(
     genres: site?.genres ?? [],
     daily,
     monthly,
-    community: siteCommunityStats(community),
+    community,
     updatedAt,
   };
   const history = {

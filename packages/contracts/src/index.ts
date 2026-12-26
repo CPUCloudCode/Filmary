@@ -2422,38 +2422,39 @@ export interface SiteStatsHistoryPoint {
   reviewsTotal: number;
   postsTotal: number;
 }
-/** What members build together; `…30d` is what was added in the last 30 days. */
-export interface SiteCommunityStats {
-  /** Published lists, `officialLists` of them official. */
-  lists: number;
-  lists30d: number;
-  officialLists: number;
-  /** Published viewing routes with all their steps. */
-  routes: number;
-  routes30d: number;
-  routeSteps: number;
-  /** Films, series and books. */
-  reviews: number;
-  reviews30d: number;
-  bookReviews: number;
-  communities: number;
-  communities30d: number;
-  communityMembers: number;
-  /** Without the threads that published lists open by themselves. */
-  posts: number;
-  posts30d: number;
-  polls: number;
-  /** In communities and on reviews. */
-  comments: number;
-  comments30d: number;
-  reviewComments: number;
+/** What members build together, as totals and as additions per day or month. */
+export const siteCommunityMetrics = [
+  /** Published lists. */
+  'lists',
+  /** Published viewing routes. */
+  'routes',
   /** Watch nights and visits to the cinema that were not cancelled. */
-  parties: number;
-  parties30d: number;
-  cinemaParties: number;
-  circles: number;
-  circles30d: number;
-  circleMembers: number;
+  'parties',
+  'circles',
+  'communities',
+  /** Without the threads that published lists open by themselves. */
+  'posts',
+  /** In communities and on reviews. */
+  'comments',
+  /** Films, series and books. */
+  'reviews',
+] as const;
+export type SiteCommunityMetric = (typeof siteCommunityMetrics)[number];
+export interface SiteCommunityStats {
+  totals: Record<SiteCommunityMetric, number> & {
+    officialLists: number;
+    routeSteps: number;
+    cinemaParties: number;
+    circleMembers: number;
+    communityMembers: number;
+    polls: number;
+    reviewComments: number;
+    bookReviews: number;
+  };
+  /** The last 30 days, oldest first. */
+  daily: ({ day: string } & Record<SiteCommunityMetric, number>)[];
+  /** The last 12 months, oldest first. */
+  monthly: ({ month: string } & Record<SiteCommunityMetric, number>)[];
 }
 export interface SiteStats {
   totals: {

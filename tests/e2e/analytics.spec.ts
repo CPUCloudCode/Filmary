@@ -19,7 +19,7 @@ test('site statistics and public rankings render the nightly snapshot and switch
   // What members build together, with the numbers of the snapshot and ways to the areas.
   const { community } = await request.get('/api/site-stats').then((r) => r.json());
   const together = page.getByRole('region', { name: 'Gemeinsam entstanden' });
-  await expect(together.locator('dt')).toHaveText([
+  await expect(together.locator('.site-figure-label')).toHaveText([
     'Listen',
     'Sichtungsrouten',
     'Watch-Abende',
@@ -30,33 +30,47 @@ test('site statistics and public rankings render the nightly snapshot and switch
     'Rezensionen',
   ]);
   await expect(together.locator('.site-figure-value').first()).toHaveText(
-    community.lists.toLocaleString('de-DE'),
+    community.totals.lists.toLocaleString('de-DE'),
   );
-  await expect(together.getByRole('link', { name: 'Sichtungsrouten' })).toHaveAttribute(
+  // Every figure shows its course; range and view work as in the activity chart.
+  const nights = together.getByRole('button', { name: /^Watch-Abende/ });
+  await nights.click();
+  await expect(nights).toHaveAttribute('aria-pressed', 'true');
+  await expect(together.getByRole('heading', { name: 'Watch-Abende' })).toBeVisible();
+  await expect(together.locator('.activity-total strong')).toHaveText(
+    community.totals.parties.toLocaleString('de-DE'),
+  );
+  await expect(together.locator('.line-point')).toHaveCount(30);
+  await together.getByRole('button', { name: '12 Monate', exact: true }).click();
+  await together.getByRole('button', { name: 'Neu', exact: true }).click();
+  await expect(together.locator('.bar-col')).toHaveCount(12);
+  await together.getByRole('button', { name: /^Sichtungsrouten/ }).click();
+  await expect(together.getByRole('link', { name: 'Zum Bereich' })).toHaveAttribute(
     'href',
     '/routes',
   );
 
   // Switch metric and period of the activity chart: every metric starts as the running total.
-  const year = page.getByRole('button', { name: '12 Monate', exact: true });
+  const activity = page.getByRole('region', { name: 'Aktivität' });
+  const year = activity.getByRole('button', { name: '12 Monate', exact: true });
   await year.click();
   await expect(year).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.line-chart .line-point')).toHaveCount(12);
-  await expect(page.locator('.activity-total')).toContainText('Sichtungen insgesamt');
-  const hours = page.getByRole('button', { name: 'Stunden', exact: true });
+  await expect(activity.locator('.line-chart .line-point')).toHaveCount(12);
+  await expect(activity.locator('.activity-total')).toContainText('Sichtungen insgesamt');
+  const hours = activity.getByRole('button', { name: 'Stunden', exact: true });
   await hours.click();
   await expect(hours).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.activity-total')).toContainText('Stunden insgesamt geschaut');
+  await expect(activity.locator('.activity-total')).toContainText('Stunden insgesamt geschaut');
 
   // "Neu" shows what was added per period as bars, for whichever metric is selected.
-  await page.getByRole('button', { name: 'Neu', exact: true }).click();
-  await expect(page.locator('.activity-total')).toContainText('in den letzten 12 Monaten');
-  await expect(page.locator('.activity-chart .bar-col')).toHaveCount(12);
-  await page.getByRole('button', { name: 'Mitglieder', exact: true }).click();
-  await expect(page.locator('.activity-total')).toContainText('neue Mitglieder');
-  await page.getByRole('button', { name: 'Gesamt', exact: true }).click();
-  await expect(page.locator('.activity-total')).toContainText('Mitglieder insgesamt');
-  await expect(page.locator('.line-chart .line-point')).toHaveCount(12);
+  await activity.getByRole('button', { name: 'Neu', exact: true }).click();
+  await expect(activity.locator('.activity-total')).toContainText('in den letzten 12 Monaten');
+  await expect(activity.locator('.activity-chart .bar-col')).toHaveCount(12);
+  await activity.getByRole('button', { name: 'Mitglieder', exact: true }).click();
+  await expect(activity.locator('.activity-total')).toContainText('neue Mitglieder');
+  await activity.getByRole('button', { name: 'Gesamt', exact: true }).click();
+  await expect(activity.locator('.activity-total')).toContainText('Mitglieder insgesamt');
+  await expect(activity.locator('.line-chart .line-point')).toHaveCount(12);
 
   // From the leaders preview to the full rankings.
   await page.locator('#site-leaders-title + a').click();

@@ -77,7 +77,8 @@
 .site-figure + .site-figure {
   border-left: 1px solid var(--line);
 }
-.site-figure dt {
+.site-figure dt,
+.site-figure-label {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -85,7 +86,8 @@
   font-size: 13px;
   font-weight: 600;
 }
-.site-figure dt svg {
+.site-figure dt svg,
+.site-figure-label svg {
   flex: none;
   color: var(--tile);
 }
@@ -146,21 +148,52 @@
 .site-community .site-figure:nth-child(n + 5) {
   border-top: 1px solid var(--line);
 }
-.site-community .site-figure dt svg {
+.site-community button.site-figure {
+  position: relative;
+  text-align: left;
+  transition: background 0.15s;
+}
+.site-community button.site-figure:hover {
+  background: var(--bg-raised);
+}
+.site-community button.site-figure:focus-visible {
+  outline-offset: -3px;
+}
+.site-community button.site-figure[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.site-community .site-figure-label svg {
   color: var(--text-3);
 }
-.site-community .site-figure dt a:hover {
-  color: var(--text);
+.site-community [aria-pressed='true'] .site-figure-label,
+.site-community [aria-pressed='true'] .site-figure-label svg {
+  color: var(--accent);
 }
 .site-community .site-figure-value {
   margin-top: 4px;
   font-size: 24px;
   font-weight: 750;
 }
-.site-community-part {
+.site-figure-part {
   color: var(--text-3);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
+}
+
+.site-community-trend {
+  padding: 18px 20px 20px;
+  border-top: 1px solid var(--line);
+  scroll-margin-bottom: 90px;
+}
+.site-community-title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.activity-empty {
+  padding: 34px 0 24px;
+  color: var(--text-3);
+  text-align: center;
 }
 
 /* Activity chart */
@@ -171,12 +204,14 @@
   justify-content: space-between;
   gap: 10px 16px;
 }
-.activity-head h2 {
+.activity-head h2,
+.activity-head h3 {
   font-size: 15.5px;
 }
 .activity-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 .activity-controls .segmented {
@@ -976,7 +1011,8 @@
   }
   .site-figure,
   .site-community .site-figure,
-  .site-community .panel-head {
+  .site-community .panel-head,
+  .site-community-trend {
     padding: 14px 16px;
   }
   .site-community .panel-head .muted {
@@ -991,6 +1027,13 @@
   .site-facts {
     padding: 12px 16px;
     gap: 4px 16px;
+  }
+  .site-community-title {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .activity-controls .segmented button {
+    justify-content: center;
   }
   .activity-controls,
   .activity-controls .segmented {

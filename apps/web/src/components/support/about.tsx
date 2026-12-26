@@ -22,7 +22,7 @@ export function AboutStats() {
       key: 'aboutPage.statViews',
       value: totals ? totals.movieViews + totals.episodeViews : undefined,
     },
-    { key: 'aboutPage.statReviews', value: query.data?.community.reviews },
+    { key: 'aboutPage.statReviews', value: query.data?.community.totals.reviews },
   ];
   if (query.error) return null;
   return (

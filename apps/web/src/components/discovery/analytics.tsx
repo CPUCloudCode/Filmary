@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -26,9 +26,11 @@ import { Button } from '@taleshelf/ui';
 import {
   auraLevel,
   rankingCategories,
+  siteCommunityMetrics,
   titleRankingCategories,
   type TitleRankingCategory,
   type RankingCategory,
+  type SiteCommunityMetric,
   type SiteStats,
   type UserRankingItem,
   type UserRankingPage,
@@ -223,125 +225,6 @@ function HeadlineFigures({ totals }: { totals: SiteStats['totals'] }) {
   );
 }
 
-/** What members build together. Tiles lead to the area where there is one. */
-function CommunityPanel({ community }: { community: SiteStats['community'] }) {
-  const { t, tp, f } = useI18n();
-  const tiles: {
-    key: string;
-    icon: LucideIcon;
-    label: MessageKey;
-    count: number;
-    recent: number;
-    detail: MessageKey;
-    part: number;
-    href?: string;
-  }[] = [
-    {
-      key: 'lists',
-      icon: List,
-      label: 'search.kindLists',
-      count: community.lists,
-      recent: community.lists30d,
-      detail: 'siteStats.partOfficial',
-      part: community.officialLists,
-      href: '/search?type=lists',
-    },
-    {
-      key: 'routes',
-      icon: Route,
-      label: 'route.title',
-      count: community.routes,
-      recent: community.routes30d,
-      detail: 'siteStats.partSteps',
-      part: community.routeSteps,
-      href: '/routes',
-    },
-    {
-      key: 'parties',
-      icon: PartyPopper,
-      label: 'party.nav',
-      count: community.parties,
-      recent: community.parties30d,
-      detail: 'siteStats.partCinema',
-      part: community.cinemaParties,
-      href: '/parties',
-    },
-    {
-      key: 'circles',
-      icon: UsersRound,
-      label: 'circle.nav',
-      count: community.circles,
-      recent: community.circles30d,
-      detail: 'siteStats.partCircleMembers',
-      part: community.circleMembers,
-      href: '/circles',
-    },
-    {
-      key: 'communities',
-      icon: MessagesSquare,
-      label: 'siteStats.figCommunities',
-      count: community.communities,
-      recent: community.communities30d,
-      detail: 'siteStats.partMemberships',
-      part: community.communityMembers,
-      href: '/community',
-    },
-    {
-      key: 'posts',
-      icon: MessageSquareText,
-      label: 'siteStats.figPosts',
-      count: community.posts,
-      recent: community.posts30d,
-      detail: 'siteStats.partPolls',
-      part: community.polls,
-      href: '/community',
-    },
-    {
-      key: 'comments',
-      icon: MessageCircle,
-      label: 'siteStats.figComments',
-      count: community.comments,
-      recent: community.comments30d,
-      detail: 'siteStats.partReviewComments',
-      part: community.reviewComments,
-    },
-    {
-      key: 'reviews',
-      icon: PenLine,
-      label: 'siteStats.figReviews',
-      count: community.reviews,
-      recent: community.reviews30d,
-      detail: 'siteStats.partBooks',
-      part: community.bookReviews,
-    },
-  ];
-  return (
-    <section className="panel site-figures site-community" aria-labelledby="site-community-title">
-      <div className="panel-head">
-        <h2 id="site-community-title">{t('siteStats.community')}</h2>
-        <span className="muted small">{t('siteStats.communityHint')}</span>
-      </div>
-      <dl className="site-figures-grid">
-        {tiles.map((tile) => (
-          <div key={tile.key} className="site-figure">
-            <dt>
-              <tile.icon size={15} aria-hidden="true" />
-              {tile.href ? <Link href={tile.href}>{t(tile.label)}</Link> : t(tile.label)}
-            </dt>
-            <dd className="site-figure-value">{f.number(tile.count)}</dd>
-            {tile.recent > 0 && (
-              <dd className="site-figure-delta">
-                {t('siteStats.last30', { value: f.number(tile.recent) })}
-              </dd>
-            )}
-            {tile.part > 0 && <dd className="site-community-part">{tp(tile.detail, tile.part)}</dd>}
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 type ActivityMetric = 'views' | 'hours' | 'entries' | 'members';
 type ActivityWindow = '30d' | '12m';
 type ChartPoint = { key: string; label: string; axis: string; value: number };
@@ -426,59 +309,76 @@ function LineChart({
   );
 }
 
-function ActivityPanel({ stats }: { stats: SiteStats }) {
+function RangeSwitch({
+  range,
+  onChange,
+}: {
+  range: ActivityWindow;
+  onChange: (range: ActivityWindow) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="segmented small" role="group" aria-label={t('siteStats.windowLabel')}>
+      <button type="button" aria-pressed={range === '30d'} onClick={() => onChange('30d')}>
+        {t('siteStats.window30d')}
+      </button>
+      <button type="button" aria-pressed={range === '12m'} onClick={() => onChange('12m')}>
+        {t('siteStats.window12m')}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * One figure over 30 days or 12 months: the running total as a growth curve, or what was added
+ * per period as bars.
+ */
+function Trend({
+  series,
+  current,
+  range,
+  hours = false,
+  caption,
+  overall,
+  added,
+}: {
+  /** What was added per day (`YYYY-MM-DD`) or month (`YYYY-MM`), oldest first. */
+  series: { key: string; value: number }[];
+  /** The total as of now. */
+  current: number;
+  range: ActivityWindow;
+  /** Minutes, shown as hours: summed first and rounded once, so totals and bars agree. */
+  hours?: boolean;
+  caption: string;
+  /** Words after the total and after the sum of the period. */
+  overall: string;
+  added: string;
+}) {
   const { t, f } = useI18n();
-  const [metric, setMetric] = useState<ActivityMetric>('views');
-  const [range, setRange] = useState<ActivityWindow>('30d');
-  /** Every metric: the running total as a growth curve, or what was added per period. */
   const [view, setView] = useState<'total' | 'new'>('total');
   const dayFormat = f.pattern({ day: 'numeric', month: 'short', timeZone: 'UTC' });
   const monthFormat = f.pattern({ month: 'short', timeZone: 'UTC' });
   const monthLong = f.pattern({ month: 'long', year: 'numeric', timeZone: 'UTC' });
   const cumulative = view === 'total';
-  const digits = metric === 'hours' ? 1 : 0;
-  const series = range === '30d' ? stats.daily : stats.monthly;
-  // Hours are summed in minutes and rounded once, so totals and bars stay consistent.
-  const raw = series.map((item) =>
-    metric === 'views'
-      ? item.views
-      : metric === 'hours'
-        ? item.minutes
-        : metric === 'entries'
-          ? item.entries
-          : item.users,
-  );
-  const current =
-    metric === 'views'
-      ? stats.totals.movieViews + stats.totals.episodeViews
-      : metric === 'hours'
-        ? stats.totals.watchMinutes
-        : metric === 'entries'
-          ? stats.totals.entries
-          : stats.totals.users;
+  const digits = hours ? 1 : 0;
+  const raw = series.map((item) => item.value);
   const shown = cumulative ? runningTotals(raw, current) : raw;
-  const scale = (value: number) =>
-    metric === 'hours' ? Math.round((value / 60) * 10) / 10 : value;
-  const points: ChartPoint[] = series.map((item, index, list) => {
+  const scale = (value: number) => (hours ? Math.round((value / 60) * 10) / 10 : value);
+  const points: ChartPoint[] = series.map(({ key }, index, list) => {
     const value = scale(shown[index] ?? 0);
-    if ('day' in item)
+    if (range === '30d')
       return {
-        key: item.day,
-        label: dayFormat.format(parseDay(item.day)),
+        key,
+        label: dayFormat.format(parseDay(key)),
         axis:
           // Weekly ticks, but none right before the last day so labels never collide.
           (index % 7 === 0 && index < list.length - 3) || index === list.length - 1
-            ? String(Number(item.day.slice(8)))
+            ? String(Number(key.slice(8)))
             : '',
         value,
       };
-    const date = parseDay(item.month + '-15');
-    return {
-      key: item.month,
-      label: monthLong.format(date),
-      axis: monthFormat.format(date),
-      value,
-    };
+    const date = parseDay(key + '-15');
+    return { key, label: monthLong.format(date), axis: monthFormat.format(date), value };
   });
   const total = points.reduce((sum, point) => sum + point.value, 0);
   const max = Math.max(1, ...points.map((point) => point.value));
@@ -490,63 +390,21 @@ function ActivityPanel({ stats }: { stats: SiteStats }) {
   const addedRaw = raw.reduce((sum, value) => sum + value, 0);
   const latestRaw = Math.max(0, current);
   const beforeRaw = Math.max(0, latestRaw - addedRaw);
-  const metrics: [ActivityMetric, MessageKey][] = [
-    ['views', 'siteStats.metricViews'],
-    ['hours', 'siteStats.metricHours'],
-    ['entries', 'siteStats.metricEntries'],
-    ['members', 'siteStats.metricMembers'],
-  ];
-  const totalKey: Record<ActivityMetric, MessageKey> = {
-    views: 'siteStats.sumViews',
-    hours: 'siteStats.sumHours',
-    entries: 'siteStats.sumEntries',
-    members: 'siteStats.sumMembers',
-  };
-  const overallKey: Record<ActivityMetric, MessageKey> = {
-    views: 'siteStats.totalViews',
-    hours: 'siteStats.totalHours',
-    entries: 'siteStats.totalEntries',
-    members: 'siteStats.totalMembers',
-  };
-  const caption = t(metrics.find(([id]) => id === metric)![1]);
+  if (!latestRaw && !addedRaw) return <p className="activity-empty">{t('siteStats.trendEmpty')}</p>;
   return (
-    <section className="panel activity-panel" aria-labelledby="site-activity-title">
-      <div className="activity-head">
-        <h2 id="site-activity-title">{t('siteStats.activity')}</h2>
-        <div className="activity-controls">
-          <div className="segmented small" role="group" aria-label={t('siteStats.metricLabel')}>
-            {metrics.map(([id, key]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={metric === id}
-                onClick={() => setMetric(id)}
-              >
-                {t(key)}
-              </button>
-            ))}
-          </div>
-          <div className="segmented small" role="group" aria-label={t('siteStats.windowLabel')}>
-            <button type="button" aria-pressed={range === '30d'} onClick={() => setRange('30d')}>
-              {t('siteStats.window30d')}
-            </button>
-            <button type="button" aria-pressed={range === '12m'} onClick={() => setRange('12m')}>
-              {t('siteStats.window12m')}
-            </button>
-          </div>
-        </div>
-      </div>
+    <>
       <div className="activity-summary" aria-live="polite">
         <div>
           {cumulative ? (
             <>
               <p className="activity-total">
-                <strong>{f.number(scale(latestRaw), digits)}</strong> {t(overallKey[metric])}
+                <strong>{f.number(scale(latestRaw), digits)}</strong> {overall}
                 {addedRaw > 0 && (
                   <span className="activity-delta">+{f.number(scale(addedRaw), digits)}</span>
                 )}
               </p>
-              {beforeRaw > 0 && addedRaw > 0 && (
+              {/* More than tenfold says nothing as a percentage. */}
+              {addedRaw > 0 && addedRaw < beforeRaw * 10 && (
                 <p className="activity-peak">
                   {t(range === '30d' ? 'siteStats.growth30d' : 'siteStats.growth12m', {
                     value: f.percent(addedRaw / beforeRaw),
@@ -557,7 +415,7 @@ function ActivityPanel({ stats }: { stats: SiteStats }) {
           ) : (
             <>
               <p className="activity-total">
-                <strong>{f.number(total, digits)}</strong> {t(totalKey[metric])}{' '}
+                <strong>{f.number(total, digits)}</strong> {added}{' '}
                 {t(range === '30d' ? 'siteStats.in30d' : 'siteStats.in12m')}
               </p>
               {peak && (
@@ -582,7 +440,7 @@ function ActivityPanel({ stats }: { stats: SiteStats }) {
         </div>
       </div>
       {cumulative ? (
-        <LineChart points={points} digits={digits} caption={t(overallKey[metric])} />
+        <LineChart points={points} digits={digits} caption={caption} />
       ) : (
         <figure className={'bar-chart activity-chart is-' + range}>
           <figcaption className="sr-only">{caption}</figcaption>
@@ -616,6 +474,225 @@ function ActivityPanel({ stats }: { stats: SiteStats }) {
           </table>
         </figure>
       )}
+    </>
+  );
+}
+
+function ActivityPanel({ stats }: { stats: SiteStats }) {
+  const { t } = useI18n();
+  const [metric, setMetric] = useState<ActivityMetric>('views');
+  const [range, setRange] = useState<ActivityWindow>('30d');
+  const { totals } = stats;
+  const metrics: Record<
+    ActivityMetric,
+    {
+      label: MessageKey;
+      overall: MessageKey;
+      added: MessageKey;
+      current: number;
+      of: (point: SiteStats['daily'][number] | SiteStats['monthly'][number]) => number;
+    }
+  > = {
+    views: {
+      label: 'siteStats.metricViews',
+      overall: 'siteStats.totalViews',
+      added: 'siteStats.sumViews',
+      current: totals.movieViews + totals.episodeViews,
+      of: (point) => point.views,
+    },
+    hours: {
+      label: 'siteStats.metricHours',
+      overall: 'siteStats.totalHours',
+      added: 'siteStats.sumHours',
+      current: totals.watchMinutes,
+      of: (point) => point.minutes,
+    },
+    entries: {
+      label: 'siteStats.metricEntries',
+      overall: 'siteStats.totalEntries',
+      added: 'siteStats.sumEntries',
+      current: totals.entries,
+      of: (point) => point.entries,
+    },
+    members: {
+      label: 'siteStats.metricMembers',
+      overall: 'siteStats.totalMembers',
+      added: 'siteStats.sumMembers',
+      current: totals.users,
+      of: (point) => point.users,
+    },
+  };
+  const shown = metrics[metric];
+  return (
+    <section className="panel activity-panel" aria-labelledby="site-activity-title">
+      <div className="activity-head">
+        <h2 id="site-activity-title">{t('siteStats.activity')}</h2>
+        <div className="activity-controls">
+          <div className="segmented small" role="group" aria-label={t('siteStats.metricLabel')}>
+            {(Object.keys(metrics) as ActivityMetric[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={metric === id}
+                onClick={() => setMetric(id)}
+              >
+                {t(metrics[id].label)}
+              </button>
+            ))}
+          </div>
+          <RangeSwitch range={range} onChange={setRange} />
+        </div>
+      </div>
+      <Trend
+        series={
+          range === '30d'
+            ? stats.daily.map((point) => ({ key: point.day, value: shown.of(point) }))
+            : stats.monthly.map((point) => ({ key: point.month, value: shown.of(point) }))
+        }
+        current={shown.current}
+        range={range}
+        hours={metric === 'hours'}
+        caption={t(shown.label)}
+        overall={t(shown.overall)}
+        added={t(shown.added)}
+      />
+    </section>
+  );
+}
+
+const communityTiles: Record<
+  SiteCommunityMetric,
+  {
+    icon: LucideIcon;
+    label: MessageKey;
+    /** A share or a size next to the total. */
+    detail: [keyof SiteStats['community']['totals'], MessageKey];
+    href?: string;
+  }
+> = {
+  lists: {
+    icon: List,
+    label: 'search.kindLists',
+    detail: ['officialLists', 'siteStats.partOfficial'],
+    href: '/search?type=lists',
+  },
+  routes: {
+    icon: Route,
+    label: 'route.title',
+    detail: ['routeSteps', 'siteStats.partSteps'],
+    href: '/routes',
+  },
+  parties: {
+    icon: PartyPopper,
+    label: 'party.nav',
+    detail: ['cinemaParties', 'siteStats.partCinema'],
+    href: '/parties',
+  },
+  circles: {
+    icon: UsersRound,
+    label: 'circle.nav',
+    detail: ['circleMembers', 'siteStats.partCircleMembers'],
+    href: '/circles',
+  },
+  communities: {
+    icon: MessagesSquare,
+    label: 'siteStats.figCommunities',
+    detail: ['communityMembers', 'siteStats.partMemberships'],
+    href: '/community',
+  },
+  posts: {
+    icon: MessageSquareText,
+    label: 'siteStats.figPosts',
+    detail: ['polls', 'siteStats.partPolls'],
+    href: '/community',
+  },
+  comments: {
+    icon: MessageCircle,
+    label: 'siteStats.figComments',
+    detail: ['reviewComments', 'siteStats.partReviewComments'],
+  },
+  reviews: {
+    icon: PenLine,
+    label: 'siteStats.figReviews',
+    detail: ['bookReviews', 'siteStats.partBooks'],
+  },
+};
+
+/** What members build together: eight figures, the chosen one with its course underneath. */
+function CommunityPanel({ community }: { community: SiteStats['community'] }) {
+  const { t, tp, f } = useI18n();
+  const [metric, setMetric] = useState<SiteCommunityMetric>('lists');
+  const [range, setRange] = useState<ActivityWindow>('30d');
+  const trend = useRef<HTMLDivElement>(null);
+  const { totals, daily, monthly } = community;
+  const shown = communityTiles[metric];
+  return (
+    <section className="panel site-figures site-community" aria-labelledby="site-community-title">
+      <div className="panel-head">
+        <h2 id="site-community-title">{t('siteStats.community')}</h2>
+        <span className="muted small">{t('siteStats.communityHint')}</span>
+      </div>
+      <div className="site-figures-grid" role="group" aria-label={t('siteStats.metricLabel')}>
+        {siteCommunityMetrics.map((id) => {
+          const tile = communityTiles[id];
+          const [part, detail] = tile.detail;
+          const recent = daily.reduce((sum, point) => sum + point[id], 0);
+          return (
+            <button
+              key={id}
+              type="button"
+              className="site-figure"
+              aria-pressed={metric === id}
+              onClick={() => {
+                setMetric(id);
+                // On phones the course may be below the screen.
+                trend.current?.scrollIntoView({ block: 'nearest' });
+              }}
+            >
+              <span className="site-figure-label">
+                <tile.icon size={14} aria-hidden="true" />
+                {t(tile.label)}
+              </span>
+              <span className="site-figure-value">{f.number(totals[id])}</span>
+              {recent > 0 && (
+                <span className="site-figure-delta">
+                  {t('siteStats.last30', { value: f.number(recent) })}
+                </span>
+              )}
+              {totals[part] > 0 && (
+                <span className="site-figure-part">{tp(detail, totals[part])}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div className="site-community-trend" ref={trend}>
+        <div className="activity-head">
+          <div className="site-community-title">
+            <h3>{t(shown.label)}</h3>
+            {shown.href && (
+              <Link href={shown.href} className="section-link">
+                {t('siteStats.openArea')} <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+          <div className="activity-controls">
+            <RangeSwitch range={range} onChange={setRange} />
+          </div>
+        </div>
+        <Trend
+          series={
+            range === '30d'
+              ? daily.map((point) => ({ key: point.day, value: point[metric] }))
+              : monthly.map((point) => ({ key: point.month, value: point[metric] }))
+          }
+          current={totals[metric]}
+          range={range}
+          caption={t(shown.label)}
+          overall={t('siteStats.sumTotal')}
+          added={t('siteStats.sumNew')}
+        />
+      </div>
     </section>
   );
 }
