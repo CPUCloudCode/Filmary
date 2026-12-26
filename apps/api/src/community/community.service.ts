@@ -67,7 +67,7 @@ type PostRow = {
     image: { version: string } | null;
   };
   references: ReferenceRow[];
-  publicList: ({ id: string; status: string } & WordingRow) | null;
+  publicList: ({ id: string; status: string; kind: string } & WordingRow) | null;
 };
 
 @Injectable()
@@ -488,6 +488,7 @@ export class CommunityService {
                 .filter((item): item is ForumReference => !!item)
             : [],
         listId: row.publicList?.status === 'PUBLISHED' ? row.publicList.id : null,
+        officialList: row.publicList?.kind === 'OFFICIAL',
         saved: saved.has(row.id),
         poll: state === 'VISIBLE' && open ? (polls.get(row.id) ?? null) : null,
         withheld,
@@ -594,7 +595,7 @@ export class CommunityService {
           },
         },
         references: referenceInclude(language),
-        publicList: { select: { id: true, status: true, ...wordingSelect } },
+        publicList: { select: { id: true, status: true, kind: true, ...wordingSelect } },
       },
     });
   }

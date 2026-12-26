@@ -88,10 +88,25 @@ export class PostsController {
       return { items: [], page, hasMore: false };
     if (feed !== 'all' && !viewerId) return { items: [], page, hasMore: false };
     const since = sort === 'top' ? windowStart(t) : null;
+    // The thread of a list exists from the start. Outside its community (and what somebody saved
+    // on purpose) it only counts once somebody wrote something there.
+    const quietLists = !!channel || feed === 'saved';
     const where = {
       deletedAt: null,
       removedAt: null,
-      AND: [this.forum.closedScope(session)],
+      AND: [
+        this.forum.closedScope(session),
+        ...(quietLists
+          ? []
+          : [
+              {
+                OR: [
+                  { publicList: { is: null } },
+                  { comments: { some: { deletedAt: null, removedAt: null } } },
+                ],
+              },
+            ]),
+      ],
       ...(channel ? { communityId: channel.id } : {}),
       ...(feed === 'joined' && !channel
         ? { community: { members: { some: { userId: viewerId! } } } }

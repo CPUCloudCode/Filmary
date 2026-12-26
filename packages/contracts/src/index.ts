@@ -2178,7 +2178,7 @@ export interface ForumPost {
     icon: ChannelIcon;
     image: string | null;
   };
-  /** Null when the account is gone or the post was withdrawn/removed. */
+  /** Null when the account is gone, the post was withdrawn/removed or an official list has none. */
   author: UserRef | null;
   title: string;
   /** Plain-text preview of the body (spoilers are never previewed). */
@@ -2196,6 +2196,8 @@ export interface ForumPost {
   references: ForumReference[];
   /** Discussion of a published list: its page. */
   listId: string | null;
+  /** The list is maintained by everyone, so nobody is named as its author. */
+  officialList: boolean;
   /** Bookmarked by the viewer. */
   saved: boolean;
   poll: ForumPoll | null;

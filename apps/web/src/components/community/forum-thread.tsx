@@ -50,6 +50,7 @@ import {
   ReferencePicker,
   SaveButton,
   ShareButton,
+  PostAuthor,
   UserLink,
   VoteControl,
   referenceInput,
@@ -251,7 +252,7 @@ function PostView({ post }: { post: ForumPostDetail }) {
             <ChannelAvatar channel={post.community} size="sm" />
             c/{post.community.slug}
           </Link>
-          <UserLink user={post.author} />
+          <PostAuthor post={post} />
           <time dateTime={post.createdAt}>{f.relative(post.createdAt)}</time>
           {post.editedAt && <span className="muted">· {t('forum.edited')}</span>}
           {post.pinned && (
