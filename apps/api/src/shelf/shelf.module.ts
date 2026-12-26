@@ -20,6 +20,7 @@ import {
   shelfBoardKind,
   shelfBoards,
   type ProfileShelf,
+  type PublishedListTitle,
   type ShelfBoard,
   type ShelfBoardInput,
   type ShelfBoardKind,
@@ -28,6 +29,7 @@ import {
 } from '@taleshelf/contracts';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService, type AuthSession } from '../auth/auth.service.js';
+import { displayCover } from '../books/serialization.js';
 import { requestLanguage } from '../i18n.js';
 import { DB, type PrismaClient } from '../platform.js';
 import { loadTitles } from '../public-lists/titles.js';
@@ -52,6 +54,22 @@ export interface ShelfViewer {
   /** May see the library section, and with it ratings. */
   library: boolean;
   language: string;
+}
+
+/** A book as its owner has it: title and cover of the chosen edition, where it has them. */
+export function inEdition(
+  title: PublishedListTitle,
+  edition: { title: string; coverId: bigint | null; coverUrl: string | null } | null | undefined,
+): PublishedListTitle {
+  if (title.kind !== 'book' || !edition) return title;
+  return {
+    kind: 'book',
+    book: {
+      ...title.book,
+      title: edition.title || title.book.title,
+      coverUrl: displayCover(edition.coverId, edition.coverUrl) ?? title.book.coverUrl,
+    },
+  };
 }
 
 /**
@@ -88,7 +106,12 @@ export class ShelfService {
       }),
       this.db.bookEntry.findMany({
         where: { userId: owner.id, workId: { in: books } },
-        select: { workId: true, rating: true, visibility: true },
+        select: {
+          workId: true,
+          rating: true,
+          visibility: true,
+          edition: { select: { title: true, coverId: true, coverUrl: true } },
+        },
       }),
       entryAudience(this.db, viewer.userId, owner.id),
     ]);
@@ -96,14 +119,17 @@ export class ShelfService {
       ...mediaEntries.map(({ mediaId, ...entry }) => [mediaId, entry] as const),
       ...bookEntries.map(({ workId, ...entry }) => [workId, entry] as const),
     ]);
+    // The edition the owner chose, as in their library and favourites, not the original work.
+    const editions = new Map(bookEntries.map(({ workId, edition }) => [workId, edition]));
     const shared = restrictVisibility(owner.visibility, privacyOf(owner.privacy).favorites);
     const boards = shelfBoards.map((kind): ShelfBoard => {
       const own = rows.filter(({ board }) => board === kind);
       const restricted: string[] = [];
       const items = own.flatMap((row): ShelfItem[] => {
         const id = (row.mediaId ?? row.workId)!;
-        const title = titles.get((row.mediaId ? 'media:' : 'book:') + id);
-        if (!title) return [];
+        const known = titles.get((row.mediaId ? 'media:' : 'book:') + id);
+        if (!known) return [];
+        const title = inEdition(known, editions.get(id));
         const entry = entries.get(id);
         if (entry && !audience.includes(entry.visibility)) return [];
         // The shelf would show the title to more people than its entry does.

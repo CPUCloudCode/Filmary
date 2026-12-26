@@ -37,7 +37,7 @@ test('the books tab works like the film library: statuses, goals, lists and priv
             },
             edition: {
               fields: {
-                title,
+                title: title + ' Ausgabe',
                 language: 'ger',
                 publishers: [],
                 publishDate: null,
@@ -69,9 +69,14 @@ test('the books tab works like the film library: statuses, goals, lists and priv
     expect(
       (await put(books[0]!, { status: 'READING', pagesRead: 120, totalPages: 300 })).ok(),
     ).toBe(true);
+    const editionId = await reader.page.request
+      .get('/api/books/' + books[1])
+      .then((response) => response.json())
+      .then((book) => book.editions[0].id as string);
     expect(
       (
         await put(books[1]!, {
+          editionId,
           status: 'COMPLETED',
           totalPages: 200,
           favorite: true,
@@ -87,6 +92,16 @@ test('the books tab works like the film library: statuses, goals, lists and priv
       .get('/api/books/library/facets')
       .then((response) => response.json());
     expect(facets).toMatchObject({ total: 2, favorites: 1 });
+    // The shelf shows the chosen edition, not the work behind it.
+    const placed = await reader.page.request.put('/api/me/shelf/BOOK', {
+      headers: reader.headers,
+      data: { items: [{ id: books[1] }] },
+    });
+    expect(placed.ok()).toBe(true);
+    await reader.page.goto('/u/' + reader.username + '/shelf');
+    await expect(reader.page.getByRole('region', { name: 'Shelf: Bücher' })).toContainText(
+      'E2E Quellenbuch Regal B ' + stamp + ' Ausgabe',
+    );
     // A goal counts finished books inside its period.
     const goal = await reader.page.request
       .post('/api/books/goals', {
