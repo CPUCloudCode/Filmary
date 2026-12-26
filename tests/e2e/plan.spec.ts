@@ -194,6 +194,23 @@ test(
         (await api.get('/api/library/' + first).then((r) => r.json())).snoozedUntil,
       ).toBeNull();
       expect((await plan(first, { snoozedUntil: day })).status()).toBe(400);
+
+      // Seen: priority and planned evening are done as well, also when the viewing is logged.
+      const evening = new Date(Date.now() - 3_600_000).toISOString();
+      await plan(second, { priority: 2, plannedAt: evening });
+      const watched = await api.post('/api/tracking/' + second + '/watches', {
+        headers,
+        data: { watchedAt: null, idempotencyKey: crypto.randomUUID() },
+      });
+      expect(watched.ok()).toBeTruthy();
+      expect(await api.get('/api/library/' + second).then((r) => r.json())).toMatchObject({
+        status: 'COMPLETED',
+        priority: 0,
+        plannedAt: null,
+      });
+      await me.page.goto('/library?status=COMPLETED');
+      await expect(me.page.locator('.lib-title').first()).toBeVisible();
+      await expect(me.page.locator('.plan-badge')).toHaveCount(0);
       expect(errors).toEqual([]);
     } finally {
       await me.context.close();

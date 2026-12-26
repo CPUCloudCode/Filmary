@@ -11,6 +11,7 @@ import {
 } from '@taleshelf/contracts';
 import { api } from '@taleshelf/ui/api';
 import { todayIso } from '../../lib/format';
+import { shownPlan, snoozed } from '../../lib/plan';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useSession } from '../shell/providers';
 import { useToast } from '../shared/feedback/toast';
@@ -26,48 +27,40 @@ const addMonths = (day: string, months: number) => {
   date.setUTCMonth(date.getUTCMonth() + months);
   return date.toISOString().slice(0, 10);
 };
-/** "Back again": a snooze that ended within the last week. */
-export function cameBack(entry: Pick<LibraryEntry, 'snoozedUntil'>) {
-  if (!entry.snoozedUntil) return false;
-  const today = todayIso();
-  return entry.snoozedUntil <= today && entry.snoozedUntil > addDays(today, -7);
-}
-export function snoozed(entry: Pick<LibraryEntry, 'snoozedUntil'>) {
-  return !!entry.snoozedUntil && entry.snoozedUntil > todayIso();
-}
 
 /** Small private markers on own library rows and tiles. */
 export function PlanBadges({ entry }: { entry: LibraryEntry }) {
   const { t, f } = useI18n();
+  const plan = shownPlan(entry);
   return (
     <>
-      {entry.priority > 0 && (
-        <span className={'plan-badge is-p' + entry.priority}>
+      {plan.priority > 0 && (
+        <span className={'plan-badge is-p' + plan.priority}>
           <Flag size={11} aria-hidden="true" />
-          {t(('plan.p' + entry.priority) as MessageKey)}
+          {t(('plan.p' + plan.priority) as MessageKey)}
         </span>
       )}
-      {entry.bingeWait && (
+      {plan.waiting && (
         <span className="plan-badge is-wait">
           <Layers size={11} aria-hidden="true" />
           {t('plan.waiting')}
         </span>
       )}
-      {snoozed(entry) ? (
+      {plan.snooze === 'active' ? (
         <span className="plan-badge is-snoozed">
           <AlarmClock size={11} aria-hidden="true" />
           {t('plan.until', { date: f.date(entry.snoozedUntil) ?? '' })}
         </span>
-      ) : cameBack(entry) ? (
+      ) : plan.snooze === 'ended' ? (
         <span className="plan-badge is-back">
           <RotateCcw size={11} aria-hidden="true" />
           {t('plan.back')}
         </span>
       ) : null}
-      {entry.plannedAt && (
+      {plan.plannedAt && (
         <span className="plan-badge is-planned">
           <CalendarClock size={11} aria-hidden="true" />
-          {t('plan.plannedBadge', { date: f.dateTime(entry.plannedAt) ?? '' })}
+          {t('plan.plannedBadge', { date: f.dateTime(plan.plannedAt) ?? '' })}
         </span>
       )}
       <CompanionBadge companions={entry.companions} />

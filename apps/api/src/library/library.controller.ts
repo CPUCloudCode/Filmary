@@ -59,10 +59,6 @@ import { assertCriteriaFit } from './criteria-settings.js';
 
 const snoozable = new Set<string>(snoozableStatuses);
 
-/** Finished or dropped titles are no longer snoozed. */
-const keepSnooze = (status: TrackingStatus | null) =>
-  status !== null && snoozable.has(status) ? {} : { snoozedUntil: null };
-
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) throw new BadRequestException('Ungültige Titel-ID.');
 }
@@ -279,7 +275,7 @@ export class LibraryController {
           if (entry.status === action.status) continue;
           await this.db.userMediaEntry.update({
             where: { id: entry.id },
-            data: { status: action.status, ...keepSnooze(action.status) },
+            data: { status: action.status },
           });
           await recordStatus(this.db, userId, entry.mediaId, action.status, entry.status);
           await this.afterSave(userId, entry.mediaId, action.status, entry.status);
@@ -398,11 +394,10 @@ export class LibraryController {
         : entry?.status !== 'COMPLETED' && entry?.status !== 'REWATCHING',
     );
     for (const { id: mediaId } of open) {
-      const data = { status, ...keepSnooze(status) };
       await this.db.userMediaEntry.upsert({
         where: { userId_mediaId: { userId, mediaId } },
-        create: { userId, mediaId, ...data },
-        update: data,
+        create: { userId, mediaId, status },
+        update: { status },
       });
       await this.afterSave(userId, mediaId, status, null);
     }
@@ -644,7 +639,6 @@ export class LibraryController {
       startedAt: dayDate(parsed.data.startedAt),
       completedAt: dayDate(parsed.data.completedAt),
       ...(parsed.data.favorite ? {} : { favoritePosition: null }),
-      ...keepSnooze(parsed.data.status),
     };
     const before = await this.db.userMediaEntry.findUnique({
       where: { userId_mediaId: { userId: session.userId, mediaId } },
@@ -712,7 +706,6 @@ export class LibraryController {
       update: {
         ...parsed.data,
         ...(parsed.data.favorite === false ? { favoritePosition: null } : {}),
-        ...(parsed.data.status !== undefined ? keepSnooze(parsed.data.status) : {}),
       },
     });
     await recordStatus(this.db, session.userId, mediaId, saved.status, existing?.status ?? null);

@@ -11,6 +11,7 @@ import { useEditor } from './editor/list-editor';
 import { PosterImage } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';
 import { PlanBadges } from '../planning/plan';
+import { shownPlan } from '../../lib/plan';
 import { mediaHref } from '../../lib/links';
 import { SharedExtrasButton } from './shared-extras';
 
@@ -384,9 +385,7 @@ export function EntryGrid({
             </div>
             <span className="lib-tile-title">{entry.media.title}</span>
             {!readOnly &&
-              (entry.priority > 0 ||
-                entry.snoozedUntil ||
-                entry.bingeWait ||
+              (Object.values(shownPlan(entry)).some(Boolean) ||
                 entry.tags.length > 0 ||
                 entry.companions.friends.length + entry.companions.names.length > 0) && (
                 <span className="lib-tile-plan">
