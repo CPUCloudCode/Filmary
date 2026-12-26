@@ -57,7 +57,6 @@
 
 /* ── Glass: a clear pane, the titles mirrored in it ── */
 [data-style='glass'] {
-  --names: 72px;
   --board: 5px;
   --pane: color-mix(in srgb, #8fc0f5 80%, var(--text-3));
   --plank: linear-gradient(
@@ -75,26 +74,65 @@
 [data-style='glass'] .shelf-plank::after {
   box-shadow: none;
 }
-/* The same box as the title, turned over at its foot. */
-[data-style='glass'] .shelf-spot::before {
+/* The front and the visible side of a title, turned over at its foot. */
+[data-style='glass'] .shelf-place {
   --turn: 20deg;
-  top: 0;
-  left: calc(50% - var(--w) / 2);
-  width: var(--w);
-  height: calc(var(--w) * 1.5);
-  background: var(--cover) center / cover;
-  opacity: 0.34;
-  transform: perspective(900px) rotateY(var(--turn)) translateY(100%) scaleY(-1);
-  mask-image: linear-gradient(transparent 84%, #000);
+  --lift: 0px;
+  --d: calc(var(--w) * 0.09);
+  /* The mirror ends where the pane ends. */
+  clip-path: inset(-60px -60px calc(var(--stand) * -1));
 }
-[data-style='glass'] .shelf-spot:has(.is-book)::before {
+[data-style='glass'] .shelf-place:has(> .is-tv) {
+  --d: calc(var(--w) * 0.22);
+}
+[data-style='glass'] .shelf-place:has(> .is-book) {
   --turn: -20deg;
+  --d: calc(var(--w) * 0.16);
 }
-[data-style='glass'] .shelf-spot.is-taken::before {
+[data-style='glass'] .shelf-place:not(:has(> .shelf-gap))::before,
+[data-style='glass'] .shelf-place:not(:has(> .shelf-gap))::after {
+  --flip: perspective(900px) translateY(var(--lift)) rotateY(var(--turn)) translateY(100%)
+    scaleY(-1);
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--cover) center / cover;
+  box-shadow: none;
+  opacity: 0.5;
+  transform: var(--flip) translateZ(calc(var(--d) / 2));
+  mask-image: linear-gradient(transparent 86%, #000);
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s;
+}
+[data-style='glass'] .shelf-place:not(:has(> .shelf-gap))::before {
+  left: calc(50% - var(--d) / 2);
+  width: var(--d);
+  background:
+    linear-gradient(rgb(0 0 0 / 0.45) 0 0),
+    var(--cover) left center / auto 100%;
+  transform: var(--flip) rotateY(-90deg) translateZ(calc(var(--w) / 2));
+}
+[data-style='glass'] .shelf-place:has(> .is-book)::before {
+  background: #cfc4a9;
+  transform: var(--flip) rotateY(90deg) translateZ(calc(var(--w) / 2 - 2px));
+}
+@media (hover: hover) {
+  [data-style='glass'] .shelf-place:hover {
+    --turn: 8deg;
+    --lift: 8px;
+  }
+  [data-style='glass'] .shelf-place:has(> .is-book):hover {
+    --turn: -8deg;
+  }
+}
+[data-style='glass'] .is-taken .shelf-place::before,
+[data-style='glass'] .is-taken .shelf-place::after {
   opacity: 0;
-}
-[data-style='glass'] .shelf-place::before {
-  opacity: 0.35;
 }
 
 /* ── Retro: three stripes like on an old tape ── */
@@ -174,7 +212,6 @@
     --board: 8px;
   }
   [data-style='glass'] {
-    --names: 56px;
     --board: 3px;
   }
   [data-style='retro'] {
