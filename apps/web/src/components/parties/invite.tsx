@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import {
@@ -25,6 +26,9 @@ import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { EmptyState, ErrorState } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
+import { useSession } from '../shell/providers';
+import { loginHref } from '../../lib/hooks';
+import { usePartyActions } from './party-actions';
 import { localInput } from './parties';
 import { HostTime } from './party-dates';
 import { AddPollDate } from './party-poll';
@@ -35,14 +39,18 @@ const voteIcon = { YES: Check, MAYBE: CircleHelp, NO: X } as const;
 const personalKey = (token: string) => 'taleshelf-invite:' + token;
 
 /**
- * Invitation page for people without an account (/invite/<token>). The shared link asks for a
- * name; answering hands out a personal link that replaces the address, so the answer can be
- * changed later. Nothing but this one invitation is reachable with either link.
+ * Invitation page (/invite/<token>). Whoever is signed in answers with their account and
+ * continues in the app. Without an account, the shared link asks for a name; answering hands out
+ * a personal link that replaces the address, so the answer can be changed later or moved to an
+ * account. Nothing but this one invitation is reachable with either link.
  */
 export function InvitePage({ token: initial }: { token: string }) {
   const { t, f, error } = useI18n();
   const client = useQueryClient();
   const toast = useToast();
+  const router = useRouter();
+  const { session, loading } = useSession();
+  const actions = usePartyActions();
   const [token, setToken] = useState(initial);
   const [fresh, setFresh] = useState(false);
   // An earlier answer on this device: continue with the personal link.
@@ -67,6 +75,8 @@ export function InvitePage({ token: initial }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState('');
   const [changingEmail, setChangingEmail] = useState(false);
+  /** Signed in: own choice between the account and a name (someone else on this device). */
+  const [byName, setByName] = useState<boolean | null>(null);
   const [loadedFor, setLoadedFor] = useState<PartyInviteView | null>(null);
   if (view && view !== loadedFor) {
     setLoadedFor(view);
@@ -91,6 +101,11 @@ export function InvitePage({ token: initial }: { token: string }) {
         {query.error instanceof ApiError && query.error.status === 404 ? (
           <EmptyState icon={PartyPopper} title={t('invite.notFound')}>
             <p>{t('invite.notFoundText')}</p>
+            {session.user && (
+              <Link className="button button-secondary button-sm" href="/parties">
+                {t('invite.toParties')}
+              </Link>
+            )}
           </EmptyState>
         ) : (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
@@ -106,6 +121,27 @@ export function InvitePage({ token: initial }: { token: string }) {
 
   const poll = view.options.length > 0;
   const closed = view.cancelled || view.past;
+  // Hosts and account guests answer in the app; the form is only for a guest by name then.
+  const open = !view.viewer || !!view.me;
+  const account = open ? view.account : null;
+  const asAccount = !!account && !(byName ?? view.viewer === 'GUEST');
+  const signedOut = !loading && !session.user;
+  const join = async (body: { response?: string; votes?: typeof votes; addOption?: string }) => {
+    setBusy(true);
+    try {
+      const party = await actions.join({ token, ...body });
+      // The answer by name is part of the account now, its personal link is gone.
+      if (view.me) window.localStorage.removeItem(personalKey(initial));
+      toast(t('invite.joined'));
+      router.push('/parties#party-' + party.id);
+      return true;
+    } catch (failure) {
+      toast(error(failure), 'error');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
   const send = async (body: Record<string, unknown>, done: string) => {
     setBusy(true);
     try {
@@ -130,6 +166,10 @@ export function InvitePage({ token: initial }: { token: string }) {
     }
   };
   const submit = () => {
+    if (asAccount) {
+      void join({ ...(response ? { response } : {}), ...(poll ? { votes } : {}) });
+      return;
+    }
     if (!view.me && !name.trim()) return;
     void send(
       {
@@ -140,7 +180,8 @@ export function InvitePage({ token: initial }: { token: string }) {
       t('invite.saved'),
     );
   };
-  const ready = (!!view.me || !!name.trim()) && (poll ? Object.keys(votes).length > 0 : !!response);
+  const named = asAccount || !!view.me || !!name.trim();
+  const ready = named && (poll ? Object.keys(votes).length > 0 : !!response);
   const personalUrl =
     typeof window === 'undefined' ? '' : window.location.origin + '/invite/' + token;
   const copy = async () => {
@@ -158,7 +199,9 @@ export function InvitePage({ token: initial }: { token: string }) {
       {view.viewer && (
         <p className="notice invite-viewer">
           {t(view.viewer === 'HOST' ? 'invite.yoursHost' : 'invite.yoursGuest')}{' '}
-          <Link href="/parties">{t('invite.openApp')}</Link>
+          <Link href={'/parties' + (view.partyId ? '#party-' + view.partyId : '')}>
+            {t('invite.openApp')}
+          </Link>
         </p>
       )}
       <article className="invite-card">
@@ -227,7 +270,7 @@ export function InvitePage({ token: initial }: { token: string }) {
         <p className="notice">{t('invite.cancelled')}</p>
       ) : view.past ? (
         <p className="notice">{t('invite.past')}</p>
-      ) : (
+      ) : !open ? null : (
         <form
           className="invite-form party-form"
           onSubmit={(event) => {
@@ -235,20 +278,52 @@ export function InvitePage({ token: initial }: { token: string }) {
             submit();
           }}
         >
-          <label className="field">
-            <span className="field-label">{t('invite.name')}</span>
-            <input
-              type="text"
-              value={name}
-              maxLength={40}
-              required
-              autoComplete="name"
-              onChange={(event) => setName(event.target.value)}
-            />
-            <span className="field-hint">
-              {t('invite.nameHint', { name: view.host.displayName })}
-            </span>
-          </label>
+          {asAccount ? (
+            <div className="invite-account">
+              <Avatar name={account.displayName} src={account.avatarUrl} size="sm" />
+              <div>
+                <p>
+                  {t('invite.asAccount')} <strong>{account.displayName}</strong>
+                </p>
+                <p className="field-hint">
+                  {view.me
+                    ? t('invite.takeOver', { name: view.me.name })
+                    : t('invite.asAccountHint', { name: view.host.displayName })}
+                </p>
+              </div>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setByName(true)}>
+                {t('invite.useName')}
+              </Button>
+            </div>
+          ) : (
+            <div className="invite-name">
+              <label className="field">
+                <span className="field-label">{t('invite.name')}</span>
+                <input
+                  type="text"
+                  value={name}
+                  maxLength={40}
+                  required
+                  autoComplete="name"
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <span className="field-hint">
+                  {t('invite.nameHint', { name: view.host.displayName })}
+                </span>
+              </label>
+              {account && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setByName(false)}>
+                  {t('invite.useAccount')}
+                </Button>
+              )}
+              {signedOut && (
+                <p className="invite-sign-in">
+                  {t(view.me ? 'invite.signInTakeOver' : 'invite.signInText')}{' '}
+                  <a href={loginHref('/invite/' + token)}>{t('nav.login')}</a>
+                </p>
+              )}
+            </div>
+          )}
           {poll ? (
             <fieldset className="invite-poll">
               <legend className="field-label">
@@ -301,12 +376,14 @@ export function InvitePage({ token: initial }: { token: string }) {
               {view.canAddOption && (
                 <AddPollDate
                   after={view.options[view.options.length - 1]?.startsAt}
-                  busy={busy || (!view.me && !name.trim())}
+                  busy={busy || !named}
                   onAdd={(at) =>
-                    send(
-                      { ...(view.me ? {} : { name: name.trim() }), addOption: at },
-                      t('party.pollGuestAdded'),
-                    )
+                    asAccount
+                      ? join({ ...(Object.keys(votes).length ? { votes } : {}), addOption: at })
+                      : send(
+                          { ...(view.me ? {} : { name: name.trim() }), addOption: at },
+                          t('party.pollGuestAdded'),
+                        )
                   }
                 />
               )}
@@ -333,13 +410,13 @@ export function InvitePage({ token: initial }: { token: string }) {
           )}
           <div className="button-row">
             <Button type="submit" disabled={busy || !ready}>
-              <Check size={15} /> {t(view.me ? 'invite.update' : 'invite.send')}
+              <Check size={15} /> {t(!asAccount && view.me ? 'invite.update' : 'invite.send')}
             </Button>
           </div>
         </form>
       )}
 
-      {view.me && !closed && !poll && (
+      {view.me && !asAccount && !closed && !poll && (
         <section className="invite-propose">
           {view.me.proposedAt && !proposing ? (
             <p>
@@ -408,7 +485,7 @@ export function InvitePage({ token: initial }: { token: string }) {
         </section>
       )}
 
-      {view.canMail && !closed && (
+      {view.canMail && open && !asAccount && !closed && (
         <section className="invite-mail" aria-labelledby="invite-mail-title">
           <h2 id="invite-mail-title" className="field-label">
             <Mail size={14} aria-hidden="true" /> {t('invite.mailTitle')}
@@ -492,7 +569,7 @@ export function InvitePage({ token: initial }: { token: string }) {
         </section>
       )}
 
-      {view.me && (
+      {view.me && !asAccount && (
         <section className={'invite-personal' + (fresh ? ' is-fresh' : '')}>
           <p>{t('invite.personal')}</p>
           <div className="party-link-row">
@@ -510,7 +587,8 @@ export function InvitePage({ token: initial }: { token: string }) {
         </section>
       )}
       <p className="muted small invite-privacy">
-        {t('invite.privacy')} <Link href="/about">{t('invite.about')}</Link>
+        {t(asAccount || !open ? 'invite.privacyAccount' : 'invite.privacy')}{' '}
+        <Link href="/about">{t('invite.about')}</Link>
       </p>
     </div>
   );

@@ -25,6 +25,7 @@ import type { Request, Response } from 'express';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import {
+  PARTY_GUESTS_MAX,
   PARTY_GUEST_OPTIONS_MAX,
   PARTY_INVITEES_MAX,
   PARTY_POLL_MAX,
@@ -32,6 +33,8 @@ import {
   inviteMailActionInput,
   isLocale,
   partyInput,
+  partyInviteeAccountInput,
+  partyJoinInput,
   partyListInput,
   partyMailInput,
   partyResponseInput,
@@ -84,6 +87,9 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 /** New answers on a shared link per address and hour; personal e-mail links per host and day. */
 const LINK_ANSWERS_PER_HOUR = 10;
 const MAILS_PER_DAY = 30;
+/** Joining with an account through a link: per account and hour, and people per invitation. */
+const LINK_JOINS_PER_HOUR = 30;
+const PARTY_PEOPLE_MAX = PARTY_GUESTS_MAX + PARTY_INVITEES_MAX;
 /** Link guests' own mails: confirmations per address and hour, per recipient and day. */
 const GUEST_CONFIRMS_PER_HOUR = 5;
 const GUEST_CONFIRMS_PER_ADDRESS = 3;
@@ -154,8 +160,9 @@ type AnswerInput = {
 
 /**
  * Watch nights between friends. Only the host and the invited guests ever see a party in the app;
- * guests must be accepted friends of the host, and blocks remove people from each other's view.
- * People without an account answer through a shared link or a personal e-mail link.
+ * the host invites accepted friends, and blocks remove people from each other's view.
+ * People without an account answer through a shared link or a personal e-mail link; whoever is
+ * signed in joins through the link with their account.
  */
 @Injectable()
 export class PartiesService {
@@ -926,6 +933,136 @@ export class PartiesService {
     }
     return this.get(userId, id, language);
   }
+  private async blockedBetween(a: string, b: string) {
+    return !!(await this.db.block.findFirst({
+      where: {
+        OR: [
+          { blockerId: a, blockedId: b },
+          { blockerId: b, blockedId: a },
+        ],
+      },
+      select: { blockerId: true },
+    }));
+  }
+  /**
+   * What an account guest starts from: their own answer first, then what they answered by name.
+   */
+  private combined(party: PartyRow, userId: string, invitee: InviteeRow | null) {
+    const optionIds = new Set(party.options.map((option) => option.id));
+    const guest = party.guests.find((row) => row.userId === userId);
+    const answered = guest && guest.response !== 'PENDING' ? guest : (invitee ?? guest);
+    return {
+      response: answered?.response ?? 'PENDING',
+      respondedAt: answered?.respondedAt ?? null,
+      proposedAt: guest?.proposedAt ?? invitee?.proposedAt ?? null,
+      votes: { ...votesOf(invitee?.votes, optionIds), ...votesOf(guest?.votes, optionIds) },
+    };
+  }
+  /**
+   * Writes an account guest; a link guest they were before leaves the list together with the
+   * address and the personal link, and the dates they added move along.
+   */
+  private saveGuest(
+    partyId: string,
+    userId: string,
+    invitee: InviteeRow | null,
+    data: ReturnType<PartiesService['combined']>,
+  ) {
+    return [
+      this.db.watchPartyGuest.upsert({
+        where: { partyId_userId: { partyId, userId } },
+        create: { partyId, userId, ...data },
+        update: data,
+      }),
+      ...(invitee
+        ? [
+            this.db.watchPartyOption.updateMany({
+              where: { partyId, addedByInviteeId: invitee.id },
+              data: { addedByInviteeId: null, addedByUserId: userId },
+            }),
+            this.db.watchPartyInvitee.deleteMany({ where: { partyId, id: invitee.id } }),
+          ]
+        : []),
+    ];
+  }
+  /**
+   * A signed-in person answers through a link and joins with their account, so the night shows
+   * up in their app. On a personal link the answer given by name moves to the account.
+   */
+  async join(userId: string, body: unknown, language: string) {
+    const parsed = partyJoinInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Ungültige Antwort.');
+    const { token, addOption, ...rest } = parsed.data;
+    const { party, invitee } = await this.resolve(token, language);
+    if (party.hostId === userId) throw new BadRequestException('Das ist deine eigene Einladung.');
+    if (await this.blockedBetween(party.hostId, userId))
+      throw new ForbiddenException('Mit diesem Konto kannst du hier nicht antworten.');
+    if (party.cancelledAt) throw new BadRequestException('Diese Einladung wurde abgesagt.');
+    if (party.startsAt && party.startsAt.getTime() < Date.now() - RUNNING_MS)
+      throw new BadRequestException('Diese Einladung ist vorbei.');
+    const present = party.guests.some((row) => row.userId === userId);
+    if (!present && !invitee && party.guests.length + party.invitees.length >= PARTY_PEOPLE_MAX)
+      throw new BadRequestException('Über diesen Link haben schon sehr viele geantwortet.');
+    if ((await this.bump('party-join:' + userId, 3600)) > LINK_JOINS_PER_HOUR)
+      throw new HttpException('Zu viele Antworten. Bitte versuch es später noch einmal.', 429);
+    const added = party.options.filter(
+      (row) => row.addedByUserId === userId || (invitee && row.addedByInviteeId === invitee.id),
+    ).length;
+    const option = this.newOption(party, added, addOption);
+    const { poll, input } = this.withOption(party, rest, option);
+    const before = this.combined(party, userId, invitee);
+    const result = this.answer(poll, before, input);
+    await this.db.$transaction([
+      ...this.saveGuest(party.id, userId, invitee, { ...before, ...result.data }),
+      ...(option
+        ? [
+            this.db.watchPartyOption.create({
+              data: { ...option, partyId: party.id, addedByUserId: userId },
+            }),
+          ]
+        : []),
+    ]);
+    const event = option ? 'OPTION' : result.event;
+    if (event)
+      await this.notify(
+        [party.hostId],
+        userId,
+        party,
+        event,
+        event === 'RESPONSE' ? result.response : undefined,
+      );
+    return this.get(userId, party.id, language);
+  }
+  /**
+   * Host: a link guest has an account by now. They become an account guest and keep the answer;
+   * only friends of the host or people already on the list can be chosen.
+   */
+  async linkInvitee(
+    hostId: string,
+    id: string,
+    inviteeId: string,
+    body: unknown,
+    language: string,
+  ) {
+    const parsed = partyInviteeAccountInput.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Bitte wähle ein Konto.');
+    const party = await this.load(id, language);
+    if (party.hostId !== hostId)
+      throw new ForbiddenException('Nur wer eingeladen hat, kann den Abend ändern.');
+    if (party.cancelledAt) throw new BadRequestException('Dieser Watch-Abend ist abgesagt.');
+    const invitee = party.invitees.find((row) => row.id === inviteeId);
+    if (!invitee) throw new NotFoundException('Diese Person steht nicht mehr auf der Gästeliste.');
+    const { username } = parsed.data;
+    const guest = party.guests.find((row) => row.user.username === username);
+    const userId = guest?.userId ?? (await this.friends(hostId, [username]))[0];
+    if (!userId)
+      throw new BadRequestException('Verknüpfen kannst du nur Freund:innen und eigene Gäste.');
+    await this.db.$transaction(
+      this.saveGuest(id, userId, invitee, this.combined(party, userId, invitee)),
+    );
+    if (!guest) await this.notify([userId], hostId, party, 'INVITE');
+    return this.get(hostId, id, language);
+  }
   async cancel(hostId: string, id: string, language: string) {
     const party = await this.load(id, language);
     if (party.hostId !== hostId)
@@ -1037,6 +1174,19 @@ export class PartiesService {
       if (response in counts) counts[response] += 1;
     }
     const host = toRef(party.host);
+    const viewer = !viewerId
+      ? null
+      : viewerId === party.hostId
+        ? 'HOST'
+        : party.guests.some((guest) => guest.userId === viewerId)
+          ? 'GUEST'
+          : null;
+    // With a block between them, the visitor only gets the page everybody gets.
+    const user =
+      viewerId && viewer !== 'HOST' && !(await this.blockedBetween(party.hostId, viewerId))
+        ? await this.db.user.findUnique({ where: { id: viewerId }, select: refSelect })
+        : null;
+    const account = user ? toRef(user) : null;
     const past = !!party.startsAt && party.startsAt.getTime() < Date.now() - RUNNING_MS;
     return {
       media: mediaCard(party.media, names),
@@ -1081,13 +1231,9 @@ export class PartiesService {
               : null,
           }
         : null,
-      viewer: !viewerId
-        ? null
-        : viewerId === party.hostId
-          ? 'HOST'
-          : party.guests.some((guest) => guest.userId === viewerId)
-            ? 'GUEST'
-            : null,
+      viewer,
+      partyId: viewer ? party.id : null,
+      account: account && { displayName: account.displayName, avatarUrl: account.avatarUrl },
     };
   }
   /**
@@ -1327,6 +1473,47 @@ class PartiesController {
   async update(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
     const { userId } = await this.auth.require(req);
     return this.parties.update(userId, id, body, requestLanguage(req));
+  }
+  /** Signed in with an invitation link: join with the account (an answer by name moves along). */
+  @Post('join')
+  @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['token'],
+      properties: {
+        token: { type: 'string' },
+        response: { type: 'string', enum: ['YES', 'MAYBE', 'NO'] },
+        votes: {
+          type: 'object',
+          additionalProperties: { type: 'string', enum: ['YES', 'MAYBE', 'NO'] },
+        },
+        addOption: { type: 'string', format: 'date-time' },
+      },
+    },
+  })
+  async join(@Req() req: Request, @Body() body: unknown): Promise<WatchPartyItem> {
+    const { userId } = await this.auth.require(req);
+    return this.parties.join(userId, body, requestLanguage(req));
+  }
+  /** Host: links a guest who answered by name with their account; the answer stays. */
+  @Post(':id/invitees/:invitee/account')
+  @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['username'],
+      properties: { username: { type: 'string' } },
+    },
+  })
+  async linkInvitee(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Param('invitee') invitee: string,
+    @Body() body: unknown,
+  ): Promise<WatchPartyItem> {
+    const { userId } = await this.auth.require(req);
+    return this.parties.linkInvitee(userId, id, invitee, body, requestLanguage(req));
   }
   /** Guest: yes, maybe or no, a suggestion for another date (null withdraws it), poll votes. */
   @Post(':id/response')

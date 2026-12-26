@@ -104,6 +104,8 @@ function PartyEditor({ party, onClose }: { party: WatchPartyItem; onClose: () =>
         guestOptions={guestOptions}
         setGuestOptions={setGuestOptions}
         pollMax={PARTY_POLL_MAX}
+        // Guests who joined through the link or a circle need not be friends.
+        extraPeople={party.guests.map((guest) => guest.user)}
       />
       <p className="field-hint">{t('party.changeHint')}</p>
       <div className="button-row end">

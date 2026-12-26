@@ -6,6 +6,8 @@ import {
   inviteMailActionInput,
   planInput,
   partyInput,
+  partyInviteeAccountInput,
+  partyJoinInput,
   partyMailInput,
   partyResponseInput,
   partyUpdateInput,
@@ -18,6 +20,17 @@ import {
 const media = '00000000-0000-4000-8000-000000000001';
 
 describe('watch nights', () => {
+  it('join with an account by link token, without a name', () => {
+    const token = 'A'.repeat(43);
+    expect(partyJoinInput.safeParse({ token, response: 'YES' }).success).toBe(true);
+    // Taking an answer over needs nothing but the personal link.
+    expect(partyJoinInput.safeParse({ token }).success).toBe(true);
+    expect(partyJoinInput.safeParse({ token: 'short', response: 'YES' }).success).toBe(false);
+    expect(partyJoinInput.safeParse({ token, response: 'PENDING' }).success).toBe(false);
+    expect(partyJoinInput.safeParse({ token, name: 'Kim' }).success).toBe(false);
+    expect(partyInviteeAccountInput.safeParse({ username: 'lisa_1' }).success).toBe(true);
+    expect(partyInviteeAccountInput.safeParse({ username: 'Lisa 1' }).success).toBe(false);
+  });
   it('need a title, a time with offset and at least one guest', () => {
     const parsed = partyInput.parse({
       mediaId: media,

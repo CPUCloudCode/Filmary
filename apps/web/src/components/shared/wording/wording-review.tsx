@@ -48,9 +48,11 @@ export function WordingReview({
             <li key={code}>
               <p className="plist-wording-language">
                 <span>{f.language(code)}</span>
-                {code === language && <span className="route-tag">{t('plist.tagOriginal')}</span>}
+                {code === language && (
+                  <span className="route-tag is-original">{t('plist.tagOriginal')}</span>
+                )}
                 {textChanges(code).length > 0 && (
-                  <span className="route-tag is-new">
+                  <span className="route-tag is-next">
                     {t(before?.texts[code] ? 'plist.tagChanged' : 'routes.newStep')}
                   </span>
                 )}
