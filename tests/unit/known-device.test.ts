@@ -25,7 +25,9 @@ describe('profile picture on the sign-in page', () => {
   it('refuses changed notes, former keys and other sealed values', () => {
     const cookie = rememberDevice(user, ['reader'], key);
     const hash = loginNameHash('reader');
-    expect(knownDeviceUser('A' + cookie.slice(1) + 'A', hash, key)).toBeNull();
+    // The seal is random: always change the first character, also when it already is an A.
+    const changed = (cookie[0] === 'A' ? 'B' : 'A') + cookie.slice(1);
+    expect(knownDeviceUser(changed, hash, key)).toBeNull();
     expect(knownDeviceUser(cookie, hash, 'b2'.repeat(32))).toBeNull();
     expect(knownDeviceUser(encrypt(JSON.stringify({ user, names: [hash] }), key), hash, key)).toBe(
       null,
