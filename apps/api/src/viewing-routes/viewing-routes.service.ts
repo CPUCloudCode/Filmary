@@ -20,6 +20,7 @@ import {
   type ViewingRouteStatus,
   type ViewingRouteUpdateInput,
   type ViewingRouteVerdict,
+  type ViewingRoutesForTitle,
   type viewingRouteVoteInput,
 } from '@taleshelf/contracts';
 import type { Prisma } from '@taleshelf/database';
@@ -35,10 +36,12 @@ import {
 import { refSelect, toRef } from '../users/access.js';
 import { activeRestriction, assertCanPublish } from '../users/sanctions.js';
 import { routeTally } from './rules.js';
-import { editorialItems, fillSteps, routeWording, stepsOf } from './steps.js';
+import { editorialItems, fillRoutes, routeOf, routeWording } from './steps.js';
 
 const PAGE = 12;
 const QUEUE_PAGE = 20;
+/** Routes of each kind on the page of a title. */
+const ON_TITLE = 12;
 const OPEN: ViewingRouteStatus[] = ['PENDING', 'CHANGES_REQUESTED'];
 /** Statuses a route only reaches by having been published. */
 const SUCCESSOR: ViewingRouteStatus[] = ['APPROVED', 'SUPERSEDED', 'ARCHIVED'];
@@ -64,6 +67,20 @@ const routeId = (value: string) => {
   return value;
 };
 
+const columns = ({
+  goal,
+  language,
+  texts,
+  steps,
+}: Pick<ViewingRouteCreateInput, 'goal' | 'language' | 'texts' | 'steps'>) => ({
+  language,
+  texts,
+  steps,
+  goalId: goal.mediaId,
+  goalSeason: goal.season,
+  goalNotes: goal.notes,
+});
+
 @Injectable()
 export class ViewingRoutesService {
   constructor(
@@ -74,9 +91,9 @@ export class ViewingRoutesService {
   /* ───────────── Reading ───────────── */
 
   private async items(rows: Row[], userId: string | null, language: string) {
-    const steps = await fillSteps(
+    const routes = await fillRoutes(
       this.db,
-      rows.map((row) => stepsOf(row, language)),
+      rows.map((row) => routeOf(row, language)),
       userId,
       language,
     );
@@ -92,7 +109,7 @@ export class ViewingRoutesService {
         version: row.version,
         publishedAt: row.publishedAt?.toISOString() ?? null,
         author: row.author ? toRef(row.author) : null,
-        steps: steps[index]!,
+        ...routes[index]!,
       };
     });
   }
@@ -127,6 +144,58 @@ export class ViewingRoutesService {
       nextPage: rows.length > PAGE ? page + 1 : null,
     };
   }
+  /** Published routes that lead to a title, and those that pass it on the way elsewhere. */
+  async forTitle(
+    id: string,
+    userId: string | null,
+    language: string,
+  ): Promise<ViewingRoutesForTitle> {
+    const mediaId = z.uuid().safeParse(id).data;
+    if (!mediaId) throw new NotFoundException('Titel nicht gefunden.');
+    const [reference, leading, passing] = await Promise.all([
+      this.db.externalReference.findFirst({
+        where: { mediaId, provider: 'tmdb' },
+        select: { type: true, externalId: true },
+      }),
+      this.db.viewingRoute.findMany({
+        where: { status: 'APPROVED', goalId: mediaId },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+        take: ON_TITLE,
+        include: { author: include.author },
+      }),
+      this.db.viewingRoute.findMany({
+        where: {
+          status: 'APPROVED',
+          goalId: { not: mediaId },
+          steps: { array_contains: [{ mediaId }] },
+        },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+        take: ON_TITLE,
+        select: { id: true, ...wordingSelect },
+      }),
+    ]);
+    const names = (tmdbId: string, type: string) =>
+      tmdbId === reference?.externalId && type === reference.type;
+    const toHere = viewingRoutes.filter(({ goal }) => names(goal.tmdbId, goal.type));
+    const past = viewingRoutes.filter(
+      (route) =>
+        !toHere.includes(route) &&
+        route.steps.some(({ tmdbId, kind }) => names(tmdbId, kind === 'movie' ? 'MOVIE' : 'TV')),
+    );
+    return {
+      leading: [
+        ...(await editorialItems(this.db, this.catalog, toHere, userId, language)),
+        ...(await this.items(leading, userId, language)),
+      ],
+      passing: [
+        ...past.map((route) => ({ id: route.id, title: route.title, textLanguage: 'en' as const })),
+        ...passing.map((row) => {
+          const text = textFor(row, language);
+          return { id: row.id, title: text.title, textLanguage: text.language };
+        }),
+      ],
+    };
+  }
   /** Own proposals of a member, or the review queue (oldest first). */
   async proposals(
     page: number,
@@ -147,7 +216,7 @@ export class ViewingRoutesService {
         id: row.id,
         title: textFor(row, language).title,
         status: row.status as ViewingRouteStatus,
-        steps: stepsOf(row, language).length,
+        steps: (row.steps as unknown[]).length,
         author: row.author ? toRef(row.author) : null,
         change: row.replacesId !== null,
         approvals: routeTally(row, row.reviews).approvals,
@@ -253,9 +322,10 @@ export class ViewingRoutesService {
 
   /* ───────────── Proposing ───────────── */
 
-  /** Every step names a title, season and episode the catalog knows. */
-  private async check(input: Pick<ViewingRouteCreateInput, 'steps'>) {
-    const ids = [...new Set(input.steps.map((step) => step.mediaId))];
+  /** Goal and steps name titles, seasons and episodes the catalog knows. */
+  private async check(input: Pick<ViewingRouteCreateInput, 'goal' | 'steps'>) {
+    const { goal } = input;
+    const ids = [...new Set([goal, ...input.steps].map(({ mediaId }) => mediaId))];
     const media = new Map(
       (
         await this.db.media.findMany({
@@ -264,6 +334,19 @@ export class ViewingRoutesService {
         })
       ).map((row) => [row.id, row]),
     );
+    const target = media.get(goal.mediaId);
+    if (!target || (target.type === 'MOVIE' && goal.season !== null))
+      throw new BadRequestException(
+        'Das Ziel passt nicht zum Katalog. Bitte den Titel neu auswählen.',
+      );
+    if (goal.season !== null) {
+      // A season that is only announced has no episodes yet, but routes may already lead to it.
+      await this.catalog.ensureSeason(goal.mediaId, goal.season);
+      if (!(await this.db.season.count({ where: { mediaId: goal.mediaId, number: goal.season } })))
+        throw new BadRequestException(
+          'Für „' + target.title + '“ gibt es im Katalog keine Staffel ' + goal.season + '.',
+        );
+    }
     const seasons = new Map<string, { mediaId: string; season: number; title: string }>();
     for (const step of input.steps) {
       const title = media.get(step.mediaId);
@@ -271,7 +354,7 @@ export class ViewingRoutesService {
         throw new BadRequestException(
           'Ein Schritt passt nicht zum Katalog. Bitte den Titel neu auswählen.',
         );
-      if (step.kind !== 'movie')
+      if (step.kind === 'season' || step.kind === 'episode')
         seasons.set(step.mediaId + ':' + step.season, {
           mediaId: step.mediaId,
           season: step.season,
@@ -310,7 +393,7 @@ export class ViewingRoutesService {
   async create(userId: string, input: ViewingRouteCreateInput) {
     await assertCanPublish(this.db, userId);
     await this.check(input);
-    const { replacesId, steps, ...fields } = input;
+    const { replacesId, ...content } = input;
     return this.db.$transaction(async (tx) => {
       // Serializes the submissions of one member, so the limits hold.
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
@@ -335,8 +418,7 @@ export class ViewingRoutesService {
         throw new ConflictException('Diese Route gibt es so nicht mehr. Bitte neu laden.');
       const { id } = await tx.viewingRoute.create({
         data: {
-          ...fields,
-          steps,
+          ...columns(content),
           authorId: userId,
           replacesId,
           version: (replaced?.version ?? 0) + 1,
@@ -350,7 +432,7 @@ export class ViewingRoutesService {
   async update(userId: string, id: string, input: ViewingRouteUpdateInput) {
     await assertCanPublish(this.db, userId);
     await this.check(input);
-    const { revision, steps, ...fields } = input;
+    const { revision, ...content } = input;
     await this.db.$transaction(async (tx) => {
       const row = await this.lock(tx, id);
       if (!row || row.authorId !== userId) throw new NotFoundException(NOT_FOUND);
@@ -369,8 +451,7 @@ export class ViewingRoutesService {
       await tx.viewingRoute.update({
         where: { id },
         data: {
-          ...fields,
-          steps,
+          ...columns(content),
           replacesId: base?.id ?? null,
           version: (base?.version ?? 0) + 1,
           status: 'PENDING',

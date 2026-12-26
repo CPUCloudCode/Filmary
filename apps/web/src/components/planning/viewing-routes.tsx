@@ -20,10 +20,10 @@ import {
 } from '../routes/route-view';
 
 const SHOWN = 4;
-/** Started routes first, finished ones last; otherwise the order of the list. */
+/** Started routes and goals in reach first, finished ones last; otherwise the order of the list. */
 function rank(route: ViewingRouteItem) {
-  const { done, next } = summarize(route);
-  return !next ? 2 : done ? 0 : 1;
+  const { done, next, ready } = summarize(route);
+  return ready || (next && done) ? 0 : next ? 1 : 2;
 }
 
 export function RoutesInfo() {

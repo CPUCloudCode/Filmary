@@ -2,18 +2,21 @@ import { NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import {
   viewingRoutes,
+  viewingRouteGoalId,
   viewingRouteNoteFor,
+  viewingRouteNotes,
   viewingRouteStepId,
   viewingRouteStepInput,
+  type ViewingRouteGoal,
   type ViewingRouteItem,
   type ViewingRouteMedia,
-  type ViewingRouteNotes,
   type ViewingRouteProgress,
   type ViewingRouteStepItem,
   type ViewingRouteWording,
 } from '@taleshelf/contracts';
 import type { CatalogService } from '../catalog/catalog.module.js';
 import type { PrismaClient } from '../platform.js';
+import { regularTotals, watchedCounts } from '../tracking/progress.js';
 import { readerOf, wordingOf, type WordingRow } from '../public-lists/wording.js';
 
 /** One step before titles and progress are filled in. */
@@ -28,42 +31,83 @@ interface PlainStep {
   /** Editorial seasons state their length; progress stays unknown while the catalog differs. */
   episodes?: number;
 }
+interface PlainRoute {
+  goal: PlainStep;
+  steps: PlainStep[];
+}
+const goalStep = (
+  type: 'MOVIE' | 'TV',
+  mediaId: string | null,
+  season: number | null,
+): Omit<PlainStep, 'id' | 'note'> => ({
+  kind: type === 'MOVIE' ? 'movie' : season === null ? 'series' : 'season',
+  mediaId,
+  season,
+  episode: null,
+  optional: false,
+});
 const storedSteps = z.array(viewingRouteStepInput);
-type StepsRow = WordingRow & { steps: unknown };
+type RouteRow = WordingRow & {
+  goalId: string;
+  goalSeason: number | null;
+  goalNotes: unknown;
+  steps: unknown;
+};
+const goalOf = (row: Pick<RouteRow, 'goalId' | 'goalSeason'>) => ({
+  mediaId: row.goalId,
+  season: row.goalSeason,
+});
 
-/** The steps with the notes a reader sees. */
-export function stepsOf(row: StepsRow, language: string): PlainStep[] {
+/** Goal and steps with the notes a reader sees. */
+export function routeOf(row: RouteRow, language: string): PlainRoute {
+  const goal = goalOf(row);
+  return {
+    goal: {
+      // Films and whole series only differ in their progress, which goes by the title itself.
+      ...goalStep('TV', goal.mediaId, goal.season),
+      id: viewingRouteGoalId(goal),
+      note: viewingRouteNoteFor(
+        viewingRouteNotes.parse(row.goalNotes),
+        readerOf(language),
+        wordingOf(row).language,
+      ),
+    },
+    steps: stepsOf(row, language),
+  };
+}
+function stepsOf(row: RouteRow, language: string): PlainStep[] {
   const original = wordingOf(row).language;
   return storedSteps.parse(row.steps).map((step) => ({
     id: viewingRouteStepId(step),
     kind: step.kind,
     mediaId: step.mediaId,
-    season: step.kind === 'movie' ? null : step.season,
+    season: step.kind === 'movie' || step.kind === 'series' ? null : step.season,
     episode: step.kind === 'episode' ? step.episode : null,
     optional: step.optional,
     note: viewingRouteNoteFor(step.notes, readerOf(language), original),
   }));
 }
 /** Texts and notes in every language. */
-export const routeWording = (row: StepsRow): ViewingRouteWording => ({
+export const routeWording = (row: RouteRow): ViewingRouteWording => ({
   ...wordingOf(row),
   notes: Object.fromEntries(
-    storedSteps
-      .parse(row.steps)
-      .flatMap((step): [string, ViewingRouteNotes][] =>
-        Object.keys(step.notes).length ? [[viewingRouteStepId(step), step.notes]] : [],
-      ),
+    [
+      [viewingRouteGoalId(goalOf(row)), viewingRouteNotes.parse(row.goalNotes)] as const,
+      ...storedSteps
+        .parse(row.steps)
+        .map((step) => [viewingRouteStepId(step), step.notes] as const),
+    ].filter(([, notes]) => Object.keys(notes).length > 0),
   ),
 });
 
-/** Titles and progress for the steps of several routes with one set of queries. */
-export async function fillSteps(
+/** Titles and progress for the goals and steps of several routes with one set of queries. */
+export async function fillRoutes(
   db: PrismaClient,
-  routes: PlainStep[][],
+  routes: PlainRoute[],
   userId: string | null,
   language: string,
-): Promise<ViewingRouteStepItem[][]> {
-  const steps = routes.flat();
+): Promise<{ goal: ViewingRouteGoal; steps: ViewingRouteStepItem[] }[]> {
+  const steps = routes.flatMap((route) => [route.goal, ...route.steps]);
   const mediaIds = [...new Set(steps.flatMap((step) => step.mediaId ?? []))];
   const seasons = new Map(
     steps.flatMap((step) =>
@@ -114,27 +158,56 @@ export async function fillSteps(
     const list = bySeason.get(step.mediaId + ':' + step.season) ?? [];
     return step.kind === 'episode' ? list.filter(({ number }) => number === step.episode) : list;
   };
-  const seen = userId ? await seenIds(db, userId, steps, watched) : null;
-  return routes.map((route) =>
-    route.map((step) => {
-      const title = (step.mediaId && media.get(step.mediaId)) || null;
-      const parts = step.kind === 'movie' ? [{ id: step.mediaId! }] : watched(step);
-      const total = step.kind === 'season' ? (step.episodes ?? Math.max(parts.length, 1)) : 1;
-      const known = title && parts.length === total && (step.kind !== 'season' || parts.length > 0);
-      return {
+  const series = rows.flatMap(({ id, type }) =>
+    type === 'TV' && steps.some((step) => isTitle(step) && step.mediaId === id) ? [id] : [],
+  );
+  const [seen, totals, counts] = await Promise.all([
+    userId ? seenIds(db, userId, steps, watched) : null,
+    regularTotals(db, series),
+    userId ? watchedCounts(db, userId, series) : new Map<string, number>(),
+  ]);
+  const progress = (step: PlainStep) => {
+    const title = (step.mediaId && media.get(step.mediaId)) || null;
+    if (title?.type === 'TV' && isTitle(step)) {
+      // As in the library: regular episodes that have aired. A finished series is finished.
+      const aired = totals.get(title.id) ?? null;
+      const total = Math.max(aired ?? 0, 1);
+      const done = seen?.has(title.id) ? total : Math.min(counts.get(title.id) ?? 0, total);
+      return { media: title, seen: seen && (aired !== null || done) ? done : null, total };
+    }
+    const parts = isTitle(step) ? [{ id: step.mediaId! }] : watched(step);
+    const total = step.kind === 'season' ? (step.episodes ?? Math.max(parts.length, 1)) : 1;
+    const known = title && parts.length === total;
+    return {
+      media: title,
+      seen: seen && known ? parts.filter(({ id }) => seen.has(id)).length : null,
+      total,
+    };
+  };
+  return routes.map(({ goal, steps }) => {
+    const { media, seen, total } = progress(goal);
+    return {
+      goal: {
+        id: goal.id,
+        season: goal.season,
+        note: goal.note,
+        media,
+        seen: seen === null ? null : seen >= total,
+      },
+      steps: steps.map((step) => ({
         id: step.id,
         kind: step.kind,
         season: step.season,
         episode: step.episode,
         optional: step.optional,
         note: step.note,
-        media: title,
-        seen: seen && known ? parts.filter(({ id }) => seen.has(id)).length : null,
-        total,
-      };
-    }),
-  );
+        ...progress(step),
+      })),
+    };
+  });
 }
+/** Films and whole series, which are named without a season. */
+const isTitle = ({ kind }: PlainStep) => kind === 'movie' || kind === 'series';
 
 async function seenIds(
   db: PrismaClient,
@@ -142,22 +215,20 @@ async function seenIds(
   steps: PlainStep[],
   episodesOf: (step: PlainStep) => { id: string }[],
 ) {
-  const films = steps.flatMap((step) =>
-    step.kind === 'movie' && step.mediaId ? [step.mediaId] : [],
-  );
+  const titles = steps.flatMap((step) => (isTitle(step) && step.mediaId ? [step.mediaId] : []));
   const episodes = [
     ...new Set(
-      steps.flatMap((step) => (step.kind === 'movie' ? [] : episodesOf(step).map(({ id }) => id))),
+      steps.flatMap((step) => (isTitle(step) ? [] : episodesOf(step).map(({ id }) => id))),
     ),
   ];
   const [viewings, entries, seenEpisodes] = await Promise.all([
     db.watchEvent.findMany({
-      where: { userId, mediaId: { in: films }, episodeId: null },
+      where: { userId, mediaId: { in: titles }, episodeId: null, media: { type: 'MOVIE' } },
       select: { mediaId: true },
       distinct: ['mediaId'],
     }),
     db.userMediaEntry.findMany({
-      where: { userId, mediaId: { in: films }, status: 'COMPLETED' },
+      where: { userId, mediaId: { in: titles }, status: 'COMPLETED' },
       select: { mediaId: true },
     }),
     db.episode.findMany({
@@ -186,12 +257,15 @@ export async function editorialItems(
   language: string,
 ): Promise<ViewingRouteItem[]> {
   const titles = new Map(
-    routes.flatMap((route) =>
-      route.steps.map((step) => {
-        const type = step.kind === 'movie' ? 'MOVIE' : 'TV';
-        return [type + step.tmdbId, { type, tmdbId: step.tmdbId }] as const;
-      }),
-    ),
+    routes
+      .flatMap((route) => [
+        route.goal,
+        ...route.steps.map(({ kind, tmdbId }) => ({
+          type: kind === 'movie' ? ('MOVIE' as const) : ('TV' as const),
+          tmdbId,
+        })),
+      ])
+      .map(({ type, tmdbId }) => [type + tmdbId, { type, tmdbId }] as const),
   );
   const ids = new Map(
     await Promise.all(
@@ -205,8 +279,13 @@ export async function editorialItems(
       }),
     ),
   );
-  const plain = routes.map((route) =>
-    route.steps.map((step): PlainStep => ({
+  const plain = routes.map(({ goal, steps }): PlainRoute => ({
+    goal: {
+      ...goalStep(goal.type, ids.get(goal.type + goal.tmdbId) ?? null, goal.season),
+      id: 'goal',
+      note: '',
+    },
+    steps: steps.map((step) => ({
       id: step.id,
       kind: step.kind,
       mediaId: ids.get((step.kind === 'movie' ? 'MOVIE' : 'TV') + step.tmdbId) ?? null,
@@ -216,24 +295,26 @@ export async function editorialItems(
       note: '',
       ...(step.kind === 'season' ? { episodes: step.episodes } : {}),
     })),
-  );
+  }));
   const missing = new Map<string, { mediaId: string; season: number }>();
   await Promise.all(
-    plain.flat().map(async ({ mediaId, season, episode, episodes }) => {
-      if (!mediaId || season === null) return;
-      const count = await db.episode.count({
-        where: {
-          season: { mediaId, number: season },
-          ...(episode === null ? {} : { number: episode }),
-        },
-      });
-      if (count < (episodes ?? 1)) missing.set(mediaId + ':' + season, { mediaId, season });
-    }),
+    plain
+      .flatMap(({ steps }) => steps)
+      .map(async ({ mediaId, season, episode, episodes }) => {
+        if (!mediaId || season === null) return;
+        const count = await db.episode.count({
+          where: {
+            season: { mediaId, number: season },
+            ...(episode === null ? {} : { number: episode }),
+          },
+        });
+        if (count < (episodes ?? 1)) missing.set(mediaId + ':' + season, { mediaId, season });
+      }),
   );
   await Promise.all(
     [...missing.values()].map(({ mediaId, season }) => catalog.ensureSeason(mediaId, season)),
   );
-  const steps = await fillSteps(db, plain, userId, language);
+  const filled = await fillRoutes(db, plain, userId, language);
   return routes.map((route, index) => ({
     id: route.id,
     official: true,
@@ -244,7 +325,7 @@ export async function editorialItems(
     version: route.version,
     publishedAt: null,
     author: null,
-    steps: steps[index]!,
+    ...filled[index]!,
   }));
 }
 

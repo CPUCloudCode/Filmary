@@ -61,6 +61,8 @@ import {
 import { BlindRatingNotice, TheoryCapsules } from '../planning/watch-tools';
 import { ComebackCard } from '../planning/comeback';
 import { mediaHref, useCanonicalPath } from '../../lib/links';
+import { TitleLists } from '../lists/title-lists';
+import { PassingRoutes, TitleRoutes } from '../routes/title-routes';
 import { MediaSourcesTab, SourceTeaser } from './media-sources';
 import {
   DistributionSection,
@@ -676,6 +678,7 @@ export function MediaDetail({ id }: { id: string }) {
                   onEpisodes={() => setTab('episodes')}
                 />
               )}
+              <TitleRoutes mediaId={title.id} />
               <RelationsSection mediaId={title.id} />
               <SourceTeaser mediaId={title.id} onOpen={() => setTab('source')} />
               <PeopleSection media={title} onShowAll={() => setTab('cast')} />
@@ -740,6 +743,8 @@ export function MediaDetail({ id }: { id: string }) {
                   <MediaGrid items={title.recommendations.slice(0, 6)} variant="row" />
                 </section>
               )}
+              <TitleLists title={{ media: title.id }} />
+              <PassingRoutes mediaId={title.id} />
               {title.extrasAvailable &&
                 !title.cast.length &&
                 !title.recommendations.length &&

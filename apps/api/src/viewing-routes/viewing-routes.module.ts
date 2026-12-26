@@ -79,6 +79,12 @@ class ViewingRoutesController {
     await this.moderator(req);
     return this.routes.proposals(parse(viewingRouteListInput, query).page, requestLanguage(req));
   }
+  @Get('title/:mediaId')
+  @ApiOperation({ summary: 'Published routes that lead to a film or series, or pass it' })
+  async title(@Req() req: Request, @Param('mediaId') mediaId: string) {
+    const session = await this.auth.session(req);
+    return this.routes.forTitle(mediaId, session?.userId ?? null, requestLanguage(req));
+  }
   @Get(':id') async detail(@Req() req: Request, @Param('id') id: string) {
     const session = await this.auth.session(req);
     return this.routes.detail(id, session && viewerOf(session), requestLanguage(req));

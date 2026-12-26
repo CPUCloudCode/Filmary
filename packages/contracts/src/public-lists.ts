@@ -174,6 +174,16 @@ export const publishedListQuery = z
       .transform((value) => publishedListTagsFrom(value.split(','))),
   })
   .strict();
+/** Lists that contain a film, a series or a book; the most votes first. */
+export const publishedListTitleQuery = z
+  .object({
+    media: z.uuid().optional(),
+    book: z.uuid().optional(),
+    page: z.coerce.number().int().min(1).max(500).default(1),
+    limit: z.coerce.number().int().min(1).max(24).default(24),
+  })
+  .strict()
+  .refine(({ media, book }) => !media !== !book);
 /** Which tags the lists of a search carry, for narrowing it down. */
 export const publishedListTagQuery = publishedListQuery
   .pick({ q: true, tags: true })
@@ -228,6 +238,9 @@ export interface PublishedListHome {
 export interface PublishedListPage {
   items: PublishedListSummary[];
   nextPage: number | null;
+}
+export interface PublishedListTitlePage extends PublishedListPage {
+  total: number;
 }
 export interface PublishedListDetail extends PublishedListSummary, Wording {
   status: 'PUBLISHED' | 'ARCHIVED';

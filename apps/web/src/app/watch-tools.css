@@ -107,6 +107,25 @@
 .route-card-body strong {
   font-size: 15px;
 }
+.route-card-goal {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.route-card-goal svg {
+  flex: none;
+  color: var(--accent);
+}
+/* Positioned, because it holds the text for screen readers. */
+.route-card-goal > span {
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .route-card-meta,
 .route-card-next {
   font-size: 12.5px;
@@ -252,6 +271,14 @@
   border-color: var(--success);
   background: var(--success);
   color: var(--surface);
+}
+.route-timeline > li.is-goal:not(.is-done) .route-marker {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.route-timeline > li.is-goal:not(.is-next) .route-step {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
 }
 .route-step {
   display: flex;

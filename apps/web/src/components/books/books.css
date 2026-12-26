@@ -3519,6 +3519,9 @@
 .book-similar {
   margin-top: 26px;
 }
+.book-description > .title-lists {
+  margin-block: 26px;
+}
 .book-similar h3 {
   display: flex;
   align-items: center;

@@ -331,13 +331,13 @@ function TitlePicker({
   // Every title is at least one step, so with too many of them the seasons do not matter yet.
   const seasons = useQuery({
     queryKey: ['route-title', 'seasons', showIds],
-    enabled: showIds.length > 0 && picked.length <= free,
+    enabled: series !== 'whole' && showIds.length > 0 && picked.length <= free,
     staleTime: 10 * 60_000,
     placeholderData: keepPreviousData,
     queryFn: () => loadSeasons(client, shows),
   });
   const known = seasons.data ?? {};
-  const pending = shows.some(({ id }) => !known[id]);
+  const pending = series !== 'whole' && shows.some(({ id }) => !known[id]);
   const steps = fresh(planRoute(picked, (id) => known[id] ?? [], { order, series }));
   const count = picked.length > free ? picked.length : steps.length;
   const toggle = (id: string) =>

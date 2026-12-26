@@ -1,7 +1,7 @@
 const de = {
   'route.info': 'Was sind Sichtungsrouten?',
   'route.infoWhat':
-    'Eine Sichtungsroute ist eine kuratierte Reihenfolge über Filme, Staffeln und einzelne Folgen hinweg, etwa die chronologische Reihenfolge eines Franchise.',
+    'Eine Sichtungsroute bereitet dich auf einen Film oder eine Serie vor: Sie zeigt, was du davor gesehen haben solltest und in welcher Reihenfolge.',
   'route.infoProgress':
     'Den Fortschritt berechnet Taleshelf aus deinen Sichtungen und gesehenen Folgen. Abhaken musst du nichts: Trag einfach wie gewohnt ein, was du gesehen hast.',
   'route.infoOptional': 'Optionale Schritte ergänzen die Route, zählen aber nicht zur Hauptroute.',
@@ -14,7 +14,7 @@ const de = {
   'route.stepDone': 'Gesehen',
   'route.title': 'Sichtungsrouten',
   'route.description':
-    'Schau in kuratierter Reihenfolge. Dein Fortschritt ergibt sich aus deinen Sichtungen.',
+    'Schritt für Schritt zum Ziel. Dein Fortschritt ergibt sich aus deinen Sichtungen.',
   'route.version': 'Version {number}',
   'route.source': 'Reihenfolge bei Lucasfilm',
   'route.optional': 'Optional',
@@ -28,8 +28,6 @@ const de = {
   'route.step.clone-film': 'Der Kinofilm folgt auf die beiden Auftaktfolgen.',
   'route.step.andor-one': 'Cassians Geschichte beginnt in Staffel 1.',
   'route.step.andor-two': 'Staffel 2 führt zu Rogue One.',
-  'route.step.rogue': 'Der Film schließt an Staffel 2 an.',
-  'route.step.hope': 'Nach Rogue One kannst du mit Episode IV weiterschauen.',
   'watch.mode': 'Vorschlagsart',
   'watch.singleMode': 'Einzelvorschläge',
   'watch.doubleMode': 'Doppelvorstellung',
@@ -106,7 +104,7 @@ type Keys = keyof typeof de;
 const en: Record<Keys, string> = {
   'route.info': 'What are viewing routes?',
   'route.infoWhat':
-    'A viewing route is a curated order across films, seasons and single episodes, such as the chronological order of a franchise.',
+    'A viewing route prepares you for a film or series: it shows what to watch before it, and in which order.',
   'route.infoProgress':
     'Taleshelf calculates your progress from your viewings and watched episodes. There is nothing to tick off: just log what you watched as usual.',
   'route.infoOptional': 'Optional steps add to the route but do not count towards the main route.',
@@ -118,7 +116,7 @@ const en: Record<Keys, string> = {
   'route.next': 'Up next',
   'route.stepDone': 'Watched',
   'route.title': 'Viewing routes',
-  'route.description': 'Follow a curated order. Your progress comes from your viewings.',
+  'route.description': 'Step by step to the goal. Your progress comes from your viewings.',
   'route.version': 'Version {number}',
   'route.source': 'Viewing order from Lucasfilm',
   'route.optional': 'Optional',
@@ -132,8 +130,6 @@ const en: Record<Keys, string> = {
   'route.step.clone-film': 'The theatrical film follows the two opening episodes.',
   'route.step.andor-one': 'Cassian’s story begins in season 1.',
   'route.step.andor-two': 'Season 2 leads into Rogue One.',
-  'route.step.rogue': 'The film follows season 2.',
-  'route.step.hope': 'Continue with Episode IV after Rogue One.',
   'watch.mode': 'Suggestion type',
   'watch.singleMode': 'Individual picks',
   'watch.doubleMode': 'Double feature',
@@ -206,7 +202,7 @@ const en: Record<Keys, string> = {
 const fr: Record<Keys, string> = {
   'route.info': 'Que sont les parcours de visionnage ?',
   'route.infoWhat':
-    'Un parcours de visionnage est un ordre choisi entre films, saisons et épisodes, par exemple l’ordre chronologique d’une franchise.',
+    'Un parcours de visionnage te prépare à un film ou à une série : il montre ce qu’il faut avoir vu avant, et dans quel ordre.',
   'route.infoProgress':
     'Taleshelf calcule votre progression à partir de vos visionnages et des épisodes vus. Rien à cocher : notez simplement ce que vous avez vu.',
   'route.infoOptional':
@@ -220,7 +216,7 @@ const fr: Record<Keys, string> = {
   'route.stepDone': 'Vu',
   'route.title': 'Parcours de visionnage',
   'route.description':
-    'Suis un ordre choisi. Ta progression est calculée à partir de tes visionnages.',
+    'Étape par étape jusqu’au but. Ta progression est calculée à partir de tes visionnages.',
   'route.version': 'Version {number}',
   'route.source': 'Ordre publié par Lucasfilm',
   'route.optional': 'Facultatif',
@@ -234,8 +230,6 @@ const fr: Record<Keys, string> = {
   'route.step.clone-film': 'Le film suit les deux premiers épisodes.',
   'route.step.andor-one': 'L’histoire de Cassian commence en saison 1.',
   'route.step.andor-two': 'La saison 2 mène à Rogue One.',
-  'route.step.rogue': 'Le film suit la saison 2.',
-  'route.step.hope': 'Après Rogue One, poursuis avec l’épisode IV.',
   'watch.mode': 'Type de suggestion',
   'watch.singleMode': 'Suggestions individuelles',
   'watch.doubleMode': 'Séance double',
@@ -309,7 +303,7 @@ const fr: Record<Keys, string> = {
 const es: Record<Keys, string> = {
   'route.info': '¿Qué son las rutas de visionado?',
   'route.infoWhat':
-    'Una ruta de visionado es un orden seleccionado entre películas, temporadas y episodios sueltos, como el orden cronológico de una franquicia.',
+    'Una ruta de visionado te prepara para una película o serie: muestra qué conviene ver antes y en qué orden.',
   'route.infoProgress':
     'Taleshelf calcula tu progreso a partir de tus visionados y episodios vistos. No hay nada que marcar: registra lo que has visto como siempre.',
   'route.infoOptional':
@@ -322,7 +316,7 @@ const es: Record<Keys, string> = {
   'route.next': 'Siguiente',
   'route.stepDone': 'Visto',
   'route.title': 'Rutas de visionado',
-  'route.description': 'Sigue un orden escogido. Tu progreso se calcula con tus visionados.',
+  'route.description': 'Paso a paso hasta el destino. Tu progreso se calcula con tus visionados.',
   'route.version': 'Versión {number}',
   'route.source': 'Orden publicado por Lucasfilm',
   'route.optional': 'Opcional',
@@ -336,8 +330,6 @@ const es: Record<Keys, string> = {
   'route.step.clone-film': 'La película sigue a los dos primeros episodios.',
   'route.step.andor-one': 'La historia de Cassian empieza en la temporada 1.',
   'route.step.andor-two': 'La temporada 2 lleva a Rogue One.',
-  'route.step.rogue': 'La película continúa tras la temporada 2.',
-  'route.step.hope': 'Después de Rogue One puedes seguir con el episodio IV.',
   'watch.mode': 'Tipo de sugerencia',
   'watch.singleMode': 'Sugerencias individuales',
   'watch.doubleMode': 'Sesión doble',
@@ -412,7 +404,7 @@ const es: Record<Keys, string> = {
 const it: Record<Keys, string> = {
   'route.info': 'Cosa sono i percorsi di visione?',
   'route.infoWhat':
-    'Un percorso di visione è un ordine curato tra film, stagioni e singoli episodi, ad esempio l’ordine cronologico di un franchise.',
+    'Un percorso di visione ti prepara a un film o a una serie: mostra cosa vedere prima e in che ordine.',
   'route.infoProgress':
     'Taleshelf calcola i tuoi progressi dalle tue visioni e dagli episodi visti. Non devi spuntare nulla: registra come sempre ciò che hai visto.',
   'route.infoOptional':
@@ -426,7 +418,7 @@ const it: Record<Keys, string> = {
   'route.stepDone': 'Visto',
   'route.title': 'Percorsi di visione',
   'route.description':
-    'Segui un ordine curato. I tuoi progressi derivano dalle visioni registrate.',
+    'Passo dopo passo fino alla meta. I tuoi progressi derivano dalle visioni registrate.',
   'route.version': 'Versione {number}',
   'route.source': 'Ordine pubblicato da Lucasfilm',
   'route.optional': 'Facoltativo',
@@ -440,8 +432,6 @@ const it: Record<Keys, string> = {
   'route.step.clone-film': 'Il film segue i primi due episodi.',
   'route.step.andor-one': 'La storia di Cassian inizia nella stagione 1.',
   'route.step.andor-two': 'La stagione 2 conduce a Rogue One.',
-  'route.step.rogue': 'Il film segue la stagione 2.',
-  'route.step.hope': 'Dopo Rogue One puoi continuare con l’episodio IV.',
   'watch.mode': 'Tipo di suggerimento',
   'watch.singleMode': 'Suggerimenti singoli',
   'watch.doubleMode': 'Doppia proiezione',

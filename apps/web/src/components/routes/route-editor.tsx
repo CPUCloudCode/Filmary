@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { Button, Select } from '@taleshelf/ui';
@@ -11,7 +11,9 @@ import {
   VIEWING_ROUTE_LIMITS as LIMITS,
   VIEWING_ROUTE_RULE,
   viewingRouteNoteGap,
+  viewingRouteStepCovered,
   viewingRouteStepId,
+  viewingRouteStepInGoal,
   type Locale,
   type MediaCard,
   type SeasonDetail,
@@ -30,7 +32,6 @@ import { useConfirm } from '../shared/feedback/confirm';
 import { ErrorState, LoginPrompt } from '../shared/feedback/states';
 import {
   draftsOf,
-  languageOrder,
   moveOriginal,
   textsOf,
   useTextProblem,
@@ -38,7 +39,9 @@ import {
 } from '../shared/wording/wording-fields';
 import { episodeCode } from '../../lib/format';
 import { routeFromListHref, type PlannedStep, type RouteListSource } from '../../lib/route-draft';
+import { GoalField, type GoalDraft } from './goal-field';
 import { ListImport, titleQuery } from './list-import';
+import { moveNote, NoteField, noteOpen, notesOf, type NoteLanguages } from './note-fields';
 import { routeHref, RoutePoster } from './route-view';
 
 interface Draft {
@@ -55,11 +58,6 @@ interface Draft {
 }
 let nextKey = 1;
 const newDraft = (value: Omit<Draft, 'key'>): Draft => ({ ...value, key: nextKey++ });
-/** Without languages nobody filled in. */
-const notesOf = (notes: ViewingRouteNotes): ViewingRouteNotes =>
-  Object.fromEntries(
-    Object.entries(notes).flatMap(([code, note]) => (note.trim() ? [[code, note.trim()]] : [])),
-  );
 const toInput = ({
   media,
   kind,
@@ -69,12 +67,23 @@ const toInput = ({
   notes,
 }: Draft): ViewingRouteStepInput => {
   const base = { mediaId: media.id, optional, notes: notesOf(notes) };
-  return kind === 'movie'
+  return kind === 'movie' || kind === 'series'
     ? { kind, ...base }
     : kind === 'season'
       ? { kind, ...base, season }
       : { kind, ...base, season, episode };
 };
+const goalInput = ({ media, season, notes }: GoalDraft) => ({
+  mediaId: media.id,
+  season,
+  notes: notesOf(notes),
+});
+const goalFrom = ({ route: { goal }, wording }: ViewingRouteDetail): GoalDraft | null =>
+  goal.media && {
+    media: goal.media,
+    season: goal.season,
+    notes: wording?.notes[goal.id] ?? {},
+  };
 const fromRoute = ({ route, wording }: ViewingRouteDetail) =>
   route.steps.flatMap((step) =>
     step.media
@@ -124,67 +133,13 @@ function EpisodeSelect({ draft, onChange }: { draft: Draft; onChange: (value: nu
   );
 }
 
-/**
- * The note on a step: one field in the original language. Once it says something, English and the
- * other languages of the route follow, so that nobody has to translate notes that do not exist.
- */
-function NoteFields({
-  title,
-  notes,
-  language,
-  translated,
-  onChange,
-}: {
-  title: string;
-  notes: ViewingRouteNotes;
-  language: Locale;
-  /** Languages the route has a name in. */
-  translated: Locale[];
-  onChange: (notes: ViewingRouteNotes) => void;
-}) {
-  const { t, f } = useI18n();
-  const typed = Object.keys(notesOf(notes)) as Locale[];
-  const shown = languageOrder(language).filter(
-    (code) =>
-      code === language ||
-      typed.includes(code) ||
-      (typed.length > 0 && (code === BASE_LANGUAGE || translated.includes(code))),
-  );
-  const label = t('routes.note', { title });
-  return (
-    <div className="route-notes">
-      {shown.map((code) => (
-        <label key={code}>
-          {shown.length > 1 && <span aria-hidden="true">{f.language(code)}</span>}
-          <input
-            type="text"
-            lang={code}
-            value={notes[code] ?? ''}
-            maxLength={LIMITS.note}
-            onChange={(event) => onChange({ ...notes, [code]: event.target.value })}
-            placeholder={t(
-              code === language
-                ? 'routes.notePlaceholder'
-                : code === BASE_LANGUAGE
-                  ? 'plist.tagRequired'
-                  : 'forum.optional',
-            )}
-            aria-label={code === language ? label : label + ' (' + f.language(code) + ')'}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-
 function StepRow({
   draft,
   position,
   count,
-  duplicate,
+  problem,
   used,
-  language,
-  translated,
+  languages,
   onChange,
   onMove,
   onRemove,
@@ -193,11 +148,11 @@ function StepRow({
   draft: Draft;
   position: number;
   count: number;
-  duplicate: boolean;
+  /** Why it cannot stay as it is. */
+  problem: string | null;
   /** Seasons of this series that already have a step of their own. */
   used: number[];
-  language: Locale;
-  translated: Locale[];
+  languages: NoteLanguages;
   onChange: (value: Partial<Draft>) => void;
   onMove: (to: number) => void;
   onRemove: () => void;
@@ -217,11 +172,13 @@ function StepRow({
   const summary = [
     draft.kind === 'movie'
       ? typeLabel(media.type)
-      : draft.kind === 'season'
-        ? seasonLabel(draft.season)
-        : episodeCode(draft.season, draft.episode),
+      : draft.kind === 'series'
+        ? t('routes.goalSeries')
+        : draft.kind === 'season'
+          ? seasonLabel(draft.season)
+          : episodeCode(draft.season, draft.episode),
     draft.optional ? t('routes.optionalStep') : null,
-    draft.notes[language]?.trim(),
+    noteOpen(draft.notes, languages) ? t('routes.noteOpen') : draft.notes[languages.tab]?.trim(),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -271,32 +228,35 @@ function StepRow({
                 <Select
                   label={t('routes.scope')}
                   value={draft.kind}
-                  onValueChange={(kind) => onChange({ kind: kind as 'season' | 'episode' })}
+                  onValueChange={(kind) => onChange({ kind: kind as Draft['kind'] })}
                   options={[
+                    { value: 'series', label: t('routes.goalSeries') },
                     { value: 'season', label: t('routes.wholeSeason') },
                     { value: 'episode', label: t('routes.singleEpisode') },
                   ]}
                 />
-                <Select
-                  label={t('routes.season')}
-                  value={String(draft.season)}
-                  onValueChange={(value) => onChange({ season: Number(value), episode: 1 })}
-                  disabled={title.isPending}
-                  options={options.map((number) => ({
-                    value: String(number),
-                    label: seasonLabel(number),
-                  }))}
-                />
+                {draft.kind !== 'series' && (
+                  <Select
+                    label={t('routes.season')}
+                    value={String(draft.season)}
+                    onValueChange={(value) => onChange({ season: Number(value), episode: 1 })}
+                    disabled={title.isPending}
+                    options={options.map((number) => ({
+                      value: String(number),
+                      label: seasonLabel(number),
+                    }))}
+                  />
+                )}
                 {draft.kind === 'episode' && (
                   <EpisodeSelect draft={draft} onChange={(episode) => onChange({ episode })} />
                 )}
               </div>
             )}
-            <NoteFields
+            <NoteField
               title={media.title}
               notes={draft.notes}
-              language={language}
-              translated={translated}
+              languages={languages}
+              placeholder={t('routes.notePlaceholder')}
               onChange={(notes) => onChange({ notes })}
             />
             <div className="route-edit-foot">
@@ -321,7 +281,7 @@ function StepRow({
             </div>
           </>
         )}
-        {duplicate && <p className="field-error">{t('routes.duplicate')}</p>}
+        {problem && <p className="field-error">{problem}</p>}
       </div>
     </li>
   );
@@ -332,6 +292,7 @@ function EditorForm({
   detail,
   replacesId,
   from,
+  to,
   textLanguage,
 }: {
   /** The content to start from. */
@@ -341,6 +302,8 @@ function EditorForm({
   replacesId: string | null;
   /** List a new route starts with. */
   from: RouteListSource | null;
+  /** Goal a new route starts with. */
+  to: ViewingRouteMedia | null;
   /** Language whose texts are open at first, for adding a translation. */
   textLanguage: Locale | null;
 }) {
@@ -356,14 +319,17 @@ function EditorForm({
   const [tab, setTab] = useState<Locale>(
     textLanguage ?? (wording && !wording.texts[locale] ? wording.language : locale),
   );
+  const [goal, setGoal] = useState<GoalDraft | null>(() =>
+    start ? goalFrom(start) : to && { media: to, season: null, notes: {} },
+  );
   const [steps, setSteps] = useState<Draft[]>(() => (start ? fromRoute(start) : []));
   const [tried, setTried] = useState(false);
-  const latest = useRef(steps);
-  latest.current = steps;
+  const latest = useRef({ steps, goal });
+  latest.current = { steps, goal };
 
   const texts = textsOf(drafts);
-  const input = { language, texts, steps: steps.map(toInput) };
-  const translated = Object.keys(texts) as Locale[];
+  const input = { language, texts, goal: goal && goalInput(goal), steps: steps.map(toInput) };
+  const languages = { language, tab, translated: Object.keys(texts) as Locale[] };
   const [initial] = useState(() => JSON.stringify(input));
   const [saved, setSaved] = useState(false);
   const dirty = !saved && JSON.stringify(input) !== initial;
@@ -371,26 +337,34 @@ function EditorForm({
 
   const ids = input.steps.map(viewingRouteStepId);
   const duplicate = (index: number) => ids.indexOf(ids[index]!) !== index;
+  const inGoal = (step: ViewingRouteStepInput) =>
+    !!input.goal && viewingRouteStepInGoal(input.goal, step);
   const wrong = useTextProblem()(input);
-  const noteGap = viewingRouteNoteGap(input.steps);
+  // The goal last, so that the index of a step stays its own.
+  const noteGap = viewingRouteNoteGap([...input.steps, ...(input.goal ? [input.goal] : [])]);
   const problem =
+    (goal ? null : t('routes.errGoal')) ??
     wrong?.message ??
     (steps.filter((step) => !step.optional).length < LIMITS.minSteps
       ? t('routes.errSteps')
       : new Set(ids).size !== ids.length
         ? t('routes.errDuplicate')
-        : noteGap >= 0
-          ? t('routes.errNote', { title: steps[noteGap]!.media.title })
-          : null);
+        : input.steps.some(inGoal)
+          ? t('routes.errGoalStep')
+          : input.steps.some((step) => viewingRouteStepCovered(step, input.steps))
+            ? t('routes.errCovered')
+            : noteGap >= 0
+              ? t('routes.errNote', { title: (steps[noteGap] ?? goal!).media.title })
+              : null);
   const changeLanguage = (next: Locale) => {
     // What was typed belongs to the language it was written in, until other versions build on it.
     if (!start) {
       setDrafts((current) => moveOriginal(current, language, next));
+      setGoal(
+        (current) => current && { ...current, notes: moveNote(current.notes, language, next) },
+      );
       setSteps((list) =>
-        list.map((step) => {
-          const { [language]: note, [next]: taken, ...rest } = step.notes;
-          return note && !taken?.trim() ? { ...step, notes: { ...rest, [next]: note } } : step;
-        }),
+        list.map((step) => ({ ...step, notes: moveNote(step.notes, language, next) })),
       );
     }
     if (tab === language) setTab(next);
@@ -398,6 +372,14 @@ function EditorForm({
   };
   const back = detail ? routeHref(detail.route.id) : replacesId ? routeHref(replacesId) : '/routes';
 
+  const chooseGoal = (next: GoalDraft | null) => {
+    // A film that was a step so far, often from a list, becomes the goal instead.
+    if (next && next.media.id !== goal?.media.id) {
+      const target = goalInput(next);
+      setSteps((list) => list.filter((step) => !viewingRouteStepInGoal(target, toInput(step))));
+    }
+    setGoal(next);
+  };
   const add = (media: MediaCard) =>
     void run(async () => {
       const card = {
@@ -412,7 +394,11 @@ function EditorForm({
         return;
       }
       const seasons = await seasonsOf(client, media.id);
-      const used = usedSeasons(latest.current, media.id);
+      const { steps: known, goal: target } = latest.current;
+      const used = [
+        ...usedSeasons(known, media.id),
+        ...(target?.media.id === media.id && target.season !== null ? [target.season] : []),
+      ];
       const season = seasons.find((number) => !used.includes(number)) ?? seasons[0] ?? 1;
       setSteps((list) => [...list, newDraft({ ...base, kind: 'season', season })]);
     });
@@ -425,12 +411,23 @@ function EditorForm({
       next.splice(to, 0, step!);
       return next;
     });
-  /** Steps of a list that the draft does not have yet. */
+  /** Steps of a list that the draft does not have yet, as a step or as its goal. */
   const fresh = (planned: PlannedStep[]) => {
-    const known = new Set(latest.current.map((step) => viewingRouteStepId(toInput(step))));
-    return planned.filter(
-      (step) => !known.has(viewingRouteStepId(toInput({ ...step, ...blank, key: 0 }))),
-    );
+    const { steps: current, goal: target } = latest.current;
+    const inputs = current.map(toInput);
+    const known = new Set(inputs.map(viewingRouteStepId));
+    return planned.filter((step) => {
+      const value = toInput({ ...step, ...blank, key: 0 });
+      return (
+        !known.has(viewingRouteStepId(value)) &&
+        !viewingRouteStepCovered(value, inputs) &&
+        // The whole series only where none of its seasons is a step yet.
+        !(
+          value.kind === 'series' && inputs.some((step) => viewingRouteStepCovered(step, [value]))
+        ) &&
+        !(target && viewingRouteStepInGoal(goalInput(target), value))
+      );
+    });
   };
   const takeList = (planned: PlannedStep[], name: string) => {
     setSteps((list) =>
@@ -451,7 +448,10 @@ function EditorForm({
     event.preventDefault();
     setTried(true);
     if (wrong) setTab(wrong.language);
-    else if (noteGap >= 0) change(steps[noteGap]!.key, { open: true });
+    else if (goal && noteGap >= 0) {
+      setTab(BASE_LANGUAGE);
+      if (steps[noteGap]) change(steps[noteGap].key, { open: true });
+    }
     if (problem) return;
     void run(
       async () => {
@@ -492,6 +492,14 @@ function EditorForm({
           </div>
         </div>
       )}
+      <div onKeyDown={keepEnter}>
+        <GoalField
+          goal={goal}
+          onChange={chooseGoal}
+          languages={languages}
+          except={[replacesId, detail?.route.id, detail?.replaces?.id]}
+        />
+      </div>
       <WordingFields
         language={language}
         onLanguageChange={changeLanguage}
@@ -511,11 +519,7 @@ function EditorForm({
       <section
         className="route-edit-steps"
         aria-labelledby="route-steps-title"
-        onKeyDown={(event) => {
-          // Enter in the search or a note must not send the proposal.
-          if (event.key === 'Enter' && event.target instanceof HTMLInputElement)
-            event.preventDefault();
-        }}
+        onKeyDown={keepEnter}
       >
         <div className="plist-edit-head">
           <h2 id="route-steps-title">
@@ -559,10 +563,17 @@ function EditorForm({
                 draft={step}
                 position={index}
                 count={steps.length}
-                duplicate={duplicate(index)}
+                problem={
+                  duplicate(index)
+                    ? t('routes.duplicate')
+                    : inGoal(input.steps[index]!)
+                      ? t('routes.errGoalStep')
+                      : viewingRouteStepCovered(input.steps[index]!, input.steps)
+                        ? t('routes.covered')
+                        : null
+                }
                 used={usedSeasons(steps, step.media.id)}
-                language={language}
-                translated={translated}
+                languages={languages}
                 onChange={(value) => change(step.key, value)}
                 onMove={(to) => move(index, to)}
                 onRemove={() => setSteps((list) => list.filter(({ key }) => key !== step.key))}
@@ -586,7 +597,11 @@ function EditorForm({
             <p className="field-hint">{t('routes.addHint')}</p>
             <TitleSearch
               onPick={add}
-              taken={steps.map((step) => step.media.id)}
+              label={t('routes.stepSearch')}
+              taken={[
+                ...steps.map((step) => step.media.id),
+                ...(goal?.media.type === 'MOVIE' ? [goal.media.id] : []),
+              ]}
               takenLabel={t('routes.taken')}
               autoFocus={false}
             />
@@ -618,26 +633,38 @@ function EditorForm({
     </form>
   );
 }
+/** Enter in the search or a note must not send the proposal. */
+const keepEnter = (event: KeyboardEvent) => {
+  if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
+};
 /** What a list does not say about its steps. */
 const blank = { episode: 1, optional: false, notes: {}, open: false };
+const goalMedia = ({ id, title, type, posterPath }: ViewingRouteMedia) => ({
+  id,
+  title,
+  type,
+  posterPath,
+});
 const usedSeasons = (steps: Draft[], mediaId: string) =>
   steps.flatMap((step) =>
     step.kind === 'season' && step.media.id === mediaId ? [step.season] : [],
   );
 
 /**
- * New proposal, optionally filled from a list (`from`), a new version of a published route
- * (`replaces`) or an own open proposal (`id`).
+ * New proposal, optionally filled from a list (`from`) or for a goal (`to`), a new version of a
+ * published route (`replaces`) or an own open proposal (`id`).
  */
 export function RouteEditor({
   id,
   replaces,
   from = null,
+  to = null,
   textLanguage = null,
 }: {
   id?: string;
   replaces?: string | null;
   from?: RouteListSource | null;
+  to?: string | null;
   textLanguage?: Locale | null;
 }) {
   const { t, locale } = useI18n();
@@ -651,17 +678,29 @@ export function RouteEditor({
     refetchOnMount: 'always',
     queryFn: () => api<ViewingRouteDetail>('/viewing-routes/' + encodeURIComponent(source!)),
   });
+  const goal = useQuery({ ...titleQuery(to ?? ''), enabled: !!to && !source });
   if (!loading && !session.user)
     return (
       <div className="container page narrow">
         <LoginPrompt
           title={t('routes.propose')}
           text={t('routes.loginText')}
-          returnTo={id ? routeHref(id) + '/edit' : from ? routeFromListHref(from) : '/routes/new'}
+          returnTo={
+            id
+              ? routeHref(id) + '/edit'
+              : from
+                ? routeFromListHref(from)
+                : '/routes/new' + (to ? '?to=' + to : '')
+          }
         />
       </div>
     );
-  if (loading || (source && query.isFetching && !query.data) || (source && query.isPending))
+  if (
+    loading ||
+    (source && query.isFetching && !query.data) ||
+    (source && query.isPending) ||
+    goal.isLoading
+  )
     return (
       <div className="container page narrow">
         <div className="skeleton skeleton-block" />
@@ -691,6 +730,7 @@ export function RouteEditor({
       detail={id ? detail : undefined}
       replacesId={id ? null : (replaces ?? null)}
       from={source ? null : from}
+      to={source || !goal.data ? null : goalMedia(goal.data)}
       textLanguage={textLanguage}
     />
   );

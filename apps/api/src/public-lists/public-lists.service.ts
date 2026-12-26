@@ -31,6 +31,7 @@ import {
   type PublishedListSummary,
   type PublishedListTag,
   type PublishedListTagCount,
+  type PublishedListTitlePage,
   type PublishedListUpdateInput,
   type WordingTexts,
   type PublishedListVersion,
@@ -39,6 +40,7 @@ import {
   type ViewingRouteVerdict,
   type publishedListQuery,
   type publishedListTagQuery,
+  type publishedListTitleQuery,
   type publishedListVoteInput,
 } from '@taleshelf/contracts';
 import { Prisma } from '@taleshelf/database';
@@ -215,6 +217,38 @@ export class PublicListsService {
     return {
       items: await this.summaries(rows.slice(0, PAGE), userId, language),
       nextPage: rows.length > PAGE ? page + 1 : null,
+    };
+  }
+  /** Lists that contain a title: the most votes first, official ones ahead of others with as many. */
+  async forTitle(
+    { media, book, page, limit }: z.infer<typeof publishedListTitleQuery>,
+    userId: string | null,
+    language: string,
+  ): Promise<PublishedListTitlePage> {
+    const where = {
+      ...live,
+      items: { some: media ? { mediaId: media } : { workId: book! } },
+      AND: [await this.readable(userId)],
+    };
+    const [total, rows] = await Promise.all([
+      this.db.publicList.count({ where }),
+      this.db.publicList.findMany({
+        where,
+        orderBy: [
+          { post: { score: 'desc' } },
+          { kind: 'desc' },
+          { publishedAt: 'desc' },
+          { id: 'asc' },
+        ],
+        skip: (page - 1) * limit,
+        take: limit,
+        include: listInclude,
+      }),
+    ]);
+    return {
+      items: await this.summaries(rows, userId, language),
+      nextPage: page * limit < total ? page + 1 : null,
+      total,
     };
   }
   /** Tags of the matching lists: what the chosen `tags` can still be combined with. */
