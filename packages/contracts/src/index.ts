@@ -2422,6 +2422,39 @@ export interface SiteStatsHistoryPoint {
   reviewsTotal: number;
   postsTotal: number;
 }
+/** What members build together; `…30d` is what was added in the last 30 days. */
+export interface SiteCommunityStats {
+  /** Published lists, `officialLists` of them official. */
+  lists: number;
+  lists30d: number;
+  officialLists: number;
+  /** Published viewing routes with all their steps. */
+  routes: number;
+  routes30d: number;
+  routeSteps: number;
+  /** Films, series and books. */
+  reviews: number;
+  reviews30d: number;
+  bookReviews: number;
+  communities: number;
+  communities30d: number;
+  communityMembers: number;
+  /** Without the threads that published lists open by themselves. */
+  posts: number;
+  posts30d: number;
+  polls: number;
+  /** In communities and on reviews. */
+  comments: number;
+  comments30d: number;
+  reviewComments: number;
+  /** Watch nights and visits to the cinema that were not cancelled. */
+  parties: number;
+  parties30d: number;
+  cinemaParties: number;
+  circles: number;
+  circles30d: number;
+  circleMembers: number;
+}
 export interface SiteStats {
   totals: {
     users: number;
@@ -2445,12 +2478,8 @@ export interface SiteStats {
     watchMinutes30d: number;
     ratings: number;
     meanScore: number | null;
-    reviews: number;
-    reviews30d: number;
-    lists: number;
-    posts: number;
-    comments: number;
   };
+  community: SiteCommunityStats;
   scores: { bucket: number; count: number }[];
   statuses: { status: TrackingStatus; count: number; movies: number; shows: number }[];
   genres: { id: string; name: string; entries: number; meanScore: number | null }[];

@@ -103,8 +103,11 @@ try {
   assert.equal(popularity[0].watches, false);
   assert.equal(popularity[0].activity, false);
   const analyticsPermissions =
-    await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker', '"SiteStatsSignal"', 'SELECT') AS site_signal, has_table_privilege('taleshelf_worker', '"SiteStatsDailySignal"', 'SELECT') AS daily_signal, has_table_privilege('taleshelf_worker', '"UserRankingSignal"', 'SELECT') AS ranking_signal, has_table_privilege('taleshelf_worker', '"SiteStatsSnapshot"', 'INSERT') AS snapshot_write, has_table_privilege('taleshelf_worker', '"UserRanking"', 'INSERT') AS ranking_write`;
+    await db.$queryRaw`SELECT has_table_privilege('taleshelf_worker', '"SiteStatsSignal"', 'SELECT') AS site_signal, has_table_privilege('taleshelf_worker', '"SiteCommunitySignal"', 'SELECT') AS community_signal, has_table_privilege('taleshelf_worker', '"WatchCircle"', 'SELECT') AS circles, has_table_privilege('taleshelf_worker', '"CommunityPost"', 'SELECT') AS posts, has_table_privilege('taleshelf_worker', '"SiteStatsDailySignal"', 'SELECT') AS daily_signal, has_table_privilege('taleshelf_worker', '"UserRankingSignal"', 'SELECT') AS ranking_signal, has_table_privilege('taleshelf_worker', '"SiteStatsSnapshot"', 'INSERT') AS snapshot_write, has_table_privilege('taleshelf_worker', '"UserRanking"', 'INSERT') AS ranking_write`;
   assert.equal(analyticsPermissions[0].site_signal, true);
+  assert.equal(analyticsPermissions[0].community_signal, true);
+  assert.equal(analyticsPermissions[0].circles, false);
+  assert.equal(analyticsPermissions[0].posts, false);
   assert.equal(analyticsPermissions[0].daily_signal, true);
   assert.equal(analyticsPermissions[0].ranking_signal, true);
   assert.equal(analyticsPermissions[0].snapshot_write, true);

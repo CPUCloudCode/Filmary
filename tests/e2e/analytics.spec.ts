@@ -14,7 +14,28 @@ test('site statistics and public rankings render the nightly snapshot and switch
     page.getByRole('heading', { name: 'Taleshelf in Zahlen', exact: true }),
   ).toBeVisible();
   await expect(page.locator('.stats-freshness')).toContainText('nächste Aktualisierung');
-  await expect(page.locator('.site-figure')).toHaveCount(4);
+  await expect(page.locator('.site-figures').first().locator('.site-figure')).toHaveCount(4);
+
+  // What members build together, with the numbers of the snapshot and ways to the areas.
+  const { community } = await request.get('/api/site-stats').then((r) => r.json());
+  const together = page.getByRole('region', { name: 'Gemeinsam entstanden' });
+  await expect(together.locator('dt')).toHaveText([
+    'Listen',
+    'Sichtungsrouten',
+    'Watch-Abende',
+    'Watch Circles',
+    'Communities',
+    'Beiträge',
+    'Kommentare',
+    'Rezensionen',
+  ]);
+  await expect(together.locator('.site-figure-value').first()).toHaveText(
+    community.lists.toLocaleString('de-DE'),
+  );
+  await expect(together.getByRole('link', { name: 'Sichtungsrouten' })).toHaveAttribute(
+    'href',
+    '/routes',
+  );
 
   // Switch metric and period of the activity chart: every metric starts as the running total.
   const year = page.getByRole('button', { name: '12 Monate', exact: true });

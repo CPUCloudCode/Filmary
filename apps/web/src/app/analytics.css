@@ -130,6 +130,39 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* What members build together: the same columns, one step quieter than the headline. */
+.site-community .panel-head {
+  margin: 0;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.site-community .site-figure {
+  gap: 3px;
+  padding: 16px 20px;
+}
+.site-community .site-figure:nth-child(4n + 1) {
+  border-left: 0;
+}
+.site-community .site-figure:nth-child(n + 5) {
+  border-top: 1px solid var(--line);
+}
+.site-community .site-figure dt svg {
+  color: var(--text-3);
+}
+.site-community .site-figure dt a:hover {
+  color: var(--text);
+}
+.site-community .site-figure-value {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 750;
+}
+.site-community-part {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Activity chart */
 .activity-head {
   display: flex;
@@ -838,7 +871,8 @@
   .site-figure:nth-child(even) {
     border-left: 1px solid var(--line);
   }
-  .site-figure:nth-child(n + 3) {
+  .site-figure:nth-child(n + 3),
+  .site-community .site-figure:nth-child(n + 3) {
     border-top: 1px solid var(--line);
   }
   .rank-podium {
@@ -940,8 +974,13 @@
   .segmented.stats-switch {
     width: 100%;
   }
-  .site-figure {
+  .site-figure,
+  .site-community .site-figure,
+  .site-community .panel-head {
     padding: 14px 16px;
+  }
+  .site-community .panel-head .muted {
+    display: none;
   }
   .site-figure-value {
     font-size: 26px;

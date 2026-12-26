@@ -9,9 +9,18 @@ import {
   Clapperboard,
   Clock,
   Library,
+  List,
   Lock,
+  MessageCircle,
+  MessageSquareText,
+  MessagesSquare,
+  PartyPopper,
+  PenLine,
+  Route,
   Trophy,
   Users,
+  UsersRound,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@taleshelf/ui';
 import {
@@ -181,10 +190,6 @@ function HeadlineFigures({ totals }: { totals: SiteStats['totals'] }) {
       label: 'siteStats.factRatings',
       extra: totals.meanScore !== null ? 'Ø ' + f.number(totals.meanScore, 1) : undefined,
     },
-    { key: 'reviews', count: totals.reviews, label: 'siteStats.factReviews' },
-    { key: 'posts', count: totals.posts, label: 'siteStats.factPosts' },
-    { key: 'comments', count: totals.comments, label: 'siteStats.factComments' },
-    { key: 'lists', count: totals.lists, label: 'siteStats.factLists' },
     { key: 'favorites', count: totals.favorites, label: 'siteStats.factFavorites' },
     { key: 'public', count: totals.publicUsers, label: 'siteStats.factPublic' },
     { key: 'catalog', count: totals.media, label: 'siteStats.factCatalog' },
@@ -214,6 +219,125 @@ function HeadlineFigures({ totals }: { totals: SiteStats['totals'] }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** What members build together. Tiles lead to the area where there is one. */
+function CommunityPanel({ community }: { community: SiteStats['community'] }) {
+  const { t, tp, f } = useI18n();
+  const tiles: {
+    key: string;
+    icon: LucideIcon;
+    label: MessageKey;
+    count: number;
+    recent: number;
+    detail: MessageKey;
+    part: number;
+    href?: string;
+  }[] = [
+    {
+      key: 'lists',
+      icon: List,
+      label: 'search.kindLists',
+      count: community.lists,
+      recent: community.lists30d,
+      detail: 'siteStats.partOfficial',
+      part: community.officialLists,
+      href: '/search?type=lists',
+    },
+    {
+      key: 'routes',
+      icon: Route,
+      label: 'route.title',
+      count: community.routes,
+      recent: community.routes30d,
+      detail: 'siteStats.partSteps',
+      part: community.routeSteps,
+      href: '/routes',
+    },
+    {
+      key: 'parties',
+      icon: PartyPopper,
+      label: 'party.nav',
+      count: community.parties,
+      recent: community.parties30d,
+      detail: 'siteStats.partCinema',
+      part: community.cinemaParties,
+      href: '/parties',
+    },
+    {
+      key: 'circles',
+      icon: UsersRound,
+      label: 'circle.nav',
+      count: community.circles,
+      recent: community.circles30d,
+      detail: 'siteStats.partCircleMembers',
+      part: community.circleMembers,
+      href: '/circles',
+    },
+    {
+      key: 'communities',
+      icon: MessagesSquare,
+      label: 'siteStats.figCommunities',
+      count: community.communities,
+      recent: community.communities30d,
+      detail: 'siteStats.partMemberships',
+      part: community.communityMembers,
+      href: '/community',
+    },
+    {
+      key: 'posts',
+      icon: MessageSquareText,
+      label: 'siteStats.figPosts',
+      count: community.posts,
+      recent: community.posts30d,
+      detail: 'siteStats.partPolls',
+      part: community.polls,
+      href: '/community',
+    },
+    {
+      key: 'comments',
+      icon: MessageCircle,
+      label: 'siteStats.figComments',
+      count: community.comments,
+      recent: community.comments30d,
+      detail: 'siteStats.partReviewComments',
+      part: community.reviewComments,
+    },
+    {
+      key: 'reviews',
+      icon: PenLine,
+      label: 'siteStats.figReviews',
+      count: community.reviews,
+      recent: community.reviews30d,
+      detail: 'siteStats.partBooks',
+      part: community.bookReviews,
+    },
+  ];
+  return (
+    <section className="panel site-figures site-community" aria-labelledby="site-community-title">
+      <div className="panel-head">
+        <h2 id="site-community-title">{t('siteStats.community')}</h2>
+        <span className="muted small">{t('siteStats.communityHint')}</span>
+      </div>
+      <dl className="site-figures-grid">
+        {tiles.map((tile) => (
+          <div key={tile.key} className="site-figure">
+            <dt>
+              <tile.icon size={15} aria-hidden="true" />
+              {tile.href ? <Link href={tile.href}>{t(tile.label)}</Link> : t(tile.label)}
+            </dt>
+            <dd className="site-figure-value">{f.number(tile.count)}</dd>
+            {tile.recent > 0 && (
+              <dd className="site-figure-delta">
+                {t('siteStats.last30', { value: f.number(tile.recent) })}
+              </dd>
+            )}
+            {tile.part > 0 && <dd className="site-community-part">{tp(tile.detail, tile.part)}</dd>}
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -782,6 +906,7 @@ export function SiteStatsView() {
       ) : (
         <>
           <HeadlineFigures totals={data.totals} />
+          <CommunityPanel community={data.community} />
           <ActivityPanel stats={data} />
           <div className="profile-grid stats-grid">
             <LeadersPanel leaders={data.leaders} />

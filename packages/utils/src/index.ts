@@ -337,12 +337,55 @@ const siteCounters = [
 ] as const;
 type SiteCounter = (typeof siteCounters)[number];
 
+/** Columns of the anonymous `SiteCommunitySignal` view, stored as one JSON object. */
+const communityCounters = [
+  'lists',
+  'lists30d',
+  'officialLists',
+  'routes',
+  'routes30d',
+  'routeSteps',
+  'reviews',
+  'reviews30d',
+  'bookReviews',
+  'communities',
+  'communities30d',
+  'communityMembers',
+  'posts',
+  'posts30d',
+  'polls',
+  'comments',
+  'comments30d',
+  'reviewComments',
+  'parties',
+  'parties30d',
+  'cinemaParties',
+  'circles',
+  'circles30d',
+  'circleMembers',
+] as const;
+export type SiteCommunitySignalRow = Record<(typeof communityCounters)[number], number>;
+
+/** Complete numbers from a view row or a stored snapshot; whatever is missing counts as 0. */
+export function siteCommunityStats(row: unknown): SiteCommunitySignalRow {
+  const source = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    communityCounters.map((key) => [key, Number(source[key]) || 0]),
+  ) as SiteCommunitySignalRow;
+}
+/** A snapshot from before the community numbers (or before one of them) has to be refreshed. */
+export const hasSiteCommunityStats = (stored: unknown) =>
+  Boolean(stored) &&
+  typeof stored === 'object' &&
+  communityCounters.every((key) => key in (stored as object));
+
 /**
- * Turns the three aggregate views into the rows the API and the worker store, so both run the
+ * Turns the aggregate views into the rows the API and the worker store, so both run the
  * exact same calculation. Only the database writes stay with the caller.
  */
 export function buildAnalyticsRefresh(
   site: Partial<SiteStatsSignalRow> | undefined,
+  community: Partial<SiteCommunitySignalRow> | undefined,
   dailyRows: RawDailySignalPoint[],
   rankingRows: UserRankingSignalRow[],
   now = Date.now(),
@@ -378,6 +421,7 @@ export function buildAnalyticsRefresh(
     genres: site?.genres ?? [],
     daily,
     monthly,
+    community: siteCommunityStats(community),
     updatedAt,
   };
   const history = {

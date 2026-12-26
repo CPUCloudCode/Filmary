@@ -5,6 +5,7 @@ import {
   buildAnalyticsRefresh,
   buildSiteStatsSeries,
   competitionRanks,
+  hasSiteCommunityStats,
   computeUserRankingRows,
   nextNightlyRefresh,
 } from '../../packages/utils/src/index.js';
@@ -165,6 +166,7 @@ describe('Analytical Site-Stats & User Rankings', () => {
         meanScore: '81.5',
         scores: [{ bucket: 80, count: 2 }],
       } as never,
+      { lists: '3', officialLists: 1 } as never,
       [],
       [
         {
@@ -191,6 +193,11 @@ describe('Analytical Site-Stats & User Rankings', () => {
       scores: [{ bucket: 80, count: 2 }],
       statuses: [],
     });
+    expect(refresh.snapshot.community).toMatchObject({ lists: 3, officialLists: 1, circles: 0 });
+    // Snapshots from before the community numbers are filled on the next read, and only once.
+    expect(hasSiteCommunityStats({})).toBe(false);
+    expect(hasSiteCommunityStats(null)).toBe(false);
+    expect(hasSiteCommunityStats(refresh.snapshot.community)).toBe(true);
     expect(refresh.snapshot.daily).toHaveLength(30);
     expect(refresh.history).toMatchObject({ usersTotal: 12, entriesTotal: 7 });
     expect(refresh.day.toISOString()).toBe('2026-11-09T00:00:00.000Z');
@@ -202,7 +209,7 @@ describe('Analytical Site-Stats & User Rankings', () => {
         showsRank: null,
       }),
     ]);
-    expect(buildAnalyticsRefresh(undefined, [], [], now).snapshot.meanScore).toBeNull();
+    expect(buildAnalyticsRefresh(undefined, undefined, [], [], now).snapshot.meanScore).toBeNull();
   });
 
   it('validates ranking query parameters with defaults', () => {
