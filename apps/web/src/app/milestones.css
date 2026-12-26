@@ -60,6 +60,88 @@
 .markdown a:has(> .md-image) {
   text-decoration: none;
 }
+.md-gate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  width: 100%;
+  max-width: 640px;
+  margin: 6px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+}
+.md-gate-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.md-gate-text {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.md-gate-text strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.md-gate-text span {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.md-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.md-gate-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* A video stands alone in the text; its placeholder stays as small as that of an image. */
+  justify-self: start;
+  margin: 3px 0;
+  vertical-align: middle;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.md-gate-small span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md-center .md-gate-small {
+  justify-self: center;
+}
+.md-gate-small:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+/* Hidden like the rest of a spoiler until it is opened. */
+.md-spoiler:not(:hover, :focus, :focus-within) :is(.md-gate, .md-gate-small) {
+  visibility: hidden;
+}
 .md-image-failed {
   display: inline-flex;
   align-items: center;

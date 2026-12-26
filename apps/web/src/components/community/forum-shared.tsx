@@ -837,7 +837,7 @@ export function ForumComposer({
       </div>
       {preview ? (
         <div className="composer-preview">
-          {value.trim() ? <Markdown text={value} /> : <p className="muted">{placeholder}</p>}
+          {value.trim() ? <Markdown own text={value} /> : <p className="muted">{placeholder}</p>}
         </div>
       ) : (
         <div className="composer-area">

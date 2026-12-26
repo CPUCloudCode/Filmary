@@ -192,7 +192,8 @@ test('the second step of a sign-in shows the picture, only on a known device', a
   browser,
   request,
 }) => {
-  const me = await member(browser, request);
+  // The device only remembers someone who chose to stay signed in.
+  const me = await member(browser, request, false, true);
   const other = await browser.newContext({ baseURL: origin, locale: 'de-DE' });
   try {
     const page = me.page;

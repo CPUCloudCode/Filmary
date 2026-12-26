@@ -14,25 +14,32 @@ import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
 
 /**
- * Marks a sign-in as "Remember me". Keycloak only knows that choice from its own form, so sign-ins
- * through Google, Hardcover or Trakt would always end after eight hours. Used as the last step of
- * the post-broker flow; it asks nothing and decides nothing about who may sign in. The lifetimes
- * stay the realm's, and a realm without "Remember me" is left alone.
+ * Asks "Stay signed in?". Keycloak only knows that choice from its own form, so sign-ins through
+ * Google, Hardcover or Trakt would always end after eight hours. Cookies that outlive the browser
+ * need the person's own choice, so nothing is assumed here. Used as the last step of the post-broker
+ * flow; it decides nothing about who may sign in. The lifetimes stay the realm's, and a realm without
+ * "Remember me" is not asked.
  */
 public class RememberLoginFactory implements AuthenticatorFactory {
   public static final String ID = "taleshelf-remember-login";
+  private static final String PAGE = "taleshelf-remember.ftl";
   private static final Authenticator STEP = new Step();
 
   private static final class Step implements Authenticator {
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-      if (context.getRealm().isRememberMe())
-        context.getAuthenticationSession().setAuthNote(Details.REMEMBER_ME, "true");
-      context.success();
+      if (context.getRealm().isRememberMe()) context.challenge(context.form().createForm(PAGE));
+      else context.success();
     }
 
     @Override
-    public void action(AuthenticationFlowContext context) {}
+    public void action(AuthenticationFlowContext context) {
+      String answer = context.getHttpRequest().getDecodedFormParameters().getFirst("remember");
+      if ("yes".equals(answer) && context.getRealm().isRememberMe())
+        context.getAuthenticationSession().setAuthNote(Details.REMEMBER_ME, "true");
+      else context.getAuthenticationSession().removeAuthNote(Details.REMEMBER_ME);
+      context.success();
+    }
 
     @Override
     public boolean requiresUser() {
@@ -68,7 +75,7 @@ public class RememberLoginFactory implements AuthenticatorFactory {
 
   @Override
   public String getHelpText() {
-    return "Treats the sign-in like one with \"Remember me\".";
+    return "Asks whether to stay signed in, like \"Remember me\" on the sign-in form.";
   }
 
   @Override

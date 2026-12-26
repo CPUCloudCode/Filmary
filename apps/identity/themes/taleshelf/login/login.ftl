@@ -42,8 +42,11 @@
 
         <#if realm.rememberMe && !usernameHidden??>
           <label class="rl-checkbox">
-            <input tabindex="5" id="rememberMe" name="rememberMe" type="checkbox" <#if login.rememberMe??>checked</#if>>
-            <span>${msg("rememberMe")}</span>
+            <input tabindex="5" id="rememberMe" name="rememberMe" type="checkbox" aria-describedby="rememberMe-help" <#if login.rememberMe??>checked</#if>>
+            <span class="rl-checkbox-text">
+              <span>${msg("rememberMe")}</span>
+              <span id="rememberMe-help" class="rl-help">${msg("rlRememberHint")}</span>
+            </span>
           </label>
         </#if>
 

@@ -7,8 +7,11 @@ import { decrypt, encrypt } from './sealed.js';
  * password). Keycloak only knows the name that was typed, and a Taleshelf handle may belong to
  * someone else. So the browser keeps a sealed note of its last sign-in, and a picture is only
  * handed out for exactly that name: nobody learns from another device whether an account exists.
+ *
+ * The picture is a convenience, not a necessity, so the note is only kept for people who chose to
+ * stay signed in and no longer than such a sign-in can last.
  */
-export const KNOWN_DEVICE_SECONDS = 180 * 86_400;
+export const KNOWN_DEVICE_SECONDS = 90 * 86_400;
 
 const note = z.object({ purpose: z.literal('avatar'), user: z.uuid(), names: z.array(z.string()) });
 

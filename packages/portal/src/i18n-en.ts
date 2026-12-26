@@ -177,6 +177,7 @@ export const en: Record<string, string> = {
   'Das Team wartet auf deine Antwort. Schreib einfach unten weiter.':
     'The team is waiting for your reply. Just write below.',
   Datenschutz: 'Privacy',
+  Impressum: 'Legal notice',
   Dauer: 'Duration',
   'Dazu haben wir noch keine Antwort.': 'We do not have an answer for that yet.',
   'Dein Konto hat derzeit keine Teamrolle. Ein Admin kann dir eine Rolle zuweisen.':

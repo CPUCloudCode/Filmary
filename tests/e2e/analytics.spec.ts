@@ -178,12 +178,19 @@ test('about page explains Taleshelf and the privacy policy states missing operat
   await expect(
     page.getByRole('heading', { name: 'Datenschutzerklärung', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.policy-section')).toHaveCount(15);
+  await expect(page.locator('.policy-section')).toHaveCount(16);
+  await expect(page.getByRole('heading', { name: 'Hosting und Empfänger' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Verbundene Entwickler-Apps' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Taleshelf-Apps und Downloads' })).toBeVisible();
   if (legal.configured) await expect(page.locator('.policy-operator')).toContainText(legal.email);
   else await expect(page.locator('.policy-missing')).toBeVisible();
   await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();
+
+  await page.locator('footer a[href="/imprint"]').click();
+  await expect(page.getByRole('heading', { name: 'Impressum', exact: true })).toBeVisible();
+  if (legal.configured) await expect(page.locator('.policy-operator')).toContainText(legal.name);
+  else await expect(page.locator('.policy-missing')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 
   expect(errors).toEqual([]);
 });

@@ -50,6 +50,7 @@ import { NotificationSettingsSection } from '../shell/notifications';
 import { TimeZoneSection } from './timezone-settings';
 import { useConfirm } from '../shared/feedback/confirm';
 import { useToast } from '../shared/feedback/toast';
+import { ExternalMediaSettings } from '../shared/media/external-media';
 import { PrivacySettings, FriendsSettings, QuickAddSettings } from '../profile/privacy';
 import { DataTransfersSection } from './data-transfers';
 import { TraktSettingsSection } from './connections/trakt-settings';
@@ -215,6 +216,7 @@ export function SettingsPage() {
               {section === 'privacy' && (
                 <>
                   <PrivacySettings user={user} />
+                  <ExternalMediaSettings />
                   <FriendsSettings user={user} />
                 </>
               )}

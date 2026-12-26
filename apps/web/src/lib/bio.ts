@@ -10,6 +10,16 @@ export function safeUrl(value: string, protocols: string[] = ['https:', 'http:']
 /** Images and videos: https only, so pages never mix in insecure content. */
 export const imageUrl = (value: string) => safeUrl(value, ['https:']);
 
+/**
+ * The host of an image or video that has to wait for a click because loading it shows the reader's
+ * IP address to a server Taleshelf does not already use on its pages; null for the others. TMDB's
+ * images are on nearly every page, so asking for them here would protect nobody.
+ */
+export function externalHost(url: string, ownHost: string) {
+  const { host } = new URL(url);
+  return host === ownHost || host === 'image.tmdb.org' ? null : host;
+}
+
 /** Width as px (≤ 1200) or percent (≤ 100); anything else is ignored. */
 export function size(value: string | undefined): string | undefined {
   const match = /^(\d{1,4})(%|px)?$/.exec((value ?? '').trim());

@@ -59,7 +59,7 @@
         </div>
       </#if>
 
-      <p class="rl-legal rl-span">${msg("rlRegisterPrivacy")} <a href="${properties.appUrl}/about" target="_blank" rel="noopener">${msg("rlPrivacy")}</a>.</p>
+      <p class="rl-legal rl-span">${msg("rlRegisterPrivacy")} <a href="${properties.appUrl}/privacy" target="_blank" rel="noopener">${msg("rlPrivacy")}</a>.</p>
 
       <div class="rl-buttons rl-span">
         <#if recaptchaRequired?? && !(recaptchaVisible!false)>

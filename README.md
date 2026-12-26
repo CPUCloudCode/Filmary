@@ -191,7 +191,7 @@ node --env-file=.env scripts/configure-identity.mjs
 - **Real movie data:** set the TMDB API Read Access Token as `TMDB_ACCESS_TOKEN` in `.env` and run `docker compose up -d api worker`. Without a token the catalog deliberately stays empty.
 - **Book sources:** Open Library and DNB work without a key. Hardcover, Google Books and NYT are optional, see [Books](docs/BOOKS.md#sources-architecture-014).
 - **Existing realm:** add the support client once with `node --env-file=.env scripts/configure-support-identity.mjs`. New realms import it automatically.
-- **Public operation:** set the operator details `LEGAL_NAME`, `LEGAL_ADDRESS` and `LEGAL_EMAIL` first. If they are missing, `/privacy` and `/copyright` say so openly.
+- **Public operation:** set the operator details `LEGAL_NAME`, `LEGAL_ADDRESS` and `LEGAL_EMAIL` first. If they are missing, `/imprint`, `/privacy` and `/copyright` say so openly.
 
 **Installations from the Filmary days:** the Compose project is now called `taleshelf` and would start with empty volumes, and the Keycloak realm has a new name. Follow [Moving from the former name](docs/OPERATIONS.md#moving-an-installation-from-the-former-name-filmary) before starting the new version. Until the volumes have moved, pass the old project name: `docker compose -p filmary …`.
 

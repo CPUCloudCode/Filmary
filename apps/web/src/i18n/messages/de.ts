@@ -28,6 +28,8 @@ import { ratingCriteriaMessages } from './rating-criteria';
 import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
 import { copyrightMessages } from './copyright';
+import { externalMediaMessages } from './external-media';
+import { imprintMessages } from './imprint';
 import { brandKitMessages } from './brand-kit';
 import { socialLinkMessages } from './social-links';
 import { modlogMessages } from './modlog';
@@ -147,6 +149,8 @@ export const de = {
   ...criteriaCustomMessages.de,
   ...profileStatsMessages.de,
   ...copyrightMessages.de,
+  ...externalMediaMessages.de,
+  ...imprintMessages.de,
   ...brandKitMessages.de,
   ...socialLinkMessages.de,
   ...modlogMessages.de,

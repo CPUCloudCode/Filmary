@@ -752,12 +752,16 @@ export class AuthService {
       device: deviceLabel(req.get('user-agent')),
     };
     res.clearCookie(this.suspensionName, this.cookieOptions());
-    if (this.env.AUTH_COOKIE_NAMESPACE === 'web')
-      res.cookie(
-        this.deviceName,
-        rememberDevice(user.id, [claims.preferred_username, claims.email], key),
-        { ...this.cookieOptions(), maxAge: KNOWN_DEVICE_SECONDS * 1000 },
-      );
+    if (this.env.AUTH_COOKIE_NAMESPACE === 'web') {
+      // Only with "stay signed in": the person agreed to cookies that outlive the browser.
+      if (persistent)
+        res.cookie(
+          this.deviceName,
+          rememberDevice(user.id, [claims.preferred_username, claims.email], key),
+          { ...this.cookieOptions(), maxAge: KNOWN_DEVICE_SECONDS * 1000 },
+        );
+      else res.clearCookie(this.deviceName, this.cookieOptions());
+    }
     // A new account starts with the first steps and goes on to the wanted page from there.
     const returnTo =
       user.created && this.env.AUTH_COOKIE_NAMESPACE === 'web'

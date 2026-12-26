@@ -34,6 +34,8 @@ export async function member(
   request: APIRequestContext,
   /** true: moderator; 'admin': admin (one admin approval publishes a book proposal). */
   moderator: boolean | 'admin' = false,
+  /** Ticks "Angemeldet bleiben". */
+  remember = false,
 ) {
   const username = 'bsrc_' + randomBytes(5).toString('hex');
   const password = randomBytes(24).toString('hex');
@@ -75,6 +77,7 @@ export async function member(
   await openLogin(page);
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
+  if (remember) await page.locator('#rememberMe').check();
   await page.locator('#kc-login').click();
   await expect(page).toHaveURL(origin + '/settings');
   const session = await page.request.get('/api/auth/session').then((response) => response.json());

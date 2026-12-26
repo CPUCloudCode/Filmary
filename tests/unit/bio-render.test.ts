@@ -7,9 +7,17 @@ const { createElement } = fromWeb('react') as typeof import('react');
 const { renderToStaticMarkup } = fromWeb('react-dom/server') as typeof import('react-dom/server');
 
 // The renderer only needs translated labels; the real i18n module pulls in Next.js routing.
-vi.mock('../../apps/web/src/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock('../../apps/web/src/i18n', () => ({
+  useI18n: () => ({
+    t: (key: string, values?: Record<string, string>) =>
+      values ? key + ':' + Object.values(values).join() : key,
+  }),
+}));
 const { Markdown } = await import('../../apps/web/src/components/shared/media/markdown.js');
-const render = (text: string) => renderToStaticMarkup(createElement(Markdown, { text }));
+/** As after the reader's choice to load external media (or in a preview of their own text). */
+const render = (text: string) => renderToStaticMarkup(createElement(Markdown, { text, own: true }));
+/** As someone sees it who has not chosen anything. */
+const visit = (text: string) => renderToStaticMarkup(createElement(Markdown, { text }));
 
 describe('bio rendering', () => {
   it('never turns text into markup or script', () => {
@@ -54,6 +62,35 @@ describe('bio rendering', () => {
     expect(html).toContain('<u>centre</u>');
     expect(html).toContain('<ol>');
     expect(html).toContain('<hr/>');
+  });
+  it('asks before images and videos of other servers, once per text', () => {
+    const html = visit(
+      'https://media.example.org/a.gif\n\n![Cat](https://i.example.net/b.png)\n\nvideo(https://v.example.com/c.mp4)',
+    );
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<video');
+    expect(html.match(/class="md-gate"/g)).toHaveLength(1);
+    expect(html).toContain(
+      'media.gateTitle:media.example.org, i.example.net, v.example.com</strong>',
+    );
+    expect(html.match(/class="md-gate-small"/g)).toHaveLength(2);
+    expect(html).toContain('Cat</span>');
+  });
+  it('never puts the question inside a link', () => {
+    const html = visit(
+      '[![x](https://i.example.org/a.png)](https://example.org) [see img(https://i.example.org/b.png)](https://example.org)',
+    );
+    expect(html).toContain('md-gate');
+    expect(html).not.toContain('<a ');
+    expect(render('[![x](https://i.example.org/a.png)](https://example.org)')).toMatch(
+      /<a href="https:\/\/example\.org\/"[^>]*><img/,
+    );
+  });
+  it('shows TMDB images at once, like everywhere else', () => {
+    const html = visit('![Poster](https://image.tmdb.org/t/p/w342/a.jpg)');
+    expect(html).toContain('src="https://image.tmdb.org/t/p/w342/a.jpg"');
+    expect(html).not.toContain('md-gate');
+    expect(visit('![x](https://image.tmdb.org.example.net/a.jpg)')).toContain('md-gate');
   });
   it('autolinks bare URLs without trailing punctuation', () => {
     const html = render('Battle here: https://moviebattle.io/battles/754e2a7e.');
