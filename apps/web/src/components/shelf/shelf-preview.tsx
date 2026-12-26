@@ -1,11 +1,12 @@
 'use client';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import type { PublicProfile } from '@taleshelf/contracts';
 import { useI18n } from '../../i18n';
 import { TitleCover, titleName } from '../lists/list-parts';
 import { useShelf } from './shelf-parts';
 
-/** The boards of the shelf in small, on the profile overview. */
+/** The shelf in small on the profile overview: one board for everything, or one each when narrow. */
 export function ShelfPreview({ profile }: { profile: PublicProfile }) {
   const { t } = useI18n();
   const { data } = useShelf(profile.username, profile.access.favorites);
@@ -22,7 +23,16 @@ export function ShelfPreview({ profile }: { profile: PublicProfile }) {
         </Link>
       </div>
       {boards.length ? (
-        <div className="shelf-preview-boards" data-style={profile.shelfStyle}>
+        <div
+          className="shelf-preview-boards"
+          data-style={profile.shelfStyle}
+          style={
+            {
+              '--groups': boards.length,
+              '--titles': boards.reduce((sum, { items }) => sum + items.length, 0),
+            } as CSSProperties
+          }
+        >
           {boards.map(({ kind, items }) => (
             <div key={kind}>
               <h3>{t(`shelf.board.${kind}`)}</h3>

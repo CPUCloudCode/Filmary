@@ -733,8 +733,8 @@
 }
 @media (max-width: 960px) {
   /*
-   * One column: bio and favorites first, then numbers, genres and milestones. The activity
-   * goes on for long, so the history and the feed come last.
+   * One column: bio, numbers, library, genres, milestones and history, then the shelf and the
+   * favorites. The activity goes on for long, so it comes last.
    */
   .profile-overview {
     grid-template-columns: minmax(0, 1fr);
@@ -750,18 +750,20 @@
   .profile-side > * {
     order: 2;
   }
-  .profile-side > :is(.profile-bio-panel, .profile-favorites) {
-    order: 0;
-  }
-  /* Even before the shelf. */
   .profile-side > .profile-bio-panel {
-    order: -1;
+    order: 0;
   }
   .profile-side > .profile-history {
     order: 3;
   }
-  .profile-main > :last-child {
+  .profile-main > .shelf-preview {
     order: 4;
+  }
+  .profile-side > .profile-favorites {
+    order: 5;
+  }
+  .profile-main > :last-child {
+    order: 6;
   }
   .fav-posters {
     grid-template-columns: repeat(6, minmax(0, 1fr));

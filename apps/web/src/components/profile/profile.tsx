@@ -855,7 +855,6 @@ function OverviewTab({ profile }: { profile: PublicProfile }) {
   const [detail, setDetail] = useState<'activity' | 'genres' | null>(null);
   return (
     <div className="profile-overview">
-      <ShelfPreview profile={profile} />
       <div className="profile-side">
         {profile.bio ? (
           <section className="panel profile-bio-panel" aria-label={t('settings.bio')}>
@@ -926,6 +925,7 @@ function OverviewTab({ profile }: { profile: PublicProfile }) {
             <StatusBar stats={stats.data} />
           </section>
         )}
+        <ShelfPreview profile={profile} />
         {profile.access.activity ? (
           <section className="profile-activity" aria-labelledby="profile-activity-title">
             <div className="section-head">
