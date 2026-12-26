@@ -4,6 +4,8 @@ import {
   SHELF_PLACES,
   shelfBoardInput,
   shelfBoardKind,
+  shelfStyleOf,
+  shelfStyles,
 } from '../../packages/contracts/src';
 import { shelfMessages } from '../../apps/web/src/i18n/messages/shelf';
 import { shelfTitle } from '../../apps/web/src/components/shelf/shelf-parts';
@@ -38,6 +40,14 @@ describe('shelf', () => {
   it('knows exactly three boards', () => {
     expect(shelfBoardKind.options).toEqual(['MOVIE', 'TV', 'BOOK']);
     expect(shelfBoardKind.safeParse('GAME').success).toBe(false);
+  });
+
+  it('falls back to the first design and names every one', () => {
+    expect(shelfStyleOf('cinema')).toBe('cinema');
+    expect(shelfStyleOf('marble')).toBe('glow');
+    expect(shelfStyleOf(undefined)).toBe('glow');
+    for (const style of shelfStyles)
+      expect(shelfMessages.en).toHaveProperty(`shelf.style.${style}`);
   });
 
   it('names films by year and books by author', () => {

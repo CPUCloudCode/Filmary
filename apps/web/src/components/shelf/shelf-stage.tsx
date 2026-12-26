@@ -31,7 +31,7 @@ export const placeId = (id: string) => 'shelf-' + id;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /** Leaning on the board like in `.shelf-place .shelf-object`. */
-const lean = (kind: ShelfBoard['kind']) => (kind === 'BOOK' ? -26 : 26);
+const lean = (kind: ShelfBoard['kind']) => (kind === 'BOOK' ? -20 : 20);
 
 /** Where the title stands on the board, seen from its place on the stage. */
 function fromShelf(stage: HTMLElement, id: string, kind: ShelfBoard['kind']) {

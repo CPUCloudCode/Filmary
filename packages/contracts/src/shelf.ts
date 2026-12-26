@@ -5,13 +5,21 @@ import type { Visibility } from './index.js';
 /**
  * The shelf of a profile: one board each for films, series and books with exactly four places.
  * Favourites are endless and ordered; the shelf asks for the four that stay. Places have no rank,
- * and others only see a board once all four are taken.
+ * and some may stay empty.
  */
 export const shelfBoards = ['MOVIE', 'TV', 'BOOK'] as const;
 export type ShelfBoardKind = (typeof shelfBoards)[number];
 export const shelfBoardKind = z.enum(shelfBoards);
 export const SHELF_PLACES = 4;
 export const SHELF_NOTE_MAX = 300;
+
+/** How the shelf looks, for everyone who sees it: `glow` lights the wall in the covers' colours. */
+export const shelfStyles = ['glow', 'wood', 'glass', 'retro', 'cinema'] as const;
+export type ShelfStyle = (typeof shelfStyles)[number];
+export const shelfStyle = z.enum(shelfStyles);
+/** Stored designs that no longer exist fall back to the first one. */
+export const shelfStyleOf = (value: unknown): ShelfStyle =>
+  shelfStyle.catch(shelfStyles[0]).parse(value);
 
 const place = z
   .object({
@@ -28,7 +36,7 @@ const place = z
     spoiler: z.boolean().default(false),
   })
   .strict();
-/** One board from left to right. Fewer than four stay a draft only the owner sees. */
+/** One board from left to right, with up to four titles. */
 export const shelfBoardInput = z
   .object({
     items: z
@@ -56,11 +64,11 @@ export interface ShelfItem {
 export interface ShelfBoard {
   kind: ShelfBoardKind;
   items: ShelfItem[];
-  /** Owner only: titles whose library entry fewer people may see than the shelf. */
+  /** Owner only: titles that some viewers miss, as their library entry is less visible. */
   restricted: string[];
 }
 export interface ProfileShelf {
-  /** For others only full boards; for the owner all three. */
+  /** For others only boards with something on them; for the owner all three. */
   boards: ShelfBoard[];
   /** Owner only: who may see the shelf (follows the favourites). */
   audience: Visibility | null;

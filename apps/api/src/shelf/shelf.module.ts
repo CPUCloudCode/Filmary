@@ -16,7 +16,6 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
 import {
-  SHELF_PLACES,
   shelfBoardInput,
   shelfBoardKind,
   shelfBoards,
@@ -56,8 +55,8 @@ export interface ShelfViewer {
 }
 
 /**
- * The shelf of a profile. It is as visible as the favourites, except that others only see full
- * boards, and none with a title whose library entry is not meant for them.
+ * The shelf of a profile. It is as visible as the favourites; a title whose library entry is not
+ * meant for the viewer is left out.
  */
 @Injectable()
 export class ShelfService {
@@ -98,16 +97,15 @@ export class ShelfService {
       ...bookEntries.map(({ workId, ...entry }) => [workId, entry] as const),
     ]);
     const shared = restrictVisibility(owner.visibility, privacyOf(owner.privacy).favorites);
-    const boards = shelfBoards.map((kind): ShelfBoard & { withheld: boolean } => {
+    const boards = shelfBoards.map((kind): ShelfBoard => {
       const own = rows.filter(({ board }) => board === kind);
-      let withheld = false;
       const restricted: string[] = [];
       const items = own.flatMap((row): ShelfItem[] => {
         const id = (row.mediaId ?? row.workId)!;
         const title = titles.get((row.mediaId ? 'media:' : 'book:') + id);
         if (!title) return [];
         const entry = entries.get(id);
-        if (entry && !audience.includes(entry.visibility)) withheld = true;
+        if (entry && !audience.includes(entry.visibility)) return [];
         // The shelf would show the title to more people than its entry does.
         if (isSelf && entry && restrictVisibility(shared, entry.visibility) !== shared)
           restricted.push(title.kind === 'media' ? title.media.title : title.book.title);
@@ -124,12 +122,10 @@ export class ShelfService {
           },
         ];
       });
-      return { kind, items, restricted, withheld };
+      return { kind, items, restricted };
     });
     return {
-      boards: boards
-        .filter(({ items, withheld }) => isSelf || (!withheld && items.length === SHELF_PLACES))
-        .map(({ kind, items, restricted }) => ({ kind, items, restricted })),
+      boards: boards.filter(({ items }) => isSelf || items.length),
       audience: isSelf ? shared : null,
     };
   }

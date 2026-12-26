@@ -4,12 +4,26 @@
  */
 .shelf {
   display: grid;
-  gap: 40px;
+  gap: 20px;
+}
+/* `shelf-styles.css` builds the designs on these. */
+.shelf-boards {
+  /* Names below the board, and the thickness of the board itself. */
+  --names: 58px;
+  --board: 6px;
+  --tint: var(--accent);
+  display: grid;
+  gap: 16px;
 }
 .shelf-intro {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
   color: var(--text-2);
+}
+.shelf-intro > .field-hint {
+  grid-column: 1;
 }
 .shelf-intro strong {
   color: var(--text);
@@ -128,73 +142,71 @@
 
 /* ── The board ── */
 .shelf-board {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 12px 28px;
-  align-items: end;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
 }
 .shelf-board > header {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  padding-bottom: 58px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 34px;
 }
-/* Its text lines up with the name above. */
-@media (min-width: 961px) {
-  .shelf-board > header .button-ghost {
-    margin-left: -12px;
-  }
+.shelf-board > header > p {
+  flex-basis: 100%;
 }
 .shelf-board h2 {
-  font-size: 20px;
+  font-size: 17px;
 }
 .shelf-plank {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
   margin: 0;
-  padding: 8px 12px 0;
+  padding: 18px 0 0;
   list-style: none;
   container-type: inline-size;
 }
-.shelf-plank > li {
-  --w: min(24.5cqw - 32px, 158px);
+.shelf-spot {
+  --w: min(24.5cqw - 32px, 164px);
   position: relative;
   display: grid;
+  flex: 0 0 25%;
   justify-items: center;
   min-width: 0;
 }
-/* Top of the board, seen slightly from above, and its front edge with the names. */
+/* The slim board, and the light on it that fades to the back. */
 .shelf-plank::before,
 .shelf-plank::after {
   content: '';
   position: absolute;
-  left: 0;
   right: 0;
+  left: 0;
 }
 .shelf-plank::before {
-  bottom: 40px;
-  height: 20px;
-  background: linear-gradient(
-    color-mix(in srgb, var(--accent) 10%, var(--surface-2)),
-    color-mix(in srgb, var(--accent) 20%, var(--surface-3))
-  );
-  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+  bottom: calc(var(--names) + var(--board));
+  height: 22px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--tint) 13%, transparent));
+  mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
 }
 .shelf-plank::after {
-  bottom: 0;
-  height: 40px;
-  z-index: -1;
-  border-top: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line-strong));
-  border-radius: 0 0 6px 6px;
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  box-shadow: 0 14px 22px -14px rgb(0 0 0 / 0.55);
+  bottom: var(--names);
+  height: var(--board);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--tint) 34%, var(--surface-3));
 }
 .shelf-place {
   position: relative;
   z-index: 1;
   display: block;
-  margin-bottom: 9px;
+  margin-bottom: calc(var(--board) + 5px);
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -221,11 +233,11 @@
 }
 /* The angles are the ones `shelf-stage.tsx` starts and ends its flight with. */
 .shelf-place .shelf-object {
-  transform: perspective(900px) rotateY(26deg);
+  transform: perspective(900px) rotateY(20deg);
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .shelf-place .shelf-object.is-book {
-  transform: perspective(900px) rotateY(-26deg);
+  transform: perspective(900px) rotateY(-20deg);
 }
 @media (hover: hover) {
   .shelf-place:hover .shelf-object {
@@ -246,26 +258,39 @@
   opacity: 0;
 }
 .shelf-label {
-  position: relative;
-  z-index: 1;
+  display: grid;
+  align-content: end;
   width: 100%;
-  height: 40px;
-  padding: 0 6px;
-  overflow: hidden;
-  color: var(--text-2);
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 40px;
+  height: var(--names);
+  padding: 0 8px;
   text-align: center;
+}
+.shelf-label > * {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.is-free .shelf-label {
+.shelf-label strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.shelf-label small {
+  height: 18px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.is-free .shelf-label strong {
   color: var(--text-3);
   font-weight: 500;
 }
+/* No second line: the word stays level with the names next to it. */
+.is-free .shelf-label {
+  padding-bottom: 18px;
+}
 .is-free .shelf-place {
-  margin-bottom: 26px;
+  margin-bottom: calc(var(--board) + 14px);
 }
 .is-free .shelf-place::before {
   content: none;
@@ -610,6 +635,7 @@
   grid-column: 1 / -1;
 }
 .shelf-preview-boards {
+  --rim: 3px;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -624,9 +650,10 @@
   display: flex;
   justify-content: space-evenly;
   margin: 0;
-  padding: 0 8px;
+  padding: 0 8px calc(var(--rim) + 1px);
   list-style: none;
-  border-bottom: 5px solid color-mix(in srgb, var(--accent) 24%, var(--surface-3));
+  background: var(--plank) bottom / 100% var(--rim) no-repeat;
+  border-radius: 2px;
 }
 .shelf-preview-boards li {
   width: min(88px, 22.5%);
@@ -644,32 +671,31 @@
   transform: scale(1.04);
 }
 
-@media (max-width: 960px) {
-  .shelf {
-    gap: 32px;
-  }
-  .shelf-board {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .shelf-board > header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding-bottom: 0;
-  }
-  .shelf-board > header > p {
-    grid-column: 1 / -1;
-  }
-}
 @media (max-width: 680px) {
-  .shelf-plank {
-    padding: 8px 4px 0;
+  .shelf-board {
+    padding: 14px 12px;
   }
-  .shelf-plank > li {
-    --w: calc(24.5cqw - 18px);
+  .shelf-boards {
+    --names: 46px;
+    --board: 4px;
+  }
+  .shelf-spot {
+    --w: calc(24.5cqw - 12px);
   }
   .shelf-label {
-    padding: 0 3px;
-    font-size: 11.5px;
+    padding: 0 4px;
+  }
+  .is-free .shelf-label {
+    padding-bottom: 16px;
+  }
+  .shelf-label strong {
+    font-size: 12px;
+    line-height: 17px;
+  }
+  .shelf-label small {
+    height: 16px;
+    font-size: 11px;
+    line-height: 16px;
   }
   .shelf-preview-boards {
     grid-auto-flow: row;

@@ -6,6 +6,7 @@ import {
   interestsOf,
   statsLayoutOf,
   favoritesLayoutOf,
+  shelfStyleOf,
   privacySections,
   type PrivacySection,
   type Visibility,
@@ -85,6 +86,7 @@ export function toProfile(
     strictSpoilers: boolean;
     statsLayout: unknown;
     favoritesLayout: unknown;
+    shelfStyle: string;
     onboardedAt: Date | null;
     interests: unknown;
   },
@@ -107,6 +109,7 @@ export function toProfile(
     strictSpoilers: user.strictSpoilers,
     statsLayout: statsLayoutOf(user.statsLayout),
     favoritesLayout: favoritesLayoutOf(user.favoritesLayout),
+    shelfStyle: shelfStyleOf(user.shelfStyle),
     accent: accentOf(user.accent),
     scoreFormat: user.scoreFormat,
     timezone: user.timezone,

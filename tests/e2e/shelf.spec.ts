@@ -70,7 +70,7 @@ test(
         });
       expect((await track(first, { favorite: true, rating: 90 })).ok()).toBe(true);
 
-      // Favourites are the first suggestions; three titles stay a draft.
+      // Favourites are the first suggestions; others already see three titles.
       await page.goto(address);
       await expect(page.locator('.profile-tabs a').nth(1)).toHaveText('Shelf');
       const board = page.getByRole('region', { name: 'Shelf: Filme' });
@@ -82,9 +82,14 @@ test(
       await editor.getByRole('button', { name: 'Speichern' }).click();
       await expect(page.getByText('Gespeichert. Noch 1 Platz frei.')).toBeVisible();
       await expect(board.getByRole('button', { name: /vom Shelf nehmen/ })).toHaveCount(3);
-      expect(await boardsFor(visitor)).toEqual([]);
       await visitor.page.goto(address);
-      await expect(visitor.page.getByText('Noch nichts auf dem Shelf')).toBeVisible();
+      await expect(
+        visitor.page.locator('.shelf-spot').getByRole('button', { name: /vom Shelf nehmen/ }),
+      ).toHaveCount(3);
+      // Free places and empty boards are only for the owner.
+      await expect(visitor.page.locator('.shelf-spot')).toHaveCount(3);
+      await expect(visitor.page.getByRole('region', { name: /^Shelf:/ })).toHaveCount(1);
+      await visitor.page.screenshot({ path: 'test-results/shelf-three.png' });
 
       // The fourth completes the board, and its text follows right away.
       await board.getByRole('button', { name: 'Freier Platz: Titel auswählen' }).click();
@@ -232,14 +237,40 @@ test(
       await expect(editor.getByLabel('Warum steht ' + fourth.title)).toBeVisible();
       await editor.getByRole('button', { name: 'Schließen' }).first().click();
 
-      // A title that is private in the library keeps the whole board from others.
+      // A title that is private in the library is only missing for others.
       expect((await track(first, { visibility: 'PRIVATE' })).ok()).toBe(true);
-      expect(await boardsFor(visitor)).toEqual([]);
+      expect(titles(await boardsFor(visitor))).toEqual([order.slice(1)]);
       expect((await boardsFor(owner))[0]!.restricted).toEqual([first.title]);
       await page.reload();
-      await expect(board.getByText(/Nicht alle sehen dieses Brett/)).toBeVisible();
+      await expect(board.getByText('Nicht alle sehen ' + first.title)).toBeVisible();
       expect((await track(first, { visibility: 'PUBLIC' })).ok()).toBe(true);
-      expect(await boardsFor(visitor)).toHaveLength(1);
+      expect(titles(await boardsFor(visitor))).toEqual([order]);
+
+      // The design applies at once and for everyone; the settings offer the same choice.
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await expect(page.locator('.shelf > .shelf-boards')).toHaveAttribute('data-style', 'glow');
+      await page.getByRole('button', { name: 'Design', exact: true }).click();
+      const designs = page.getByRole('dialog', { name: 'Design deines Shelfs' });
+      await expect(designs.getByRole('radio', { name: 'Farblicht' })).toBeChecked();
+      await designs.getByText('Kino', { exact: true }).click();
+      await expect(page.getByText('Design gespeichert')).toBeVisible();
+      await page.screenshot({ path: 'test-results/shelf-designs.png' });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.shelf > .shelf-boards')).toHaveAttribute('data-style', 'cinema');
+      await page.goto('/settings?section=appearance');
+      const choice = page.getByRole('radiogroup', { name: 'Design deines Shelfs' });
+      await expect(choice.getByRole('radio', { name: 'Kino' })).toBeChecked();
+      await choice.getByText('Holz', { exact: true }).click();
+      await expect(choice.getByRole('radio', { name: 'Holz' })).toBeChecked();
+      await expect(page.getByText('Design gespeichert')).toBeVisible();
+      await reader.goto(address);
+      await expect(reader.locator('.shelf > .shelf-boards')).toHaveAttribute('data-style', 'wood');
+      const unknown = await page.request.patch('/api/me/preferences', {
+        headers: owner.headers,
+        data: { shelfStyle: 'marble' },
+      });
+      expect(unknown.status()).toBe(400);
+      await page.goto(address);
 
       // The shelf follows the visibility of the favourites.
       const hidden = await page.request.patch('/api/me/preferences', {
