@@ -9,6 +9,7 @@ import {
   BASE_LANGUAGE,
   VIEWING_ROUTE_RULE,
   type ViewingRouteDetail,
+  type ViewingRouteItem,
   type ViewingRouteReview,
   type ViewingRouteVerdict,
   type ViewingRouteWording,
@@ -21,7 +22,7 @@ import { useConfirm } from '../shared/feedback/confirm';
 import { ErrorState } from '../shared/feedback/states';
 import { languageOrder } from '../shared/wording/wording-fields';
 import { useTextChanges, WordingReview } from '../shared/wording/wording-review';
-import { routeHref, RouteStatus, RouteSteps } from './route-view';
+import { routeHref, RouteStatus, RouteSteps, useGoalName } from './route-view';
 
 function useRouteActions(id: string) {
   const { session } = useSession();
@@ -193,17 +194,19 @@ function StatusPanel({ detail }: { detail: ViewingRouteDetail }) {
   );
 }
 
-/** Steps on both sides whose note differs in some language. */
+/** Ids of the steps and the goal. */
+const stopsOf = ({ steps, goal }: ViewingRouteItem) => [...steps, goal].map(({ id }) => id);
+/** Steps and goals on both sides whose note differs in some language. */
 function changedNotes({ route, wording, replaces }: ViewingRouteDetail) {
   const notes = (from: ViewingRouteWording | null | undefined, id: string) =>
     languageOrder(BASE_LANGUAGE)
       .map((code) => from?.notes[id]?.[code] ?? '')
       .join('\n');
-  const before = new Set(replaces?.steps.map(({ id }) => id));
+  const before = new Set(replaces ? stopsOf(replaces) : []);
   return new Set(
-    route.steps
-      .map(({ id }) => id)
-      .filter((id) => before.has(id) && notes(wording, id) !== notes(replaces?.wording, id)),
+    stopsOf(route).filter(
+      (id) => before.has(id) && notes(wording, id) !== notes(replaces?.wording, id),
+    ),
   );
 }
 
@@ -219,7 +222,12 @@ function Changes({
   const { t, tp, f } = useI18n();
   const textChanges = useTextChanges(replaces.wording, wording);
   const notes = changedNotes(detail).size;
+  const goalName = useGoalName();
+  const goal = detail.route.goal;
   const rows = [
+    ...(goal.id !== replaces.goal.id
+      ? [t('routes.diffGoal', { from: goalName(replaces.goal), to: goalName(goal) })]
+      : []),
     ...(wording.language !== replaces.wording.language
       ? [
           t('plist.diff.language', {
@@ -249,7 +257,7 @@ function Changes({
             .map((step) =>
               [
                 step.media?.title,
-                step.kind === 'movie' ? null : 'S' + step.season,
+                step.season === null ? null : 'S' + step.season,
                 step.kind === 'episode' ? 'E' + step.episode : null,
               ]
                 .filter(Boolean)
@@ -304,11 +312,7 @@ export function RoutePage({ id }: { id: string }) {
   // Routes from before translations may lack even the English version.
   const missing = wording && [locale, BASE_LANGUAGE].find((code) => !wording.texts[code]);
   const added = before
-    ? new Set(
-        route.steps
-          .map((step) => step.id)
-          .filter((step) => !before.steps.some((old) => old.id === step)),
-      )
+    ? new Set(stopsOf(route).filter((stop) => !stopsOf(before).includes(stop)))
     : undefined;
   return (
     <div className="container page narrow route-page">

@@ -301,16 +301,16 @@ test(
       expect(new Set(filterTops).size).toBe(1);
       // Viewing routes: explanation behind the info button, progress per route card.
       await a.page.getByRole('button', { name: 'Was sind Sichtungsrouten?', exact: true }).click();
-      await expect(a.page.getByText(/kuratierte Reihenfolge über Filme/)).toBeVisible();
+      await expect(a.page.getByText(/bereitet dich auf einen Film/)).toBeVisible();
       await a.page.keyboard.press('Escape');
       const andor = a.page.locator('.route-card', { hasText: 'Andor' });
-      await expect(andor.locator('.route-card-progress')).toContainText('0/3');
+      await expect(andor.locator('.route-card-progress')).toContainText('0/2');
       await a.page
         .locator('.viewing-routes')
         .screenshot({ path: 'test-results/viewing-routes-cards.png' });
       await andor.click();
       const routeDialog = a.page.getByRole('dialog', { name: 'Andor → Rogue One' });
-      await expect(routeDialog.locator('.route-timeline > li')).toHaveCount(4);
+      await expect(routeDialog.locator('.route-timeline > li')).toHaveCount(3);
       await expect(routeDialog.locator('.route-timeline > li.is-next')).toHaveCount(1);
       await routeDialog.screenshot({ path: 'test-results/viewing-routes-dialog.png' });
       await a.page.keyboard.press('Escape');

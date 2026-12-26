@@ -1,8 +1,10 @@
 'use client';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Check, ChevronRight, ExternalLink } from 'lucide-react';
+import { Check, ChevronRight, ExternalLink, Flag } from 'lucide-react';
 import {
   locales,
+  type ViewingRouteGoal,
   type ViewingRouteItem,
   type ViewingRouteNotes,
   type ViewingRouteProposal,
@@ -16,16 +18,41 @@ import { useSession } from '../shell/providers';
 
 export const routeHref = (id: string) => '/routes/' + id;
 
-/** Main-route progress and the first unseen step, shared by cards and the full view. */
+/**
+ * Main-route progress and the first unseen step, shared by cards and the full view. With all steps
+ * seen, someone is ready for the goal; a route through the episodes of its own series ends there.
+ */
 export function summarize(route: ViewingRouteItem) {
+  const { goal, steps } = route;
   const finished = (step: ViewingRouteStepItem) => step.seen !== null && step.seen >= step.total;
-  const required = route.steps.filter((step) => !step.optional);
+  const required = steps.filter((step) => !step.optional);
+  const next = required.find((step) => !finished(step));
+  const within = steps.some(
+    ({ media }) => !!media && media.id === goal.media?.id && goal.season === null,
+  );
   return {
     finished,
     required,
     done: required.filter(finished).length,
-    next: required.find((step) => !finished(step)),
+    next,
+    /** It says in which order to watch the goal itself. */
+    within,
+    ready: !next && !within && goal.seen === false,
   };
+}
+export function useGoalName() {
+  const { t } = useI18n();
+  return ({ media, season }: Pick<ViewingRouteGoal, 'media' | 'season'>) =>
+    [
+      media?.title ?? t('route.unavailable'),
+      season === null
+        ? null
+        : season
+          ? t('season.label', { number: season })
+          : t('routes.specials'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
 }
 
 function useStepNames() {
@@ -35,7 +62,9 @@ function useStepNames() {
       ? episodeCode(step.season!, step.episode!)
       : step.kind === 'season'
         ? t('season.label', { number: step.season! })
-        : '';
+        : step.kind === 'series'
+          ? t('routes.goalSeries')
+          : '';
   const name = (step: ViewingRouteStepItem) =>
     [step.media?.title, label(step)].filter(Boolean).join(' · ');
   return { label, name };
@@ -61,14 +90,27 @@ export function RoutePoster({ path, title }: { path?: string | null; title: stri
 }
 
 /** One route in a list: opens in place when `onOpen` is given, otherwise its own page. */
-export function RouteCard({ route, onOpen }: { route: ViewingRouteItem; onOpen?: () => void }) {
+export function RouteCard({
+  route,
+  onOpen,
+  atGoal = false,
+}: {
+  route: ViewingRouteItem;
+  onOpen?: () => void;
+  /** On the page of the goal, which only needs naming for a single season. */
+  atGoal?: boolean;
+}) {
   const { t, tp, f } = useI18n();
   const { session } = useSession();
   const { name } = useStepNames();
-  const { required, done, next } = summarize(route);
+  const goalName = useGoalName();
+  const { required, done, next, ready } = summarize(route);
+  // The goal in front, then what comes before it.
   const posters = [
     ...new Map(
-      route.steps.flatMap(({ media }) => (media ? [[media.id, media] as const] : [])),
+      [route.goal, ...route.steps].flatMap(({ media }) =>
+        media ? [[media.id, media] as const] : [],
+      ),
     ).values(),
   ].slice(0, 3);
   const optional = route.steps.length - required.length;
@@ -83,6 +125,15 @@ export function RouteCard({ route, onOpen }: { route: ViewingRouteItem; onOpen?:
       </span>
       <span className="route-card-body">
         <strong>{route.title}</strong>
+        {(!atGoal || route.goal.season !== null) && (
+          <span className="route-card-goal">
+            <Flag size={12} aria-hidden="true" />
+            <span>
+              <span className="sr-only">{t('routes.goal')}: </span>
+              {goalName(route.goal)}
+            </span>
+          </span>
+        )}
         <span className="route-card-meta">
           {[
             tp('route.steps', route.steps.length),
@@ -107,7 +158,8 @@ export function RouteCard({ route, onOpen }: { route: ViewingRouteItem; onOpen?:
                 t(done ? 'route.continueWith' : 'route.startWith', { title: name(next) })
               ) : (
                 <>
-                  <Check size={13} aria-hidden="true" /> {t('route.done')}
+                  <Check size={13} aria-hidden="true" />{' '}
+                  {ready ? t('routes.ready', { title: goalName(route.goal) }) : t('route.done')}
                 </>
               )}
             </span>
@@ -164,7 +216,55 @@ function NoteTranslations({ notes }: { notes: ViewingRouteNotes }) {
   );
 }
 
-/** Progress, the numbered steps and the source of a route. */
+/** The end of the timeline: what the whole route is about. */
+function GoalStop({
+  goal,
+  next,
+  tags,
+  notes,
+}: {
+  goal: ViewingRouteGoal;
+  next: boolean;
+  tags: ReactNode;
+  notes?: ViewingRouteNotes;
+}) {
+  const { t } = useI18n();
+  const name = useGoalName()(goal);
+  const { media, season } = goal;
+  const href = media && mediaHref(media, season === null ? '' : '?tab=episodes&season=' + season);
+  return (
+    <li
+      className={['is-goal', goal.seen ? 'is-done' : '', next ? 'is-next' : '']
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <span className="route-marker" aria-hidden="true">
+        {goal.seen ? <Check size={14} strokeWidth={2.6} /> : <Flag size={13} strokeWidth={2.4} />}
+      </span>
+      <div className="route-step">
+        {href ? (
+          <Link className="route-step-poster" href={href} tabIndex={-1} aria-hidden="true">
+            <RoutePoster path={media.posterPath} title={media.title} />
+          </Link>
+        ) : (
+          <span className="route-poster is-empty" aria-hidden="true" />
+        )}
+        <div className="route-step-body">
+          <div className="route-step-title">
+            {href ? <Link href={href}>{name}</Link> : <span>{name}</span>}
+            <span className="route-tag is-goal">{t('routes.goal')}</span>
+            {next && <span className="route-tag is-next">{t('route.next')}</span>}
+            {tags}
+          </div>
+          {notes ? <NoteTranslations notes={notes} /> : goal.note && <p>{goal.note}</p>}
+          {goal.seen && <p className="route-step-state">{t('route.stepDone')}</p>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** Progress, the numbered steps, the goal and the source of a route. */
 export function RouteSteps({
   route,
   added,
@@ -172,7 +272,7 @@ export function RouteSteps({
   notes,
 }: {
   route: ViewingRouteItem;
-  /** Steps that are new compared with the version a proposal replaces. */
+  /** Steps, or a goal, that are new compared with the version a proposal replaces. */
   added?: Set<string>;
   /** Steps with another note than in that version. */
   changed?: Set<string>;
@@ -182,7 +282,8 @@ export function RouteSteps({
   const { t, f } = useI18n();
   const { session } = useSession();
   const { label, name } = useStepNames();
-  const { finished, required, done, next } = summarize(route);
+  const goalName = useGoalName();
+  const { finished, required, done, next, ready } = summarize(route);
   const signedIn = !!session.user;
   return (
     <div className="route-detail">
@@ -194,7 +295,12 @@ export function RouteSteps({
           </span>
           <span className="route-summary-text">
             <span>
-              {t('route.progress', { seen: f.number(done), total: f.number(required.length) })}
+              {ready
+                ? t('routes.ready', { title: goalName(route.goal) })
+                : t('route.progress', {
+                    seen: f.number(done),
+                    total: f.number(required.length),
+                  })}
             </span>
             <RouteProgressBar value={done} total={required.length} />
           </span>
@@ -211,7 +317,9 @@ export function RouteSteps({
             step.media &&
             mediaHref(
               step.media,
-              step.kind === 'movie' ? '' : '?tab=episodes&season=' + step.season,
+              step.kind === 'movie'
+                ? ''
+                : '?tab=episodes' + (step.season === null ? '' : '&season=' + step.season),
             );
           return (
             <li
@@ -280,6 +388,21 @@ export function RouteSteps({
             </li>
           );
         })}
+        <GoalStop
+          goal={route.goal}
+          next={signedIn && ready}
+          tags={
+            <>
+              {added?.has(route.goal.id) && (
+                <span className="route-tag is-new">{t('routes.newStep')}</span>
+              )}
+              {changed?.has(route.goal.id) && (
+                <span className="route-tag is-new">{t('plist.tagChanged')}</span>
+              )}
+            </>
+          }
+          notes={notes?.[route.goal.id]}
+        />
       </ol>
       <p className="route-source">
         {t('route.version', { number: route.version })}

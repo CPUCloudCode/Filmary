@@ -3,9 +3,12 @@ import {
   VIEWING_ROUTE_LIMITS,
   auraBreakdown,
   viewingRouteCreateInput,
+  viewingRouteGoalId,
   viewingRouteNoteFor,
   viewingRouteStepId,
+  viewingRouteStepInGoal,
   viewingRouteVoteInput,
+  viewingRoutes,
 } from '../../packages/contracts/src/index.js';
 import { routeTally } from '../../apps/api/src/viewing-routes/rules.js';
 
@@ -16,6 +19,7 @@ const film = (n: number) => ({
 const route = (steps: unknown[], more: object = {}) => ({
   language: 'de',
   texts: { de: { title: 'Mittelerde' }, en: { title: 'Middle-earth' } },
+  goal: { mediaId: film(999).mediaId },
   steps,
   ...more,
 });
@@ -37,6 +41,7 @@ describe('viewing route input', () => {
       ]),
     );
     expect(value.replacesId).toBeNull();
+    expect(value.goal).toEqual({ mediaId: film(999).mediaId, season: null, notes: {} });
     expect(value.texts.de).toEqual({ title: 'Mittelerde', description: '', sourceUrl: null });
     expect(value.steps[0]!.notes).toEqual({});
     expect(value.steps[2]).toMatchObject({ optional: true });
@@ -44,11 +49,12 @@ describe('viewing route input', () => {
     expect(new Set(value.steps.map(viewingRouteStepId)).size).toBe(3);
   });
 
-  it('needs two main steps, each once, within the limit', () => {
+  it('needs a main step, each once, within the limit', () => {
     const ok = (steps: unknown[]) => viewingRouteCreateInput.safeParse(route(steps)).success;
     expect(ok([film(1), film(2)])).toBe(true);
-    expect(ok([film(1)])).toBe(false);
-    expect(ok([film(1), { ...film(2), optional: true }])).toBe(false);
+    expect(ok([film(1)])).toBe(true);
+    expect(ok([])).toBe(false);
+    expect(ok([{ ...film(2), optional: true }])).toBe(false);
     expect(ok([film(1), film(2), { ...film(1), notes: { en: 'again' } }])).toBe(false);
     const many = Array.from({ length: VIEWING_ROUTE_LIMITS.maxSteps + 1 }, (_, n) => film(n));
     expect(ok(many)).toBe(false);
@@ -56,6 +62,60 @@ describe('viewing route input', () => {
     // A film has no season, a season needs one.
     expect(ok([film(1), { ...film(2), season: 1 }])).toBe(false);
     expect(ok([film(1), { ...film(2), kind: 'season' }])).toBe(false);
+  });
+
+  it('takes a series as a whole or in parts, not both', () => {
+    const ok = (steps: unknown[], goal: object = { mediaId: film(999).mediaId }) =>
+      viewingRouteCreateInput.safeParse(route(steps, { goal })).success;
+    const { mediaId } = film(2);
+    const series = { kind: 'series', mediaId };
+    const part = (season: number) => ({ kind: 'season', mediaId, season });
+    expect(ok([series, film(1)])).toBe(true);
+    expect(ok([series, series])).toBe(false);
+    expect(ok([series, part(1)])).toBe(false);
+    expect(ok([{ kind: 'episode', mediaId, season: 2, episode: 1 }, series])).toBe(false);
+    // Specials are not part of it.
+    expect(ok([series, part(0)])).toBe(true);
+    expect(ok([series, { ...part(1), mediaId: film(3).mediaId }])).toBe(true);
+    expect(ok([{ ...series, season: 1 }])).toBe(false);
+    // It cannot come before itself or one of its seasons.
+    expect(ok([series], { mediaId })).toBe(false);
+    expect(ok([series], { mediaId, season: 2 })).toBe(false);
+  });
+
+  it('leads to a title that is not a step itself', () => {
+    const ok = (goal: unknown, steps: unknown[] = [film(1)]) =>
+      viewingRouteCreateInput.safeParse(route(steps, { goal })).success;
+    const { mediaId } = film(2);
+    const season = (number: number) => ({ mediaId, kind: 'season', season: number });
+    const episode = { mediaId, kind: 'episode', season: 2, episode: 1 };
+    expect(ok(undefined)).toBe(false);
+    expect(ok({ mediaId })).toBe(true);
+    expect(ok({ mediaId }, [film(2)])).toBe(false);
+    // Season 1 comes before season 2, whose episodes belong to the goal.
+    expect(ok({ mediaId, season: 2 }, [season(1)])).toBe(true);
+    expect(ok({ mediaId, season: 2 }, [season(1), season(2)])).toBe(false);
+    expect(ok({ mediaId, season: 2 }, [season(1), episode])).toBe(false);
+    // A route to the whole series may go through its episodes.
+    expect(ok({ mediaId }, [episode, season(1)])).toBe(true);
+    expect(ok({ mediaId, notes: { de: 'Endlich!' } })).toBe(false);
+    expect(ok({ mediaId, notes: { de: 'Endlich!', en: 'Finally!' } })).toBe(true);
+  });
+
+  it('keeps the built-in routes within the same rules', () => {
+    for (const { goal, steps } of viewingRoutes)
+      expect(
+        steps.some(
+          (step) =>
+            (step.kind === 'movie') === (goal.type === 'MOVIE') &&
+            viewingRouteStepInGoal(
+              { mediaId: goal.tmdbId, season: goal.season },
+              { ...step, mediaId: step.tmdbId },
+            ),
+        ),
+      ).toBe(false);
+    expect(viewingRouteGoalId({ mediaId: 'a', season: null })).toBe('a');
+    expect(viewingRouteGoalId({ mediaId: 'a', season: 0 })).toBe('a:0');
   });
 
   it('only links https sources without credentials', () => {

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Clapperboard, Search } from 'lucide-react';
 import { api } from '@taleshelf/ui/api';
@@ -45,6 +45,7 @@ export function TitleSearch({
   type = 'ALL',
   takenLabel,
   autoFocus = true,
+  label,
 }: {
   onPick: (media: MediaCard) => void;
   taken: string[];
@@ -53,8 +54,11 @@ export function TitleSearch({
   takenLabel?: string;
   /** Off where the search is part of a longer form. */
   autoFocus?: boolean;
+  /** What is searched for, where a page has more than one search. */
+  label?: string;
 }) {
   const { t, typeLabel } = useI18n();
+  const ids = useId();
   const [query, setQuery] = useState('');
   const q = useDebounced(query.trim());
   const titles = useQuery({
@@ -87,16 +91,16 @@ export function TitleSearch({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={t('circle.searchTitle')}
-          aria-label={t('circle.searchTitle')}
+          placeholder={label ?? t('circle.searchTitle')}
+          aria-label={label ?? t('circle.searchTitle')}
           role="combobox"
           aria-expanded={options.length > 0}
-          aria-controls="circle-title-results"
-          aria-activedescendant={options[active] ? 'circle-title-' + active : undefined}
+          aria-controls={ids + 'results'}
+          aria-activedescendant={options[active] ? ids + active : undefined}
         />
       </label>
       {q.length >= 2 && (
-        <ul className="entity-results" id="circle-title-results" role="listbox">
+        <ul className="entity-results" id={ids + 'results'} role="listbox">
           {titles.data && !titles.data.configured && (
             <li className="entity-empty">{t('circle.searchUnconfigured')}</li>
           )}
@@ -107,7 +111,7 @@ export function TitleSearch({
               <li key={item.id} role="presentation">
                 <button
                   type="button"
-                  id={'circle-title-' + index}
+                  id={ids + index}
                   role="option"
                   aria-selected={index === active}
                   className="entity-option is-media"

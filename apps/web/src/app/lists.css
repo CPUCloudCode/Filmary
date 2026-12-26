@@ -54,6 +54,10 @@
 .plist-cards > li {
   min-width: 0;
 }
+/* Title pages show four at first, which fit in one row. */
+.title-lists .plist-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
+}
 .plist-skeleton {
   height: 232px;
   border-radius: var(--r-lg);

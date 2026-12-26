@@ -35,15 +35,19 @@ const titles = [
   title('early', 'MOVIE', '2009-01-01'),
   title('open', 'MOVIE', null),
 ];
-const plan = (order: 'list' | 'release', series: 'all' | 'first') =>
+const plan = (order: 'list' | 'release', series: 'all' | 'whole' | 'first') =>
   planRoute(titles, (id) => seasons[id] ?? [], { order, series }).map(({ media, kind, season }) =>
-    kind === 'movie' ? media.id : media.id + season,
+    kind === 'season' ? media.id + season : media.id,
   );
 
 describe('route from a list', () => {
   it('keeps the order of the list, with the seasons of a series together', () => {
     expect(plan('list', 'all')).toEqual(['late', 'show1', 'show2', 'show3', 'early', 'open']);
     expect(plan('list', 'first')).toEqual(['late', 'show1', 'early', 'open']);
+  });
+  it('takes a series as one step, at its release', () => {
+    expect(plan('list', 'whole')).toEqual(['late', 'show', 'early', 'open']);
+    expect(plan('release', 'whole')).toEqual(['show', 'early', 'late', 'open']);
   });
   it('puts seasons between the films by release, undated titles last', () => {
     expect(plan('release', 'all')).toEqual(['show1', 'early', 'show2', 'show3', 'late', 'open']);

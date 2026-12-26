@@ -241,6 +241,12 @@ model ViewingRoute {
   /// `WordingTexts` from the contracts: name, description and source per language, always with
   /// `language` (check constraint). Routes from before translations may lack `en`.
   texts Json
+  /// Film or series the route leads to; like the steps, it names a title of the catalog.
+  goalId String @db.Uuid
+  /// One season of that series; null for films and whole series.
+  goalSeason Int?
+  /// `ViewingRouteNotes` on the goal.
+  goalNotes Json @default("{}")
   /// Ordered `ViewingRouteStepInput[]` from the contracts, with notes per language.
   steps Json
   /// PENDING | CHANGES_REQUESTED | APPROVED | REJECTED | WITHDRAWN | SUPERSEDED | ARCHIVED
@@ -263,6 +269,8 @@ model ViewingRoute {
   @@index([status, publishedAt(sort: Desc), id])
   @@index([authorId, createdAt(sort: Desc)])
   @@index([replacesId])
+  @@index([goalId])
+  @@index([steps(ops: JsonbPathOps)], type: Gin)
 }
 model ViewingRouteReview {
   routeId String @db.Uuid

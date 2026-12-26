@@ -77,6 +77,7 @@ import { BookReviewsSection } from './book-community';
 import { useBookHeart, useQuickBookStatus } from './book-actions';
 import { ForumDiscussions } from '../community/forum-discussions';
 import { MediaCommunities } from '../community/community-extras';
+import { TitleLists } from '../lists/title-lists';
 import type { ContributionTarget } from './contributions/book-proposals';
 import { BookListDialog } from './book-shelf';
 import { SharedExtrasButton } from '../library/shared-extras';
@@ -1227,6 +1228,7 @@ export function BookDetail({ id }: { id: string }) {
                 />
               )}
               <SimilarBooks bookId={book.id} />
+              <TitleLists title={{ book: book.id }} />
               <ForumDiscussions book={book.id} />
               <MediaCommunities bookId={book.id} title={title} />
             </section>

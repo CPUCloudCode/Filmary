@@ -3,14 +3,14 @@ import type { MediaCard, SeasonSummary, ViewingRouteMedia } from '@taleshelf/con
 /** Turning the titles of a list into the steps of a viewing route. */
 export const routeOrders = ['list', 'release'] as const;
 export type RouteOrder = (typeof routeOrders)[number];
-export const routeSeriesScopes = ['all', 'first'] as const;
+export const routeSeriesScopes = ['all', 'whole', 'first'] as const;
 export type RouteSeriesScope = (typeof routeSeriesScopes)[number];
 export type RouteTitle = Pick<MediaCard, 'id' | 'type' | 'title' | 'posterPath' | 'releaseDate'>;
 export type RouteSeason = Pick<SeasonSummary, 'number' | 'airDate' | 'episodeCount'>;
 export interface PlannedStep {
   media: ViewingRouteMedia;
-  kind: 'movie' | 'season';
-  /** 1 for films, which do not use it. */
+  kind: 'movie' | 'series' | 'season';
+  /** 1 for films and whole series, which do not use it. */
   season: number;
 }
 
@@ -29,7 +29,7 @@ const watchable = (seasons: readonly RouteSeason[]) =>
     .sort((a, b) => a.number - b.number);
 
 /**
- * One step per film and season. By release, the seasons of a series stand between the films that
+ * One step per film and season, or per series if it stays whole. By release, the seasons of a series stand between the films that
  * came out in the meantime; in the order of the list they stay together.
  */
 export function planRoute(
@@ -47,6 +47,8 @@ export function planRoute(
       };
       if (title.type === 'MOVIE')
         return [{ step: { media, kind: 'movie', season: 1 }, date: releaseDate }];
+      if (series === 'whole')
+        return [{ step: { media, kind: 'series', season: 1 }, date: releaseDate }];
       const seasons = watchable(seasonsOf(title.id));
       // A season without a date stays right behind the one before it.
       let date = releaseDate;
