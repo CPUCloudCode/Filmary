@@ -44,6 +44,7 @@ import { CalendarField } from '../shared/forms/fields';
 import { useToast } from '../shared/feedback/toast';
 import { useSettingsSave } from '../account/settings-save';
 import { Avatar } from '../shared/media/media';
+import { currencyFor } from '../../lib/currency';
 
 /** Own subscriptions; only loaded when signed in. */
 export function useStreaming() {
@@ -508,28 +509,6 @@ type Draft = {
   priceCents: number | null;
   currency: string | null;
 };
-/** Likely currency of a streaming country; only a default for the price field. */
-function currencyFor(region: string) {
-  const known: Record<string, string> = {
-    GB: 'GBP',
-    US: 'USD',
-    CH: 'CHF',
-    CA: 'CAD',
-    AU: 'AUD',
-    SE: 'SEK',
-    NO: 'NOK',
-    DK: 'DKK',
-    PL: 'PLN',
-    CZ: 'CZK',
-    JP: 'JPY',
-    BR: 'BRL',
-    MX: 'MXN',
-    IN: 'INR',
-    LI: 'CHF',
-  };
-  return known[region] ?? 'EUR';
-}
-
 export function StreamingSettingsSection() {
   const { t, f, error } = useI18n();
   const { session } = useSession();

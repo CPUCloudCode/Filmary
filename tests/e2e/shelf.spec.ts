@@ -131,6 +131,24 @@ test(
       const preview = reader.locator('.shelf-preview');
       await expect(preview.getByRole('link', { name: first.title })).toBeVisible();
       await preview.screenshot({ path: 'test-results/shelf-preview.png' });
+      // On a phone, four covers fill the board to the same margin on both sides, in every design.
+      const desktop = reader.viewportSize()!;
+      await reader.setViewportSize({ width: 393, height: 852 });
+      for (const style of ['glow', 'wood', 'glass', 'retro', 'cinema']) {
+        const margins = await preview.locator('.shelf-preview-boards').evaluate((boards, value) => {
+          boards.setAttribute('data-style', value);
+          const [row, covers] = [boards.querySelector('ul')!, boards.querySelectorAll('li')];
+          const side = (node: Element) => node.getBoundingClientRect();
+          return [
+            covers.length,
+            Math.round(side(covers[0]!).left - side(row).left),
+            Math.round(side(row).right - side(covers[3]!).right),
+          ];
+        }, style);
+        expect(margins, style).toEqual([4, 14, 14]);
+      }
+      await preview.screenshot({ path: 'test-results/shelf-preview-phone.png' });
+      await reader.setViewportSize(desktop);
       await preview.getByRole('link', { name: first.title }).click();
       const stage = (title: string) => reader.getByRole('dialog', { name: title, exact: true });
       await expect(stage(first.title)).toBeVisible();

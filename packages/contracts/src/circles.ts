@@ -178,6 +178,8 @@ export interface CircleSession {
   startsAt: string | null;
   cancelled: boolean;
   media: { id: string; title: string };
+  /** The season they watch (0: specials); null: the whole title. */
+  season: number | null;
 }
 /** A series the circle watches together, with the shared position. */
 export interface CircleSeriesItem {

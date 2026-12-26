@@ -1141,6 +1141,12 @@
 .party-title:hover {
   color: var(--accent);
 }
+.party-season {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
 .party-where {
   display: flex;
   align-items: center;
@@ -1607,6 +1613,13 @@
   font-size: clamp(22px, 4vw, 30px);
   line-height: 1.15;
 }
+.invite-season {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 0.6em;
+  font-weight: 600;
+}
 .invite-host {
   display: inline-flex;
   align-items: center;
@@ -2049,4 +2062,297 @@
 }
 .review-criteria strong {
   font-variant-numeric: tabular-nums;
+}
+
+/* Tickets and costs of a cinema visit */
+.party-costs {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.cost-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.party-costs .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.cost-section + .cost-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.cost-section p,
+.invite-costs p {
+  margin: 0;
+}
+.cost-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.cost-summary strong {
+  color: var(--text);
+  font-size: 15px;
+}
+.cost-summary .is-done,
+.cost-done {
+  color: var(--success);
+}
+.cost-people,
+.cost-items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cost-person {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.cost-person:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.cost-person-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+.cost-person-head .avatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+}
+.cost-person-head strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cost-open,
+.cost-done {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cost-items {
+  width: 100%;
+  padding-left: 30px;
+}
+.cost-items li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  font-size: 13.5px;
+}
+.cost-items label,
+.cost-items li > div {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cost-items label:has(input:enabled) {
+  cursor: pointer;
+}
+.cost-items label > span:first-of-type,
+.cost-items li > div > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cost-items small {
+  display: block;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.cost-items small.is-reported {
+  color: var(--st-paused);
+  font-weight: 700;
+}
+.cost-items label:has(input:checked) > span {
+  color: var(--text-3);
+}
+.cost-sum {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.cost-edit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.cost-edit:hover,
+.cost-edit:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.cost-person > .button,
+.cost-bill > .button,
+.party-costs .cost-person > .cost-ticketless,
+.party-costs .cost-bill > .cost-ticketless,
+.party-costs .cost-pay-note {
+  margin-left: 30px;
+}
+.cost-ticketless,
+.cost-note {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.cost-link {
+  margin-left: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cost-link:hover {
+  text-decoration: underline;
+}
+.cost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cost-bill {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.cost-pay-note {
+  color: var(--text-2);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.cost-owe {
+  display: block;
+  color: var(--text);
+}
+.cost-people-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cost-price {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  align-items: end;
+  gap: 6px 8px;
+}
+.cost-price input,
+.cost-price .field-select {
+  height: 44px;
+  min-height: 0;
+}
+.cost-price > .field-hint {
+  grid-column: 1 / -1;
+}
+.cost-currency {
+  display: grid;
+  align-items: center;
+  height: 44px;
+  color: var(--text-2);
+  font-weight: 700;
+}
+.cost-delete {
+  margin-right: auto;
+}
+.invite-costs {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.cost-overview {
+  display: grid;
+  gap: 8px;
+  max-width: 720px;
+  margin-bottom: 20px;
+  padding: 14px 16px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.cost-overview .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.cost-overview ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cost-overview li + li {
+  border-top: 1px solid var(--line);
+}
+.cost-overview button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cost-overview button:hover strong {
+  color: var(--accent);
+}
+.cost-overview small {
+  margin-left: 8px;
+  color: var(--text-3);
+}
+.cost-overview-sums {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.cost-overview-sums .is-owe {
+  color: var(--text);
+  font-weight: 700;
+}
+.party-card > .party-invite-panel {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }

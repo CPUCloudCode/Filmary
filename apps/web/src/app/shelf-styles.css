@@ -139,13 +139,13 @@
 [data-style='retro'] {
   --stripe: 3px;
   --space: 2px;
-  --gap: color-mix(in srgb, var(--text) 8%, var(--surface));
+  --ground: color-mix(in srgb, var(--text) 8%, var(--surface));
   --board: calc(var(--stripe) * 3 + var(--space) * 2);
   --plank: linear-gradient(
     #f2a33a 0 var(--stripe),
-    var(--gap) 0 calc(var(--stripe) + var(--space)),
+    var(--ground) 0 calc(var(--stripe) + var(--space)),
     #e8613c 0 calc(var(--stripe) * 2 + var(--space)),
-    var(--gap) 0 calc(var(--stripe) * 2 + var(--space) * 2),
+    var(--ground) 0 calc(var(--stripe) * 2 + var(--space) * 2),
     #b8407a 0
   );
   --face: linear-gradient(

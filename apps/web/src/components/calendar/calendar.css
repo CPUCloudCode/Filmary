@@ -74,10 +74,12 @@
 }
 .calendar-source {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
+  gap: 6px;
   margin-top: 18px;
+}
+.calendar-source > svg {
+  flex: none;
+  margin-top: 0.2em;
 }
 .calendar-source a {
   color: var(--accent);

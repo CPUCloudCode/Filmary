@@ -11,6 +11,7 @@ import { Avatar } from '../shared/media/media';
 import { EmptyState, ErrorState, LoginPrompt, PageHeader } from '../shared/feedback/states';
 import { useToast } from '../shared/feedback/toast';
 import { useFriendUsers } from '../parties/party-actions';
+import { usePartyTitle } from '../parties/party-season';
 import { useCircleActions, useCircles } from './circle-actions';
 import { CircleBadge, circleTone } from './circle-tone';
 
@@ -162,6 +163,7 @@ function Faces({ people, count }: { people: UserRef[]; count: number }) {
 
 function CircleCard({ circle }: { circle: WatchCircleSummary }) {
   const { t, tp, f, error } = useI18n();
+  const partyTitle = usePartyTitle();
   const actions = useCircleActions();
   const toast = useToast();
   const router = useRouter();
@@ -236,7 +238,7 @@ function CircleCard({ circle }: { circle: WatchCircleSummary }) {
         {circle.nextSession && (
           <span className="circle-card-session">
             <CalendarClock size={14} aria-hidden="true" />
-            {circle.nextSession.media.title}
+            {partyTitle(circle.nextSession.media.title, circle.nextSession.season)}
             {' · '}
             {circle.nextSession.startsAt
               ? f.dateTime(circle.nextSession.startsAt)

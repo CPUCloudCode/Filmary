@@ -708,7 +708,8 @@
 @container (max-width: 499px) {
   .shelf-preview-boards {
     --gap: 8px;
-    --w: 56px;
+    /* Four titles fill a board from edge to edge; fewer keep that size. */
+    --w: calc((100cqw - 28px - 3 * var(--gap)) / 4);
     display: grid;
     gap: 16px;
     padding: 0;

@@ -1,5 +1,19 @@
 import type { Locale } from '@taleshelf/contracts';
 
+const seasonWords: Record<Locale, [season: string, specials: string]> = {
+  de: ['Staffel', 'Specials'],
+  en: ['Season', 'Specials'],
+  fr: ['Saison', 'Épisodes spéciaux'],
+  es: ['Temporada', 'Especiales'],
+  it: ['Stagione', 'Speciali'],
+};
+/** Title of a watch night outside the app: "Dark · Season 2". */
+export function partyTitle(title: string, season: number | null, locale: Locale) {
+  if (season === null) return title;
+  const [word, specials] = seasonWords[locale];
+  return title + ' · ' + (season === 0 ? specials : word + ' ' + season);
+}
+
 /** One calendar entry: all-day (`day`) or timed (`start` + `minutes`). */
 export interface IcalEvent {
   uid: string;

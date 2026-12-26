@@ -180,6 +180,8 @@ model User {
   hostedParties WatchParty[]
   partyInvites WatchPartyGuest[]
   partyOptionsAdded WatchPartyOption[] @relation("partyOptionsAdded")
+  partyPayers WatchPartyPayer[]
+  partyDebts WatchPartyCost[]
   watchCircleMembers WatchCircleMember[] @relation("watchCircleMembers")
   watchCircleInvites WatchCircleMember[] @relation("watchCircleInvites")
   watchCircleCandidates WatchCircleCandidate[] @relation("watchCircleCandidates")
@@ -1569,6 +1571,8 @@ model WatchParty {
   id String @id @default(uuid()) @db.Uuid
   hostId String @db.Uuid
   mediaId String @db.Uuid
+  /// Series only: the season they watch together (0: specials); null: the whole title.
+  season Int? @db.SmallInt
   /// Null: an open suggestion without a date yet; guests may propose one.
   startsAt DateTime? @db.Timestamptz(3)
   /// HOME (watch night) or CINEMA (going to the cinema together).
@@ -1594,6 +1598,10 @@ model WatchParty {
   guests WatchPartyGuest[]
   options WatchPartyOption[]
   invitees WatchPartyInvitee[]
+  /// ISO code for the tickets and costs of a cinema visit.
+  currency String @default("EUR") @db.Char(3)
+  payers WatchPartyPayer[]
+  costs WatchPartyCost[]
   notifications Notification[]
   @@index([hostId, startsAt])
   @@index([mediaId])
@@ -1650,7 +1658,50 @@ model WatchPartyInvitee {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
   optionsAdded WatchPartyOption[]
+  costs WatchPartyCost[]
   @@index([partyId])
+}
+/// Someone who laid out money for the others: the host (with their first entry) or a guest the
+/// host picked.
+model WatchPartyPayer {
+  partyId String @db.Uuid
+  userId String @db.Uuid
+  /// How to pay them back; only shown to those who owe them. Cleared half a year later.
+  note String @default("") @db.VarChar(120)
+  /// Last reminder they sent to those who still owe them.
+  remindedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  costs WatchPartyCost[]
+  @@id([partyId, userId])
+  @@index([userId])
+}
+/// A ticket or an extra (popcorn …) one person owes a payer; exactly one debtor is set.
+model WatchPartyCost {
+  id String @id @default(uuid()) @db.Uuid
+  partyId String @db.Uuid
+  /// Null only for OWN: this person gets their ticket themselves.
+  payerId String? @db.Uuid
+  /// TICKET, EXTRA or OWN.
+  kind String @db.VarChar(6)
+  label String @default("") @db.VarChar(40)
+  /// In cents of the party's currency.
+  amount Int @default(0)
+  debtorUserId String? @db.Uuid
+  debtorInviteeId String? @db.Uuid
+  debtorName String? @db.VarChar(40)
+  /// The debtor says they paid; the payer confirms with paidAt.
+  reportedAt DateTime? @db.Timestamptz(3)
+  paidAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  party WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  payer WatchPartyPayer? @relation(fields: [partyId, payerId], references: [partyId, userId], onDelete: Cascade)
+  debtorUser User? @relation(fields: [debtorUserId], references: [id], onDelete: Cascade)
+  debtorInvitee WatchPartyInvitee? @relation(fields: [debtorInviteeId], references: [id], onDelete: Cascade)
+  @@index([partyId, payerId])
+  @@index([debtorUserId])
+  @@index([debtorInviteeId])
 }
 /// A title a friend sent to the recipient; dismissed ones leave the inbox.
 model MediaRecommendation {

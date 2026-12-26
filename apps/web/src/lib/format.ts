@@ -99,6 +99,7 @@ export function createFormat(intlLocale: string, t: Translate, timeZone = defaul
     notation: 'compact',
     maximumFractionDigits: 1,
   });
+  const amounts = new Map<string, Intl.NumberFormat>();
   let languages: Intl.DisplayNames | null = null;
   let regions: Intl.DisplayNames | null = null;
   try {
@@ -119,6 +120,22 @@ export function createFormat(intlLocale: string, t: Translate, timeZone = defaul
       if (!value) return null;
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? null : timestamp.format(date);
+    },
+    /** An amount in cents ("12,50 €"). */
+    amount(cents: number, currency: string) {
+      let formatter = amounts.get(currency);
+      if (!formatter) {
+        formatter = new Intl.NumberFormat(intlLocale, { style: 'currency', currency });
+        amounts.set(currency, formatter);
+      }
+      return formatter.format(cents / 100);
+    },
+    /** The same as typed into a price field ("12,50"). */
+    price(cents: number) {
+      return (cents / 100).toLocaleString(intlLocale, {
+        minimumFractionDigits: 2,
+        useGrouping: false,
+      });
     },
     /** The zone timestamps are shown in. */
     timeZone,

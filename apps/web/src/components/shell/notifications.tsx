@@ -55,6 +55,7 @@ import { useSession } from './providers';
 import { useLiveNotices } from './live-notices';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { ProviderLogo } from '../planning/streaming';
+import { usePartyTitle } from '../parties/party-season';
 import { useToast } from '../shared/feedback/toast';
 import { DigestControls } from '../account/daily-digest';
 import { isOfficialSlug } from '../../lib/community';
@@ -254,6 +255,7 @@ function NotificationRow({
   requestsAbove?: boolean;
 }) {
   const { t, tp, f } = useI18n();
+  const partyTitle = usePartyTitle();
   const { busy, answer } = useFriendAnswer();
   const Icon = typeIcon[item.type];
   if (!item.actor) return <SystemNotice item={item} onNavigate={onNavigate} />;
@@ -324,7 +326,7 @@ function NotificationRow({
               />
             </span>
             <span>
-              <strong>{item.media.title}</strong>
+              <strong>{partyTitle(item.media.title, item.party.season)}</strong>
               <small>
                 {item.party.event === 'PROPOSAL' && item.party.proposedAt
                   ? t('notif.party.proposedDate', { date: f.dateTime(item.party.proposedAt) ?? '' })
@@ -501,6 +503,7 @@ function NotificationRow({
 /** System notice without a person, e.g. a tracked title newly in an own subscription. */
 function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate?: () => void }) {
   const { t, tp, f } = useI18n();
+  const partyTitle = usePartyTitle();
   const Icon = typeIcon[item.type];
   const communityName = item.community
     ? isOfficialSlug(item.community.slug)
@@ -568,10 +571,15 @@ function SystemNotice({ item, onNavigate }: { item: NotificationItem; onNavigate
                           (item.party.event === 'RESPONSE'
                             ? 'RESPONSE_' + (item.party.response ?? 'YES')
                             : item.party.event)) as MessageKey,
-                        { name: item.party.guestName, title: item.media.title },
+                        {
+                          name: item.party.guestName,
+                          title: partyTitle(item.media.title, item.party.season),
+                        },
                       )
                     : item.party && item.media
-                      ? t('notif.party.REMINDER', { title: item.media.title })
+                      ? t('notif.party.REMINDER', {
+                          title: partyTitle(item.media.title, item.party.season),
+                        })
                       : item.digest
                         ? sameDay
                           ? tp('digest.noticeToday', item.digest.episodes)

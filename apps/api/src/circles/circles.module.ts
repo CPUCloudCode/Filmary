@@ -169,6 +169,7 @@ export class CirclesService {
         id: true,
         startsAt: true,
         cancelledAt: true,
+        season: true,
         media: { select: { id: true, title: true } },
       },
     });
@@ -177,6 +178,7 @@ export class CirclesService {
       startsAt: party.startsAt?.toISOString() ?? null,
       cancelled: !!party.cancelledAt,
       media: party.media,
+      season: party.season,
     }));
   }
 

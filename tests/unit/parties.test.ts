@@ -12,6 +12,7 @@ import {
   partyResponseInput,
   partyUpdateInput,
 } from '../../packages/contracts/src/index.js';
+import { partyTitle } from '../../apps/api/src/calendar/ical.js';
 import {
   renderPartyGuestMail,
   renderPartyInviteMail,
@@ -20,6 +21,17 @@ import {
 const media = '00000000-0000-4000-8000-000000000001';
 
 describe('watch nights', () => {
+  it('may be about one season of a series', () => {
+    const night = { mediaId: media, link: true };
+    expect(partyInput.parse(night).season).toBeNull();
+    expect(partyInput.parse({ ...night, season: 0 }).season).toBe(0);
+    expect(partyInput.safeParse({ ...night, season: -1 }).success).toBe(false);
+    expect(partyInput.safeParse({ ...night, season: 1.5 }).success).toBe(false);
+    expect(partyUpdateInput.parse({ season: null })).toEqual({ season: null });
+    expect(partyTitle('Dark', null, 'de')).toBe('Dark');
+    expect(partyTitle('Dark', 2, 'de')).toBe('Dark · Staffel 2');
+    expect(partyTitle('Dark', 0, 'fr')).toBe('Dark · Épisodes spéciaux');
+  });
   it('join with an account by link token, without a name', () => {
     const token = 'A'.repeat(43);
     expect(partyJoinInput.safeParse({ token, response: 'YES' }).success).toBe(true);

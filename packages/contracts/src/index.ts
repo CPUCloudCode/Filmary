@@ -22,6 +22,7 @@ import { favoritesLayoutInput, type FavoritesLayout } from './favorites-layout.j
 import { shelfStyle, type ShelfStyle } from './shelf.js';
 export * from './spoilers.js';
 export * from './parties.js';
+export * from './party-costs.js';
 export * from './circles.js';
 export * from './shared-lists.js';
 export * from './for-you.js';
@@ -861,8 +862,22 @@ export interface NotificationItem {
   party: {
     id: string;
     event:
-      'INVITE' | 'RESPONSE' | 'CHANGED' | 'CANCELLED' | 'REMINDER' | 'PROPOSAL' | 'VOTE' | 'OPTION';
+      | 'INVITE'
+      | 'RESPONSE'
+      | 'CHANGED'
+      | 'CANCELLED'
+      | 'REMINDER'
+      | 'PROPOSAL'
+      | 'VOTE'
+      | 'OPTION'
+      /** Tickets and costs: may enter them, owes something, says it is paid, is reminded. */
+      | 'PAYER'
+      | 'COSTS'
+      | 'PAID'
+      | 'REMIND';
     response: 'YES' | 'MAYBE' | 'NO' | null;
+    /** The season it is about (0: specials); null: the whole title. */
+    season: number | null;
     /** Null for an invitation without a date yet. */
     startsAt: string | null;
     /** PROPOSAL: the date the guest suggested. */

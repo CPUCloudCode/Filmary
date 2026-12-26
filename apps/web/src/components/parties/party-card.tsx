@@ -14,6 +14,8 @@ import { Proposals, PartyPoll } from './party-poll';
 import { GuestList, InvitePanel } from './party-guests';
 import { PartyEditDialog } from './party-editor';
 import { HostTime } from './party-dates';
+import { useSeasonLabel } from './party-season';
+import { OwnDebt, PartyCostsPanel } from './party-costs';
 
 /** Date line of an invitation: the time, or "no date yet". */
 export function PartyWhen({ party }: { party: WatchPartyItem }) {
@@ -53,6 +55,7 @@ export function PartyCard({
   compact?: boolean;
 }) {
   const { t, f, error } = useI18n();
+  const season = useSeasonLabel()(party.season);
   const actions = usePartyActions();
   const cancel = useCancelParty();
   const toast = useToast();
@@ -98,6 +101,7 @@ export function PartyCard({
         <Link href={mediaHref(party.media)} className="party-title">
           {party.media.title}
         </Link>
+        {season && <p className="party-season">{season}</p>}
         {!compact && party.location && (
           <p className="party-where">
             <MapPin size={13} aria-hidden="true" /> {party.location}
@@ -109,6 +113,7 @@ export function PartyCard({
             {party.isHost
               ? t('party.compactHost', { count: coming, total })
               : t('party.compactGuest', { name: party.host.displayName })}
+            <OwnDebt party={party} />
           </p>
         ) : (
           <GuestList party={party} />
@@ -159,8 +164,9 @@ export function PartyCard({
             )}
           </div>
         )}
-        {party.isHost && !party.cancelled && !past && !compact && <InvitePanel party={party} />}
       </div>
+      {!compact && <PartyCostsPanel party={party} past={past} />}
+      {party.isHost && !party.cancelled && !past && !compact && <InvitePanel party={party} />}
       {party.isHost ? (
         <PartyEditDialog party={party} open={editing} onOpenChange={setEditing} />
       ) : (

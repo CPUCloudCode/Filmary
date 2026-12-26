@@ -37,6 +37,7 @@ import { EmptyState, ErrorState, LoginPrompt } from '../shared/feedback/states';
 import { useConfirm } from '../shared/feedback/confirm';
 import { ProviderLogo } from '../planning/streaming';
 import { PartyDialog } from '../parties/party-form';
+import { usePartyTitle } from '../parties/party-season';
 import { useCircle, useCircleActions } from './circle-actions';
 import { FriendChecklist } from './circles';
 import { CircleLinkPanel, CircleSeriesSection, CircleSuggestionsSection } from './circle-extras';
@@ -673,6 +674,7 @@ function SettingsDialog({
 
 function CircleView({ circle }: { circle: WatchCircleDetail }) {
   const { t, tp, f } = useI18n();
+  const partyTitle = usePartyTitle();
   const { session } = useSession();
   const router = useRouter();
   const confirm = useConfirm();
@@ -786,7 +788,9 @@ function CircleView({ circle }: { circle: WatchCircleDetail }) {
             {circle.sessions.map((item) => (
               <li key={item.id} className={item.cancelled ? 'is-cancelled' : ''}>
                 <CalendarClock size={15} aria-hidden="true" />
-                <Link href={'/parties#party-' + item.id}>{item.media.title}</Link>
+                <Link href={'/parties#party-' + item.id}>
+                  {partyTitle(item.media.title, item.season)}
+                </Link>
                 <span className="muted">
                   {item.cancelled
                     ? t('circle.sessionCancelled')

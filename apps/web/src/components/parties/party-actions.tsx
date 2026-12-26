@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import {
   type FriendItem,
+  type PartyOpenCosts,
   type PartyVote,
   type WatchPartyItem,
   type WatchPartyPage,
@@ -36,7 +37,26 @@ export function useFriendUsers() {
   });
 }
 
-/** Every write refreshes invitations and the own calendar. */
+/** Watch nights where the viewer still owes money or gets some back. */
+export function useOpenCosts() {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: ['party-costs', session.user?.id ?? null],
+    enabled: !!session.user,
+    queryFn: () => api<PartyOpenCosts>('/party-costs'),
+  });
+}
+
+export interface PartyCostBody {
+  kind: 'TICKET' | 'EXTRA';
+  label: string;
+  /** In cents. */
+  amount: number;
+  people: string[];
+  currency?: string;
+}
+
+/** Every write refreshes invitations, open amounts and the own calendar. */
 export function usePartyActions() {
   const { session } = useSession();
   const client = useQueryClient();
@@ -48,7 +68,9 @@ export function usePartyActions() {
         session.csrfToken,
       );
       await Promise.all(
-        ['parties', 'cal-mine'].map((key) => client.invalidateQueries({ queryKey: [key] })),
+        ['parties', 'party-costs', 'cal-mine'].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
       );
       return result;
     };
@@ -76,6 +98,20 @@ export function usePartyActions() {
       linkInvitee: (id: string, invitee: string, username: string) =>
         send('/' + id + '/invitees/' + invitee + '/account', 'POST', { username }),
       cancel: (id: string) => send('/' + id + '/cancel', 'POST', {}),
+      /** Tickets and costs: a payer's entries, and what the people concerned say. */
+      addCost: (id: string, body: PartyCostBody) => send('/' + id + '/costs', 'POST', body),
+      updateCost: (id: string, cost: string, body: { label?: string; amount?: number }) =>
+        send('/' + id + '/costs/' + cost, 'PATCH', body),
+      removeCost: (id: string, cost: string) => send('/' + id + '/costs/' + cost, 'DELETE', {}),
+      settle: (id: string, costs: string[], paid: boolean) =>
+        send('/' + id + '/costs/settle', 'POST', { costs, paid }),
+      report: (id: string, costs: string[], paid: boolean) =>
+        send('/' + id + '/costs/report', 'POST', { costs, paid }),
+      remind: (id: string) => send('/' + id + '/costs/remind', 'POST', {}),
+      ownTicket: (id: string, own: boolean, person?: string) =>
+        send('/' + id + '/own-ticket', 'PUT', { own, ...(person ? { person } : {}) }),
+      payers: (id: string, usernames: string[]) => send('/' + id + '/payers', 'PUT', { usernames }),
+      paymentNote: (id: string, note: string) => send('/' + id + '/payment-note', 'PUT', { note }),
     };
   }, [session.csrfToken, client]);
 }

@@ -36,6 +36,7 @@ import type {
 } from '@taleshelf/contracts';
 import { api } from '@taleshelf/ui/api';
 import { episodeCode, todayIso } from '../../lib/format';
+import { useSeasonLabel } from '../parties/party-season';
 import { useI18n, type MessageKey } from '../../i18n';
 import { Avatar, PosterImage } from '../shared/media/media';
 import { useSession } from '../shell/providers';
@@ -387,6 +388,7 @@ function EventChip({
   onDragEnd: () => void;
 }) {
   const { t } = useI18n();
+  const seasonLabel = useSeasonLabel();
   const party = partyOf(event);
   const media = party ? party.media : (event as Exclude<CalendarMineEvent, PartyEvent>).media;
   const option =
@@ -407,7 +409,9 @@ function EventChip({
       ? episodeCode(event.season, event.number)
       : event.kind === 'RELEASE'
         ? t(('mycal.release.' + event.release) as MessageKey)
-        : null;
+        : party
+          ? seasonLabel(party.season)
+          : null;
   const label = [
     event.at ? time.format(new Date(event.at)) : null,
     media.title,
