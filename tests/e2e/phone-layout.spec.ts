@@ -133,7 +133,7 @@ test('home on a phone: running shows first, the endless feed last', async ({
   }
 });
 
-test('profile on a phone: bio and favorites first, the activity last', async ({
+test('profile on a phone: bio and numbers first, then shelf and favorites, the activity last', async ({
   browser,
   request,
 }) => {
@@ -159,13 +159,20 @@ test('profile on a phone: bio and favorites first, the activity last', async ({
             name:
               ['bio-panel', 'favorites', 'history', 'activity'].find((name) =>
                 part.classList.contains('profile-' + name),
-              ) ?? 'other',
+              ) ??
+              (part.matches('.shelf-preview')
+                ? 'shelf'
+                : part.matches('[aria-labelledby="genre-overview-title"]')
+                  ? 'genres'
+                  : 'numbers'),
           }))
           .sort((a, b) => a.top - b.top)
           .map((part) => part.name)
           .filter((name, index, all) => name !== all[index - 1]),
       );
-    await expect.poll(order).toEqual(['bio-panel', 'favorites', 'other', 'history', 'activity']);
+    await expect
+      .poll(order)
+      .toEqual(['bio-panel', 'numbers', 'genres', 'history', 'shelf', 'favorites', 'activity']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(393);
     await page.screenshot({ path: 'test-results/phone-profile.png', fullPage: true });
     // Two columns stay as they are.
