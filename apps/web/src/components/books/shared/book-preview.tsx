@@ -184,13 +184,27 @@ export function useChangeValue() {
       return bookLanguage(String(value), intlLocales[locale]);
     if (field === 'edition') {
       const created = value as { fields: BookEditionFields; isbns: string[] };
-      return [
-        created.fields.title,
-        bookLanguage(created.fields.language, intlLocales[locale]),
-        created.isbns.length ? 'ISBN ' + created.isbns.join(', ') : null,
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      const { title, subtitle, language, format, pageCount, publishers, publishDate } =
+        created.fields;
+      // Everything a reviewer has to judge, in the order of the form.
+      return (
+        <>
+          {[
+            title,
+            subtitle,
+            bookLanguage(language, intlLocales[locale]),
+            publishers.join(', '),
+            publishDate,
+            pageCount ? t('books.pageCount', { count: pageCount }) : null,
+            format,
+            created.isbns.length ? 'ISBN ' + created.isbns.join(', ') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          {created.fields.description && <p>{created.fields.description}</p>}
+          {created.fields.coverUrl && show('coverUrl', created.fields.coverUrl)}
+        </>
+      );
     }
     return show(field, value);
   };

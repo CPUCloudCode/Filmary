@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -905,6 +905,92 @@ export function BookEditPage({ id }: { id: string }) {
     </div>
   );
 }
+type EditionKey = (typeof editionKeys)[number];
+const wideEditionKeys = new Set<EditionKey>(['title', 'description', 'coverUrl']);
+const editionLabel = (key: EditionKey) =>
+  ('books.field.' +
+    (key === 'title'
+      ? 'editionTitle'
+      : key === 'description'
+        ? 'editionDescription'
+        : key)) as MessageKey;
+/** The input for one field of an edition, the same for existing and new ones. */
+function EditionControl({
+  id,
+  field,
+  value,
+  title,
+  onChange,
+}: {
+  id: string;
+  field: EditionKey;
+  value: unknown;
+  title: string;
+  onChange: (value: unknown) => void;
+}) {
+  const { t, locale } = useI18n();
+  const text = (value as string | null | undefined) ?? '';
+  switch (field) {
+    case 'language':
+      return (
+        <Select
+          id={id}
+          value={text}
+          onValueChange={(next) => onChange(next || null)}
+          options={[
+            { value: '', label: t('books.contrib.unknown') },
+            ...[...new Set([...languages, ...(text ? [text] : [])])].map((code) => ({
+              value: code,
+              label: bookLanguage(code, intlLocales[locale]) ?? code,
+            })),
+          ]}
+        />
+      );
+    case 'description':
+      return (
+        <textarea
+          id={id}
+          rows={5}
+          maxLength={20000}
+          value={text}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      );
+    case 'publishers':
+      return (
+        <ItemListField
+          id={id}
+          label={t('books.field.publishers')}
+          items={(value as string[] | undefined) ?? []}
+          onChange={onChange}
+          max={10}
+          maxLength={200}
+        />
+      );
+    case 'coverUrl':
+      return <CoverField id={id} value={text || null} title={title} onChange={onChange} />;
+    case 'pageCount':
+      return (
+        <input
+          id={id}
+          type="number"
+          min={1}
+          max={100000}
+          value={(value as number | null | undefined) ?? ''}
+          onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}
+        />
+      );
+    default:
+      return (
+        <input
+          id={id}
+          maxLength={field === 'format' ? 100 : field === 'publishDate' ? 80 : 500}
+          value={text}
+          onChange={(event) => onChange(event.target.value || (field === 'title' ? '' : null))}
+        />
+      );
+  }
+}
 /** Existing editions (each field resettable) and new ones with ISBNs. */
 function EditionsTab({
   book,
@@ -968,14 +1054,7 @@ function EditionsTab({
                   const source = edition.fieldSources[key];
                   const props = {
                     id: 'edition-' + edition.id + '-' + key,
-                    label: t(
-                      ('books.field.' +
-                        (key === 'title'
-                          ? 'editionTitle'
-                          : key === 'description'
-                            ? 'editionDescription'
-                            : key)) as MessageKey,
-                    ),
+                    label: t(editionLabel(key)),
                     origin: source
                       ? source === 'local'
                         ? t('books.originLocal')
@@ -983,71 +1062,18 @@ function EditionsTab({
                       : null,
                     changed: changedKeys.includes(key),
                     onReset: () => update(key, original[key]),
-                    wide: key === 'title' || key === 'description' || key === 'coverUrl',
+                    wide: wideEditionKeys.has(key),
                   };
                   const current = values[key];
                   return (
                     <Field key={key} {...props}>
-                      {key === 'language' ? (
-                        <Select
-                          id={props.id}
-                          value={(current as string | null) ?? ''}
-                          onValueChange={(next) => update(key, next || null)}
-                          options={[
-                            { value: '', label: t('books.contrib.unknown') },
-                            ...[
-                              ...new Set([...languages, ...(current ? [current as string] : [])]),
-                            ].map((code) => ({
-                              value: code,
-                              label: bookLanguage(code, intlLocales[locale]) ?? code,
-                            })),
-                          ]}
-                        />
-                      ) : key === 'description' ? (
-                        <textarea
-                          id={props.id}
-                          rows={5}
-                          maxLength={20000}
-                          value={(current as string) ?? ''}
-                          onChange={(event) => update(key, event.target.value)}
-                        />
-                      ) : key === 'publishers' ? (
-                        <ItemListField
-                          id={props.id}
-                          label={t('books.field.publishers')}
-                          items={(current as string[]) ?? []}
-                          onChange={(next) => update(key, next)}
-                          max={10}
-                          maxLength={200}
-                        />
-                      ) : key === 'coverUrl' ? (
-                        <CoverField
-                          id={props.id}
-                          value={(current as string | null) ?? null}
-                          title={values.title ?? ''}
-                          onChange={(next) => update(key, next)}
-                        />
-                      ) : key === 'pageCount' ? (
-                        <input
-                          id={props.id}
-                          type="number"
-                          min={1}
-                          max={100000}
-                          value={(current as number | null) ?? ''}
-                          onChange={(event) =>
-                            update(key, event.target.value ? Number(event.target.value) : null)
-                          }
-                        />
-                      ) : (
-                        <input
-                          id={props.id}
-                          maxLength={500}
-                          value={(current as string | null) ?? ''}
-                          onChange={(event) =>
-                            update(key, event.target.value || (key === 'title' ? '' : null))
-                          }
-                        />
-                      )}
+                      <EditionControl
+                        id={props.id}
+                        field={key}
+                        value={current}
+                        title={values.title ?? ''}
+                        onChange={(next) => update(key, next)}
+                      />
                     </Field>
                   );
                 })}
@@ -1077,78 +1103,42 @@ function EditionsTab({
               </button>
             </div>
             <div className="edit-grid">
-              <div className="edit-field is-wide">
-                <label htmlFor={'new-title-' + index}>{t('books.field.editionTitle')}</label>
-                <input
-                  id={'new-title-' + index}
-                  maxLength={500}
-                  value={value.fields.title}
-                  onChange={(event) => setField('title', event.target.value)}
-                />
-              </div>
-              <div className="edit-field">
-                <span className="field-label">{t('books.field.isbns')}</span>
-                <ItemListField
-                  id={'new-isbns-' + index}
-                  label={t('books.field.isbns')}
-                  items={splitList(value.isbns)}
-                  onChange={(next) => update({ isbns: next.join(', ') })}
-                  max={20}
-                  maxLength={20}
-                  placeholder="978-3-…"
-                  normalize={(item) => canonicalIsbn(item) ?? item}
-                  validate={(item) => (canonicalIsbn(item) ? null : t('books.contrib.badIsbn'))}
-                />
-                {bad && <p className="form-error">{t('books.contrib.badIsbn')}</p>}
-              </div>
-              <div className="edit-field">
-                <label htmlFor={'new-language-' + index}>{t('books.field.language')}</label>
-                <Select
-                  id={'new-language-' + index}
-                  value={value.fields.language ?? ''}
-                  onValueChange={(next) => setField('language', next || null)}
-                  options={[
-                    { value: '', label: t('books.contrib.unknown') },
-                    ...languages.map((code) => ({
-                      value: code,
-                      label: bookLanguage(code, intlLocales[locale]) ?? code,
-                    })),
-                  ]}
-                />
-              </div>
-              <div className="edit-field">
-                <label htmlFor={'new-pages-' + index}>{t('books.field.pageCount')}</label>
-                <input
-                  id={'new-pages-' + index}
-                  type="number"
-                  min={1}
-                  max={100000}
-                  value={value.fields.pageCount ?? ''}
-                  onChange={(event) =>
-                    setField('pageCount', event.target.value ? Number(event.target.value) : null)
-                  }
-                />
-              </div>
-              <div className="edit-field">
-                <span className="field-label">{t('books.field.publishers')}</span>
-                <ItemListField
-                  id={'new-publishers-' + index}
-                  label={t('books.field.publishers')}
-                  items={value.fields.publishers}
-                  onChange={(next) => setField('publishers', next)}
-                  max={10}
-                  maxLength={200}
-                />
-              </div>
-              <div className="edit-field">
-                <label htmlFor={'new-date-' + index}>{t('books.field.publishDate')}</label>
-                <input
-                  id={'new-date-' + index}
-                  maxLength={80}
-                  value={value.fields.publishDate ?? ''}
-                  onChange={(event) => setField('publishDate', event.target.value || null)}
-                />
-              </div>
+              {editionKeys.map((key) => {
+                const id = 'new-' + index + '-' + key;
+                return (
+                  <Fragment key={key}>
+                    <div className={'edit-field' + (wideEditionKeys.has(key) ? ' is-wide' : '')}>
+                      <label htmlFor={id}>{t(editionLabel(key))}</label>
+                      <EditionControl
+                        id={id}
+                        field={key}
+                        value={value.fields[key]}
+                        title={value.fields.title}
+                        onChange={(next) => setField(key, next)}
+                      />
+                    </div>
+                    {key === 'subtitle' && (
+                      <div className="edit-field">
+                        <label htmlFor={'new-' + index + '-isbns'}>{t('books.field.isbns')}</label>
+                        <ItemListField
+                          id={'new-' + index + '-isbns'}
+                          label={t('books.field.isbns')}
+                          items={splitList(value.isbns)}
+                          onChange={(next) => update({ isbns: next.join(', ') })}
+                          max={20}
+                          maxLength={20}
+                          placeholder="978-3-…"
+                          normalize={(item) => canonicalIsbn(item) ?? item}
+                          validate={(item) =>
+                            canonicalIsbn(item) ? null : t('books.contrib.badIsbn')
+                          }
+                        />
+                        {bad && <p className="form-error">{t('books.contrib.badIsbn')}</p>}
+                      </div>
+                    )}
+                  </Fragment>
+                );
+              })}
             </div>
           </section>
         );

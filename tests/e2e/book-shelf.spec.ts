@@ -146,9 +146,40 @@ test('the books tab works like the film library: statuses, goals, lists and priv
     await page.screenshot({ path: 'test-results/book-shelf-list.png', fullPage: true });
     await page.getByRole('button', { name: 'Rasteransicht' }).click();
     await expect(page.locator('.book-lib-grid').first()).toBeVisible();
+    // The favourite carries its heart on the cover, the other book does not.
+    await expect(page.locator('.book-lib-grid .lib-tile-heart')).toHaveCount(1);
+    await expect(
+      page.locator('.book-lib-grid .lib-tile').filter({ hasText: 'Regal B ' + stamp }),
+    ).toContainText('90');
+    await page.screenshot({ path: 'test-results/book-shelf-grid.png', fullPage: true });
     await side.getByRole('button', { name: new RegExp('Sommer ' + stamp) }).click();
     await expect(page.locator('.book-list-view')).toContainText('Regal A ' + stamp);
     await page.screenshot({ path: 'test-results/book-shelf-list-view.png', fullPage: true });
+    // A new edition takes every field an existing one has.
+    await page.goto('/books/' + books[0] + '/edit?tab=editions');
+    await page.getByRole('button', { name: 'Ausgabe ergänzen' }).click();
+    const fresh = page.locator('.edit-edition.is-new');
+    await fresh.getByLabel('Format').fill('Taschenbuch');
+    await fresh.getByLabel('Untertitel').fill('Neu bebildert');
+    await fresh.getByLabel('Beschreibung dieser Ausgabe').fill('Mit einem neuen Nachwort.');
+    await expect(fresh.locator('.cover-field')).toBeVisible();
+    await page.screenshot({ path: 'test-results/book-new-edition.png', fullPage: true });
+    await page.getByRole('button', { name: 'Zur Prüfung einreichen' }).first().click();
+    await page.getByLabel('Begründung').fill('Die Taschenbuchausgabe fehlt noch.');
+    await page.getByRole('dialog').getByRole('button', { name: 'Zur Prüfung einreichen' }).click();
+    await expect
+      .poll(async () => {
+        const mine = await page.request
+          .get('/api/books/contributions/mine')
+          .then((response) => response.json());
+        return mine.items.find((item: { kind: string }) => item.kind === 'EDIT_BOOK')?.payload
+          .newEditions[0]?.fields;
+      })
+      .toMatchObject({
+        subtitle: 'Neu bebildert',
+        format: 'Taschenbuch',
+        description: 'Mit einem neuen Nachwort.',
+      });
     // Others see the public entry only: no private book, favourite, goal or list.
     expect(
       await visitor.page.request
