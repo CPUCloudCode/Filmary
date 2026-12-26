@@ -138,7 +138,7 @@ export function PartyFields({
   setGuestOptions: (value: boolean) => void;
   /** Editing keeps the dates guests added, so a poll may hold more than six. */
   pollMax?: number;
-  /** People who may be invited without being friends (members of the circle it is planned from). */
+  /** People on the list without being friends (circle members, guests who joined by link). */
   extraPeople?: UserRef[];
 }) {
   const { t } = useI18n();

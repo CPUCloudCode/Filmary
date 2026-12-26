@@ -1498,6 +1498,10 @@ test(
           if (await calendar.locator('[data-day="' + day + '"]').count()) break;
           await calendar.getByRole('button', { name: 'Nächster Monat' }).click();
         }
+        // A week at the bottom edge would scroll while dragging, which ends the drag.
+        await calendar
+          .locator('[data-day="' + day + '"]')
+          .evaluate((cell) => cell.scrollIntoView({ block: 'center' }));
         return calendar;
       };
       await host.page.goto('/calendar');

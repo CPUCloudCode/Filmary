@@ -6,7 +6,7 @@ import type { MediaCard, UserRef } from './index.js';
  * account answer and may suggest another date; people without an account join by name only.
  * Without a date an invitation is an open suggestion ("watch this with me?") or a date poll with
  * up to six options. A shared link (or personal e-mail links) lets people without an account
- * answer and vote by name.
+ * answer and vote by name; signed-in people join through it with their account.
  */
 export const PARTY_GUESTS_MAX = 20;
 export const PARTY_OPTIONS_MAX = 6;
@@ -138,6 +138,20 @@ export const partyResponseInput = z
       value.addOption !== undefined,
     'Keine Antwort angegeben.',
   );
+/**
+ * A signed-in person answering through a link: they join with their account. With a personal
+ * link, the earlier answer by name moves to the account.
+ */
+export const partyJoinInput = z
+  .object({
+    token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+    response: z.enum(partyResponses).optional(),
+    votes: votes.optional(),
+    addOption: startsAt.optional(),
+  })
+  .strict();
+/** Host: the account (a friend or somebody already on the list) behind a link guest. */
+export const partyInviteeAccountInput = z.object({ username }).strict();
 /** Host: personal links by e-mail; addresses are used for sending only and never stored. */
 export const partyMailInput = z
   .object({
@@ -293,6 +307,10 @@ export interface PartyInviteView {
   } | null;
   /** Signed-in visitors who are the host or an invited friend see it in the app instead. */
   viewer: 'HOST' | 'GUEST' | null;
+  /** The watch night in the app, only for its host and its account guests. */
+  partyId: string | null;
+  /** The signed-in account an answer would use; null when signed out, the host or not possible. */
+  account: { displayName: string; avatarUrl: string | null } | null;
   /** Personal link, returned once when an answer on the shared link created it. */
   personalToken?: string;
 }

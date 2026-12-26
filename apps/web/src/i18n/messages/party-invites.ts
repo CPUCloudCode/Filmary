@@ -24,7 +24,7 @@ const de = {
   'party.link': 'Einladungslink',
   'party.linkCreate': 'Einladungslink für Leute ohne Konto erstellen',
   'party.linkHint':
-    'Wer den Link hat, kann mit Namen zu- oder absagen und abstimmen. Sichtbar sind Titel, Termin, Ort, Nachricht und die Anzahl der Antworten, aber keine Namen anderer Gäste.',
+    'Wer den Link hat, kann mit Namen zu- oder absagen und abstimmen. Sichtbar sind Titel, Termin, Ort, Nachricht und die Anzahl der Antworten, aber keine Namen anderer Gäste. Wer angemeldet ist, antwortet mit dem eigenen Konto und sieht die Gästeliste wie alle Gäste.',
   'party.linkOn': 'Link erstellen',
   'party.linkCopy': 'Link kopieren',
   'party.linkCopied': 'Link kopiert',
@@ -175,7 +175,7 @@ const en: Messages = {
   'party.link': 'Invitation link',
   'party.linkCreate': 'Create an invitation link for people without an account',
   'party.linkHint':
-    'Anyone with the link can accept or decline by name and vote. They see the title, date, place, message and how many answered, but no names of other guests.',
+    'Anyone with the link can accept or decline by name and vote. They see the title, date, place, message and how many answered, but no names of other guests. Whoever is signed in answers with their account and sees the guest list like every guest.',
   'party.linkOn': 'Create link',
   'party.linkCopy': 'Copy link',
   'party.linkCopied': 'Link copied',
@@ -323,7 +323,7 @@ const fr: Messages = {
   'party.link': 'Lien d’invitation',
   'party.linkCreate': 'Créer un lien d’invitation pour les personnes sans compte',
   'party.linkHint':
-    'Avec le lien, on peut accepter ou refuser sous son nom et voter. On voit le titre, la date, le lieu, le message et le nombre de réponses, mais aucun nom d’autres invités.',
+    'Avec le lien, on peut accepter ou refuser sous son nom et voter. On voit le titre, la date, le lieu, le message et le nombre de réponses, mais aucun nom d’autres invités. Une personne connectée répond avec son compte et voit la liste comme tous les invités.',
   'party.linkOn': 'Créer le lien',
   'party.linkCopy': 'Copier le lien',
   'party.linkCopied': 'Lien copié',
@@ -472,7 +472,7 @@ const es: Messages = {
   'party.link': 'Enlace de invitación',
   'party.linkCreate': 'Crear un enlace de invitación para personas sin cuenta',
   'party.linkHint':
-    'Con el enlace se puede aceptar o rechazar con un nombre y votar. Se ven el título, la fecha, el lugar, el mensaje y cuántos respondieron, pero ningún nombre de otros invitados.',
+    'Con el enlace se puede aceptar o rechazar con un nombre y votar. Se ven el título, la fecha, el lugar, el mensaje y cuántos respondieron, pero ningún nombre de otros invitados. Quien ha iniciado sesión responde con su cuenta y ve la lista como los demás invitados.',
   'party.linkOn': 'Crear enlace',
   'party.linkCopy': 'Copiar enlace',
   'party.linkCopied': 'Enlace copiado',
@@ -619,7 +619,7 @@ const it: Messages = {
   'party.link': 'Link di invito',
   'party.linkCreate': 'Crea un link di invito per chi non ha un account',
   'party.linkHint':
-    'Con il link si può accettare o rifiutare con un nome e votare. Si vedono titolo, data, luogo, messaggio e quante risposte ci sono, ma nessun nome degli altri ospiti.',
+    'Con il link si può accettare o rifiutare con un nome e votare. Si vedono titolo, data, luogo, messaggio e quante risposte ci sono, ma nessun nome degli altri ospiti. Chi ha effettuato l’accesso risponde con il proprio account e vede la lista come tutti gli ospiti.',
   'party.linkOn': 'Crea link',
   'party.linkCopy': 'Copia link',
   'party.linkCopied': 'Link copiato',

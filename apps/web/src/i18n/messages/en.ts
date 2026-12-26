@@ -24,6 +24,7 @@ import { recoMessages } from './reco';
 import { partyMessages } from './party';
 import { myCalendarMessages } from './my-calendar';
 import { partyInviteMessages } from './party-invites';
+import { partyAccountMessages } from './party-account';
 import { ratingCriteriaMessages } from './rating-criteria';
 import { criteriaCustomMessages } from './criteria-custom';
 import { profileStatsMessages } from './profile-stats';
@@ -146,6 +147,7 @@ export const en: Messages = {
   ...partyMessages.en,
   ...myCalendarMessages.en,
   ...partyInviteMessages.en,
+  ...partyAccountMessages.en,
   ...ratingCriteriaMessages.en,
   ...criteriaCustomMessages.en,
   ...profileStatsMessages.en,

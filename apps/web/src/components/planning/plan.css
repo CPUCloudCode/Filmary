@@ -1380,7 +1380,8 @@
   color: var(--text-3);
   font-size: 11px;
 }
-.party-remove {
+.party-remove,
+.party-link-account {
   display: inline-grid;
   place-items: center;
   width: 18px;
@@ -1397,6 +1398,47 @@
 .party-remove:focus-visible {
   background: var(--surface-2);
   color: var(--danger);
+}
+.party-link-account:hover,
+.party-link-account:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.party-link-account + .party-remove {
+  margin-left: -4px;
+}
+.party-link-people {
+  display: grid;
+  gap: 2px;
+  max-height: min(320px, 45vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.party-link-people label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r);
+  cursor: pointer;
+}
+.party-link-people label:hover {
+  background: var(--surface-2);
+}
+.party-link-people label:has(:checked) {
+  background: var(--accent-soft);
+}
+.party-link-people label > span:last-child {
+  display: grid;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.party-link-people small {
+  color: var(--text-3);
+  font-weight: 400;
 }
 .party-poll,
 .party-invite-panel {
@@ -1585,6 +1627,36 @@
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
+}
+.invite-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.invite-account > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.invite-account p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.invite-name {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.invite-name .field {
+  width: 100%;
+}
+.invite-sign-in {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.invite-sign-in a {
+  font-weight: 700;
 }
 .invite-poll {
   margin: 0;

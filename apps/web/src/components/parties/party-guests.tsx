@@ -11,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   UserRound,
+  UserRoundCheck,
   X,
 } from 'lucide-react';
 import { Button } from '@taleshelf/ui';
@@ -25,6 +26,7 @@ import { Avatar } from '../shared/media/media';
 import { useToast } from '../shared/feedback/toast';
 import { useConfirm } from '../shared/feedback/confirm';
 import { usePartyActions } from './party-actions';
+import { LinkAccountDialog, type LinkTarget } from './party-link-account';
 
 const responseIcon = { YES: Check, MAYBE: CircleHelp, NO: X, PENDING: CalendarClock } as const;
 
@@ -47,6 +49,19 @@ export function GuestList({ party }: { party: WatchPartyItem }) {
   const actions = usePartyActions();
   const confirm = useConfirm();
   const toast = useToast();
+  const [linking, setLinking] = useState<LinkTarget | null>(null);
+  const editable = party.isHost && !party.cancelled;
+  const linkButton = (target: LinkTarget) => (
+    <button
+      type="button"
+      className="party-link-account"
+      aria-label={t('party.linkAccount', { name: target.name })}
+      title={t('party.linkAccount', { name: target.name })}
+      onClick={() => setLinking(target)}
+    >
+      <UserRoundCheck size={13} />
+    </button>
+  );
   const removeInvitee = async (invitee: WatchPartyInviteeItem) => {
     const ok = await confirm({
       message: t('party.removeInviteeQuestion', { name: invitee.name }),
@@ -61,61 +76,68 @@ export function GuestList({ party }: { party: WatchPartyItem }) {
     }
   };
   return (
-    <ul className="party-guests" aria-label={t('party.guests')}>
-      <li className="is-host" title={t('party.hostLabel')}>
-        <Avatar name={party.host.displayName} src={party.host.avatarUrl} size="xs" />
-        {party.host.displayName}
-        <span className="party-response is-host">{t('party.hostLabel')}</span>
-      </li>
-      {party.guests.map((guest) => (
-        <li key={guest.user.username}>
-          <Avatar name={guest.user.displayName} src={guest.user.avatarUrl} size="xs" />
-          {guest.user.displayName}
-          <ResponseMark response={guest.response} />
-          {guest.proposedAt && (
-            <span className="party-proposal-chip" title={t('party.proposalChip')}>
-              <CalendarPlus size={11} aria-hidden="true" /> {f.dateTime(guest.proposedAt)}
+    <>
+      <ul className="party-guests" aria-label={t('party.guests')}>
+        <li className="is-host" title={t('party.hostLabel')}>
+          <Avatar name={party.host.displayName} src={party.host.avatarUrl} size="xs" />
+          {party.host.displayName}
+          <span className="party-response is-host">{t('party.hostLabel')}</span>
+        </li>
+        {party.guests.map((guest) => (
+          <li key={guest.user.username}>
+            <Avatar name={guest.user.displayName} src={guest.user.avatarUrl} size="xs" />
+            {guest.user.displayName}
+            <ResponseMark response={guest.response} />
+            {guest.proposedAt && (
+              <span className="party-proposal-chip" title={t('party.proposalChip')}>
+                <CalendarPlus size={11} aria-hidden="true" /> {f.dateTime(guest.proposedAt)}
+              </span>
+            )}
+          </li>
+        ))}
+        {party.invitees.map((invitee) => (
+          <li key={invitee.id} className="is-name is-invitee">
+            <span className="party-name-avatar" aria-hidden="true">
+              {invitee.viaMail ? <Mail size={12} /> : <Link2 size={12} />}
             </span>
-          )}
-        </li>
-      ))}
-      {party.invitees.map((invitee) => (
-        <li key={invitee.id} className="is-name is-invitee">
-          <span className="party-name-avatar" aria-hidden="true">
-            {invitee.viaMail ? <Mail size={12} /> : <Link2 size={12} />}
-          </span>
-          {invitee.name}
-          <span className="party-via">
-            {t(invitee.viaMail ? 'party.viaMail' : 'party.viaLink')}
-          </span>
-          <ResponseMark response={invitee.response} />
-          {invitee.proposedAt && (
-            <span className="party-proposal-chip" title={t('party.proposalChip')}>
-              <CalendarPlus size={11} aria-hidden="true" /> {f.dateTime(invitee.proposedAt)}
+            {invitee.name}
+            <span className="party-via">
+              {t(invitee.viaMail ? 'party.viaMail' : 'party.viaLink')}
             </span>
-          )}
-          {party.isHost && !party.cancelled && (
-            <button
-              type="button"
-              className="party-remove"
-              aria-label={t('party.removeInvitee', { name: invitee.name })}
-              title={t('party.removeInvitee', { name: invitee.name })}
-              onClick={() => void removeInvitee(invitee)}
-            >
-              <X size={12} />
-            </button>
-          )}
-        </li>
-      ))}
-      {party.guestNames.map((name) => (
-        <li key={'n' + name} className="is-name" title={t('party.nameGuest')}>
-          <span className="party-name-avatar" aria-hidden="true">
-            <UserRound size={12} />
-          </span>
-          {name}
-        </li>
-      ))}
-    </ul>
+            <ResponseMark response={invitee.response} />
+            {invitee.proposedAt && (
+              <span className="party-proposal-chip" title={t('party.proposalChip')}>
+                <CalendarPlus size={11} aria-hidden="true" /> {f.dateTime(invitee.proposedAt)}
+              </span>
+            )}
+            {editable && linkButton({ invitee: invitee.id, name: invitee.name })}
+            {editable && (
+              <button
+                type="button"
+                className="party-remove"
+                aria-label={t('party.removeInvitee', { name: invitee.name })}
+                title={t('party.removeInvitee', { name: invitee.name })}
+                onClick={() => void removeInvitee(invitee)}
+              >
+                <X size={12} />
+              </button>
+            )}
+          </li>
+        ))}
+        {party.guestNames.map((name) => (
+          <li key={'n' + name} className="is-name" title={t('party.nameGuest')}>
+            <span className="party-name-avatar" aria-hidden="true">
+              <UserRound size={12} />
+            </span>
+            {name}
+            {editable && linkButton({ invitee: null, name })}
+          </li>
+        ))}
+      </ul>
+      {editable && (
+        <LinkAccountDialog party={party} target={linking} onClose={() => setLinking(null)} />
+      )}
+    </>
   );
 }
 

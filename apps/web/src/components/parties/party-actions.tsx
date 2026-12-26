@@ -66,6 +66,15 @@ export function usePartyActions() {
       ) => send('/' + id + '/response', 'POST', body),
       mail: (id: string, invites: { name: string; email: string }[]) =>
         send('/' + id + '/mail', 'POST', { invites }),
+      /** Signed in on an invitation link: join (or move an answer by name) to the account. */
+      join: (body: {
+        token: string;
+        response?: string;
+        votes?: Record<string, PartyVote>;
+        addOption?: string;
+      }) => send('/join', 'POST', body),
+      linkInvitee: (id: string, invitee: string, username: string) =>
+        send('/' + id + '/invitees/' + invitee + '/account', 'POST', { username }),
       cancel: (id: string) => send('/' + id + '/cancel', 'POST', {}),
     };
   }, [session.csrfToken, client]);
