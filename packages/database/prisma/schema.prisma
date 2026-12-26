@@ -2452,6 +2452,9 @@ model SiteStatsSnapshot {
   genres Json
   daily Json
   monthly Json
+  /// `SiteCommunityStats` from the contracts, read from `SiteCommunitySignal` and
+  /// `SiteCommunityDailySignal`.
+  community Json @default("{}")
   updatedAt DateTime @db.Timestamptz(3)
 }
 

@@ -2422,6 +2422,40 @@ export interface SiteStatsHistoryPoint {
   reviewsTotal: number;
   postsTotal: number;
 }
+/** What members build together, as totals and as additions per day or month. */
+export const siteCommunityMetrics = [
+  /** Published lists. */
+  'lists',
+  /** Published viewing routes. */
+  'routes',
+  /** Watch nights and visits to the cinema that were not cancelled. */
+  'parties',
+  'circles',
+  'communities',
+  /** Without the threads that published lists open by themselves. */
+  'posts',
+  /** In communities and on reviews. */
+  'comments',
+  /** Films, series and books. */
+  'reviews',
+] as const;
+export type SiteCommunityMetric = (typeof siteCommunityMetrics)[number];
+export interface SiteCommunityStats {
+  totals: Record<SiteCommunityMetric, number> & {
+    officialLists: number;
+    routeSteps: number;
+    cinemaParties: number;
+    circleMembers: number;
+    communityMembers: number;
+    polls: number;
+    reviewComments: number;
+    bookReviews: number;
+  };
+  /** The last 30 days, oldest first. */
+  daily: ({ day: string } & Record<SiteCommunityMetric, number>)[];
+  /** The last 12 months, oldest first. */
+  monthly: ({ month: string } & Record<SiteCommunityMetric, number>)[];
+}
 export interface SiteStats {
   totals: {
     users: number;
@@ -2445,12 +2479,8 @@ export interface SiteStats {
     watchMinutes30d: number;
     ratings: number;
     meanScore: number | null;
-    reviews: number;
-    reviews30d: number;
-    lists: number;
-    posts: number;
-    comments: number;
   };
+  community: SiteCommunityStats;
   scores: { bucket: number; count: number }[];
   statuses: { status: TrackingStatus; count: number; movies: number; shows: number }[];
   genres: { id: string; name: string; entries: number; meanScore: number | null }[];

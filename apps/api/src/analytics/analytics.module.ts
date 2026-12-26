@@ -33,8 +33,12 @@ import {
 } from '@taleshelf/contracts';
 import {
   buildAnalyticsRefresh,
+  buildSiteCommunityStats,
   nextNightlyRefresh,
   type RawDailySignalPoint,
+  storedSiteCommunityStats,
+  type SiteCommunityDailyRow,
+  type SiteCommunitySignalRow,
   type SiteStatsSignalRow,
   type UserRankingSignalRow,
 } from '@taleshelf/utils';
@@ -168,13 +172,16 @@ export class AnalyticsService {
   }
 
   private async runRefresh(now: number) {
-    const [siteRows, dailyRows, rankingRows] = await Promise.all([
+    const [siteRows, communityRows, communityDays, dailyRows, rankingRows] = await Promise.all([
       this.db.$queryRaw<SiteStatsSignalRow[]>`SELECT * FROM "SiteStatsSignal"`,
+      this.db.$queryRaw<SiteCommunitySignalRow[]>`SELECT * FROM "SiteCommunitySignal"`,
+      this.db.$queryRaw<SiteCommunityDailyRow[]>`SELECT * FROM "SiteCommunityDailySignal"`,
       this.db.$queryRaw<RawDailySignalPoint[]>`SELECT * FROM "SiteStatsDailySignal"`,
       this.db.$queryRaw<UserRankingSignalRow[]>`SELECT * FROM "UserRankingSignal"`,
     ]);
     const { snapshot, history, ranked, day, updatedAt } = buildAnalyticsRefresh(
       siteRows[0],
+      buildSiteCommunityStats(communityRows[0], communityDays, now),
       dailyRows,
       await withAuraPoints(this.db, rankingRows),
       now,
@@ -207,7 +214,8 @@ export class AnalyticsService {
 
   private async ensureSnapshot(viewerId: string | null) {
     let snapshot = await this.db.siteStatsSnapshot.findUnique({ where: { id: 'global' } });
-    if (!snapshot) return this.refresh();
+    // Missing altogether, or stored before the community numbers were part of it.
+    if (!snapshot || !storedSiteCommunityStats(snapshot.community)) return this.refresh();
     // If the worker booted on an empty database before the first entry was added, seed once.
     if (
       snapshot.entriesTotal === 0 &&
@@ -355,12 +363,9 @@ export class AnalyticsService {
         watchMinutes30d: snapshot.watchMinutes30d,
         ratings: snapshot.ratingsTotal,
         meanScore: snapshot.meanScore,
-        reviews: snapshot.reviewsTotal,
-        reviews30d: snapshot.reviews30d,
-        lists: snapshot.listsTotal,
-        posts: snapshot.postsTotal,
-        comments: snapshot.commentsTotal,
       },
+      community:
+        storedSiteCommunityStats(snapshot.community) ?? buildSiteCommunityStats(undefined, []),
       scores,
       statuses,
       genres,

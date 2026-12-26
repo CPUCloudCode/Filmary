@@ -187,6 +187,16 @@ export interface RawDailySignalPoint {
   posts: number;
 }
 
+/** The last twelve UTC months as `YYYY-MM`, oldest first. */
+function lastMonths(now: number) {
+  const current = new Date(now);
+  return Array.from({ length: 12 }, (_, index) =>
+    new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - 11 + index, 15))
+      .toISOString()
+      .slice(0, 7),
+  );
+}
+
 /**
  * Builds the 30-day daily series and 12-month monthly series (oldest first) from raw daily
  * aggregate rows, reconstructing cumulative `totalUsers` backwards from `usersTotal`.
@@ -233,12 +243,7 @@ export function buildSiteStatsSeries(
     reviews: point.reviews,
     posts: point.posts,
   }));
-  const current = new Date(now);
-  const monthKeys: string[] = [];
-  for (let offset = 11; offset >= 0; offset--) {
-    const date = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - offset, 15));
-    monthKeys.push(date.toISOString().slice(0, 7));
-  }
+  const monthKeys = lastMonths(now);
   const monthBuckets = new Map(
     monthKeys.map((month) => [
       month,
@@ -337,12 +342,75 @@ const siteCounters = [
 ] as const;
 type SiteCounter = (typeof siteCounters)[number];
 
+const communityMetrics = [
+  'lists',
+  'routes',
+  'parties',
+  'circles',
+  'communities',
+  'posts',
+  'comments',
+  'reviews',
+] as const;
+const communityTotals = [
+  ...communityMetrics,
+  'officialLists',
+  'routeSteps',
+  'cinemaParties',
+  'circleMembers',
+  'communityMembers',
+  'polls',
+  'reviewComments',
+  'bookReviews',
+] as const;
+type CommunityCounts = Record<(typeof communityMetrics)[number], number>;
+/** The one row of the anonymous `SiteCommunitySignal` view. */
+export type SiteCommunitySignalRow = Record<(typeof communityTotals)[number], number>;
+/** One day of the anonymous `SiteCommunityDailySignal` view; days without anything are missing. */
+export type SiteCommunityDailyRow = { day: string } & CommunityCounts;
+
+const pickCounts = <K extends string>(keys: readonly K[], row: Partial<Record<K, unknown>> = {}) =>
+  Object.fromEntries(keys.map((key) => [key, Number(row[key]) || 0])) as Record<K, number>;
+
+/** Totals with the last 30 days and 12 months, as stored in `SiteStatsSnapshot.community`. */
+export function buildSiteCommunityStats(
+  totals: Partial<SiteCommunitySignalRow> | undefined,
+  rows: SiteCommunityDailyRow[],
+  now = Date.now(),
+) {
+  const byDay = new Map(rows.map((row) => [row.day, row]));
+  const daily = Array.from({ length: 30 }, (_, index) => {
+    const day = dayKey(now - (29 - index) * DAY);
+    return { day, ...pickCounts(communityMetrics, byDay.get(day)) };
+  });
+  const monthly = lastMonths(now).map((month) => {
+    const sum = { month, ...pickCounts(communityMetrics) };
+    for (const row of rows)
+      if (row.day.startsWith(month))
+        for (const key of communityMetrics) sum[key] += Number(row[key]) || 0;
+    return sum;
+  });
+  return { totals: pickCounts(communityTotals, totals), daily, monthly };
+}
+/** Null for a snapshot from before these numbers, which has to be refreshed. */
+export function storedSiteCommunityStats(stored: unknown) {
+  const value = (stored ?? {}) as Partial<ReturnType<typeof buildSiteCommunityStats>>;
+  return value.totals && Array.isArray(value.daily) && Array.isArray(value.monthly)
+    ? {
+        totals: pickCounts(communityTotals, value.totals),
+        daily: value.daily,
+        monthly: value.monthly,
+      }
+    : null;
+}
+
 /**
- * Turns the three aggregate views into the rows the API and the worker store, so both run the
+ * Turns the aggregate views into the rows the API and the worker store, so both run the
  * exact same calculation. Only the database writes stay with the caller.
  */
 export function buildAnalyticsRefresh(
   site: Partial<SiteStatsSignalRow> | undefined,
+  community: ReturnType<typeof buildSiteCommunityStats>,
   dailyRows: RawDailySignalPoint[],
   rankingRows: UserRankingSignalRow[],
   now = Date.now(),
@@ -378,6 +446,7 @@ export function buildAnalyticsRefresh(
     genres: site?.genres ?? [],
     daily,
     monthly,
+    community,
     updatedAt,
   };
   const history = {
