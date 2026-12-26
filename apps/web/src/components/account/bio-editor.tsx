@@ -251,7 +251,7 @@ export function BioEditor({
           <div className="bio-preview-stage">
             {value.trim() ? (
               <section className="panel profile-bio-panel" aria-label={t('settings.bio')}>
-                <Markdown text={value} className="profile-bio" />
+                <Markdown own text={value} className="profile-bio" />
               </section>
             ) : (
               <p className="muted">{t('bio.previewEmpty')}</p>

@@ -232,9 +232,18 @@ test('community: channels, threads, nested replies, votes, reports, badges and b
     await expect(
       ben.page.locator('.comment-text', { hasText: 'Ganz klar Arrival.' }),
     ).toBeVisible();
-    await expect(
-      ben.page.locator('.comment-text').first().locator('.md-image, .md-image-failed'),
-    ).toHaveCount(1);
+    // Images on other servers wait for a click; "Always load" is remembered on this device.
+    const comment = ben.page.locator('.comment-text').first();
+    const loaded = comment.locator('.md-image, .md-image-failed');
+    await expect(comment.locator('.md-gate')).toContainText('media.giphy.com');
+    await expect(loaded).toHaveCount(0);
+    await comment.getByRole('button', { name: 'Laden', exact: true }).click();
+    await expect(loaded).toHaveCount(1);
+    await ben.page.reload();
+    await comment.getByRole('button', { name: 'Immer laden' }).click();
+    await expect(loaded).toHaveCount(1);
+    await ben.page.reload();
+    await expect(loaded).toHaveCount(1);
     const comments = await ana.page.request
       .get('/api/community/posts/' + postId + '/comments')
       .then((r) => r.json());

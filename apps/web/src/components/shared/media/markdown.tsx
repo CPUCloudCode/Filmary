@@ -1,9 +1,11 @@
 'use client';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { AtSign, Clapperboard, ImageOff, MessagesSquare, Play, UserRound } from 'lucide-react';
 import { useI18n } from '../../../i18n';
-import { directImage, imageUrl, safeUrl, size, youtubeId } from '../../../lib/bio';
+import { directImage, externalHost, imageUrl, safeUrl, size, youtubeId } from '../../../lib/bio';
+import { useExternalMediaAlways, useOwnHost } from '../../../lib/external-media';
+import { ExternalMediaContext, ExternalMediaGate, ExternalMediaLink } from './external-media';
 
 /**
  * Safe, expressive Markdown for bios. Everything is parsed into React elements — the text is never
@@ -15,17 +17,39 @@ import { directImage, imageUrl, safeUrl, size, youtubeId } from '../../../lib/bi
  * [link](https://…), ![alt](https://…), ![alt|220](…), img220(https://…), img50%(…),
  * <img src="https://…" width="…">, [![image](…)](link) and bare https:// links.
  *
- * Images and videos must use https and load without referrer; nothing is uploaded. YouTube only
- * loads after an explicit click, through the privacy-enhanced youtube-nocookie domain.
+ * Images and videos must use https and load without referrer; nothing is uploaded. Those on other
+ * servers than TMDB's load after a click or with "always load" (see external-media.tsx). YouTube
+ * always waits for a click and comes through the privacy-enhanced youtube-nocookie domain.
  */
 const MAX_IMAGES = 30;
 const MAX_VIDEOS = 6;
 const MAX_DEPTH = 3;
-type Context = { images: number; videos: number };
+/** `hosts`: external servers in this text, in order; `gated`: images and videos from them. */
+type Context = { images: number; videos: number; gated: number; hosts: Set<string>; own: string };
+type Gate = { host: string; first: boolean };
 
-function BioImage({ src, alt, width }: { src: string; alt: string; width?: string }) {
+function gateFor(src: string, context: Context): Gate | undefined {
+  const host = externalHost(src, context.own);
+  if (!host) return undefined;
+  context.hosts.add(host);
+  return { host, first: context.gated++ === 0 };
+}
+
+function BioImage({
+  src,
+  alt,
+  width,
+  gate,
+}: {
+  src: string;
+  alt: string;
+  width?: string;
+  gate?: Gate;
+}) {
   const { t } = useI18n();
+  const { allowed } = useContext(ExternalMediaContext);
   const [failed, setFailed] = useState(false);
+  if (gate && !allowed) return <ExternalMediaGate {...gate} kind="image" label={alt} />;
   if (failed)
     return (
       <a
@@ -91,7 +115,9 @@ function YouTubeEmbed({ id }: { id: string }) {
   );
 }
 
-function VideoFile({ src }: { src: string }) {
+function VideoFile({ src, gate }: { src: string; gate?: Gate }) {
+  const { allowed } = useContext(ExternalMediaContext);
+  if (gate && !allowed) return <ExternalMediaGate {...gate} kind="video" />;
   return (
     <div className="md-video md-video-file">
       <video src={src} controls muted loop playsInline preload="metadata" />
@@ -168,7 +194,9 @@ function renderImage(
       </a>
     );
   context.images += 1;
-  return <BioImage key={key} src={href} alt={alt} width={size(width)} />;
+  return (
+    <BioImage key={key} src={href} alt={alt} width={size(width)} gate={gateFor(href, context)} />
+  );
 }
 
 function renderInline(text: string, key: string, context: Context, inLink = false): ReactNode[] {
@@ -189,9 +217,14 @@ function renderInline(text: string, key: string, context: Context, inLink = fals
     switch (found.name) {
       case 'linkedImage': {
         const href = safeUrl(g(3));
+        const gated = context.gated;
         const image = renderImage(g(2), g(1), undefined, id + 'i', context);
         out.push(
-          href && !inLink ? (
+          href && !inLink && context.gated > gated ? (
+            <ExternalMediaLink key={id} href={href}>
+              {image}
+            </ExternalMediaLink>
+          ) : href && !inLink ? (
             <a key={id} href={href} target="_blank" rel="noopener noreferrer nofollow ugc">
               {image}
             </a>
@@ -229,9 +262,10 @@ function renderInline(text: string, key: string, context: Context, inLink = fals
         out.push(<br key={id} />);
         break;
       case 'link': {
+        const gated = context.gated;
         const label = renderInline(g(1), id, context, true);
         const local = INTERNAL.exec(g(2));
-        if (local && !inLink) {
+        if (local && !inLink && context.gated === gated) {
           // Links to titles, people, profiles and threads stay in the app and read as chips.
           const Icon = mentionIcons[local[1] as keyof typeof mentionIcons];
           out.push(
@@ -244,7 +278,11 @@ function renderInline(text: string, key: string, context: Context, inLink = fals
         }
         const href = safeUrl(g(2));
         out.push(
-          href && !inLink ? (
+          href && !inLink && context.gated > gated ? (
+            <ExternalMediaLink key={id} href={href}>
+              {label}
+            </ExternalMediaLink>
+          ) : href && !inLink ? (
             <a key={id} href={href} target="_blank" rel="noopener noreferrer nofollow ugc">
               {label}
             </a>
@@ -427,7 +465,7 @@ function renderBlocks(lines: string[], key: string, context: Context, depth: num
         const src = imageUrl(media[2]!);
         if (src && context.videos < MAX_VIDEOS) {
           context.videos += 1;
-          out.push(<VideoFile key={id} src={src} />);
+          out.push(<VideoFile key={id} src={src} gate={gateFor(src, context)} />);
         } else out.push(<p key={id}>{renderInline(media[2]!, id, context)}</p>);
       }
       i += 1;
@@ -465,12 +503,32 @@ function renderBlocks(lines: string[], key: string, context: Context, depth: num
   return out;
 }
 
-export function Markdown({ text, className }: { text: string; className?: string }) {
-  const context: Context = { images: 0, videos: 0 };
+/** `own`: a preview of what the reader is writing; the linked media were chosen by themselves. */
+export function Markdown({
+  text,
+  className,
+  own = false,
+}: {
+  text: string;
+  className?: string;
+  own?: boolean;
+}) {
+  const always = useExternalMediaAlways();
+  const ownHost = useOwnHost();
+  // The click counts for the text it was made in, not for the next one shown in its place.
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const context: Context = { images: 0, videos: 0, gated: 0, hosts: new Set(), own: ownHost };
   const lines = text.replace(/\r\n?/g, '\n').trim().split('\n');
+  const blocks = renderBlocks(lines, 'b', context, 0);
   return (
-    <div className={'markdown' + (className ? ' ' + className : '')}>
-      {renderBlocks(lines, 'b', context, 0)}
-    </div>
+    <ExternalMediaContext.Provider
+      value={{
+        allowed: own || always || loaded === text,
+        hosts: [...context.hosts],
+        load: () => setLoaded(text),
+      }}
+    >
+      <div className={'markdown' + (className ? ' ' + className : '')}>{blocks}</div>
+    </ExternalMediaContext.Provider>
   );
 }

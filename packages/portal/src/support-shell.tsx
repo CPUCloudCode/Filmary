@@ -158,6 +158,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
             <PortalLink href="/">{t('Zur App')}</PortalLink>
             <PortalLink href="/guidelines">{t('Community-Richtlinien')}</PortalLink>
             <PortalLink href="/privacy">{t('Datenschutz')}</PortalLink>
+            <PortalLink href="/imprint">{t('Impressum')}</PortalLink>
           </div>
         </div>
         <div className="sp-container sp-footer-bottom">

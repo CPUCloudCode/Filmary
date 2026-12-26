@@ -102,7 +102,7 @@ const de = {
   'aboutPage.privacyTitle': 'Datenschutz auf einen Blick',
   'aboutPage.p1Title': 'Keine Werbung, kein Tracking',
   'aboutPage.p1Text':
-    'Taleshelf nutzt keine Analyse- oder Werbedienste und setzt nur technisch notwendige Cookies.',
+    'Taleshelf nutzt keine Analyse- oder Werbedienste und setzt Cookies nur für Funktionen, die du nutzt.',
   'aboutPage.p2Title': 'Du bestimmst die Sichtbarkeit',
   'aboutPage.p2Text':
     'Bibliothek, Statistik, Aktivität, Favoriten, Listen und Social lassen sich einzeln freigeben, bis hinunter zu einzelnen Titeln.',
@@ -220,7 +220,7 @@ const en: Messages = {
   'aboutPage.privacyTitle': 'Privacy at a glance',
   'aboutPage.p1Title': 'No ads, no tracking',
   'aboutPage.p1Text':
-    'Taleshelf uses no analytics or advertising services and only sets essential cookies.',
+    'Taleshelf uses no analytics or advertising services and only sets cookies for features you use.',
   'aboutPage.p2Title': 'You control visibility',
   'aboutPage.p2Text':
     'Library, statistics, activity, favourites, lists and social can be shared separately, down to single titles.',
@@ -343,7 +343,7 @@ const fr: Messages = {
   'aboutPage.privacyTitle': 'La confidentialité en bref',
   'aboutPage.p1Title': 'Ni publicité, ni pistage',
   'aboutPage.p1Text':
-    'Taleshelf n’utilise aucun service d’analyse ou de publicité et ne dépose que des cookies strictement nécessaires.',
+    'Taleshelf n’utilise aucun service d’analyse ou de publicité et ne dépose des cookies que pour les fonctions que tu utilises.',
   'aboutPage.p2Title': 'Tu contrôles la visibilité',
   'aboutPage.p2Text':
     'Bibliothèque, statistiques, activité, favoris, listes et social se partagent séparément, jusqu’à chaque titre.',
@@ -463,7 +463,7 @@ const es: Messages = {
   'aboutPage.privacyTitle': 'Privacidad de un vistazo',
   'aboutPage.p1Title': 'Sin publicidad ni rastreo',
   'aboutPage.p1Text':
-    'Taleshelf no usa servicios de análisis ni de publicidad y solo utiliza cookies técnicamente necesarias.',
+    'Taleshelf no usa servicios de análisis ni de publicidad y solo utiliza cookies para las funciones que usas.',
   'aboutPage.p2Title': 'Tú decides la visibilidad',
   'aboutPage.p2Text':
     'Biblioteca, estadísticas, actividad, favoritos, listas y social se comparten por separado, hasta títulos sueltos.',
@@ -580,7 +580,7 @@ const it: Messages = {
   'aboutPage.privacyTitle': 'La privacy in breve',
   'aboutPage.p1Title': 'Niente pubblicità, niente tracciamento',
   'aboutPage.p1Text':
-    'Taleshelf non usa servizi di analisi o pubblicità e imposta solo cookie tecnicamente necessari.',
+    'Taleshelf non usa servizi di analisi o pubblicità e imposta cookie solo per le funzioni che usi.',
   'aboutPage.p2Title': 'Decidi tu la visibilità',
   'aboutPage.p2Text':
     'Libreria, statistiche, attività, preferiti, liste e social si condividono separatamente, fino ai singoli titoli.',

@@ -251,7 +251,9 @@
         ${msg("rlSecure")}
       </span>
       <span aria-hidden="true">·</span>
-      <a href="${properties.appUrl}/about">${msg("rlPrivacy")}</a>
+      <a href="${properties.appUrl}/privacy">${msg("rlPrivacy")}</a>
+      <span aria-hidden="true">·</span>
+      <a href="${properties.appUrl}/imprint">${msg("rlImprint")}</a>
       <span aria-hidden="true">·</span>
       <a href="${(client.baseUrl)!properties.appUrl}">${msg("rlBackToApp")}</a>
       <span class="rl-copy">© ${.now?string('yyyy')} Taleshelf</span>

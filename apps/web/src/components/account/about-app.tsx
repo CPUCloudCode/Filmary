@@ -25,6 +25,7 @@ const links: { href: string; key: MessageKey }[] = [
   { href: '/guidelines', key: 'footer.guidelines' },
   { href: '/privacy', key: 'footer.privacy' },
   { href: '/copyright', key: 'footer.copyright' },
+  { href: '/imprint', key: 'footer.imprint' },
   { href: '/developers', key: 'developer.title' },
   { href: '/brand', key: 'footer.brandKit' },
 ];

@@ -1,3 +1,4 @@
+import { ExternalMediaSwitch } from '../../components/shared/media/external-media';
 import { LegalOperator } from '../../components/support/about';
 import { createTranslator, type MessageKey } from '../../i18n/core';
 import { getLocale, pageTitle } from '../../i18n/server';
@@ -8,7 +9,7 @@ export const generateMetadata = () => pageTitle('meta.privacy');
 const sections: { id: string; text?: boolean; points?: boolean }[] = [
   { id: 'controller' },
   { id: 'summary', points: true },
-  { id: 'account', text: true },
+  { id: 'account', text: true, points: true },
   { id: 'content', text: true, points: true },
   { id: 'visibility', text: true },
   { id: 'stats', text: true, points: true },
@@ -16,6 +17,7 @@ const sections: { id: string; text?: boolean; points?: boolean }[] = [
   { id: 'external', text: true, points: true },
   { id: 'developer', text: true },
   { id: 'apps', text: true, points: true },
+  { id: 'hosting', text: true, points: true },
   { id: 'emails', text: true },
   { id: 'logs', text: true },
   { id: 'retention', points: true },
@@ -87,6 +89,8 @@ export default async function Page() {
                     ))}
                 </ul>
               )}
+              {/* Withdrawing has to work as easily as agreeing, also without an account. */}
+              {section.id === 'external' && <ExternalMediaSwitch />}
             </section>
           ))}
         </div>

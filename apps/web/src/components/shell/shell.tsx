@@ -330,6 +330,7 @@ function Footer() {
         { href: '/guidelines', key: 'footer.guidelines' },
         { href: '/privacy', key: 'footer.privacy' },
         { href: '/copyright', key: 'footer.copyright' },
+        { href: '/imprint', key: 'footer.imprint' },
         { href: '/roadmap', key: 'footer.roadmap' },
         { href: '/download', key: 'footer.apps' },
         { href: '/brand', key: 'footer.brandKit' },

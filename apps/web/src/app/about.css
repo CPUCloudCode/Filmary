@@ -686,6 +686,19 @@ a.source-name:hover {
 .policy-section li strong {
   color: var(--text);
 }
+.policy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+}
+.policy-links a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.policy-section .setting-switch {
+  margin-top: 16px;
+}
 .policy-operator {
   display: grid;
   gap: 2px;

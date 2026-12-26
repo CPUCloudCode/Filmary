@@ -113,6 +113,7 @@ test('external sign-ins stay signed in and still ask for the second factor', asy
     expect(linked.ok(), await linked.text()).toBeTruthy();
 
     const page = await context.newPage();
+    // Nothing outlives the browser without the person's own choice.
     const signIn = async () => {
       await page.goto('/api/auth/login?returnTo=/settings');
       await page.locator('#social-' + provider).click();
@@ -129,12 +130,27 @@ test('external sign-ins stay signed in and still ask for the second factor', asy
       /taleshelf_session$/.test(cookie.name),
     );
     expect(plain?.expires).toBe(-1);
-    // … the external one lasts like one with it.
+    const device = async () =>
+      (await context.cookies(origin)).find((cookie) => /taleshelf_device$/.test(cookie.name));
+    // … the external one asks, and lasts like one with the tick after a "Yes".
     await signIn();
+    await expect(page.getByRole('heading', { name: 'Angemeldet bleiben?' })).toBeVisible();
+    expect(await session()).toBeUndefined();
+    await page.screenshot({ path: 'test-results/external-remember.png' });
+    await page.getByRole('button', { name: 'Ja, angemeldet bleiben' }).click();
     await expect(page).toHaveURL(origin + '/settings');
     const cookie = await session();
     expect(remaining(cookie!.expires)).toBeGreaterThan(25 * DAY);
     expect(remaining(cookie!.expires)).toBeLessThan(91 * DAY);
+    expect(remaining((await device())!.expires)).toBeLessThan(91 * DAY);
+
+    // "No": over with the browser, and the device forgets who signed in before.
+    await context.clearCookies({ name: /^(?!taleshelf_device$)/ });
+    await signIn();
+    await page.getByRole('button', { name: 'Nein, nur für jetzt' }).click();
+    await expect(page).toHaveURL(origin + '/settings');
+    expect((await session())!.expires).toBe(-1);
+    expect(await device()).toBeUndefined();
 
     // With an authenticator app, the code is still required before anything is remembered.
     await context.clearCookies();
@@ -164,6 +180,7 @@ test('external sign-ins stay signed in and still ask for the second factor', asy
     expect(await session()).toBeUndefined();
     await page.locator('#otp').fill(totp(otp));
     await page.locator('[type="submit"]').first().click();
+    await page.locator('#rl-remember-yes').click();
     await expect(page).toHaveURL(origin + '/settings');
     expect(remaining((await session())!.expires)).toBeGreaterThan(25 * DAY);
   } finally {
